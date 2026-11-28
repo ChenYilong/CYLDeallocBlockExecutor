@@ -31,5 +31,5 @@ export declare class LifecycleController<T extends object = object> {
   memoryWarning(): void;
 }
 
-/** Wraps `Page({...})` / `Component({...})` options so the controller sees every handler; adds `cyl` (the controller) after `onLoad`. */
-export declare function withLifecycle<O extends object>(options: O): O & { cyl?: LifecycleController };
+/** Wraps `Page({...})` options so the controller sees every handler; the page gets it as `this.cylController`. A Component's `lifetimes` are not wrapped. */
+export declare function withLifecycle<O extends object>(options: O): O & { cylController?: LifecycleController };

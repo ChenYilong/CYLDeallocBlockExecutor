@@ -1,30 +1,30 @@
 > **Not reviewed.** AI-generated notes on commit `505d187`; the maintainer has not checked them. Of the findings, only what is marked reproduced / `[probe]` was reproduced by running code; `[read]`, `[doc]` and `[unverified]` statements were not run.
 
 # Findings
-Line numbers are at 505d187. Nothing here has been fixed.
+Line numbers are at 505d187. The sections below describe that commit; the last column of the table records what changed on 2026-11-29 (branch `fix/learn-codebase-findings`, not yet reviewed by the maintainer).
 
 **Revision (same day, after reading all docs, tests and examples):** F1 was demoted from a bug to a comment issue. F7 is now the documented iOS capture rule applied to Android. F3, F5, F6, F9, F10 and F12 were narrowed. F13 grew, and F15 to F17 are new.
 
 ## Summary
-| ID | Platforms | Finding | Evidence (none reviewed by the maintainer) |
+| ID | Platforms | Finding | Evidence and status (none reviewed by the maintainer) |
 |---|---|---|---|
-| F1 | all ports | Registry comment overstates cancel during teardown (behaviour matches the iOS doc) | reproduced on Mini Program only [probe]; other ports read only, not reproduced |
-| F2 | MP (probe); other ports (read) | Teardown mid-scroll leaves pause without resume | reproduced on Mini Program only [probe]; other ports read only, not reproduced |
-| F3 | Mini Program | Docstring and typings name the wrong property | reproduced [probe]; the rest read only |
-| F4 | Android | observeWindow and observeVisibility stack listeners | read only, not reproduced |
-| F5 | Android | Pending appear survives stop(); viewDidAppear can come last | read only, not reproduced |
-| F6 | Android | Quick pause can still send didEnterScreen (low) | read only, not reproduced |
-| F7 | Android | Capture rule applies and is missing from the Android doc | read only, not reproduced |
-| F8 | iOS | Cancelled global observer still runs in the same dispatch | read only, not reproduced |
-| F9 | HarmonyOS | Bridge order wrong if removed without onPageHide | read only, not reproduced |
-| F10 | HarmonyOS | Window px and component vp may mix | unverified guess, not reproduced |
-| F11 | React Native | Unstable options remount the controller and use up teardown blocks | read only, not reproduced |
-| F12 | Android, RN | Memory-trim threshold; handoff test risk | read only, not reproduced |
-| F13 | docs and leftovers | Drift table | read only, not reproduced |
-| F14 | iOS test script | A failed launch may skip the missing-result report | read only, not reproduced |
-| F15 | React Native docs | Snippet misses load events and may double-add under StrictMode | read only, not reproduced |
-| F16 | Flutter, RN docs | Install lines: stale branch; no root package.json | read only, not reproduced |
-| F17 | iOS Example | Reads ivar during dealloc; missing super | read only, not reproduced |
+| F1 | all ports | Registry comment overstates cancel during teardown (behaviour matches the iOS doc) | comment note added in the five ports (2026-11-29); reproduced earlier on Mini Program [probe] |
+| F2 | MP (probe); other ports (read) | Teardown mid-scroll leaves pause without resume | **fixed** 2026-11-29 on the five non-iOS ports; reproduced on each by a failing observable test first. iOS: open (Mac session) |
+| F3 | Mini Program | Docstring and typings name the wrong property | docstring and typings fixed 2026-11-29 |
+| F4 | Android | observeWindow and observeVisibility stack listeners | **fixed** 2026-11-29; reproduced by two failing binding tests first. Review of the first fix found it would leak the view (static map), caught by reading the references, not by a test |
+| F5 | Android | Pending appear survives stop(); viewDidAppear can come last | **fixed** 2026-11-29; reproduced by failing controller tests first. Start then stop without a pause now sends no late `viewDidAppear` (and no disappear events: open design question) |
+| F6 | Android | Quick pause can still send didEnterScreen (low) | **fixed** 2026-11-29; reproduced by a failing controller test first |
+| F7 | Android | Capture rule applies and is missing from the Android doc | capture rule added to the Android doc 2026-11-29 |
+| F8 | iOS | Cancelled global observer still runs in the same dispatch | read only, not reproduced; open (iOS, Mac session) |
+| F9 | HarmonyOS | Bridge order wrong if removed without onPageHide | read only, not reproduced; open (needs device evidence) |
+| F10 | HarmonyOS | Window px and component vp may mix | unverified guess, not reproduced; open (needs a device) |
+| F11 | React Native | Unstable options remount the controller and use up teardown blocks | documented 2026-11-29 (usage doc and docstring); behavior unchanged, not run with React |
+| F12 | Android, RN | Memory-trim threshold; handoff test risk | host comment and handoff note fixed 2026-11-29; the device report is still unexplained |
+| F13 | docs and leftovers | Drift table | partly fixed 2026-11-29; left: items already fixed on PR #28, score counting and N/A cells, historical rounds and handoff counts, LICENSE lines, two comments in the React Native example, the `ci.yml:105` comment |
+| F14 | iOS test script | A failed launch may skip the missing-result report | read only, not reproduced; open (iOS, Mac session) |
+| F15 | React Native docs | Snippet misses load events and may double-add under StrictMode | snippet fixed 2026-11-29; the registration order was checked with a Node script on the controller, not with React |
+| F16 | Flutter, RN docs | Install lines: stale branch; no root package.json | install lines fixed 2026-11-29; `file:` install tried with npm only, not in a host app or with Flutter |
+| F17 | iOS Example | Reads ivar during dealloc; missing super | read only, not reproduced; open (iOS, Mac session) |
 
 ## F1. A registry comment overstates cancel during teardown
 **Revised: first reported as a bug. It is a code-comment and test-coverage issue.**

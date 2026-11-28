@@ -17,7 +17,7 @@ dependencies:
     git:
       url: https://github.com/ChenYilong/CYLDeallocBlockExecutor.git
       path: Flutter
-      ref: feat/lifecycle-callbacks
+      ref: master # or a commit SHA, to pin
 ```
 
 ## Basic use / 基本用法

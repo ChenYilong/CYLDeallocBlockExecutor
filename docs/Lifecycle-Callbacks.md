@@ -285,6 +285,56 @@ Add a root CLAUDE.md with @AGENTS.md, then commit and push.
 
 Status: DONE (2026-11-29). Added a root `CLAUDE.md` that contains only the import of `AGENTS.md`, so Claude Code sessions in this repository load the agent rules. Whether a new session loads them was not tested. This entry, the guide and the `memory` rule are committed and pushed together.
 
+## TODO: fix the open TODOs from the recently updated documents (2026-11-29, branch `fix/learn-codebase-findings`)
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+阅读 最近更新过的文档， 提取其中的todo ， 继续fix todo
+
+</details>
+
+English: "Read the recently updated documents, extract the TODOs in them, and continue fixing the TODOs."
+
+Sources read: this log (also its newer copies on `feat/example-taglist`, `feat/screen-focus-events` and `ci/keep-macos-jobs`), [Test-Handoff.md](Test-Handoff.md), `docs/todo/20261104/` on `feat/example-taglist`, and [the findings](learn-codebase/learn-codebase-2026-11-29/09-findings.md).
+
+Plan for this Windows machine (non-iOS), a failing test before each code fix: F2, F11, F4 to F6, F3, then the documentation findings F16, F15, F13, F12 and F7. Not in this task: iOS items (F8, F14, F17 and the handoff's iOS rows; for a Mac session), F9 and F10 (need HarmonyOS device evidence first), and owner steps (merging pull requests, the 1.4.0 release, branch deletion).
+
+Status: DONE (2026-11-29) for the items in the plan, with the limits below.
+
+- Fixed, each reproduced by a failing test first: F2 on Android, Flutter, React Native, HarmonyOS and the Mini Program (global observers now get `scrollDidEndScrolling` when an owner is torn down mid-scroll); F4 (observing the same owner and view again replaces the earlier observation; the removers are view tags, because a static map would keep the view and its activity alive, found in review and not by a test); F5 and F6 (a pending `viewDidAppear` is sent before `viewDidDisappear`; a paused owner gets no `didEnterScreen`; destroying an on-screen owner sends `didLeaveScreen`).
+- Event order decision to confirm: `start()` then `stop()` with no pause now drops the pending appear. Before, `viewDidAppear` arrived at destroy. No disappear events are sent for it, so that `viewWillAppear` has no closing event.
+- Documentation or comments only: F1, F3 (also the typed property name), F7, F11 (behavior unchanged), F12, F15, F16, and part of F13 (also `HarmonyOS/package.json` `main`). The findings table says what is left.
+- Handoff item "verify the pushed `ci.yml` change (`b10e0b6`)": the head of PR #28 contains it and its `SPM + Example build` check passes.
+- Checks on Windows, in a copy outside the repository: Node tests Mini Program 67, React Native 58, HarmonyOS 49; `npm run typecheck` for React Native and HarmonyOS; `flutter test` 45 and `flutter analyze` clean; Gradle (JDK 21) core 48 and binding 14 tests, `:example:assembleDebug`; HarmonyOS hvigor HAR and HAP builds (unsigned; the known `EntryAbility.ets:21` warning remains on this branch, fixed on PR #28). No emulator, simulator or device run.
+- Open: iOS items (F2 parity, F8, F14, F17, Rive Loop ON, badge pause, React Native iOS memory warning; Mac session), F9 and F10 (HarmonyOS device evidence), and owner steps (merging #28, #29, #33, #34, the 1.4.0 release, branch deletion, the ClassifyMenu requests, the choice of free-RAM helper).
+
+## TODO: continue fixing the open TODOs (2026-11-29, branch `fix/learn-codebase-findings`)
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+continue fix todo
+
+</details>
+
+Context: what is left on this Windows machine are the emulator runs. They need the shared emulator lock described in [Test-Handoff.md](Test-Handoff.md). Another session logged a task on `feat/example-taglist` (`dd0fb7b`) to finish the merge TODO; #33 was merged on 2026-11-29.
+
+Plan: tell the other session what is already fixed here; if the lock becomes free, run the Android example (second machine; F2, F5 and F6 on an emulator) and the Flutter example's `replace` teardown on one read-only emulator.
+
+Status: TODO, blocked. The lock was held by another session's HarmonyOS emulator for the whole wait (about 9 minutes on 2026-11-29); no emulator run was made and the lock and that emulator were not touched. Reading for the open F5 question: this log, `Usage-iOS.md`, the library sources and the iOS tests were searched, and nothing found says which events iOS sends for a cancelled appearance.
+
+## TODO: commit and push the fixes, then open a PR to `master` (2026-11-29, branch `fix/learn-codebase-findings`)
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+commit and push, then open a PR to master
+
+</details>
+
+Status: TODO.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
@@ -477,6 +527,8 @@ Score = 100 × (rows of both tables whose last column is not `TODO`) / (all rows
 | Global observers | One block that observes an event on every object (optionally of one owner type): pause every animation while the user scrolls without knowing the owners. Runs after the object's own blocks; never receives dealloc. | `CYLLifecycleCenter.addCallback(for:timing:ownerType:key:)`, `addCallback(forCustomEvent:…)`, `cancelCallback(identifier:)` / `(key:)`, `isUserScrolling`; `CYLLifecycleCenter.swift`. Tests (passed, 80 / 80 on the iOS 17 simulator): "global observers: …" (4 checks), "isUserScrolling …" |
 | Event forwarding | An object that is not a view (a `UITabBarItem`) receives the events of the view that shows it. | `cylForwardLifecycleEvents(_:to:)` (the target is weak, a second forward replaces the first). Tests (passed, 80 / 80 on the iOS 17 simulator): "forwarding: …" (2 checks) |
 
+
+**Open on iOS (2026-11-29).** The five ports now send the global observers a `scrollDidEndScrolling` when an owner is torn down in the middle of a scroll ([Cross-Platform-API.md](Cross-Platform-API.md)). iOS, the reference, does not yet; to be checked and aligned by a Mac session.
 
 **Fix (2026-11-24, from CYLTabBarController PR #823).** After a flick `scrollDidEndScrolling` was never delivered, so animations paused on `scrollWillBeginDragging` stayed paused. Cause: the observer waited for a `contentOffset` change with `isDecelerating == false`, but UIKit clears `isDecelerating` after the last offset change. Now a timer polls until the deceleration ends. Regression test: "a flick resumes once the deceleration is over, without another offset change" (82 / 82, Debug and Release, iOS 17 simulator). Not yet seen on a real flick in a host app.
 

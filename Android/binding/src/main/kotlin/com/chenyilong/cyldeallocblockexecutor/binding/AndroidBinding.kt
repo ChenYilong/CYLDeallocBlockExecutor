@@ -55,26 +55,40 @@ object AndroidBinding {
      */
     fun observeWindow(owner: Any, view: View) {
         val controller = controllerOf(owner)
-        val key = Any()
-        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+        val listener = object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) = controller.windowMoved(true, v.windowToken ?: v)
             override fun onViewDetachedFromWindow(v: View) = controller.windowMoved(false)
-        })
-        if (view.isAttachedToWindow) controller.windowMoved(true, view.windowToken ?: view)
-        key.hashCode()
+        }
+        val replaced = replaceObservation(R.id.cyl_window_observations, owner, view) { view.removeOnAttachStateChangeListener(listener) }
+        view.addOnAttachStateChangeListener(listener)
+        // A replaced observation has already reported that the view is in its window.
+        if (!replaced && view.isAttachedToWindow) controller.windowMoved(true, view.windowToken ?: view)
+    }
+
+    /**
+     * Removes the earlier observation of [owner] on [view], remembers how to remove the new one; true when one was replaced.
+     * The removers are a tag of the view, not a static map: they refer to the view, which would then never be collected.
+     */
+    private fun replaceObservation(tag: Int, owner: Any, view: View, remove: () -> Unit): Boolean {
+        @Suppress("UNCHECKED_CAST")
+        val observations = view.getTag(tag) as WeakHashMap<Any, () -> Unit>?
+            ?: WeakHashMap<Any, () -> Unit>().also { view.setTag(tag, it) }
+        val earlier = observations.put(owner, remove)
+        earlier?.invoke()
+        return earlier != null
     }
 
     /**
      * Reports `didEnterScreen` / `didLeaveScreen` of [view] on [owner]'s controller, on transitions only: the view is on screen
      * when it is shown (attached, visible, ancestors visible) and part of it is inside the visible window area. Re-checked on
-     * attach, layout and scroll changes.
+     * attach, layout and scroll changes. Replaces an earlier observation of the same [owner] and [view].
      */
     fun observeVisibility(owner: Any, view: View) {
         val controller = controllerOf(owner)
         val check = { controller.screenVisible(view.isShown && view.getGlobalVisibleRect(android.graphics.Rect())) }
         val scrollListener = ViewTreeObserver.OnScrollChangedListener { check() }
         val layoutListener = ViewTreeObserver.OnGlobalLayoutListener { check() }
-        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+        val attachListener = object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
                 v.viewTreeObserver.addOnScrollChangedListener(scrollListener)
                 v.viewTreeObserver.addOnGlobalLayoutListener(layoutListener)
@@ -87,7 +101,15 @@ object AndroidBinding {
                 }
                 controller.screenVisible(false)
             }
-        })
+        }
+        replaceObservation(R.id.cyl_visibility_observations, owner, view) {
+            view.removeOnAttachStateChangeListener(attachListener)
+            if (view.viewTreeObserver.isAlive) {
+                view.viewTreeObserver.removeOnScrollChangedListener(scrollListener)
+                view.viewTreeObserver.removeOnGlobalLayoutListener(layoutListener)
+            }
+        }
+        view.addOnAttachStateChangeListener(attachListener)
         if (view.isAttachedToWindow) {
             view.viewTreeObserver.addOnScrollChangedListener(scrollListener)
             view.viewTreeObserver.addOnGlobalLayoutListener(layoutListener)

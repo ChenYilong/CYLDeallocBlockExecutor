@@ -35,7 +35,7 @@ export interface PlatformSources {
     addChangeListener(listener: (p: { colorScheme: string | null | undefined }) => void): Sub;
     getColorScheme(): string | null | undefined;
   };
-  /** A React Navigation `navigation` object (`transitionStart`, `transitionEnd`, `focus`, `beforeRemove`). */
+  /** A React Navigation `navigation` object (`transitionStart`, `transitionEnd`, `focus`, `blur`). */
   navigation?: { addListener(type: string, listener: (e?: any) => void): Sub };
   /** Safe area insets (for example `react-native-safe-area-context`). */
   safeAreaInsets?: { get(): Insets; subscribe(listener: (insets: Insets) => void): Sub };

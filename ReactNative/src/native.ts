@@ -28,7 +28,10 @@ export function createNativeSources(extra: {
  * in its cleanup. Every mount makes a new controller on the owner's registry, so
  * React StrictMode's mount, unmount, mount works (the simulated unmount runs
  * the teardown blocks). Add blocks through `registry`; spread `onLayout` onto
- * the view. Use `navigation: 'immediate'` under tab navigators without animation.
+ * the view. Use `navigationMode: 'immediate'` under tab navigators without animation.
+ * `navigation` and `safeAreaInsets` are compared by identity: pass the same objects on every render, or the
+ * controller is remounted and the teardown blocks run while the component is still mounted. A block added
+ * after the mount misses the load events: add it in an effect declared before this hook.
  */
 export function useLifecycle<T extends object>(
   owner: T,
