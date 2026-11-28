@@ -20,8 +20,8 @@ package com.chenyilong.cyldeallocblockexecutor
  * - `viewSafeAreaInsetsDidChange`: `insetsChanged(insets)`;
  *   `viewWillTransition` and `traitCollectionDidChange`:
  *   `configurationChanged(snapshot)` (size / night mode / font scale);
- * - `willMoveToParent` / `didMoveToParent`: `attach()` / `detach()`
- *   (`Fragment.onAttach` / `onDetach`; an Activity attaches in `create()` and
+ * - `willMoveToParent` / `didMoveToParent`: `attach()` / `destroy()`
+ *   (`Fragment.onAttach` / `onDestroy`; an Activity attaches in `create()` and
  *   detaches in `destroy()`);
  * - `didReceiveMemoryWarning`: `trimMemory(level)` (`onTrimMemory`,
  *   `onLowMemory`);
@@ -40,6 +40,7 @@ class LifecycleController<T : Any>(owner: T) {
     private var destroyed = false
     private var appearPending = false
     private var disappearPending = false
+    private var paused = false
     private var lastInsets: Insets? = null
     private var lastConfig: ConfigSnapshot? = null
     private var onScreen = false
@@ -72,26 +73,36 @@ class LifecycleController<T : Any>(owner: T) {
 
     fun start() {
         appearPending = true
+        paused = false
         around(LifecycleEvent.viewWillAppear)
     }
 
-    fun resume() = around(LifecycleEvent.viewIsAppearing)
+    fun resume() {
+        paused = false
+        around(LifecycleEvent.viewIsAppearing)
+    }
 
-    /** The first frame after `resume()` was drawn. */
+    /** The first frame after `resume()` was drawn. A paused owner is leaving: it gets `viewDidAppear` but not `didEnterScreen`. */
     fun resumedAndDrawn() {
         if (!appearPending) return
         appearPending = false
         around(LifecycleEvent.viewDidAppear)
-        screenVisible(true)
+        if (!paused) screenVisible(true)
     }
 
     fun pause() {
+        paused = true
         disappearPending = true
         around(LifecycleEvent.viewWillDisappear)
     }
 
+    /** A pending `viewDidAppear` is sent before `viewDidDisappear`; without a pause it is dropped. */
     fun stop() {
-        if (!disappearPending) return
+        if (!disappearPending) {
+            appearPending = false
+            return
+        }
+        resumedAndDrawn()
         disappearPending = false
         around(LifecycleEvent.viewDidDisappear)
         screenVisible(false)
@@ -109,7 +120,7 @@ class LifecycleController<T : Any>(owner: T) {
 
     /** Fires `didEnterScreen` / `didLeaveScreen` on transitions only. */
     fun screenVisible(visible: Boolean) {
-        if (onScreen == visible || destroyed) return
+        if (onScreen == visible || (destroyed && visible)) return
         onScreen = visible
         around(if (visible) LifecycleEvent.didEnterScreen else LifecycleEvent.didLeaveScreen)
     }
@@ -156,6 +167,7 @@ class LifecycleController<T : Any>(owner: T) {
         destroyed = true
         resumedAndDrawn()
         stop()
+        screenVisible(false)
         around(LifecycleEvent.willMoveToParent, LifecycleInfo(parentAttached = false))
         around(LifecycleEvent.didMoveToParent, LifecycleInfo(parentAttached = false))
         registry.runDealloc()

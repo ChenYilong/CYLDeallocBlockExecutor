@@ -239,4 +239,32 @@ void forwardAndScrollHelperTests() {
       expect(calls, isEmpty);
     });
   });
+
+  test('teardown mid-scroll: global observers get the end of scrolling once, the owner hears nothing', () {
+    LifecycleCenter.reset();
+    final owner = Owner();
+    final registry = LifecycleRegistry.of(owner)..hookInstalled = true;
+    final calls = <String>[];
+    LifecycleCenter.whileUserScrolls(pause: () => calls.add('pause'), resume: () => calls.add('resume'));
+    registry.addLifecycleCallback<Owner>(LifecycleEvent.scrollDidEndScrolling, (o, i, x) => calls.add('owner'));
+    registry.fireAutomatic(LifecycleEvent.scrollWillBeginDragging, LifecycleTiming.afterSuper, info(LifecycleEvent.scrollWillBeginDragging));
+    registry.runDealloc();
+    registry.runDealloc();
+    expect(calls, ['pause', 'resume']);
+    expect(LifecycleCenter.isUserScrolling, isFalse);
+    LifecycleCenter.reset();
+  });
+
+  test('teardown after scrolling ended sends no extra resume', () {
+    LifecycleCenter.reset();
+    final owner = Owner();
+    final registry = LifecycleRegistry.of(owner)..hookInstalled = true;
+    final calls = <String>[];
+    LifecycleCenter.whileUserScrolls(pause: () => calls.add('pause'), resume: () => calls.add('resume'));
+    registry.fireAutomatic(LifecycleEvent.scrollWillBeginDragging, LifecycleTiming.afterSuper, info(LifecycleEvent.scrollWillBeginDragging));
+    registry.fireAutomatic(LifecycleEvent.scrollDidEndScrolling, LifecycleTiming.afterSuper, info(LifecycleEvent.scrollDidEndScrolling));
+    registry.runDealloc();
+    expect(calls, ['pause', 'resume']);
+    LifecycleCenter.reset();
+  });
 }

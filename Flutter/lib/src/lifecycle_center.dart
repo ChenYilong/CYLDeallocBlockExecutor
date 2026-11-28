@@ -159,6 +159,18 @@ class LifecycleCenter {
     _scrolling.clear();
   }
 
+  /// Called by a registry as its owner is torn down. An owner removed while it
+  /// is still scrolling gets no end of scrolling of its own, so the global
+  /// observers get one here: each [whileUserScrolls] pause is followed by a
+  /// resume. The owner's blocks stay silent.
+  static void endScrollingAtTeardown(Object owner) {
+    if (!_scrolling.any((r) => identical(r.target, owner))) return;
+    for (final timing in const [LifecycleTiming.beforeSuper, LifecycleTiming.afterSuper]) {
+      dispatch(owner, LifecycleEvent.scrollDidEndScrolling, null, timing,
+          LifecycleInfo(event: LifecycleEvent.scrollDidEndScrolling, timing: timing));
+    }
+  }
+
   /// Called by a registry after the owner's own blocks of (event, timing) ran.
   static void dispatch(Object owner, LifecycleEvent? event, String? custom,
       LifecycleTiming timing, LifecycleInfo info) {

@@ -67,6 +67,39 @@ class LifecycleControllerTest {
         assertEquals(listOf("viewDidAppear", "viewDidDisappear"), after())
     }
 
+    @Test fun aPendingAppearIsSentBeforeDisappearWhenStopArrivesBeforeTheFirstFrame() {
+        watch(viewDidAppear, viewDidDisappear, didEnterScreen)
+        c.start(); c.resume(); c.pause(); c.stop()
+        c.destroy()
+        assertEquals(listOf("viewDidAppear", "viewDidDisappear"), after())
+    }
+
+    @Test fun startAndStopWithoutResumeLeavesNoAppearForDestroy() {
+        watch(viewDidAppear, didEnterScreen)
+        c.start(); c.stop()
+        c.destroy()
+        assertEquals(emptyList<String>(), after())
+    }
+
+    @Test fun aFirstFrameAfterPauseDoesNotEnterTheScreen() {
+        watch(viewDidAppear, didEnterScreen)
+        c.start(); c.resume(); c.pause(); c.resumedAndDrawn()
+        assertEquals(listOf("viewDidAppear"), after())
+    }
+
+    @Test fun aFirstFrameAfterPauseAndResumeEntersTheScreen() {
+        watch(viewDidAppear, didEnterScreen)
+        c.start(); c.resume(); c.pause(); c.resume(); c.resumedAndDrawn()
+        assertEquals(listOf("viewDidAppear", "didEnterScreen"), after())
+    }
+
+    @Test fun destroyingAnOnScreenOwnerLeavesTheScreen() {
+        watch(didEnterScreen, didLeaveScreen)
+        c.start(); c.resume(); c.resumedAndDrawn()
+        c.destroy()
+        assertEquals(listOf("didEnterScreen", "didLeaveScreen"), after())
+    }
+
     @Test fun layoutFiresDidLayoutWithInvokeOnceAndRearm() {
         c.registry.addLifecycleCallback<Any>(viewDidLayoutSubviews, invokeOnce = true) { _, _, _ -> log += "layout" }
         c.layout(); c.layout()

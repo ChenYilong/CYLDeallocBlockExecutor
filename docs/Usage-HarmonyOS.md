@@ -9,7 +9,7 @@ Reference / 参考: [Cross-Platform-API.md](Cross-Platform-API.md) (every row an
 
 | 中文 | English |
 |:--|:--|
-| 源码在仓库的 `HarmonyOS/`（普通 TypeScript），HAR 模块脚手架在 `HarmonyOS/cyldeallocblockexecutor`。脚手架是静态编写的，尚未用 hvigor 构建；ArkTS 严格规则可能不接受 `any`、`in`、对象展开，见 [Cross-Platform-API.md](Cross-Platform-API.md)。 | The source is the repository's `HarmonyOS/` (plain TypeScript); the HAR module scaffolding is `HarmonyOS/cyldeallocblockexecutor`. The scaffolding was written statically and never built with hvigor; ArkTS's strict rules may reject `any`, `in` and object spread, see [Cross-Platform-API.md](Cross-Platform-API.md). |
+| 源码在仓库的 `HarmonyOS/`（普通 TypeScript），HAR 模块脚手架在 `HarmonyOS/cyldeallocblockexecutor`。该模块已用 hvigor 构建（Cross-Platform-API.md 第 13 轮）；ArkTS 严格规则可能不接受 `any`、`in`、对象展开，见 [Cross-Platform-API.md](Cross-Platform-API.md)。 | The source is the repository's `HarmonyOS/` (plain TypeScript); the HAR module scaffolding is `HarmonyOS/cyldeallocblockexecutor`. The module has been built with hvigor (round 13 in Cross-Platform-API.md); ArkTS's strict rules may reject `any`, `in` and object spread, see [Cross-Platform-API.md](Cross-Platform-API.md). |
 
 ## Basic use / 基本用法
 

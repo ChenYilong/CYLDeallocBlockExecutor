@@ -28,7 +28,8 @@ class MainApplication : Application(), ReactApplication {
   }
 
   // Android has no `AppState` memoryWarning: forward the trim callbacks as the device event the library listens to.
-  // `TRIM_MEMORY_UI_HIDDEN` (20) only means the UI went to the background, so it is not a warning (same rule as the Android binding).
+  // `TRIM_MEMORY_UI_HIDDEN` (20) only means the UI went to the background, so it is not a warning (the Android binding
+  // skips it too). This host forwards from RUNNING_LOW; the binding itself starts at RUNNING_CRITICAL.
   override fun onTrimMemory(level: Int) {
     super.onTrimMemory(level)
     if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW && level != ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
