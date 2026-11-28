@@ -4,6 +4,36 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
+### TODO: enforce the file-read scope with a hook (2026-11-29, branch `docs/learn-codebase-notes`)
+
+**Context.** The `file-scope` rule in `AGENTS.md` was only text. A hook of the surrounding notes folder also sends `instructions.md` files from parent folders into the conversation.
+
+**Requirements (English translation of the prompt).** Add a hook or permission setting that enforces the read limit. When a repository has `.git/NO_AUTO_SYNC`, parent `instructions.md` files must not be sent into the conversation automatically.
+
+**Prompt (verbatim).** ❯ fix 添加用来强制限制读取的 hook 或权限设置。笔记库现有的 hook 还可能自动把上级 instructions.md 送进对话。 根据 .git/NO_AUTO_SYNC; 来进行判断， 如果有 该文件，就禁止 自动把上级 instructions.md 送进对话
+
+**Status.** DONE. Added `.claude/hooks/file_scope.py`, registered for this repository and in the notes folder's local settings. The notes folder's injection hook now leaves out every `instructions.md` outside a repository that has `.git/NO_AUTO_SYNC`; that hook is not part of this repository. Tested by running both scripts with made-up hook input: 23 read-scope cases matched the expected result, one of them a known gap (a path read inside a program), and the hook stayed inactive without the tag. The injection cases matched. Not observed: a permission prompt from the new hook in a running session.
+
+### DONE: limit file reads to this repository in the agent rules (2026-11-29, branch `docs/learn-codebase-notes`)
+
+**Context.** `AGENTS.md` had no rule about which files an agent may read.
+
+**Requirements (English translation of the prompt).** Write in the agent document, entirely in English and in a suitable section: by default, file reads are limited to files under this repository's path, so they do not go beyond the project. Going beyond it needs the owner's authorization. Reading files outside the Git repository without permission is forbidden. The repository scope is defined by the folder (project) name that this agent file appends to the greeting.
+
+**Prompt (verbatim).** 全英全英文写入 在agent 文档中，标注， 默认文件读取操作限制在本仓库路径下的文件，避免超过 本项目范围， 超过的话， 需要我的授权。 禁止不经允许超出我的git仓库所在范围进行文件阅读操作。 具体git仓库范围，以本agent文件中打招呼时候追加的文件夹， 项目名为准。 全英文写入agent 合适章节
+
+**Result.** Added the `file-scope` rule to `AGENTS.md`, with the `reply-greeting` rule that names the project. These are written rules; the hook that enforces them is the task above.
+
+### DONE: learn-codebase on macOS (2026-11-29, branch `docs/learn-codebase-notes`)
+
+**Context.** The notes in [learn-codebase/](learn-codebase/README.md) describe `505d187` and were produced on Windows. This computer had no claude-mem watch root for this repository.
+
+**Requirements (English translation of the prompt).** Pull, follow `docs/learn-codebase/README.md` to finish the setup, then continue with learn-codebase.
+
+**Prompt (verbatim).** GIT PULL THEN follow docs/learn-codebase/readme to finish setup, and continue to do  learn-codebase
+
+**Result.** Added this repository as a claude-mem watch root on the Mac. Read the 133 source files in full. New notes: [learn-codebase-2026-11-29-mac/](learn-codebase/learn-codebase-2026-11-29-mac/README.md). Tests on an export of `f935876`: iOS 89 / 89 (Debug and Release, both launches), Android core 41 / 41 and binding 12 / 12, Flutter 43 / 43 with a clean analyze, React Native 56 / 56, HarmonyOS 47 / 47, Mini Program 65 / 65. New findings, reproduced: two Flutter appear-order bugs (widget tests, no device) and the Android helper script's Gradle version. Also reproduced on iOS: F8 and the same-key replacement across block kinds. No library code changed. The notes are not reviewed.
+
 ### TODO: round 18, advisor review of the all-platform score and the next plan (2026-11-24, branch `integration/round-18`)
 
 **Context.** Round 17 ended at an effect score of about 90.2 / 100 (cell score 205 / 205, saturated). Review, deductions and plan: [Cross-Platform-API.md](Cross-Platform-API.md#round-18-advisor-review-2026-11-24).
