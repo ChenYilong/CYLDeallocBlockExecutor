@@ -333,7 +333,7 @@ commit and push, then open a PR to master
 
 </details>
 
-Status: TODO.
+Status: DONE (2026-11-29). Committed as `502e4ac`, pushed, and opened [PR #35](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/35) to `master`; it also carries the two notes commits. Not merged. The scan of the added lines found no local user name, personal address or key. The emulator runs and the event-order question stay open and are listed in the PR.
 
 ## Design (reviewed by the advisor, 2026-11-22)
 
