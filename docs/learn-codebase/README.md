@@ -242,3 +242,4 @@ Cleaning the committed files does not change old records in the local claude-mem
 | Folder | Commit described | Start here |
 |---|---|---|
 | [`learn-codebase-2026-11-29/`](learn-codebase-2026-11-29/README.md) | `505d187` | Its `README.md`, then `09-findings.md` |
+| [`learn-codebase-2026-11-29-mac/`](learn-codebase-2026-11-29-mac/README.md) (adds to the row above: macOS test runs, new findings, re-check) | `f935876` | Its `README.md`, then `01-new-findings.md` |
