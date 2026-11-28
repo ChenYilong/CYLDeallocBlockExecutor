@@ -318,6 +318,21 @@ Fourth item (owner prompt verbatim: "merge #27 and #30", 2026-11-27): merge PR #
 
 Status: DONE (2026-11-27). #27 merged as `601de23` (9 / 9 checks), #30 merged as `0e2ca33` (9 / 9 checks; its CI ran on the old base `4276a6d`, but the two PRs share no code file, only the two docs, which merged without conflict). Both branches kept: consumers pin `5ba2813`, `32c2103`, `eab21d1`. PRs #28 and #29 retargeted to `master`; both then conflicted in `docs/Lifecycle-Callbacks.md` (task-log entries added at the same place). #28: `master` merged in, both sides kept. #29 (owned by the CYLSearchViewController session) not touched: it needs the same merge.
 
+## TODO: Find the most recently updated docs and finish their open TODO (2026-11-29)
+
+Context: the one task-log entry still marked `Status: TODO` is "Merge #33 when green, otherwise fix the CI error" below, with its follow-up for #29. On 2026-11-29 both pull requests show 9 / 9 checks passed. #33 is still a draft; the one merge condition in its description (retarget to `master` after #27) is met.
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+找到最近更细腻过得文档， 找到todo ，fix todo
+
+</details>
+
+English: "Find the most recently updated docs, find the TODOs, and fix them." ("更细腻过得" is read as a typing slip for "更新过的", "updated".)
+
+Status: TODO.
+
 ## TODO: Merge #33 when green, otherwise fix the CI error (2026-11-27)
 
 Context: PR #33 (Windows session) carries the Mini Program `onResize` core fix `b792f24` that the DevTools pass (11 / 11 on `5cbc571`) depends on.
