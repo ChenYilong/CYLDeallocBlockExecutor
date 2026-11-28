@@ -10,7 +10,7 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 **English translation.** Open a pull request.
 
-**Status.** TODO.
+**Status.** DONE. [PR #36](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/36) into `master`. At opening it had no conflict with `master`. It shares two commits with PR #35. Not merged.
 
 ### TODO: enforce the file-read scope with a hook (2026-11-29, branch `docs/learn-codebase-notes`)
 
