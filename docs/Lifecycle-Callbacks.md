@@ -4,6 +4,14 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
+### TODO: open the pull request for the notes branch (2026-11-29, branch `docs/learn-codebase-notes`)
+
+**Prompt (verbatim).** 开 PR
+
+**English translation.** Open a pull request.
+
+**Status.** TODO.
+
 ### TODO: enforce the file-read scope with a hook (2026-11-29, branch `docs/learn-codebase-notes`)
 
 **Context.** The `file-scope` rule in `AGENTS.md` was only text. A hook of the surrounding notes folder also sends `instructions.md` files from parent folders into the conversation.
