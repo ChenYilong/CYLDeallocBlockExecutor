@@ -17,6 +17,7 @@ Reference / 参考: [Cross-Platform-API.md](Cross-Platform-API.md) (every row an
 |:--|:--|
 | 页面把自己的回调转交给 `LifecycleController`：`aboutToAppear`、`onPageShow`、`onPageHide`、`aboutToDisappear`、`onAreaChange`、窗口避让区、配置变化、`onMemoryLevel`。`aboutToDisappear` 运行销毁块。 | The page forwards its own callbacks to `LifecycleController`: `aboutToAppear`, `onPageShow`, `onPageHide`, `aboutToDisappear`, `onAreaChange`, window avoid areas, configuration changes, `onMemoryLevel`. `aboutToDisappear` runs the teardown blocks. |
 | 限制：ArkUI 没有 `super`，也没有过渡结束回调，所以出现的三个事件连续触发；`viewWillLayoutSubviews`、`viewLayoutMarginsDidChange` 为 N/A。 | Limits: ArkUI has no `super` and no transition end, so the three appear events fire back to back; `viewWillLayoutSubviews` and `viewLayoutMarginsDidChange` are N/A. |
+| `viewWillTransition` 只来自根组件的 `onAreaChange`，`info.size` 的单位是 vp。使用 `CYLLifecycleBridge` 时同样要转交 `onAreaChange`：`attachWindow` 不订阅窗口尺寸，不转交就收不到这个事件。 | `viewWillTransition` comes only from the root component's `onAreaChange`, and `info.size` is in vp. With `CYLLifecycleBridge`, forward `onAreaChange` too: `attachWindow` does not subscribe the window size, so without it this event never fires. |
 
 ```typescript
 @Entry
