@@ -542,3 +542,21 @@ CYLTabBarController `8c68e4fe` (`fix: 🐛 Android animationsPaused reaches tab 
 No crash-buffer entry for either app. Not run: the plus button animation and a tab selected while paused (the CYLTabBarController session reports both as not covered by the fix), and iOS.
 
 Re-score (estimate, same emulator-only conditions): Flutter 94 to **100**, React Native 97 to **100**, from the 6 and 3 points that round 19 gave these rows.
+
+### Round 19 row 8, CYLTabBarController Mini Program: static check only (2026-11-30)
+
+CYLTabBarController `8c68e4fe`, `CrossPlatform/wechat-miniprogram-cyltabbar`. **Not passed. WeChat DevTools was not run.** From a read and search of the component and example sources:
+
+| Event in row 8 | What would have to call this library | Found |
+|:---|:---|:---|
+| `traitCollectionDidChange` | `themeChanged(theme)` on a `LifecycleController` | no call. The tab bar's `wx.onThemeChange` listener only redraws; the example app's listener only updates its tab bar state |
+| `viewWillTransition` | `onResize(size)` on a controller, `pageLifetimes.resize` forwarded by hand, or `withLifecycle` | none; no `wx.onWindowResize` either. No `pageOrientation` or `resizable` setting was found in the JSON files |
+| `didReceiveMemoryWarning` | `memoryWarning()` on a controller | no call. The example's `wx.onMemoryWarning` listener runs its own page unloading demo |
+
+The tab bar and the animated item create a controller and forward `onLoad` / `onUnload`; the example's scroll helper forwards scrolling. So, from the code, the DevTools menu actions alone cannot produce the three library events in this app.
+
+Also: the vendored library copy is at `4276a6d`, which does not include the `onResize` size fix `b792f24`. With that copy, a forwarded system resize event, which nests the size under `size`, gives no width or height. Row 8 asks for `viewWillTransition` with a size.
+
+To run row 8: the wrapper updates the vendored copy to a commit with `b792f24`, forwards the three events and allows rotation (or a scratch host does the same, recorded as a condition, as in row 7). Switching the theme, rotating and simulating the memory warning are DevTools menu actions; the installed DevTools automation skill lists no tool for them, so expect to do them by hand.
+
+Scores are unchanged.

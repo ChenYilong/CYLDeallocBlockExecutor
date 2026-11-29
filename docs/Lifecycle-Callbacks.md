@@ -698,7 +698,7 @@ continue
 
 Context: on 2026-11-27 the owner chose that the library's Windows session runs every Windows row of round 19 ("This session runs them (Recommended)").
 
-Status: DONE (2026-11-30) for the record: the Android and HarmonyOS results of 2026-11-27 are in [Cross-Platform-API.md](Cross-Platform-API.md). Rows 4 and 5 ran later on 2026-11-30 (row 4: the channel passes, the tab icon pause is not shown; row 5: fails in CYLTabBarController code). Row 7 passed later that day with scratch-only host changes, and rows 4 and 5 passed on rerun against the CYLTabBarController fix `8c68e4fe`. Row 8 has not been run. No library code changed, and the library test suites were not run.
+Status: DONE (2026-11-30) for the record: the Android and HarmonyOS results of 2026-11-27 are in [Cross-Platform-API.md](Cross-Platform-API.md). Rows 4 and 5 ran later on 2026-11-30 (row 4: the channel passes, the tab icon pause is not shown; row 5: fails in CYLTabBarController code). Row 7 passed later that day with scratch-only host changes, and rows 4 and 5 passed on rerun against the CYLTabBarController fix `8c68e4fe`. Row 8 got a static check only (later on 2026-11-30, prompt "continue"): not passed, because the Mini Program wrapper does not forward the three events to this library; see [Cross-Platform-API.md](Cross-Platform-API.md). No library code changed, and the library test suites were not run.
 
 ## TODO → DONE: commit the local uncommitted change with the round 19 work (2026-11-30)
 
