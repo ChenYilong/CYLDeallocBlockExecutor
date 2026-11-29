@@ -429,3 +429,18 @@ Trim levels: `RUNNING_LOW` produces no event by design, because the binding repo
 HarmonyOS: **blocked, not run.** The emulator on this machine is x86_64, so arm64 cannot be checked, and no `hidumper` option to set a memory level was found; the DevEco Profiler window has to do it.
 
 Scores are unchanged: these runs do not close the CYLTabBarController rows.
+
+### Round 19 rows 4 and 5 on Windows: `animationsPaused` in the CYLTabBarController wrappers (2026-11-30)
+
+CYLTabBarController `d5f1b436`, exported to a scratch directory; Windows emulator, x86_64, API 37. Scratch-only changes, nothing committed in that repository: the example apps start with Loop on and log each scroll change and each `onLifecycleEvent`; the React Native build also got native log lines. The Nearby tab was selected, and the demo list was flung.
+
+| Row | Result |
+|:---|:---|
+| 4 Flutter (debug APK) | **Channel passes; tab icon pause not shown.** 4 flings: Dart scroll true 4, false 4, `cyl.animation.didPause` 4, `didResume` 4, each within 0.25 s of its scroll change. One item paused each time. The events do not name the item; this example has an extra animated item above the list (`CYLAnimationView`), which is probably the one that paused (inference from the code, not traced). |
+| 5 React Native (release APK) | **FAIL.** `animationsPaused` reaches Android (`setAnimationsPaused` true then false), and badge events reach JavaScript through the same relay, but 4 flings gave 0 `didPause` and 0 `didResume`: the native log showed `pauseAll` finding no playing view each time, while two screenshots seconds apart show different frames of the looping Nearby icon. This example has no extra animated item. |
+
+Cause for row 5, from the source and the log: `CYLTabBarHostView.animationsPaused` calls `CYLAnimatedItemView.pauseAllAnimations()`, which reaches only views that started through `CYLAnimatedItemView.playAnimation()` (`PlayingViews`). The tab icon path found in `CYLTabBarItemAnimationHost.kt` calls the player's `play()` directly. So the pause misses the tab icons, although the property's comment says it pauses every playing tab icon. The Flutter wrapper uses the same host property. The pause code is the same on `7a058c83` (`feat/harmony-animated-item-engines`, not run). This is CYLTabBarController code, not this library.
+
+Build note: the React Native native build fails under a long root (ninja 1.10.2, a 271-character path); it builds from a short root such as `C:\z9`.
+
+Scores are unchanged.
