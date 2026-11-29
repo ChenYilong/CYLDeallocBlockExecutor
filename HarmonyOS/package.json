@@ -4,7 +4,7 @@
   "private": true,
   "description": "Lifecycle and teardown blocks for ArkUI pages, aligned with the iOS CYLDeallocBlockExecutor API.",
   "type": "module",
-  "main": "src/index.ts",
+  "main": "cyldeallocblockexecutor/src/main/ets/index.ts",
   "scripts": {
     "test": "node --import ./test/register.mjs --test \"test/*.test.ts\"",
     "typecheck": "tsc -p ."

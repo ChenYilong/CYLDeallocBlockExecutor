@@ -150,7 +150,7 @@ var themeMap: [String: Any]? {
 
 | 中文 | English |
 |:--|:--|
-| `Example` 演示自动换肤：用 `UIView` 的扩展管理皮肤，用通知触发，所有 `addObserver` 与 `removeObserver` 都在 setter 里。运行后点击屏幕换主题（背景）。`CYLTabBarControllerTestDemo` 演示没有 flag 的 KVO。 | `Example` shows automatic skin switching: a `UIView` extension manages the skin, a notification triggers it, and every `addObserver` / `removeObserver` is in the setter. Tap the screen to change the theme (background). `CYLTabBarControllerTestDemo` shows KVO without a flag. |
+| `Example` 演示自动换肤：用 `UIView` 的扩展管理皮肤，用通知触发，所有 `addObserver` 与 `removeObserver` 都在 setter 里。运行后点击屏幕换主题（背景）。 | `Example` shows automatic skin switching: a `UIView` extension manages the skin, a notification triggers it, and every `addObserver` / `removeObserver` is in the setter. Tap the screen to change the theme (background). |
 
 ----------
 Posted by [微博@iOS程序犭袁](http://weibo.com/luohanchenyilong/)

@@ -8,7 +8,7 @@
 
 The app is a React Navigation native stack (`@react-navigation/native`, `@react-navigation/native-stack`, `react-native-screens`, `react-native-safe-area-context`; autolinking picks the native parts up) with two screens: Home (the list) and Detail. Each screen passes its `navigation` object to `useLifecycle(owner, { navigation, navigationMode: 'stack' })`; `focus`, `blur`, `transitionStart` and `transitionEnd` then fire `viewWillAppear`, `viewIsAppearing`, `viewDidAppear`, `viewWillDisappear`, `viewDidDisappear`, and `didEnterScreen` / `didLeaveScreen` follow the did events. Lines read `CYL EVENT n name screen=Home|Detail`.
 
-Test (written statically, not run yet): launch, then `push Detail`, then `Back`. Expect on Home: `viewWillAppear`, `viewIsAppearing`, `viewDidAppear`, `didEnterScreen` after launch; after the push Home logs `viewWillDisappear`, `viewDidDisappear`, `didLeaveScreen` and Detail logs the appear four; after Back Detail logs the disappear three then `CYL EVENT teardown screen=Detail`, and Home logs the appear four again.
+Test (device results are in `docs/Cross-Platform-API.md`): launch, then `push Detail`, then `Back`. Expect on Home: `viewWillAppear`, `viewIsAppearing`, `viewDidAppear`, `didEnterScreen` after launch; after the push Home logs `viewWillDisappear`, `viewDidDisappear`, `didLeaveScreen` and Detail logs the appear four; after Back Detail logs the disappear three then `CYL EVENT teardown screen=Detail`, and Home logs the appear four again.
 
 Android release build (the JavaScript is bundled, no Metro needed), in a copy on APFS if the checkout is on exFAT:
 
@@ -37,5 +37,5 @@ override fun onTrimMemory(level: Int) {
 }
 ```
 
-Without the forwarding the event stays unfired (a missing source). Written statically: it has not been built or run yet
-(test: `adb shell am send-trim-memory <package> RUNNING_LOW` after Home, look for `didReceiveMemoryWarning` in the log).
+Without the forwarding the event stays unfired (a missing source). It ran on an Android emulator in round 17
+(`docs/Cross-Platform-API.md`; test: `adb shell am send-trim-memory <package> RUNNING_LOW` after Home, look for `didReceiveMemoryWarning` in the log).

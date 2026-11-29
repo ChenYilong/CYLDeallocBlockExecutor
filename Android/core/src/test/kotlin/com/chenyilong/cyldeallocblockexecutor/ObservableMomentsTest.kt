@@ -15,6 +15,27 @@ class ObservableMomentsTest {
     @BeforeTest fun reset() = LifecycleCenter.reset()
     @AfterTest fun clean() = LifecycleCenter.reset()
 
+    @Test fun teardownMidScrollSendsGlobalObserversTheEndOfScrollingOnceAndNothingToTheOwner() {
+        val calls = mutableListOf<String>()
+        LifecycleCenter.whileUserScrolls(pause = { calls.add("pause") }, resume = { calls.add("resume") })
+        registry.addLifecycleCallback<Any>(LifecycleEvent.scrollDidEndScrolling) { _, _, _ -> calls.add("owner") }
+        registry.fireAutomatic(LifecycleEvent.scrollWillBeginDragging, LifecycleTiming.afterSuper)
+        registry.runDealloc()
+        registry.runDealloc()
+        assertEquals(listOf("pause", "resume"), calls)
+        assertFalse(LifecycleCenter.isUserScrolling)
+    }
+
+    @Test fun teardownAfterScrollingEndedSendsNoExtraResume() {
+        val calls = mutableListOf<String>()
+        LifecycleCenter.whileUserScrolls(pause = { calls.add("pause") }, resume = { calls.add("resume") })
+        registry.fireAutomatic(LifecycleEvent.scrollWillBeginDragging, LifecycleTiming.afterSuper)
+        registry.fireAutomatic(LifecycleEvent.scrollDidEndScrolling, LifecycleTiming.afterSuper)
+        registry.runDealloc()
+        LifecycleRegistry.of(Any()).runDealloc()
+        assertEquals(listOf("pause", "resume"), calls)
+    }
+
     @Test fun customEventsRunInIdentifierOrderWithTheNameAndUserInfo() {
         val a = registry.addCustomCallback<Any>("cyl.badge.didShow") { o, id, info -> assertTrue(o === owner); log.add("a$id ${info.customEvent} ${info.userInfo?.get("value")}") }
         val b = registry.addCustomCallback<Any>("cyl.badge.didShow") { _, id, _ -> log.add("b$id") }
