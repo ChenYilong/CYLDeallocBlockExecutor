@@ -406,3 +406,26 @@ Scratch copy (`git archive`, nothing changed in that repository) of CYLTabBarCon
 Failures and skips, none in this library: two tests stop at `no fold control for .cyl-home-row[...]` (the CollectionViewClassifyMenu tag list at the pinned `a40c4ee` has no fold control: the open request of the handoff); the launch-sequence test expects the Liquid Glass tap to turn the city badge into a `#AF52DE` dot and gets an empty badge (CYLTabBarController behaviour, item 55); the three scroll tests skip because the bar's four items have no `#cyl-item-animation` node with lottie installed (checked: no GIF choice in storage; the example configuration decides, CYLTabBarController side). Reported to the CYLTabBarController Windows session.
 
 Re-score (estimate): Mini Program 94 to **97** (the load problem is gone, 3 of 4: not traced by a run). Average about **94.8 / 100**.
+
+### Round 19 runs on Windows, library examples (2026-11-27, recorded 2026-11-30)
+
+Tested `0e2ca33` (`master` at that time), exported to a scratch directory. These are this repository's own Android example app, not the CYLTabBarController hosts that [Test-Handoff.md, round 19](Test-Handoff.md#round-19-handoff-2026-11-27-the-runs-that-close-the-remaining-points-by-integrator-sessions) names. Evidence is the logcat output read during the run (tag `CYL`); the screenshots were in a temporary directory that has since been cleared.
+
+Android: `./gradlew :example:assembleDebug` successful; Windows emulator, x86_64, API 37.
+
+| Screen | Step | Result |
+|:---|:---|:---|
+| list | open | PASS: the appear events |
+| list | 3 flings | PASS: pauses 3, resumes 3 |
+| list | dark mode | PASS: `traitCollectionDidChange` |
+| list | rotation | PASS: `viewWillTransition` |
+| list | `send-trim-memory RUNNING_CRITICAL` | PASS: `didReceiveMemoryWarning` |
+| list | Back | PASS: disappear and move events, then the fragment teardown block |
+| NestedScrollView | 4 flings in alternating directions | PASS: every pause has its resume |
+| NestedScrollView | dark mode, rotation, `RUNNING_CRITICAL`, Back | PASS: the same events, then the activity teardown block |
+
+Trim levels: `RUNNING_LOW` produces no event by design, because the binding reports `didReceiveMemoryWarning` only for `TRIM_MEMORY_RUNNING_CRITICAL` or higher, or `TRIM_MEMORY_COMPLETE`. A background level such as `MODERATE` is rejected by `adb` for a foreground process. Round 19 row 7 names `RUNNING_LOW`: use `RUNNING_CRITICAL`. A fling animates for 1 to 3 seconds, so read the pause and resume counts after it has ended.
+
+HarmonyOS: **blocked, not run.** The emulator on this machine is x86_64, so arm64 cannot be checked, and no `hidumper` option to set a memory level was found; the DevEco Profiler window has to do it.
+
+Scores are unchanged: these runs do not close the CYLTabBarController rows.

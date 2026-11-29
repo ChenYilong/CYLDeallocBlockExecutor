@@ -233,6 +233,19 @@ English: "Continue the TODO (missing points). Advisor (Opus): review the current
 
 Status: DONE (2026-11-27, delivered). The advisor was rate-limited for this turn, so the review is from the round 18 deduction table and the 2026-11-27 runs: no library code is missing; the rest is runs and owner steps. The runs are in [Test-Handoff.md, round 19](Test-Handoff.md#round-19-handoff-2026-11-27-the-runs-that-close-the-remaining-points-by-integrator-sessions), sent to mac/CYLTabBarController (rows 1, 2), mac/CYLDeallocBlockExecutor (row 3) and winsCYLTabBarController (rows 4 to 8). Compile check here: `node --check` on every Mini Program file, clean; no other platform's code changed in this branch.
 
+## TODO: record the round 19 Windows runs (2026-11-30, branch `test/round19-windows-results`)
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+continue
+
+</details>
+
+Context: on 2026-11-27 the owner chose that the library's Windows session runs every Windows row of round 19 ("This session runs them (Recommended)").
+
+Status: DONE (2026-11-30) for the record: the Android and HarmonyOS results of 2026-11-27 are in [Cross-Platform-API.md](Cross-Platform-API.md). Round 19 rows 4, 5 and 8 and the CYLTabBarController part of row 7 have not been run by this session. No library code changed and no tests were run for this entry.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
