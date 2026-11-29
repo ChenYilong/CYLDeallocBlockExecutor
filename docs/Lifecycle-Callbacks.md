@@ -323,6 +323,18 @@ Add a root CLAUDE.md with @AGENTS.md, then commit and push.
 
 Status: DONE (2026-11-29). Added a root `CLAUDE.md` that contains only the import of `AGENTS.md`, so Claude Code sessions in this repository load the agent rules. Whether a new session loads them was not tested. This entry, the guide and the `memory` rule are committed and pushed together.
 
+## TODO: Check the local uncommitted code and finish it (2026-11-30)
+
+Prompt (verbatim): "检查本地uncommitted code ，结合上下文继续完成，并整合进正在完成的任务中 提交到本分支。"
+
+English: "Check the local uncommitted code, finish it using the context, merge it into the task in progress, and commit to this branch."
+
+Status: DONE (2026-11-30), no code to commit.
+
+- This checkout (`docs/learn-codebase-notes`) had no uncommitted or untracked files, and the repository had no stash. The other local worktrees are listed by Git as `prunable`; their directories were not opened.
+- One local commit was on no remote: `22c4a52` on `feat/screen-focus-events-rebased` (`didTouchOutside`). Not merged: it still uses the old event name `didBecomeActiveOnScreen`, so merging it would undo the rename to `appDidBecomeActiveOnScreen`. Compared with PR #29 (`bdfea93`), its code differs only in that name; the added lines not found in PR #29 carry the old name. The local branch was kept.
+- Task in progress: PR #28 passes 9 / 9 checks on `7efec1f` (the conflict merge) and is mergeable. PR #29 (`bdfea93`) also passes 9 / 9 and is mergeable. PR #33 is merged. Neither #28 nor #29 was merged here: that waits for the owner.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
