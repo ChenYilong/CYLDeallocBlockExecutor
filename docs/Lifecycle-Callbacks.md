@@ -687,7 +687,7 @@ Prompt (verbatim): "fix #28"
 
 Status: DONE (2026-11-30). Merged `master` `7466fd8` into `feat/example-taglist`. One conflict, in `Cross-Platform-API.md`: both sides added sections at the same place, so both are kept, with a note on the outdated statements of the round 19 review. No build or test was run locally; CI on the PR verifies the merge.
 
-## TODO: record the round 19 Windows runs (2026-11-30, branch `test/round19-windows-results`)
+## TODO → DONE: record the round 19 Windows runs (2026-11-30, branch `test/round19-windows-results`, merged through PR #37 into `docs/learn-codebase-notes`, PR #36)
 
 <details>
 <summary>Original prompt (verbatim)</summary>
