@@ -11,29 +11,41 @@ Reference / 参考: [Cross-Platform-API.md](Cross-Platform-API.md) (every row an
 |:--|:--|
 | 包在仓库的 `ReactNative/` 目录（TypeScript，未发布到 npm）。核心 `registry` 与 `controller` 不依赖 `react-native`，只有 `native.ts` 引入 `react-native` 和 `react`。 | The package is the repository's `ReactNative/` folder (TypeScript, not on npm yet). The core `registry` and `controller` do not import `react-native`; only `native.ts` imports `react-native` and `react`. |
 
+| 中文 | English |
+|:--|:--|
+| 仓库根目录没有 `package.json`，不能用 `github:` 直接安装。请先克隆仓库，再用 `file:` 依赖 `ReactNative/` 目录。npm 会建立软链接，因此 Metro 需要把该目录加入 `watchFolders`（未在宿主应用里验证）。 | The repository root has no `package.json`, so a `github:` dependency cannot install it. Clone the repository and depend on its `ReactNative/` folder with `file:`. npm links the folder, so Metro needs it in `watchFolders` (not tried in a host app). |
+
 ```json
-{ "dependencies": { "cyl-dealloc-block-executor": "github:ChenYilong/CYLDeallocBlockExecutor#feat/lifecycle-callbacks" } }
+{ "dependencies": { "cyl-dealloc-block-executor": "file:../CYLDeallocBlockExecutor/ReactNative" } }
 ```
 
 ## Basic use / 基本用法
 
 | 中文 | English |
 |:--|:--|
-| `useLifecycle(owner)` 在组件挂载时开始、卸载时清理（兼容 StrictMode 的“挂载-卸载-挂载”）。事件来源：挂载 / 卸载、React Navigation 的 `focus` / `blur` / `transition*`、`onLayout`、`Dimensions`、`Appearance`、`AppState`（`memoryWarning` 仅 iOS）、安全区（需要注入）。 | `useLifecycle(owner)` starts on mount and cleans up on unmount (it handles StrictMode's mount, unmount, mount). Sources: mount / unmount, React Navigation `focus` / `blur` / `transition*`, `onLayout`, `Dimensions`, `Appearance`, `AppState` (`memoryWarning`: iOS only), safe area (inject it). |
+| `useLifecycle(owner)` 在组件挂载时开始、卸载时清理（兼容 StrictMode 的“挂载-卸载-挂载”）。事件来源：挂载 / 卸载、React Navigation 的 `focus` / `blur` / `transition*`、`onLayout`、`Dimensions`、`Appearance`、`AppState`（`memoryWarning` 仅 iOS；Android 上由宿主把 `onTrimMemory` 转发为设备事件 `cylMemoryWarning`，见 `ReactNative/example`）、安全区（需要注入）。 | `useLifecycle(owner)` starts on mount and cleans up on unmount (it handles StrictMode's mount, unmount, mount). Sources: mount / unmount, React Navigation `focus` / `blur` / `transition*`, `onLayout`, `Dimensions`, `Appearance`, `AppState` (`memoryWarning`: iOS only; on Android the host forwards `onTrimMemory` as the device event `cylMemoryWarning`, see `ReactNative/example`), safe area (inject it). |
 | 限制：React 没有 `super`，`beforeSuper` 与 `afterSuper` 连续触发；`viewWillLayoutSubviews`、`viewLayoutMarginsDidChange` 为 N/A；Tab 导航不带动画时用 `navigationMode: 'immediate'`。 | Limits: React has no `super`, so `beforeSuper` and `afterSuper` fire back to back; `viewWillLayoutSubviews` and `viewLayoutMarginsDidChange` are N/A; use `navigationMode: 'immediate'` under tab navigators without animation. |
 
+| 中文 | English |
+|:--|:--|
+| **`navigation` 与 `safeAreaInsets` 按引用比较**：每次渲染都要传同一个对象（React Navigation 传入的 `navigation` 是稳定的；自己构造的安全区来源请用 `useMemo`）。传入新对象会卸载并重新挂载控制器，在组件仍然挂载时就运行销毁块。 | **`navigation` and `safeAreaInsets` are compared by identity**: pass the same object on every render (React Navigation's `navigation` prop is stable; wrap a safe-area source you build in `useMemo`). A new object detaches and reattaches the controller, which runs the teardown blocks while the component is still mounted. |
+| **添加时机**：挂载之后才添加的块会错过 `viewDidLoad` 与 `didMoveToParent`。请像下面这样在 `useLifecycle` 之前声明的 effect 里添加，并带上 key，避免 StrictMode 的二次挂载重复添加。 | **When to add blocks**: a block added after the mount misses `viewDidLoad` and `didMoveToParent`. Add them in an effect declared before `useLifecycle`, as below, with keys so StrictMode's second mount does not add them twice. |
+
 ```tsx
+import { LifecycleRegistry } from 'cyl-dealloc-block-executor';
 import { useLifecycle } from 'cyl-dealloc-block-executor/src/native';
 
 function Screen({ navigation }) {
   const owner = useRef({}).current;
-  const { registry, onLayout } = useLifecycle(owner, { navigation });
-
+  // Declared BEFORE useLifecycle: effects run in order, so these blocks exist when the screen mounts.
   useEffect(() => {
-    registry.addLifecycleCallback('viewWillAppear', (o, id, info) => { /* ... */ });
+    const registry = LifecycleRegistry.of(owner);
+    registry.addLifecycleCallback('viewWillAppear', (o, id, info) => { /* ... */ }, { key: 'appear' });
     registry.addLifecycleCallback('traitCollectionDidChange', (o, id, info) => applyTheme(info.previousColorScheme), { key: 'theme' });
     registry.addDeallocCallback((o) => themeCenter.remove(o), { key: 'theme' });
-  }, [registry]);
+  }, [owner]);
+
+  const { onLayout } = useLifecycle(owner, { navigation });
 
   return <View onLayout={onLayout} />;
 }

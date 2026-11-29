@@ -26,6 +26,7 @@ AndroidBinding.install(this)
 |:--|:--|
 | 每个对象一个注册表（按对象身份，不是 `equals`）。块收到 `owner`、自己的标识和 `info`。事件名与 iOS 相同；`Activity` / `Fragment` 的 `onStart` 对应 `viewWillAppear`，`onResume` 对应 `viewIsAppearing`，首帧绘制后是 `viewDidAppear`。 | One registry per object (by identity, not `equals`). A block gets `owner`, its own identifier and `info`. Event names match iOS: `onStart` is `viewWillAppear`, `onResume` is `viewIsAppearing`, the first drawn frame is `viewDidAppear`. |
 | Android 与 iOS 的差异：应用回到前台会再次触发出现事件；`viewWillLayoutSubviews`、`viewLayoutMarginsDidChange` 没有对应来源。销毁块在 `onDestroy` 运行，是确定的，不是 GC 事件。 | Android differs from iOS: returning from the background fires the appear events again; `viewWillLayoutSubviews` and `viewLayoutMarginsDidChange` have no source. Teardown blocks run in `onDestroy`: deterministic, not a GC event. |
+| 存入的块不要捕获 owner，请使用传入的 `owner` 参数。注册表保存在静态表里，捕获了 owner 的生命周期块或自定义事件块会让它一直无法回收（销毁后也一样：销毁时只移除销毁块）。 | Do not capture the owner in a stored block; use the `owner` parameter. Registries live in a static map, so a lifecycle or custom-event block that captures its owner keeps it from being collected, even after destroy (teardown removes only the teardown blocks). |
 
 ```kotlin
 val registry = LifecycleRegistry.of(activity)

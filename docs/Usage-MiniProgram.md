@@ -15,7 +15,7 @@ Reference / 参考: [Cross-Platform-API.md](Cross-Platform-API.md) (every row an
 
 | 中文 | English |
 |:--|:--|
-| `withLifecycle(options)` 包装 `Page` 的选项：`onLoad`、`onShow`、`onReady`、`onHide`、`onUnload`、`onResize` 自动转交给控制器，页面里不用额外代码。`onUnload` 运行销毁块。Component 的 `lifetimes` 不会被包装，需要手动转交给 `LifecycleController`。 | `withLifecycle(options)` wraps the `Page` options: `onLoad`, `onShow`, `onReady`, `onHide`, `onUnload` and `onResize` reach the controller by themselves. `onUnload` runs the teardown blocks. A Component's `lifetimes` are not wrapped: forward them to a `LifecycleController` by hand. |
+| `withLifecycle(options)` 包装 `Page` 的选项：`onLoad`、`onShow`、`onReady`、`onHide`、`onUnload`、`onResize`、`onPageScroll` 自动转交给控制器，页面里不用额外代码。`onUnload` 运行销毁块。Component 的 `lifetimes` 不会被包装，需要手动转交给 `LifecycleController`。 | `withLifecycle(options)` wraps the `Page` options: `onLoad`, `onShow`, `onReady`, `onHide`, `onUnload`, `onResize` and `onPageScroll` reach the controller by themselves. `onUnload` runs the teardown blocks. A Component's `lifetimes` are not wrapped: forward them to a `LifecycleController` by hand. |
 | 限制：没有 `super`；没有布局事件和安全区变化事件，对应的四个事件为 N/A；`onLoad` 的事件先于原来的 `onLoad` 触发，所以在 `onLoad` 里添加的块只会收到之后的事件。`WeakRef` 不可用时回退为强引用。 | Limits: no `super`; no layout or safe-area-change events, so four events are N/A; the load events fire before the original `onLoad`, so a block added inside `onLoad` only sees later events. Without `WeakRef` the owner is held strongly. |
 
 ```javascript

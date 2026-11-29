@@ -24,7 +24,8 @@ private fun Entry.kind(): Kind = if (event != null) Kind.LIFECYCLE else if (cust
  *
  * The iOS rules (see `docs/Lifecycle-Callbacks.md`): one identifier counter for
  * every block; blocks run in identifier order from a snapshot, taken under the
- * lock and run after it is released, so a block can add or cancel blocks;
+ * lock and run after it is released, so a block can add or cancel blocks (except
+ * that a teardown block can no longer be cancelled once teardown has started);
  * adding with a key replaces the block added before under that key (the new
  * block starts unfired; keys are separate for lifecycle and teardown blocks);
  * keyed blocks belong to their key holder: cancel-all and re-arm by event skip
@@ -210,6 +211,7 @@ class LifecycleRegistry(owner: Any) {
     /** Runs the teardown blocks in identifier order, once. The owner calls this when it is torn down. */
     fun runDealloc() {
         val target = owner.get() ?: return
+        LifecycleCenter.endScrollingAtTeardown(target)
         val snapshot = synchronized(lock) {
             val s = entries.filter { it.kind() == Kind.DEALLOC }.sortedBy { it.identifier }
             entries.removeAll { it.kind() == Kind.DEALLOC }

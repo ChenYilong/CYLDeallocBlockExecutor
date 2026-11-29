@@ -33,7 +33,8 @@ class _Entry {
 /// Rules (the iOS rules, see `docs/Lifecycle-Callbacks.md`):
 /// - one identifier counter for every block;
 /// - blocks run in identifier order, from a snapshot, so a block can add or
-///   cancel blocks;
+///   cancel blocks (except that a teardown block can no longer be cancelled once
+///   teardown has started);
 /// - adding with a key replaces the block added before under that key (the new
 ///   block starts unfired); keys are separate for lifecycle and teardown blocks;
 /// - blocks with a key belong to their key holder: cancel-all and re-arm by
@@ -280,6 +281,7 @@ class LifecycleRegistry {
   void runDealloc() {
     final owner = _owner.target;
     if (owner == null) return;
+    LifecycleCenter.endScrollingAtTeardown(owner);
     final snapshot = _entries.where((e) => e.isDealloc && !e.cancelled).toList()
       ..sort((a, b) => a.identifier.compareTo(b.identifier));
     _entries.removeWhere((e) => e.isDealloc);

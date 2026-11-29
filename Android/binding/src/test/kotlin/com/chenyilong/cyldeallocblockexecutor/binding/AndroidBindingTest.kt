@@ -194,6 +194,38 @@ class AndroidBindingTest {
         assertEquals(listOf("window true", "window false"), log)
     }
 
+    @Test fun observingTheSameOwnerAndViewAgainReplacesTheEarlierObservation() {
+        ActivityScenario.launch(HostActivity::class.java).use { s ->
+            s.onActivity { a ->
+                val owner = Any()
+                val view = View(a)
+                val c = AndroidBinding.controllerOf(owner)
+                c.registry.addLifecycleCallback<Any>(LifecycleEvent.didMoveToWindow) { _, _, info -> log.add("window ${info.window != null}") }
+                AndroidBinding.observeWindow(owner, view)
+                AndroidBinding.observeWindow(owner, view)
+                val host = a.findViewById<FrameLayout>(1001)
+                host.addView(view)
+                AndroidBinding.observeWindow(owner, view)
+                host.removeView(view)
+            }
+        }
+        assertEquals(listOf("window true", "window false"), log)
+    }
+
+    @Test fun observingVisibilityAgainDoesNotAddListeners() {
+        ActivityScenario.launch(HostActivity::class.java).use { s ->
+            s.onActivity { a ->
+                val owner = Any()
+                val view = View(a)
+                AndroidBinding.observeVisibility(owner, view)
+                val once = shadowOf(view).onAttachStateChangeListeners.size
+                AndroidBinding.observeVisibility(owner, view)
+                AndroidBinding.observeVisibility(owner, view)
+                assertEquals(once, shadowOf(view).onAttachStateChangeListeners.size)
+            }
+        }
+    }
+
     @Test fun observeVisibilityReportsEnterAndLeaveOnTransitionsOnly() {
         ActivityScenario.launch(HostActivity::class.java).use { s ->
             s.onActivity { a ->

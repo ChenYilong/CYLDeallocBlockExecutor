@@ -346,6 +346,155 @@ Status: DONE (2026-11-30), no code to commit.
 - One local commit was on no remote: `22c4a52` on `feat/screen-focus-events-rebased` (`didTouchOutside`). Not merged: it still uses the old event name `didBecomeActiveOnScreen`, so merging it would undo the rename to `appDidBecomeActiveOnScreen`. Compared with PR #29 (`bdfea93`), its code differs only in that name; the added lines not found in PR #29 carry the old name. The local branch was kept.
 - Task in progress: PR #28 passes 9 / 9 checks on `7efec1f` (the conflict merge) and is mergeable. PR #29 (`bdfea93`) also passes 9 / 9 and is mergeable. PR #33 is merged. Neither #28 nor #29 was merged here: that waits for the owner.
 
+## TODO: fix the open TODOs from the recently updated documents (2026-11-29, branch `fix/learn-codebase-findings`)
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+阅读 最近更新过的文档， 提取其中的todo ， 继续fix todo
+
+</details>
+
+English: "Read the recently updated documents, extract the TODOs in them, and continue fixing the TODOs."
+
+Sources read: this log (also its newer copies on `feat/example-taglist`, `feat/screen-focus-events` and `ci/keep-macos-jobs`), [Test-Handoff.md](Test-Handoff.md), `docs/todo/20261104/` on `feat/example-taglist`, and [the findings](learn-codebase/learn-codebase-2026-11-29/09-findings.md).
+
+Plan for this Windows machine (non-iOS), a failing test before each code fix: F2, F11, F4 to F6, F3, then the documentation findings F16, F15, F13, F12 and F7. Not in this task: iOS items (F8, F14, F17 and the handoff's iOS rows; for a Mac session), F9 and F10 (need HarmonyOS device evidence first), and owner steps (merging pull requests, the 1.4.0 release, branch deletion).
+
+Status: DONE (2026-11-29) for the items in the plan, with the limits below.
+
+- Fixed, each reproduced by a failing test first: F2 on Android, Flutter, React Native, HarmonyOS and the Mini Program (global observers now get `scrollDidEndScrolling` when an owner is torn down mid-scroll); F4 (observing the same owner and view again replaces the earlier observation; the removers are view tags, because a static map would keep the view and its activity alive, found in review and not by a test); F5 and F6 (a pending `viewDidAppear` is sent before `viewDidDisappear`; a paused owner gets no `didEnterScreen`; destroying an on-screen owner sends `didLeaveScreen`).
+- Event order decision to confirm: `start()` then `stop()` with no pause now drops the pending appear. Before, `viewDidAppear` arrived at destroy. No disappear events are sent for it, so that `viewWillAppear` has no closing event.
+- Documentation or comments only: F1, F3 (also the typed property name), F7, F11 (behavior unchanged), F12, F15, F16, and part of F13 (also `HarmonyOS/package.json` `main`). The findings table says what is left.
+- Handoff item "verify the pushed `ci.yml` change (`b10e0b6`)": the head of PR #28 contains it and its `SPM + Example build` check passes.
+- Checks on Windows, in a copy outside the repository: Node tests Mini Program 67, React Native 58, HarmonyOS 49; `npm run typecheck` for React Native and HarmonyOS; `flutter test` 45 and `flutter analyze` clean; Gradle (JDK 21) core 48 and binding 14 tests, `:example:assembleDebug`; HarmonyOS hvigor HAR and HAP builds (unsigned; the known `EntryAbility.ets:21` warning remains on this branch, fixed on PR #28). No emulator, simulator or device run.
+- Open: iOS items (F2 parity, F8, F14, F17, Rive Loop ON, badge pause, React Native iOS memory warning; Mac session), F9 and F10 (HarmonyOS device evidence), and owner steps (merging #28, #29, #33, #34, the 1.4.0 release, branch deletion, the ClassifyMenu requests, the choice of free-RAM helper).
+
+## TODO: continue fixing the open TODOs (2026-11-29, branch `fix/learn-codebase-findings`)
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+continue fix todo
+
+</details>
+
+Context: what is left on this Windows machine are the emulator runs. They need the shared emulator lock described in [Test-Handoff.md](Test-Handoff.md). Another session logged a task on `feat/example-taglist` (`dd0fb7b`) to finish the merge TODO; #33 was merged on 2026-11-29.
+
+Plan: tell the other session what is already fixed here; if the lock becomes free, run the Android example (second machine; F2, F5 and F6 on an emulator) and the Flutter example's `replace` teardown on one read-only emulator.
+
+Second "continue fix todo" (same prompt, about 11:30): the lock was still held. While waiting, check the handoff item "Verify draft PR #31", which needs no emulator; verification only, nothing is pushed to that branch.
+
+PR #31 check (2026-11-29, Windows, on an export of its head `613d0bc`, which was not changed): `flutter analyze` in `Flutter/` and `Flutter/example/` found no issues and `flutter test` passed 43. In `ReactNative/example`, `yarn@1.22.22 install --frozen-lockfile --ignore-scripts` succeeded and left `yarn.lock` unchanged; all 513 resolved entries point to `registry.yarnpkg.com` and each has an integrity line. `package.json` of that example is the same on `master`. Not checked: whether the two analyzer excludes make a difference after a build, an app build with this lockfile, and install scripts. Whether to commit the lockfile, retarget or merge the PR is the owner's choice.
+
+Before the release: the lock was held by another session's HarmonyOS emulator for the whole wait (about 9 minutes on 2026-11-29); no emulator run was made and the lock and that emulator were not touched. Reading for the open F5 question: this log, `Usage-iOS.md`, the library sources and the iOS tests were searched, and nothing found says which events iOS sends for a cancelled appearance.
+
+Emulator pass (2026-11-29 11:46 to 12:04, Windows, after the lock was released): one read-only API 37 x86_64 emulator. The first launch exited with code 139 after it had booted; a second launch with `-no-snapshot -gpu swiftshader_indirect` stayed up. Input was driven with adb and results read from logcat. The Android example was built with JDK 21 from `master` (before) and from `233a8cb` (after).
+
+| Check | Before | After |
+| :-- | :-- | :-- |
+| `NestedScrollView` screen, fling then Back about 80 ms later (2 runs each) | 2 pauses, 1 resume, both runs | 2 pauses, 2 resumes, both runs; the activity's own blocks received no end event |
+| `RecyclerView` in a fragment, same input (1 run each) | 2 pauses, 2 resumes | 2 pauses, 2 resumes |
+| Activity and fragment events other than layout events, compared per owner | | Same order as before in all 3 runs |
+
+The fragment screen was already balanced before the fix, so it only shows no regression; the `NestedScrollView` screen shows the F2 fix. The event comparison is a regression check: these runs did not target the F5 or F6 paths, and F4 was not exercised on a device.
+
+Flutter example, after only (profile build, Flutter 3.50.0): tapping `replace` during a fling logged `willMoveToParent`, `didMoveToParent`, `viewWillDisappear`, `viewDidDisappear`, `didLeaveScreen`, then the global resume (2 pauses, 2 resumes), then teardown. The State's own blocks received no `scrollDidEndScrolling` for that scroll.
+
+Found while building: with Flutter 3.50.0, newer than the 3.47 line named in the header of the example's `main.dart`, the Android build asks for Android Gradle Plugin 9.1.1 or later, and `Flutter/example/android/settings.gradle.kts` has 9.1.0. The build was not tried with 3.47. This run used `--android-skip-build-dependency-validation`; no file was changed.
+
+Not run: HarmonyOS device checks (F9, F10) and the Mini Program in WeChat DevTools. The app and the emulator were stopped and the lock was removed.
+
+Status: DONE for the Android and Flutter emulator pass; the Mini Program DevTools run and the HarmonyOS device checks are still open. The lock was released without them because other sessions had asked for the slot.
+
+## TODO: run the Mini Program in WeChat DevTools and check F9 and F10 on HarmonyOS (2026-11-29, branch `fix/learn-codebase-findings`)
+
+Prompt (verbatim): "continue fix todo"
+
+Context: the lock became free after the sessions that had asked for it were done. Left from the emulator work are the Mini Program run in WeChat DevTools after the changes of this branch, and device evidence for F9 and F10.
+
+Plan: run `MiniProgram/example/run-devtools.mjs` on a copy of the branch outside the repository; on one HarmonyOS emulator, log the two size sources for F10, then check the F9 order; change library code only for a problem a run shows, with a failing test first.
+
+Lock use (2026-11-29, about 12:55 to 13:09, Windows): the lock was removed afterwards, WeChat DevTools was quit and the HarmonyOS emulator stopped.
+
+Mini Program, WeChat DevTools: `run-devtools.mjs` on a copy of `233a8cb` passed 11 / 11. This time the system proxy setting was enough. The theme and resize rows are forwarded calls, not a system switch or a real rotation.
+
+F2 in WeChat DevTools: a probe in a copy (not committed) added a global observer in `app.js` that no page owns, set `scrollEndDelay` to 5000 ms so the page is still scrolling, scrolled, and left the page, first with `reLaunch` and then with `redirectTo`.
+
+| | Global counts after both |
+| :-- | :-- |
+| `master` | 2 pauses, 0 resumes |
+| This branch | 2 pauses, 2 resumes; each resume came before the page's teardown block |
+
+HarmonyOS, one Mate 70 Pro emulator, unsigned HAP from a copy of the branch with probe lines that are not committed.
+
+F10, confirmed: one rotation fired `viewWillTransition` twice, first from the window listener in px, then from the component's `onAreaChange` in vp.
+
+| Rotation | Window listener (px) | Component area (vp) |
+| :-- | :-- | :-- |
+| To landscape | 2832 x 1316 | 809.14 x 348 |
+| To portrait | 1316 x 2832 | 376 x 742.29 |
+
+The widths differ by a factor of 3.5. Converting px to vp would give a height of 376 against 348 in landscape (809.14 against 742.29 in portrait), so a unit conversion alone would still fire twice: the window and the root component are different areas. Which source drives `viewWillTransition` is a design decision for the owner. No code was changed for F10.
+
+F9, reproduced and fixed: the probe added a child component with its own bridge and removed it while shown (no `onPageHide`).
+
+| | Order after `aboutToDisappear` |
+| :-- | :-- |
+| Before (1 removal) | window moves, `didLeaveScreen`, `viewWillDisappear`, `viewDidDisappear`, parent moves, teardown |
+| After (2 removals) | `viewWillDisappear`, `viewDidDisappear`, `didLeaveScreen`, window moves, parent moves, teardown |
+
+The fix is one line: `CYLLifecycleBridge.aboutToDisappear` ends the appearance before it detaches the window. The order after the fix is the one the Mini Program logged for `onUnload`. The demo page's Close button logged the disappear events, then the window moves, the parent moves and teardown. There is no unit test: the bridge is an `.ets` file that imports system kits, which the Node tests do not load. After the change: HarmonyOS Node tests 49 / 49, `npm run typecheck` passed (dependencies installed in a copy), and the unsigned HAR and HAP builds succeeded.
+
+Status: DONE for the Mini Program run and F9; F10 is open, waiting for the design decision.
+
+## TODO: commit and push the F9 fix and the run records, then update PR #35 (2026-11-29, branch `fix/learn-codebase-findings`)
+
+Prompt (verbatim): "提交并推送" (commit and push)
+
+Plan: commit the HarmonyOS bridge fix, this log and the findings table; push to the branch of PR #35; update the PR description; leave the PR unmerged. The open decisions (F5, F10, the Flutter example plugin version) are not part of this request.
+
+Status: DONE (2026-11-29). Committed as `fc3ff2a` (3 files) and pushed to [PR #35](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/35); the description now lists F9, the emulator and DevTools runs and what stays open. The PR was not merged. CI for the new head had not finished when this was written.
+
+## TODO: advisor decides F10, F5 and the Flutter example plugin version (2026-11-29, branch `fix/learn-codebase-findings`)
+
+Prompt (verbatim): "ASK ADVISOR TO HANDLE DECISION ABOUT" followed by the three open questions, pasted in Chinese: "1. F10： HarmonyOS 的 viewWillTransition 以哪个尺寸为准？我建议以页面根组件尺寸为准。 2. F5： Android 上被取消的页面出现过程，保持现状（不发结束事件），还是补发两个消失事件？ 3. Flutter 示例： 要不要把 Android Gradle 插件从 9.1.0 升到 9.1.1 或更高？"
+
+Plan: collect the evidence each question needs, ask the advisor, record the decisions, then apply them with a failing test before each code fix.
+
+**Decisions** (decided by the advisor at the user's request, 2026-11-29):
+
+1. F10: the root component's `onAreaChange` is the only source of `viewWillTransition`; `CYLLifecycleBridge` no longer subscribes the window size. Reason: it is the one source the documented basic usage has, it is already in vp, and the window path also fired a second layout event. Cost: a bridge user who does not forward `onAreaChange` gets no `viewWillTransition` (stated in Usage-HarmonyOS.md and the bridge comment).
+2. F5: `stop()` after `start()` with no `pause()` and a pending appearance sends `viewWillDisappear` and `viewDidDisappear`, no `viewDidAppear` and no screen events. Reason: every `viewWillAppear` is then closed, so work started there is stopped; the React Native and Mini Program controllers close a cancelled appearance with the disappear events too. For iOS, only reports were found (an unofficial one shows the same two events after a cancelled transition; Apple's page that was found mentions `viewWillDisappear` for a cancelled interactive transition); not run on iOS. Open for a Mac session: confirm with a cancelled swipe back.
+3. Flutter example: Android Gradle Plugin 9.1.0 to 9.1.1, the lowest version Flutter 3.50.0 accepts, the smallest change.
+
+**Results** (Windows, copies of the working tree outside the repository):
+
+- F5: the changed controller test failed first on the old code (core 48, 1 failure). After the change: core 48 and binding 14 passed, `:example:assembleDebug` succeeded. Not run on an Android device.
+- F10: HarmonyOS Node tests 49 / 49, `npm run typecheck` passed, unsigned HAR and HAP builds succeeded. No unit test (the bridge is an `.ets` file the Node tests do not load). On a Mate 70 Pro emulator, with one probe line in a copy that logs the component size, four rotations (landscape, portrait, twice each) logged one `viewWillTransition` each, next to a component size of 809.14 x 348 or 376 x 742.29 vp; before the change one rotation logged two. The lock was removed and the emulator stopped afterwards.
+- Flutter: with 3.50.0, `flutter build apk --profile --target-platform android-x64` succeeded without `--android-skip-build-dependency-validation` and changed none of the three Gradle files checked (`settings.gradle.kts`, `gradle.properties`, `app/build.gradle.kts`). It warns that support for Gradle 9.3.1, Android Gradle Plugin 9.1.1 and Kotlin (reported as 2.4.10) will be dropped later. Not run: the new APK on a device, and a build with the 3.47 line the example names. CI does not build this Android app.
+
+Status: DONE. Not committed or pushed in this task; see the next entry.
+
+## TODO: commit and push the advisor decisions, then update PR #35 (2026-11-29, branch `fix/learn-codebase-findings`)
+
+Prompt (verbatim): the "next step" block of the previous reply, pasted back with no other words: "下一步 本地有 8 个文件未提交。回复“提交并推送”，我会： - 提交并推送到 PR #35。 - 把 PR 描述里“请确认事件顺序”一节换成 F5 的决定。 - 补充 F10 的修复和 Flutter 插件版本升级。 推送后 CI 会重新运行，包括排队中的 macOS 任务。" Taken as the request to do that step.
+
+Plan: commit the eight files, push to the branch of PR #35, update the description; leave the PR unmerged.
+
+Status: DONE (2026-11-29). Committed as `805d52b` (8 files) and pushed to [PR #35](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/35). In the description, the event order question is replaced by the three decisions, and the new checks are listed. The PR was not merged. CI for the new head had not finished when this was written.
+
+## TODO: commit and push the fixes, then open a PR to `master` (2026-11-29, branch `fix/learn-codebase-findings`)
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+commit and push, then open a PR to master
+
+</details>
+
+Status: DONE (2026-11-29). Committed as `502e4ac`, pushed, and opened [PR #35](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/35) to `master`; it also carries the two notes commits. Not merged. The scan of the added lines found no local user name, personal address or key. The emulator runs and the event-order question stay open and are listed in the PR.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
@@ -539,6 +688,8 @@ Score = 100 × (rows of both tables whose last column is not `TODO`) / (all rows
 | Global observers | One block that observes an event on every object (optionally of one owner type): pause every animation while the user scrolls without knowing the owners. Runs after the object's own blocks; never receives dealloc. | `CYLLifecycleCenter.addCallback(for:timing:ownerType:key:)`, `addCallback(forCustomEvent:…)`, `cancelCallback(identifier:)` / `(key:)`, `isUserScrolling`; `CYLLifecycleCenter.swift`. Tests (passed, 80 / 80 on the iOS 17 simulator): "global observers: …" (4 checks), "isUserScrolling …" |
 | Event forwarding | An object that is not a view (a `UITabBarItem`) receives the events of the view that shows it. | `cylForwardLifecycleEvents(_:to:)` (the target is weak, a second forward replaces the first). Tests (passed, 80 / 80 on the iOS 17 simulator): "forwarding: …" (2 checks) |
 
+
+**Open on iOS (2026-11-29).** The five ports now send the global observers a `scrollDidEndScrolling` when an owner is torn down in the middle of a scroll ([Cross-Platform-API.md](Cross-Platform-API.md)). iOS, the reference, does not yet; to be checked and aligned by a Mac session.
 
 **Fix (2026-11-24, from CYLTabBarController PR #823).** After a flick `scrollDidEndScrolling` was never delivered, so animations paused on `scrollWillBeginDragging` stayed paused. Cause: the observer waited for a `contentOffset` change with `isDecelerating == false`, but UIKit clears `isDecelerating` after the last offset change. Now a timer polls until the deceleration ends. Regression test: "a flick resumes once the deceleration is over, without another offset change" (82 / 82, Debug and Release, iOS 17 simulator). Not yet seen on a real flick in a host app.
 

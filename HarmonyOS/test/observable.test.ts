@@ -221,3 +221,24 @@ test('whileUserScrolls pauses on the first drag, resumes when scrolling ended, a
   r.fireAutomatic('scrollWillBeginDragging', 'afterSuper');
   assert.deepEqual(calls, []);
 });
+
+test('teardown mid-scroll: global observers get the end of scrolling once, the owner hears nothing', () => {
+  const calls: string[] = [];
+  LifecycleCenter.whileUserScrolls(() => calls.push('pause'), () => calls.push('resume'));
+  r.addLifecycleCallback('scrollDidEndScrolling', () => calls.push('owner'));
+  r.fireAutomatic('scrollWillBeginDragging', 'afterSuper');
+  r.runDealloc();
+  r.runDealloc();
+  assert.deepEqual(calls, ['pause', 'resume']);
+  assert.equal(LifecycleCenter.isUserScrolling, false);
+});
+
+test('teardown after scrolling ended, or without scrolling, sends no extra resume', () => {
+  const calls: string[] = [];
+  LifecycleCenter.whileUserScrolls(() => calls.push('pause'), () => calls.push('resume'));
+  r.fireAutomatic('scrollWillBeginDragging', 'afterSuper');
+  r.fireAutomatic('scrollDidEndScrolling', 'afterSuper');
+  r.runDealloc();
+  LifecycleRegistry.of({}).runDealloc();
+  assert.deepEqual(calls, ['pause', 'resume']);
+});
