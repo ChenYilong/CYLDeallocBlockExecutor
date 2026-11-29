@@ -246,6 +246,33 @@ Context: on 2026-11-27 the owner chose that the library's Windows session runs e
 
 Status: DONE (2026-11-30) for the record: the Android and HarmonyOS results of 2026-11-27 are in [Cross-Platform-API.md](Cross-Platform-API.md). Rows 4 and 5 ran later on 2026-11-30 (row 4: the channel passes, the tab icon pause is not shown; row 5: fails in CYLTabBarController code). Row 7 passed later that day with scratch-only host changes. Row 8 has not been run. No library code changed, and the library test suites were not run.
 
+## TODO → DONE: commit the local uncommitted change with the round 19 work (2026-11-30)
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+检查本地uncommitted code ，结合上下文继续完成，并整合进正在完成的任务中 提交到本分支。
+
+</details>
+
+Status: DONE. The only uncommitted change was the "repin cylbadge" entry below; it is documentation only. It was re-checked and committed here, on the branch of the task in progress (PR #37). No code changed and no tests ran for this.
+
+## TODO → DONE (2026-11-29): repin cylbadge (N/A for this repository)
+
+**Prompt (verbatim).** repin cylbadge
+
+**Scope.** Another session relayed the owner's request from there: a repository that depends on or vendors CYLTabBarController code, or draws its own badges, pins `cylbadge` and its required dependencies at CYLTabBarController `e7bb672ede94742794ad52b208f812d6befbbb7f` (branch `feat/harmony-animated-item-engines`, PR #824, not merged) and uses nothing else for badges; otherwise it answers N/A. The same message says `cylanimateditem` and `cyltabbar` need no upgrade for this.
+
+**Result: N/A. No code or pin changed. No tests run.** Checked on `fix/learn-codebase-findings` (`9011d0b`):
+
+- A search found no vendored CYLTabBarController code and no badge drawing. The badge hits in code are the `cyl.badge.*` event-name constants, their doc comments and tests; they are public API of this library. The five names equal the ones in the HarmonyOS `cylbadge/src/main/ets/CYLBadgeEvents.ts` at `e7bb672e` (the other platforms of `cylbadge` were not compared).
+- `CYLTabBarControllerTestDemo/Podfile` depends on CYLTabBarController at `960dc211`. The demo sources show no badge use, so it was left as is.
+- `origin/feat/example-taglist` (PR #28, open, not merged) depends on CYLTabBarController at `dea0951e`; its `Podfile.lock` lists the `CYLBadgeView` subspec as a dependency of that pod. A search found no badge drawing on that branch. Any iOS pin move there belongs to the Mac session.
+- Cross-repository dependency: at `e7bb672e` the HarmonyOS `cylutils` depends on `cyldeallocblockexecutor` in CYLTabBarController's own folder tree (not compared with this branch), and the iOS pods need `CYLDeallocBlockExecutor ~> 1.4` (as relayed, and as the `Podfile` comment on `feat/example-taglist` says for CYLTabBarController/Core). The podspec here says 1.4.0, but the newest tag is 1.3.0.
+- CollectionViewClassifyMenu is handled by another session; this task changed none of its files.
+
+Re-checked 2026-11-30, when the entry was committed to `test/round19-windows-results` (it had been left uncommitted in the `fix/learn-codebase-findings` checkout): the version and newest tag, the five event names at `e7bb672e`, the `cylutils` dependency, the demo `Podfile` pin on `9011d0b` and `master`, the `feat/example-taglist` pins, and PR #28 and #824 still open. A search of `CYLTabBarControllerTestDemo` on `9011d0b` found no badge use.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
