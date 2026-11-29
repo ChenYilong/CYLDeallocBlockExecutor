@@ -421,7 +421,7 @@ Prompt (verbatim): the "next step" block of the previous reply, pasted back with
 
 Plan: commit the eight files, push to the branch of PR #35, update the description; leave the PR unmerged.
 
-Status: TODO.
+Status: DONE (2026-11-29). Committed as `805d52b` (8 files) and pushed to [PR #35](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/35). In the description, the event order question is replaced by the three decisions, and the new checks are listed. The PR was not merged. CI for the new head had not finished when this was written.
 
 ## TODO: commit and push the fixes, then open a PR to `master` (2026-11-29, branch `fix/learn-codebase-findings`)
 
