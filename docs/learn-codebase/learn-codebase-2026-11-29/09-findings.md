@@ -16,8 +16,8 @@ Line numbers are at 505d187. The sections below describe that commit; the last c
 | F6 | Android | Quick pause can still send didEnterScreen (low) | **fixed** 2026-11-29; reproduced by a failing controller test first |
 | F7 | Android | Capture rule applies and is missing from the Android doc | capture rule added to the Android doc 2026-11-29 |
 | F8 | iOS | Cancelled global observer still runs in the same dispatch | read only, not reproduced; open (iOS, Mac session) |
-| F9 | HarmonyOS | Bridge order wrong if removed without onPageHide | read only, not reproduced; open (needs device evidence) |
-| F10 | HarmonyOS | Window px and component vp may mix | unverified guess, not reproduced; open (needs a device) |
+| F9 | HarmonyOS | Bridge order wrong if removed without onPageHide | reproduced on a HarmonyOS emulator, then fixed (2026-11-29); device runs only, no unit test |
+| F10 | HarmonyOS | Window px and component vp may mix | confirmed on a HarmonyOS emulator (2026-11-29): px and vp are mixed; open, needs a design decision |
 | F11 | React Native | Unstable options remount the controller and use up teardown blocks | documented 2026-11-29 (usage doc and docstring); behavior unchanged, not run with React |
 | F12 | Android, RN | Memory-trim threshold; handoff test risk | host comment and handoff note fixed 2026-11-29; the device report is still unexplained |
 | F13 | docs and leftovers | Drift table | partly fixed 2026-11-29; left: items already fixed on PR #28, score counting and N/A cells, historical rounds and handoff counts, LICENSE lines, two comments in the React Native example, the `ci.yml:105` comment |
