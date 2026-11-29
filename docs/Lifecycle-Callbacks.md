@@ -735,6 +735,14 @@ English: "Merge all open pull requests into the branch of this pull request, and
 
 Status: DONE (2026-11-30). Merged with merge commits into `docs/learn-codebase-notes` (PR #36), in this order: #29 (`bdfea93`), #35 (`9011d0b`), #34 (`fdce10b`), #28 (`7efec1f`), #31 (`613d0bc`), #37 (`9bf1e93`). The conflicts were only in `Lifecycle-Callbacks.md` and `Cross-Platform-API.md`, each time two additions at the same place: both sides kept. #32 is the one exception: closed without merging, because its description says "do not merge", its layout is superseded and it conflicts in Android, HarmonyOS and Mini Program code; only `MiniProgram/wrap.js` may be worth porting. No source branch was deleted. Local checks on the merged tree: Node suites React Native 58 / 58, HarmonyOS 49 / 49, Mini Program 67 / 67; the iOS sources and tests compile in Debug and Release (tests not run); `ci.yml` parses. Android, Flutter, the iOS test run and `pod lib lint` are left to CI. Merge PR #36 into `master` with a merge commit, not a squash: consumers pin commits of the merged branches.
 
+## TODO: Assess whether PR #36 can merge into master (2026-11-30)
+
+Prompt (verbatim): "请advisor在本分支对应文档，没有就新建文档，评估目前是否达到合并master分支要求 重点查看cylbadge repin适配情况，给出合并master的评分标准以及验收标准，支持gap missing point 并给出修复建议，给出详细步骤至少十条。全英文文档"
+
+English: "Have the advisor assess, in the matching document on this branch (create one if there is none), whether the branch now meets the requirements to merge into master. Look closely at how well the cylbadge repin has been adopted. Give a scoring standard and acceptance criteria for merging into master, list the gaps and missing points with fix suggestions, and give at least ten detailed steps. The document is entirely in English."
+
+Status: DONE (2026-11-30). Written in [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md), assessed at `d59833d`, with the advisor model. Verdict: not ready, estimated 40 / 100; CI is not finished and the cylbadge repin is open (the earlier "N/A" was checked before PR #28 added the Example `Podfile`). No code or pin changed. No tests run for this task. CYLTabBarController source was not read; only the state of its PR #824 was queried.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
