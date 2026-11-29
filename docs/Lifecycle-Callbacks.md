@@ -495,6 +495,12 @@ commit and push, then open a PR to master
 
 Status: DONE (2026-11-29). Committed as `502e4ac`, pushed, and opened [PR #35](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/35) to `master`; it also carries the two notes commits. Not merged. The scan of the added lines found no local user name, personal address or key. The emulator runs and the event-order question stay open and are listed in the PR.
 
+## CI: stop cancelling queued macOS jobs (2026-11-27)
+
+Prompt (verbatim): "fix ci error". No job had failed (PRs #28 to #33; the last failed run, `integration/round-18` on 2026-11-24, was fixed in `5ba2813`). The visible error was cancellation: the five macOS jobs wait hours for a `macos-26` runner and `cancel-in-progress: true` cancelled them on each new push, so `feat/example-taglist` had about 12 cancelled runs and no finished macOS result. Owner choice: stop cancelling.
+
+Status: DONE (2026-11-27). `.github/workflows/ci.yml`: `cancel-in-progress: false`; a newer push waits as the single pending run of its ref, so CI still ends on the latest commit. Branch `ci/keep-macos-jobs` from `master` `0e2ca33`.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
