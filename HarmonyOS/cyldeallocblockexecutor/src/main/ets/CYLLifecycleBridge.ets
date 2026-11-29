@@ -105,7 +105,9 @@ export class CYLLifecycleBridge<T extends Object> {
     this.avoidListener = undefined;
   }
 
+  /** Ends the appearance first: a component can be removed while shown, and the disappear events come before the window moves. */
   aboutToDisappear(): void {
+    this.controller.onPageHide();
     this.detachWindow();
     this.controller.aboutToDisappear();
   }

@@ -322,7 +322,78 @@ Context: what is left on this Windows machine are the emulator runs. They need t
 
 Plan: tell the other session what is already fixed here; if the lock becomes free, run the Android example (second machine; F2, F5 and F6 on an emulator) and the Flutter example's `replace` teardown on one read-only emulator.
 
-Status: TODO, blocked. The lock was held by another session's HarmonyOS emulator for the whole wait (about 9 minutes on 2026-11-29); no emulator run was made and the lock and that emulator were not touched. Reading for the open F5 question: this log, `Usage-iOS.md`, the library sources and the iOS tests were searched, and nothing found says which events iOS sends for a cancelled appearance.
+Second "continue fix todo" (same prompt, about 11:30): the lock was still held. While waiting, check the handoff item "Verify draft PR #31", which needs no emulator; verification only, nothing is pushed to that branch.
+
+PR #31 check (2026-11-29, Windows, on an export of its head `613d0bc`, which was not changed): `flutter analyze` in `Flutter/` and `Flutter/example/` found no issues and `flutter test` passed 43. In `ReactNative/example`, `yarn@1.22.22 install --frozen-lockfile --ignore-scripts` succeeded and left `yarn.lock` unchanged; all 513 resolved entries point to `registry.yarnpkg.com` and each has an integrity line. `package.json` of that example is the same on `master`. Not checked: whether the two analyzer excludes make a difference after a build, an app build with this lockfile, and install scripts. Whether to commit the lockfile, retarget or merge the PR is the owner's choice.
+
+Before the release: the lock was held by another session's HarmonyOS emulator for the whole wait (about 9 minutes on 2026-11-29); no emulator run was made and the lock and that emulator were not touched. Reading for the open F5 question: this log, `Usage-iOS.md`, the library sources and the iOS tests were searched, and nothing found says which events iOS sends for a cancelled appearance.
+
+Emulator pass (2026-11-29 11:46 to 12:04, Windows, after the lock was released): one read-only API 37 x86_64 emulator. The first launch exited with code 139 after it had booted; a second launch with `-no-snapshot -gpu swiftshader_indirect` stayed up. Input was driven with adb and results read from logcat. The Android example was built with JDK 21 from `master` (before) and from `233a8cb` (after).
+
+| Check | Before | After |
+| :-- | :-- | :-- |
+| `NestedScrollView` screen, fling then Back about 80 ms later (2 runs each) | 2 pauses, 1 resume, both runs | 2 pauses, 2 resumes, both runs; the activity's own blocks received no end event |
+| `RecyclerView` in a fragment, same input (1 run each) | 2 pauses, 2 resumes | 2 pauses, 2 resumes |
+| Activity and fragment events other than layout events, compared per owner | | Same order as before in all 3 runs |
+
+The fragment screen was already balanced before the fix, so it only shows no regression; the `NestedScrollView` screen shows the F2 fix. The event comparison is a regression check: these runs did not target the F5 or F6 paths, and F4 was not exercised on a device.
+
+Flutter example, after only (profile build, Flutter 3.50.0): tapping `replace` during a fling logged `willMoveToParent`, `didMoveToParent`, `viewWillDisappear`, `viewDidDisappear`, `didLeaveScreen`, then the global resume (2 pauses, 2 resumes), then teardown. The State's own blocks received no `scrollDidEndScrolling` for that scroll.
+
+Found while building: with Flutter 3.50.0, newer than the 3.47 line named in the header of the example's `main.dart`, the Android build asks for Android Gradle Plugin 9.1.1 or later, and `Flutter/example/android/settings.gradle.kts` has 9.1.0. The build was not tried with 3.47. This run used `--android-skip-build-dependency-validation`; no file was changed.
+
+Not run: HarmonyOS device checks (F9, F10) and the Mini Program in WeChat DevTools. The app and the emulator were stopped and the lock was removed.
+
+Status: DONE for the Android and Flutter emulator pass; the Mini Program DevTools run and the HarmonyOS device checks are still open. The lock was released without them because other sessions had asked for the slot.
+
+## TODO: run the Mini Program in WeChat DevTools and check F9 and F10 on HarmonyOS (2026-11-29, branch `fix/learn-codebase-findings`)
+
+Prompt (verbatim): "continue fix todo"
+
+Context: the lock became free after the sessions that had asked for it were done. Left from the emulator work are the Mini Program run in WeChat DevTools after the changes of this branch, and device evidence for F9 and F10.
+
+Plan: run `MiniProgram/example/run-devtools.mjs` on a copy of the branch outside the repository; on one HarmonyOS emulator, log the two size sources for F10, then check the F9 order; change library code only for a problem a run shows, with a failing test first.
+
+Lock use (2026-11-29, about 12:55 to 13:09, Windows): the lock was removed afterwards, WeChat DevTools was quit and the HarmonyOS emulator stopped.
+
+Mini Program, WeChat DevTools: `run-devtools.mjs` on a copy of `233a8cb` passed 11 / 11. This time the system proxy setting was enough. The theme and resize rows are forwarded calls, not a system switch or a real rotation.
+
+F2 in WeChat DevTools: a probe in a copy (not committed) added a global observer in `app.js` that no page owns, set `scrollEndDelay` to 5000 ms so the page is still scrolling, scrolled, and left the page, first with `reLaunch` and then with `redirectTo`.
+
+| | Global counts after both |
+| :-- | :-- |
+| `master` | 2 pauses, 0 resumes |
+| This branch | 2 pauses, 2 resumes; each resume came before the page's teardown block |
+
+HarmonyOS, one Mate 70 Pro emulator, unsigned HAP from a copy of the branch with probe lines that are not committed.
+
+F10, confirmed: one rotation fired `viewWillTransition` twice, first from the window listener in px, then from the component's `onAreaChange` in vp.
+
+| Rotation | Window listener (px) | Component area (vp) |
+| :-- | :-- | :-- |
+| To landscape | 2832 x 1316 | 809.14 x 348 |
+| To portrait | 1316 x 2832 | 376 x 742.29 |
+
+The widths differ by a factor of 3.5. Converting px to vp would give a height of 376 against 348 in landscape (809.14 against 742.29 in portrait), so a unit conversion alone would still fire twice: the window and the root component are different areas. Which source drives `viewWillTransition` is a design decision for the owner. No code was changed for F10.
+
+F9, reproduced and fixed: the probe added a child component with its own bridge and removed it while shown (no `onPageHide`).
+
+| | Order after `aboutToDisappear` |
+| :-- | :-- |
+| Before (1 removal) | window moves, `didLeaveScreen`, `viewWillDisappear`, `viewDidDisappear`, parent moves, teardown |
+| After (2 removals) | `viewWillDisappear`, `viewDidDisappear`, `didLeaveScreen`, window moves, parent moves, teardown |
+
+The fix is one line: `CYLLifecycleBridge.aboutToDisappear` ends the appearance before it detaches the window. The order after the fix is the one the Mini Program logged for `onUnload`. The demo page's Close button logged the disappear events, then the window moves, the parent moves and teardown. There is no unit test: the bridge is an `.ets` file that imports system kits, which the Node tests do not load. After the change: HarmonyOS Node tests 49 / 49, `npm run typecheck` passed (dependencies installed in a copy), and the unsigned HAR and HAP builds succeeded.
+
+Status: DONE for the Mini Program run and F9; F10 is open, waiting for the design decision.
+
+## TODO: commit and push the F9 fix and the run records, then update PR #35 (2026-11-29, branch `fix/learn-codebase-findings`)
+
+Prompt (verbatim): "提交并推送" (commit and push)
+
+Plan: commit the HarmonyOS bridge fix, this log and the findings table; push to the branch of PR #35; update the PR description; leave the PR unmerged. The open decisions (F5, F10, the Flutter example plugin version) are not part of this request.
+
+Status: TODO.
 
 ## TODO: commit and push the fixes, then open a PR to `master` (2026-11-29, branch `fix/learn-codebase-findings`)
 
