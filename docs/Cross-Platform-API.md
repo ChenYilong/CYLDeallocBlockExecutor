@@ -468,3 +468,77 @@ Re-score: Mini Program 84 → **96** (DevTools run, 12; counted on `5cbc571`, so
 Not in the score, owner decision: port `appDidBecomeActiveOnScreen` and `didTouchOutside` (PRs #30, #29) to the other five platforms. A per-platform mapping exists in PR #29's Cross-Platform-API.md section "Screen-focus events". Not started.
 
 **Note added when `master` `7466fd8` was merged into this branch (2026-11-30).** The round 19 review above was written before PR #33 merged. Its statements that the DevTools result is "not yet recorded here", that `master` has the old `onResize`, and that the load problem is still open are outdated: see the two "Round 18 Mini Program" sections before it. The two records estimate the Mini Program differently (96 in the round 19 review, 97 in the CYLTabBarController run, average about 94.8). No new run or re-score was made during this merge.
+
+### Round 19 runs on Windows, library examples (2026-11-27, recorded 2026-11-30)
+
+Tested `0e2ca33` (`master` at that time), exported to a scratch directory. These are this repository's own Android example app, not the CYLTabBarController hosts that [Test-Handoff.md, round 19](Test-Handoff.md#round-19-handoff-2026-11-27-the-runs-that-close-the-remaining-points-by-integrator-sessions) names. Evidence is the logcat output read during the run (tag `CYL`); the screenshots were in a temporary directory that has since been cleared.
+
+Android: `./gradlew :example:assembleDebug` successful; Windows emulator, x86_64, API 37.
+
+| Screen | Step | Result |
+|:---|:---|:---|
+| list | open | PASS: the appear events |
+| list | 3 flings | PASS: pauses 3, resumes 3 |
+| list | dark mode | PASS: `traitCollectionDidChange` |
+| list | rotation | PASS: `viewWillTransition` |
+| list | `send-trim-memory RUNNING_CRITICAL` | PASS: `didReceiveMemoryWarning` |
+| list | Back | PASS: disappear and move events, then the fragment teardown block |
+| NestedScrollView | 4 flings in alternating directions | PASS: every pause has its resume |
+| NestedScrollView | dark mode, rotation, `RUNNING_CRITICAL`, Back | PASS: the same events, then the activity teardown block |
+
+Trim levels: `RUNNING_LOW` produces no event by design, because the binding reports `didReceiveMemoryWarning` only for `TRIM_MEMORY_RUNNING_CRITICAL` or higher, or `TRIM_MEMORY_COMPLETE`. A background level such as `MODERATE` is rejected by `adb` for a foreground process. Round 19 row 7 names `RUNNING_LOW`: use `RUNNING_CRITICAL`. A fling animates for 1 to 3 seconds, so read the pause and resume counts after it has ended.
+
+HarmonyOS: **blocked, not run.** The emulator on this machine is x86_64, so arm64 cannot be checked, and no `hidumper` option to set a memory level was found; the DevEco Profiler window has to do it.
+
+Scores are unchanged: these runs do not close the CYLTabBarController rows.
+
+### Round 19 rows 4 and 5 on Windows: `animationsPaused` in the CYLTabBarController wrappers (2026-11-30)
+
+CYLTabBarController `d5f1b436`, exported to a scratch directory; Windows emulator, x86_64, API 37. Scratch-only changes, nothing committed in that repository: the example apps start with Loop on and log each scroll change and each `onLifecycleEvent`; the React Native build also got native log lines. The Nearby tab was selected, and the demo list was flung.
+
+| Row | Result |
+|:---|:---|
+| 4 Flutter (debug APK) | **Channel passes; tab icon pause not shown.** 4 flings: Dart scroll true 4, false 4, `cyl.animation.didPause` 4, `didResume` 4, each within 0.25 s of its scroll change. One item paused each time. The events do not name the item; this example has an extra animated item above the list (`CYLAnimationView`), which is probably the one that paused (inference from the code, not traced). |
+| 5 React Native (release APK) | **FAIL.** `animationsPaused` reaches Android (`setAnimationsPaused` true then false), and badge events reach JavaScript through the same relay, but 4 flings gave 0 `didPause` and 0 `didResume`: the native log showed `pauseAll` finding no playing view each time, while two screenshots seconds apart show different frames of the looping Nearby icon. This example has no extra animated item. |
+
+Cause for row 5, from the source and the log: `CYLTabBarHostView.animationsPaused` calls `CYLAnimatedItemView.pauseAllAnimations()`, which reaches only views that started through `CYLAnimatedItemView.playAnimation()` (`PlayingViews`). The tab icon path found in `CYLTabBarItemAnimationHost.kt` calls the player's `play()` directly. So the pause misses the tab icons, although the property's comment says it pauses every playing tab icon. The Flutter wrapper uses the same host property. The pause code is the same on `7a058c83` (`feat/harmony-animated-item-engines`, not run). This is CYLTabBarController code, not this library.
+
+Build note: the React Native native build fails under a long root (ninja 1.10.2, a 271-character path); it builds from a short root such as `C:\z9`.
+
+Scores are unchanged.
+
+### Round 19 row 7 on Windows: CYLTabBarController Android demo (2026-11-30)
+
+CYLTabBarController `d5f1b436`, `Example-Android/app` (debug), exported to a scratch directory; Windows emulator, x86_64, API 37. The demo and the library it wraps depend on this library's **core only** (pin `c85c10c0`), so it reports no dark mode or rotation by itself. Scratch-only host changes: the Android binding added; `AndroidBinding.install` in an `Application` class; `android:configChanges` on the activity, as this library's example declares; log lines with tag `CYL`; the dependency lockfile updated.
+
+Final run, with the binding at `237ed04` (Gradle then also resolved the core to `237ed04` for the app's debug build):
+
+| Step | Result |
+|:---|:---|
+| 4 flings, alternating | PASS: pauses 4, resumes 4 |
+| dark mode on | PASS: `traitCollectionDidChange` |
+| rotate to landscape, rotate back | PASS: `viewWillTransition` each time |
+| `send-trim-memory RUNNING_LOW` | PASS: the tab bar controller's `didReceiveMemoryWarning` (its own threshold is `RUNNING_LOW`); the binding stays silent by design |
+| `send-trim-memory RUNNING_CRITICAL` | PASS: `didReceiveMemoryWarning` from the binding and from the tab bar controller |
+| crash buffer | no entry for the app |
+
+Found on the way, for hosts that add the binding:
+
+- **At the pin `c85c10c0` the binding reports every configuration change one step late** (12 s between changes: each event arrived only when the next change was made). This is the defect that `237ed04` fixed. A host that adds the binding needs `237ed04` or later.
+- **Call `AndroidBinding.install` when the application starts.** Called from the activity's `onCreate`, the run saw no `didReceiveMemoryWarning` and no dark mode event.
+- **Declare `android:configChanges`.** Without it (run at `c85c10c0` only) the activity was recreated for each change, and dark mode and the first rotation were not reported. From the code, each new activity's controller has no earlier configuration to compare with; not run at `237ed04`.
+
+Re-score (estimate, with the conditions above): Android 99 to **100**.
+
+### Round 19 rows 4 and 5 rerun on the fix (2026-11-30)
+
+CYLTabBarController `8c68e4fe` (`fix: 🐛 Android animationsPaused reaches tab icons`), a fresh scratch export; same emulator and steps (Nearby tab, Loop on, 4 flings). Scratch-only: the same example app changes as above, and one native log line that names the view class of each `cyl.animation.*` post.
+
+| Row | Result |
+|:---|:---|
+| 4 Flutter (debug APK) | **PASS.** Dart scroll true 4, false 4; `didPause` 8 and `didResume` 8 reach Dart: 4 of each from the tab icon (`CYLTabBarItemButton`) and 4 of each from the extra `CYLAnimatedItemView` above the list. |
+| 5 React Native (release APK) | **PASS.** Scroll true 4, false 4; `didPause` 4 and `didResume` 4, all from the tab icon (`CYLTabBarItemButton`). |
+
+No crash-buffer entry for either app. Not run: the plus button animation and a tab selected while paused (the CYLTabBarController session reports both as not covered by the fix), and iOS.
+
+Re-score (estimate, same emulator-only conditions): Flutter 94 to **100**, React Native 97 to **100**, from the 6 and 3 points that round 19 gave these rows.
