@@ -244,7 +244,7 @@ continue
 
 Context: on 2026-11-27 the owner chose that the library's Windows session runs every Windows row of round 19 ("This session runs them (Recommended)").
 
-Status: DONE (2026-11-30) for the record: the Android and HarmonyOS results of 2026-11-27 are in [Cross-Platform-API.md](Cross-Platform-API.md). Rows 4 and 5 ran later on 2026-11-30 (row 4: the channel passes, the tab icon pause is not shown; row 5: fails in CYLTabBarController code). Row 8 and the CYLTabBarController part of row 7 have not been run. No library code changed, and the library test suites were not run.
+Status: DONE (2026-11-30) for the record: the Android and HarmonyOS results of 2026-11-27 are in [Cross-Platform-API.md](Cross-Platform-API.md). Rows 4 and 5 ran later on 2026-11-30 (row 4: the channel passes, the tab icon pause is not shown; row 5: fails in CYLTabBarController code). Row 7 passed later that day with scratch-only host changes. Row 8 has not been run. No library code changed, and the library test suites were not run.
 
 ## Design (reviewed by the advisor, 2026-11-22)
 
