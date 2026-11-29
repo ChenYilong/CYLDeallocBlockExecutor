@@ -764,6 +764,14 @@ English: "A. The other two can be answered together: 1. Keep the hook and docume
 
 Status: DONE. Repinned; `use_frameworks!` added because the static build had a module cycle; the Example builds and its home screen showed on an iOS 27.2 simulator. Added [File-Scope-Hook.md](File-Scope-Hook.md). Corrected the React Native score to 99. Details: section 9 of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md). Not merged, tagged or published. A Windows session had relayed similar answers earlier; nothing was applied until this prompt.
 
+## TODO: complete the missing points of the PR #36 merge score (2026-11-30)
+
+Prompt (verbatim): "完成本pr合并master评分标准中的missing point为合并到master做准备"
+
+English: "Complete the missing points in this PR's scoring standard for merging into master, to prepare the merge."
+
+Status: DONE (2026-11-30) for this session's part; the merge is still blocked. The macOS session was already on the same steps and did them in `d5d422c` (section 8 of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md)), so the Windows session did not repeat them. It asked the owner for the open decisions, passed the answers to the macOS session, which records them and applies any pin change, and ran a read-only compare of the two CYLTabBarController pins that agrees with section 8.1 on `8c68e4fe`. No code or pin changed here. No tests ran.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
