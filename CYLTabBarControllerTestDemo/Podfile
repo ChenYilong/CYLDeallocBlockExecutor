@@ -3,7 +3,10 @@ platform :ios, '15.0'
 target "TestDemo" do
   use_frameworks!
 
-  # Pinned to the latest upstream commit (960dc211d829d540e5249cf13b6e8ec1b24fbca2).
+  # cylbadge repin: N/A for this demo (2026-11-30). It stays at 960dc211, an older commit. The demo cannot be built at
+  # any pin: TestDemo.xcodeproj references AppDelegate.m, CustomTabBarController.m, LoginViewController.m and main.m,
+  # and the repository holds Swift files instead (the same on master). Its sources show no badge use. See
+  # docs/Merge-Readiness-PR36.md.
   pod 'CYLTabBarController',
       :git => 'https://github.com/ChenYilong/CYLTabBarController.git',
       :commit => '960dc211d829d540e5249cf13b6e8ec1b24fbca2'

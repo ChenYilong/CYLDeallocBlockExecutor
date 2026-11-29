@@ -743,6 +743,16 @@ English: "Have the advisor assess, in the matching document on this branch (crea
 
 Status: DONE (2026-11-30). Written in [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md), assessed at `d59833d`, with the advisor model. Verdict: not ready, estimated 40 / 100; CI is not finished and the cylbadge repin is open (the earlier "N/A" was checked before PR #28 added the Example `Podfile`). No code or pin changed. No tests run for this task. CYLTabBarController source was not read; only the state of its PR #824 was queried.
 
+## TODO: Raise the merge readiness score of PR #36 to 100 (2026-11-30)
+
+Prompt (verbatim): "sonnet根据advisor建议以及修复步骤完成分数提升，一直到100分"
+
+English: "Sonnet: following the advisor's advice and the repair steps, raise the score, until it reaches 100."
+
+Scope: carry out the steps of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md). This instruction is taken as the owner's authorization for what those steps name, and nothing more: the CYLTabBarController reads of steps 2 and 5 (the compare between the two pins and the five badge event names), and the cancellation of the two stale CI runs of step 11. Merging into `master`, tagging and publishing are not covered.
+
+Status: DONE (2026-11-30) as far as it can go without owner decisions; **100 was not reached.** Estimate 54 / 100, 84 once CI passes on the pushed head (real result: a comment on PR #36). The cylbadge repin of the root Example does not build with CollectionViewClassifyMenu `59ce43cc`, so it was reverted. TestDemo cannot be built (missing `.m` sources, also on `master`): N/A, comment corrected. React Native lockfile check, notes headers, score table and `gitleaks` done. Also asked the CollectionViewClassifyMenu session for a compatible commit (it reports `317247e1`, not applied) and asked the Windows session to pause pushes. Nothing merged or tagged. Details: section 8 of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md).
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.

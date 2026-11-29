@@ -10,6 +10,8 @@ Two gates are open: CI (G1) and the cylbadge decision (G2).
 
 Nothing enforces these gates: GitHub reports `master` as **not protected**, so the merge button works today.
 
+**Update 2026-11-30:** after the repair steps the estimate is **54 / 100**, and **84 / 100** once CI passes on the pushed head. Still not ready. See [section 8](#8-re-score-after-the-repair-steps-2026-11-30). Sections 1 to 7 are the first assessment.
+
 ## 2. cylbadge repin
 
 **Rule, as relayed to this repository** (task log, "repin cylbadge"): a repository that depends on or vendors CYLTabBarController code, or draws its own badges, pins `cylbadge` and its required dependencies at CYLTabBarController `e7bb672ede94742794ad52b208f812d6befbbb7f` (branch `feat/harmony-animated-item-engines`, PR #824) and uses nothing else for badges. Otherwise it answers N/A.
@@ -127,3 +129,65 @@ Points show the estimated score gain.
 Steps 3 to 10 raise the score from 40 to 65. Step 11 raises it to 95, above the threshold. Step 14 comes after the merge: its 5 points are not needed to merge.
 
 If #824 will stay open for long, use option B for this merge and repin in a follow-up PR.
+
+## 8. Re-score after the repair steps (2026-11-30)
+
+**Estimate: 54 / 100 now. 84 / 100 counts only when `gh pr checks 36` shows all 9 checks passing on the head that carries this section.** The real CI result is recorded as a comment on PR #36, because any further commit creates a new head. 84 is under the threshold of 90, and gate G2 stays open. **100 cannot be reached without owner decisions.**
+
+### 8.1 cylbadge repin: option A was tried and does not build yet
+
+| Step | Result |
+|:--|:--|
+| Compare `dea0951e...e7bb672e` | target is 350 commits ahead, 0 behind. The API returned 300 changed files, its limit, so the list is incomplete. At the target the badge code is in separate pods (`CYLBadge.podspec`, `CYLUtils.podspec`) |
+| Target still on PR #824 | yes: the PR head `c3689cec` was 15 commits ahead of `e7bb672e`, 0 behind |
+| Android fix `8c68e4fe` | **not** in the target: it is 11 commits after it. It is Android code; the iOS Example does not use it |
+| `pod install` | resolves 6 pods with no `dea0951e` left, **when four pods use the target**: `CYLTabBarController`, `CYLAnimatedItem`, `CYLBadge`, `CYLUtils` |
+| Example build (generic iOS Simulator, fresh DerivedData, no signing) | **fails.** CollectionViewClassifyMenu `59ce43cc`, `CYLTagButton.swift` lines 77 and 262, redeclares `isAnimationEngineAvailable`, which `CYLAnimatedItemView` declares at the target |
+| Action | the root `Podfile`, `Podfile.lock` and project file were restored. Nothing about this repin was committed |
+
+**Option A therefore also needs a ClassifyMenu move (call it A').** The CollectionViewClassifyMenu session reported on 2026-11-30 that commit `317247e1` (branch `feat/harmony`, not merged into its `master`) builds with CYLTabBarController `e7bb672e`: library build and analyze without warnings, and build-for-testing of its menu and example workspaces; no tests. That is its report: it was not verified here and was not applied, because moving that pin is an owner decision. Option B (a signed exemption) remains.
+
+**Working recipe for A':** set `CYL_TAB_BAR` to the full target SHA, add `pod 'CYLBadge', CYL_TAB_BAR` and `pod 'CYLUtils', CYL_TAB_BAR`, move `CYL_CLASSIFY_MENU` to the approved commit, run `pod install`, build the Example workspace.
+
+**TestDemo: N/A, its comment corrected.** With the four pods at the target and this checkout as `CYLDeallocBlockExecutor`, `pod install` succeeded in a copy, but the build cannot succeed: the project file references four Objective-C `.m` files that the repository does not hold (it has Swift files; `master` is the same). Its first build also stopped on the project's iOS 9.3 deployment target.
+
+### 8.2 Badge event names at `e7bb672e`
+
+| Platform | Result |
+|:--|:--|
+| iOS | all five `cyl.badge.*` event names are in the `CYLBadge` pod sources (other `cyl.badge.*` strings there are animation identifiers) |
+| Android | `CYLBadgeEvents.kt`: the same five names |
+| HarmonyOS | `CYLBadgeEvents.ts`: the same five names |
+| Flutter, React Native, Mini Program | no `cyl.badge.*` literal in the files with "badge" in their name. Other files were not searched, so this shows no conflict, not full equality |
+
+Authorization for these reads: the owner's prompt "raise the score following the repair steps", which includes steps 2 and 5. Read: the compare result, PR #824 metadata, file listings at the target, the badge event strings, and the pod sources that `pod install` downloads.
+
+### 8.3 Other steps
+
+| Step | Result |
+|:--|:--|
+| 6, React Native lockfile | `yarn install --frozen-lockfile --ignore-scripts` (Yarn 1.22.19), in a copy: succeeded, lockfile unchanged. The app was not built |
+| 7, notes headers | five note files now say which findings PR #35 fixed, from its task log |
+| 8, one score table | [Current platform scores](Cross-Platform-API.md#current-platform-scores-2026-11-30); stale task-log statuses already carry dated updates, and the handoff merge order has one |
+| 9, secret scan | `gitleaks` over `origin/master..HEAD`, 47 commits at `bbe06af`: no leaks found. The commit with this section holds docs and one comment; it was not part of that scan |
+| 10, hook and real device | not done: owner decisions |
+
+### 8.4 Score
+
+| Item | Max | Before | Now | Left open |
+|:--|--:|--:|--:|:--|
+| CI on the final head | 30 | 0 | 0 (30 when 9 / 9 pass) | CI |
+| Dependency and cylbadge pins | 20 | 8 | 11 | root Example repin (+9): A' or B |
+| Docs and task log | 15 | 9 | 15 | — |
+| Public repository hygiene | 10 | 9 | 10 | — |
+| Version and release | 10 | 5 | 5 | tag and publish after the merge (+5) |
+| Unverified changes carried in | 10 | 4 | 8 | real-device evidence and the shipped hook (+2) |
+| History and merge method | 5 | 5 | 5 | — |
+| **Total** | **100** | **40** | **54** | **84 with CI** |
+
+### 8.5 What the owner has to decide
+
+1. cylbadge: approve A' (ClassifyMenu `317247e1` or another commit) or sign exemption B. +9, and closes G2: 93.
+2. Keep or remove the shipped hook, and accept the missing real-device evidence or test a device. +2: 95.
+3. After the merge, approve the 1.4.0 tag and publication. +5: 100.
+

@@ -560,3 +560,19 @@ Also: the vendored library copy is at `4276a6d`, which does not include the `onR
 To run row 8: the wrapper updates the vendored copy to a commit with `b792f24`, forwards the three events and allows rotation (or a scratch host does the same, recorded as a condition, as in row 7). Switching the theme, rotating and simulating the memory warning are DevTools menu actions; the installed DevTools automation skill lists no tool for them, so expect to do them by hand.
 
 Scores are unchanged.
+
+## Current platform scores (2026-11-30)
+
+This table replaces the older averages above as the current statement. The older records are kept as history. These are estimates collected from those records; **nothing was re-run on the consolidated branch**.
+
+| Platform | Score | Source and conditions |
+|:---|---:|:---|
+| iOS | 89 | round 18; the round 19 iOS rows have not run; no real device |
+| Android | 100 | round 19 row 7, x86_64 emulator, with scratch-only host changes (binding added at `237ed04`, installed in the `Application`, `configChanges` declared) |
+| HarmonyOS | 93 | round 18; the system-delivered memory level, an arm64 emulator and a real device have not run |
+| Flutter | 100 | rows 4 and 5 rerun, emulator only, CYLTabBarController `8c68e4fe` |
+| React Native | 100 | same rerun, emulator only; the earlier iOS memory-warning and real-device gaps were not run again |
+| Mini Program | 97 | the two records say 96 and 97. 97 is used: the CYLTabBarController run, recorded as the later result, covers the load problem that the 96 record still lists as open (3 of its 4 points, not traced by a run). Round 19 row 8 did not pass (static check) and changed no score |
+
+Average of this table: 579 / 6 = **96.5 / 100**.
+
