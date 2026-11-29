@@ -12,12 +12,12 @@ Line numbers are at 505d187. The sections below describe that commit; the last c
 | F2 | MP (probe); other ports (read) | Teardown mid-scroll leaves pause without resume | **fixed** 2026-11-29 on the five non-iOS ports; reproduced on each by a failing observable test first. iOS: open (Mac session) |
 | F3 | Mini Program | Docstring and typings name the wrong property | docstring and typings fixed 2026-11-29 |
 | F4 | Android | observeWindow and observeVisibility stack listeners | **fixed** 2026-11-29; reproduced by two failing binding tests first. Review of the first fix found it would leak the view (static map), caught by reading the references, not by a test |
-| F5 | Android | Pending appear survives stop(); viewDidAppear can come last | **fixed** 2026-11-29; reproduced by failing controller tests first. Start then stop without a pause now sends no late `viewDidAppear` (and no disappear events: open design question) |
+| F5 | Android | Pending appear survives stop(); viewDidAppear can come last | **fixed** 2026-11-29; reproduced by failing controller tests first. Start then stop without a pause now sends no late `viewDidAppear`; it closes the appearance with `viewWillDisappear` and `viewDidDisappear` (advisor decision, 2026-11-29) |
 | F6 | Android | Quick pause can still send didEnterScreen (low) | **fixed** 2026-11-29; reproduced by a failing controller test first |
 | F7 | Android | Capture rule applies and is missing from the Android doc | capture rule added to the Android doc 2026-11-29 |
 | F8 | iOS | Cancelled global observer still runs in the same dispatch | read only, not reproduced; open (iOS, Mac session) |
 | F9 | HarmonyOS | Bridge order wrong if removed without onPageHide | reproduced on a HarmonyOS emulator, then fixed (2026-11-29); device runs only, no unit test |
-| F10 | HarmonyOS | Window px and component vp may mix | confirmed on a HarmonyOS emulator (2026-11-29): px and vp are mixed; open, needs a design decision |
+| F10 | HarmonyOS | Window px and component vp may mix | confirmed on a HarmonyOS emulator (2026-11-29): px and vp were mixed; **fixed** the same day (advisor decision: only the root component feeds `viewWillTransition`); device runs only, no unit test |
 | F11 | React Native | Unstable options remount the controller and use up teardown blocks | documented 2026-11-29 (usage doc and docstring); behavior unchanged, not run with React |
 | F12 | Android, RN | Memory-trim threshold; handoff test risk | host comment and handoff note fixed 2026-11-29; the device report is still unexplained |
 | F13 | docs and leftovers | Drift table | partly fixed 2026-11-29; left: items already fixed on PR #28, score counting and N/A cells, historical rounds and handoff counts, LICENSE lines, two comments in the React Native example, the `ci.yml:105` comment |

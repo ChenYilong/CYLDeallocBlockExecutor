@@ -74,11 +74,12 @@ class LifecycleControllerTest {
         assertEquals(listOf("viewDidAppear", "viewDidDisappear"), after())
     }
 
-    @Test fun startAndStopWithoutResumeLeavesNoAppearForDestroy() {
-        watch(viewDidAppear, didEnterScreen)
+    @Test fun startAndStopWithoutResumeClosesTheAppearanceWithTheDisappearEvents() {
+        watch(viewWillAppear, viewDidAppear, viewWillDisappear, viewDidDisappear, didEnterScreen, didLeaveScreen)
         c.start(); c.stop()
+        c.stop()
         c.destroy()
-        assertEquals(emptyList<String>(), after())
+        assertEquals(listOf("viewWillAppear", "viewWillDisappear", "viewDidDisappear"), after())
     }
 
     @Test fun aFirstFrameAfterPauseDoesNotEnterTheScreen() {

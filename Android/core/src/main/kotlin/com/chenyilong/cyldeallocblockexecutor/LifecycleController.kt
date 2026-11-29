@@ -96,10 +96,16 @@ class LifecycleController<T : Any>(owner: T) {
         around(LifecycleEvent.viewWillDisappear)
     }
 
-    /** A pending `viewDidAppear` is sent before `viewDidDisappear`; without a pause it is dropped. */
+    /**
+     * A pending `viewDidAppear` is sent before `viewDidDisappear`. Without a pause it is a cancelled appearance:
+     * `viewWillDisappear` and `viewDidDisappear` close it, with no `viewDidAppear` and no screen events.
+     */
     fun stop() {
         if (!disappearPending) {
+            if (!appearPending) return
             appearPending = false
+            around(LifecycleEvent.viewWillDisappear)
+            around(LifecycleEvent.viewDidDisappear)
             return
         }
         resumedAndDrawn()

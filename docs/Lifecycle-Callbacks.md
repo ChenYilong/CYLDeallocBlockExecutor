@@ -395,6 +395,34 @@ Plan: commit the HarmonyOS bridge fix, this log and the findings table; push to 
 
 Status: DONE (2026-11-29). Committed as `fc3ff2a` (3 files) and pushed to [PR #35](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/35); the description now lists F9, the emulator and DevTools runs and what stays open. The PR was not merged. CI for the new head had not finished when this was written.
 
+## TODO: advisor decides F10, F5 and the Flutter example plugin version (2026-11-29, branch `fix/learn-codebase-findings`)
+
+Prompt (verbatim): "ASK ADVISOR TO HANDLE DECISION ABOUT" followed by the three open questions, pasted in Chinese: "1. F10： HarmonyOS 的 viewWillTransition 以哪个尺寸为准？我建议以页面根组件尺寸为准。 2. F5： Android 上被取消的页面出现过程，保持现状（不发结束事件），还是补发两个消失事件？ 3. Flutter 示例： 要不要把 Android Gradle 插件从 9.1.0 升到 9.1.1 或更高？"
+
+Plan: collect the evidence each question needs, ask the advisor, record the decisions, then apply them with a failing test before each code fix.
+
+**Decisions** (decided by the advisor at the user's request, 2026-11-29):
+
+1. F10: the root component's `onAreaChange` is the only source of `viewWillTransition`; `CYLLifecycleBridge` no longer subscribes the window size. Reason: it is the one source the documented basic usage has, it is already in vp, and the window path also fired a second layout event. Cost: a bridge user who does not forward `onAreaChange` gets no `viewWillTransition` (stated in Usage-HarmonyOS.md and the bridge comment).
+2. F5: `stop()` after `start()` with no `pause()` and a pending appearance sends `viewWillDisappear` and `viewDidDisappear`, no `viewDidAppear` and no screen events. Reason: every `viewWillAppear` is then closed, so work started there is stopped; the React Native and Mini Program controllers close a cancelled appearance with the disappear events too. For iOS, only reports were found (an unofficial one shows the same two events after a cancelled transition; Apple's page that was found mentions `viewWillDisappear` for a cancelled interactive transition); not run on iOS. Open for a Mac session: confirm with a cancelled swipe back.
+3. Flutter example: Android Gradle Plugin 9.1.0 to 9.1.1, the lowest version Flutter 3.50.0 accepts, the smallest change.
+
+**Results** (Windows, copies of the working tree outside the repository):
+
+- F5: the changed controller test failed first on the old code (core 48, 1 failure). After the change: core 48 and binding 14 passed, `:example:assembleDebug` succeeded. Not run on an Android device.
+- F10: HarmonyOS Node tests 49 / 49, `npm run typecheck` passed, unsigned HAR and HAP builds succeeded. No unit test (the bridge is an `.ets` file the Node tests do not load). On a Mate 70 Pro emulator, with one probe line in a copy that logs the component size, four rotations (landscape, portrait, twice each) logged one `viewWillTransition` each, next to a component size of 809.14 x 348 or 376 x 742.29 vp; before the change one rotation logged two. The lock was removed and the emulator stopped afterwards.
+- Flutter: with 3.50.0, `flutter build apk --profile --target-platform android-x64` succeeded without `--android-skip-build-dependency-validation` and changed none of the three Gradle files checked (`settings.gradle.kts`, `gradle.properties`, `app/build.gradle.kts`). It warns that support for Gradle 9.3.1, Android Gradle Plugin 9.1.1 and Kotlin (reported as 2.4.10) will be dropped later. Not run: the new APK on a device, and a build with the 3.47 line the example names. CI does not build this Android app.
+
+Status: DONE. Not committed or pushed in this task; see the next entry.
+
+## TODO: commit and push the advisor decisions, then update PR #35 (2026-11-29, branch `fix/learn-codebase-findings`)
+
+Prompt (verbatim): the "next step" block of the previous reply, pasted back with no other words: "下一步 本地有 8 个文件未提交。回复“提交并推送”，我会： - 提交并推送到 PR #35。 - 把 PR 描述里“请确认事件顺序”一节换成 F5 的决定。 - 补充 F10 的修复和 Flutter 插件版本升级。 推送后 CI 会重新运行，包括排队中的 macOS 任务。" Taken as the request to do that step.
+
+Plan: commit the eight files, push to the branch of PR #35, update the description; leave the PR unmerged.
+
+Status: TODO.
+
 ## TODO: commit and push the fixes, then open a PR to `master` (2026-11-29, branch `fix/learn-codebase-findings`)
 
 <details>
