@@ -382,6 +382,8 @@ English: "Find the most recently updated docs, find the TODOs, and fix them." ("
 
 Status: TODO.
 
+Update (2026-11-30): the entry it names, "Merge #33 when green", is settled; see its update below. This replaces the status above.
+
 ## TODO: Merge #33 when green, otherwise fix the CI error (2026-11-27)
 
 Context: PR #33 (Windows session) carries the Mini Program `onResize` core fix `b792f24` that the DevTools pass (11 / 11 on `5cbc571`) depends on.
@@ -391,6 +393,8 @@ Prompt (verbatim): "merge #33 when green otherwise fix ci error"
 Follow-up (verbatim): "fix #29 too": the same rule for PR #29 (`fdde21d`).
 
 Status: TODO.
+
+Update (2026-11-30): #33 was merged (2026-11-28). #29 was not merged into `master`: it is merged into the consolidated branch `docs/learn-codebase-notes` (PR #36) and reaches `master` with it. This replaces the status above.
 
 ## TODO: Fix #29, then the advisor plan to 100 (2026-11-27)
 
@@ -722,6 +726,14 @@ Status: DONE. The only uncommitted change was the "repin cylbadge" entry below; 
 - CollectionViewClassifyMenu is handled by another session; this task changed none of its files.
 
 Re-checked 2026-11-30, when the entry was committed to `test/round19-windows-results` (it had been left uncommitted in the `fix/learn-codebase-findings` checkout): the version and newest tag, the five event names at `e7bb672e`, the `cylutils` dependency, the demo `Podfile` pin on `9011d0b` and `master`, the `feat/example-taglist` pins, and PR #28 and #824 still open. A search of `CYLTabBarControllerTestDemo` on `9011d0b` found no badge use.
+
+## TODO: Merge all open pull requests into one (2026-11-30)
+
+Prompt (verbatim): "合并所有open pr到本pr所在分支，仅仅保留一个pr"
+
+English: "Merge all open pull requests into the branch of this pull request, and keep only one pull request."
+
+Status: DONE (2026-11-30). Merged with merge commits into `docs/learn-codebase-notes` (PR #36), in this order: #29 (`bdfea93`), #35 (`9011d0b`), #34 (`fdce10b`), #28 (`7efec1f`), #31 (`613d0bc`), #37 (`9bf1e93`). The conflicts were only in `Lifecycle-Callbacks.md` and `Cross-Platform-API.md`, each time two additions at the same place: both sides kept. #32 is the one exception: closed without merging, because its description says "do not merge", its layout is superseded and it conflicts in Android, HarmonyOS and Mini Program code; only `MiniProgram/wrap.js` may be worth porting. No source branch was deleted. Local checks on the merged tree: Node suites React Native 58 / 58, HarmonyOS 49 / 49, Mini Program 67 / 67; the iOS sources and tests compile in Debug and Release (tests not run); `ci.yml` parses. Android, Flutter, the iOS test run and `pod lib lint` are left to CI. Merge PR #36 into `master` with a merge commit, not a squash: consumers pin commits of the merged branches.
 
 ## Design (reviewed by the advisor, 2026-11-22)
 
