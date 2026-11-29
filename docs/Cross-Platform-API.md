@@ -444,3 +444,26 @@ Cause for row 5, from the source and the log: `CYLTabBarHostView.animationsPause
 Build note: the React Native native build fails under a long root (ninja 1.10.2, a 271-character path); it builds from a short root such as `C:\z9`.
 
 Scores are unchanged.
+
+### Round 19 row 7 on Windows: CYLTabBarController Android demo (2026-11-30)
+
+CYLTabBarController `d5f1b436`, `Example-Android/app` (debug), exported to a scratch directory; Windows emulator, x86_64, API 37. The demo and the library it wraps depend on this library's **core only** (pin `c85c10c0`), so it reports no dark mode or rotation by itself. Scratch-only host changes: the Android binding added; `AndroidBinding.install` in an `Application` class; `android:configChanges` on the activity, as this library's example declares; log lines with tag `CYL`; the dependency lockfile updated.
+
+Final run, with the binding at `237ed04` (Gradle then also resolved the core to `237ed04` for the app's debug build):
+
+| Step | Result |
+|:---|:---|
+| 4 flings, alternating | PASS: pauses 4, resumes 4 |
+| dark mode on | PASS: `traitCollectionDidChange` |
+| rotate to landscape, rotate back | PASS: `viewWillTransition` each time |
+| `send-trim-memory RUNNING_LOW` | PASS: the tab bar controller's `didReceiveMemoryWarning` (its own threshold is `RUNNING_LOW`); the binding stays silent by design |
+| `send-trim-memory RUNNING_CRITICAL` | PASS: `didReceiveMemoryWarning` from the binding and from the tab bar controller |
+| crash buffer | no entry for the app |
+
+Found on the way, for hosts that add the binding:
+
+- **At the pin `c85c10c0` the binding reports every configuration change one step late** (12 s between changes: each event arrived only when the next change was made). This is the defect that `237ed04` fixed. A host that adds the binding needs `237ed04` or later.
+- **Call `AndroidBinding.install` when the application starts.** Called from the activity's `onCreate`, the run saw no `didReceiveMemoryWarning` and no dark mode event.
+- **Declare `android:configChanges`.** Without it (run at `c85c10c0` only) the activity was recreated for each change, and dark mode and the first rotation were not reported. From the code, each new activity's controller has no earlier configuration to compare with; not run at `237ed04`.
+
+Re-score (estimate, with the conditions above): Android 99 to **100**.
