@@ -406,3 +406,14 @@ Scratch copy (`git archive`, nothing changed in that repository) of CYLTabBarCon
 Failures and skips, none in this library: two tests stop at `no fold control for .cyl-home-row[...]` (the CollectionViewClassifyMenu tag list at the pinned `a40c4ee` has no fold control: the open request of the handoff); the launch-sequence test expects the Liquid Glass tap to turn the city badge into a `#AF52DE` dot and gets an empty badge (CYLTabBarController behaviour, item 55); the three scroll tests skip because the bar's four items have no `#cyl-item-animation` node with lottie installed (checked: no GIF choice in storage; the example configuration decides, CYLTabBarController side). Reported to the CYLTabBarController Windows session.
 
 Re-score (estimate): Mini Program 94 to **97** (the load problem is gone, 3 of 4: not traced by a run). Average about **94.8 / 100**.
+
+## Screen-focus events (2026-11-26)
+
+Two derived events for "do something every time a view appears or the user touches elsewhere" (a search field that focuses itself and hides the keyboard):
+
+| Event | iOS | Android | HarmonyOS | Flutter | React Native | Mini Program |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| `appDidBecomeActiveOnScreen` | `UIApplication.didBecomeActiveNotification` while the owner is on screen (PR #30) | the appear events already fire again on resume | `onShow` of the page while visible | `AppLifecycleState.resumed` with the render box visible | `AppState` change to `active` with the view focused | page `onShow` |
+| `didTouchOutside` | `UIWindow.sendEvent(_:)` wrapper, touch began outside the owner | `dispatchTouchEvent` of the activity window, `ACTION_DOWN` outside the view bounds | root component `onTouch` down outside the owner's area | `TapRegion.onTapOutside` (or a `Listener` at the root) | responder capture on the root view | root `touchstart` outside the component (`bindtouchstart` on the page) |
+
+Every finger scroll starts with a touch outside the owner, so `didTouchOutside` also covers scroll gestures. A pointer or trackpad scroll is not a touch (TODO).
