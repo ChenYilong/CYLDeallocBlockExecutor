@@ -467,3 +467,16 @@ Found on the way, for hosts that add the binding:
 - **Declare `android:configChanges`.** Without it (run at `c85c10c0` only) the activity was recreated for each change, and dark mode and the first rotation were not reported. From the code, each new activity's controller has no earlier configuration to compare with; not run at `237ed04`.
 
 Re-score (estimate, with the conditions above): Android 99 to **100**.
+
+### Round 19 rows 4 and 5 rerun on the fix (2026-11-30)
+
+CYLTabBarController `8c68e4fe` (`fix: 🐛 Android animationsPaused reaches tab icons`), a fresh scratch export; same emulator and steps (Nearby tab, Loop on, 4 flings). Scratch-only: the same example app changes as above, and one native log line that names the view class of each `cyl.animation.*` post.
+
+| Row | Result |
+|:---|:---|
+| 4 Flutter (debug APK) | **PASS.** Dart scroll true 4, false 4; `didPause` 8 and `didResume` 8 reach Dart: 4 of each from the tab icon (`CYLTabBarItemButton`) and 4 of each from the extra `CYLAnimatedItemView` above the list. |
+| 5 React Native (release APK) | **PASS.** Scroll true 4, false 4; `didPause` 4 and `didResume` 4, all from the tab icon (`CYLTabBarItemButton`). |
+
+No crash-buffer entry for either app. Not run: the plus button animation and a tab selected while paused (the CYLTabBarController session reports both as not covered by the fix), and iOS.
+
+Re-score (estimate, same emulator-only conditions): Flutter 94 to **100**, React Native 97 to **100**, from the 6 and 3 points that round 19 gave these rows.
