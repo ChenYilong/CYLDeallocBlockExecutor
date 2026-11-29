@@ -393,7 +393,7 @@ Prompt (verbatim): "提交并推送" (commit and push)
 
 Plan: commit the HarmonyOS bridge fix, this log and the findings table; push to the branch of PR #35; update the PR description; leave the PR unmerged. The open decisions (F5, F10, the Flutter example plugin version) are not part of this request.
 
-Status: TODO.
+Status: DONE (2026-11-29). Committed as `fc3ff2a` (3 files) and pushed to [PR #35](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/35); the description now lists F9, the emulator and DevTools runs and what stays open. The PR was not merged. CI for the new head had not finished when this was written.
 
 ## TODO: commit and push the fixes, then open a PR to `master` (2026-11-29, branch `fix/learn-codebase-findings`)
 
