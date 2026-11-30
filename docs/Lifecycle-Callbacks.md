@@ -818,6 +818,14 @@ Screenshots (iOS 27.2, iPhone 18 Pro simulator, 2026-11-30, simulator clock 18:1
 |:--|:--|:--|
 | ![liquid light](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-style-liquid-light-iphone18pro-ios27.2.png) | ![liquid dark](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-style-liquid-dark-iphone18pro-ios27.2.png) | ![flat](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-style-flat-light-iphone18pro-ios27.2.png) |
 
+## TODO: Tag list: the default tail fold control, three rows (2026-11-30)
+
+Prompt, verbatim: "taglist使用默认tail control样式 默认显示三行 多出后折叠" (sent first as "taglist使用默认tail control样式")
+
+English: The tag list uses the default tail fold control; it shows three rows by default and folds the rest.
+
+Status: TODO.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
