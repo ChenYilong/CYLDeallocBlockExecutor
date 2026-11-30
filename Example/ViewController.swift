@@ -10,6 +10,8 @@ import CYLDeallocBlockExecutor
 
 class ViewController: UITableViewController {
 
+    /// The view the theme demo colors. The screen itself keeps the gradient of the other tab.
+    private let themeSwatch = CYLDemoThemeSwatchView(title: "CYLDeallocExecutor")
     private var _number: NSNumber?
     private var bySetter = false
     private var aNumber: NSNumber?
@@ -19,7 +21,10 @@ class ViewController: UITableViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         navigationItem.title = "CYLDeallocExecutor"
-        view.themeMap = ["BackgroundColor": "randomColor"]
+        navigationItem.titleView = themeSwatch
+        // The same moving gradient as Home; the cells are clear so that it shows through.
+        tableView.backgroundView = CYLDemoWaveBackdropView()
+        themeSwatch.themeMap = ["BackgroundColor": "randomColor"]
         bySetter = true
         _number = 5
         aNumber = 6
@@ -46,7 +51,7 @@ class ViewController: UITableViewController {
         // Re-apply the skin when the appearance (light / dark) changes.
         cylAddLifecycleCallback(for: .traitCollectionDidChange) { owner, _, info in
             guard owner.traitCollection.hasDifferentColorAppearance(comparedTo: info.previousTraitCollection) else { return }
-            owner.view.themeMap = ["BackgroundColor": "randomColor"]
+            owner.themeSwatch.themeMap = ["BackgroundColor": "randomColor"]
         }
 
         // Force object release
@@ -98,7 +103,7 @@ class ViewController: UITableViewController {
         tableView.deselectRow(at: indexPath, animated: true)
         bySetter.toggle()
         if bySetter {
-            view.themeMap = ["BackgroundColor": "randomColor"]
+            themeSwatch.themeMap = ["BackgroundColor": "randomColor"]
         } else {
             NotificationCenter.default.post(name: kThemeDidChangeNotification, object: nil,
                                             userInfo: ["BackgroundColor": "randomColor"])
@@ -120,9 +125,42 @@ class ViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "cell")
             ?? UITableViewCell(style: .default, reuseIdentifier: "cell")
+        cell.backgroundColor = .clear
         cell.textLabel?.numberOfLines = 0
         cell.textLabel?.font = .systemFont(ofSize: 14)
         cell.textLabel?.text = dataSource[indexPath.row]
         return cell
+    }
+}
+
+/// The title of the Log screen on a colored capsule: what the "Random background" demo repaints. The text has its own
+/// dark capsule, so it stays readable on any random color.
+final class CYLDemoThemeSwatchView: UIView {
+
+    init(title: String) {
+        super.init(frame: .zero)
+        layer.cornerRadius = 17
+        let label = UILabel()
+        label.text = title
+        label.font = .preferredFont(forTextStyle: .headline)
+        label.textColor = .white
+        label.textAlignment = .center
+        label.backgroundColor = UIColor.black.withAlphaComponent(0.6)
+        label.layer.cornerRadius = 12
+        label.clipsToBounds = true
+        label.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
+        NSLayoutConstraint.activate([
+            label.topAnchor.constraint(equalTo: topAnchor, constant: 5),
+            label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -5),
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            label.heightAnchor.constraint(equalToConstant: 24),
+            label.widthAnchor.constraint(equalToConstant: ceil(label.intrinsicContentSize.width) + 20)
+        ])
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
     }
 }

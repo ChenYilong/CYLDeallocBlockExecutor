@@ -97,6 +97,7 @@ Tag: `example`. Replaces the "Light" line above (app icon colors). The principle
 - **Light:** `#A6FFE8` (top leading) to `#B8BACA` (bottom trailing), a diagonal linear gradient, sampled from the owner's reference image (a screenshot of light and dark example screens; it is not in this repository). The endpoints are extrapolated from the samples. The first is `#00FFBC` mixed 65% toward white; the second is close to `#00033F` mixed 72% toward white.
 - **Dark:** unchanged, including its top-to-bottom direction. The reference's dark screens run diagonally between colors close to `#00033F` and `#005769`.
 - **Dark direction (2026-11-30, later; replaces the line above where they differ):** diagonal like light, from the top leading to the bottom trailing corner, because the first request said the wanted result is the reference image. The colors are unchanged. Decided by the advisor for the owner.
+- **Log tab (2026-12-01):** it shows the same moving gradient, behind clear cells. The "Random background" demo colors the capsule behind the Log title, not the whole screen, so both stay visible.
 - **Waves in light mode:** white, 1.2 times the dark opacity. They make the lower part lighter than the reference, by about 20 color steps near the bottom corners; stronger waves washed the colors out more.
 - **Flat tags in light mode:** a faint grey edge (the orange edge is gone).
 - Text `#1C1C1E` contrast, computed from the endpoint colors: 14.7:1 and 8.8:1.

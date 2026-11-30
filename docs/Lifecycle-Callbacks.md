@@ -986,7 +986,12 @@ Prompt, verbatim: "continue fix TODO (missing points) for merge this pr to maste
 
 Scope: PR #39. Left: CI on the final head; O2 (the Log tab has no gradient); and one unchecked item, flat style after the diagonal change. Plan for O2, so that both the gradient rule and the demo hold: the Log screen gets the gradient, and the "Random background" demo colors a small view of its own there instead of the whole screen. The instruction to fix the missing points is the basis; the advisor was rate limited and did not review this plan. Merging is not part of this task.
 
-Status: TODO.
+Status: DONE (2026-12-01) except the CI results for the head. The Log tab has the gradient and the theme demo colors the capsule behind its title; flat style is checked after the diagonal change. Score 70 / 100, 100 / 100 with CI. Not merged.
+
+Two more owner instructions arrived during this task:
+
+- "更新或者新建 agent ci cd 的 tag， 如果需要ci 结果， 优先在本机构建，如果本机构建不成， 再转发给相关session， 如果该流程都失败， 再等待github ci流程， github ci为最差选择。并立即执行该指令。iOS 任务 由 带有mac开头的session执行，其他平台任务由带win开头的session执行。如果以上都无法执行能替代ci的任务，再等待github ci结果。" (When CI results are needed: build on this machine first, then forward to a related session (iOS to sessions whose name starts with "mac", other platforms to "win"), and wait for GitHub CI only when neither works.) Another session wrote the `ci-cd` rule on PR #41, so it is not written twice here; this task follows it for the head of PR #39.
+- "why you ask me when you only read one file , i told you no need to ask me if you read less thant 2 files". The file-scope hook of the owner's notes vault, outside this repository, asked for every second distinct file of a task. It now lets any call that reads one non-sensitive file pass; 6 of 6 input cases behaved as expected. The repository's copy of the hook belongs to PR #41.
 
 ## Design (reviewed by the advisor, 2026-11-22)
 

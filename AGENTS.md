@@ -50,6 +50,7 @@ Updated 2026-11-30; these replace the gradient bullet above where they differ:
 - No screen of the example forces an appearance.
 - **Light colors (later on 2026-11-30, replaces the app icon colors above):** the pale mint to grey lavender of the owner's reference image, `#A6FFE8` to `#B8BACA`, from the top leading to the bottom trailing corner.
 - **Dark direction (2026-11-30, later):** the dark gradient runs diagonally too, as in the reference image; its colors are unchanged.
+- **Log tab (2026-12-01):** it has the gradient too; the random-color theme demo paints only the capsule behind its title.
 
 The full rule is in [`instructions.md`](instructions.md) ("Example tag: Liquid Glass first", "light and dark backgrounds, moving waves" and "light colors from the owner's reference image") and the checklist in [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md).
 

@@ -4,6 +4,8 @@ Assessed 2026-11-30 with the advisor model. Branch `feat/example-liquid-glass`: 
 
 Update 2026-12-01: `2ee7004` makes the dark gradient diagonal, and a later commit changes one line of `.claude/settings.json` (the file-scope hook entry no longer matches `Bash`, at the owner's request; the same line as in PR #41).
 
+Update 2026-12-01, latest: O2 is fixed (the Log tab has the gradient) and flat style is checked after the direction change. **The score is 70 / 100 before the CI results for the head and 100 / 100 with them** (section 5). Where this differs from the figures below, this line is current.
+
 ## 1. Verdict
 
 **Estimated score: 69 / 100 until CI passes on the head, 99 / 100 once it does** (first assessed at 68 and 98; section 5 has the later decisions). The threshold is 90 with every gate passed. The last point needs the owner (O2 in section 5). Merging is not part of this assessment and has not been authorized.
@@ -36,9 +38,9 @@ G5 update 2026-12-01: `2ee7004` was `MERGEABLE`. Read it again for the commit th
 | Docs and task log | 15 | 15 | 15 | — |
 | Public repository hygiene | 10 | 10 | 10 | — |
 | Version and release | 10 | 10 | 10 | — (no library change, no release) |
-| Unverified changes carried in | 10 | 9 | 9 | owner decision O2 (+1) |
+| Unverified changes carried in | 10 | 10 | 10 | — |
 | History and merge method | 5 | 5 | 5 | merge commit, branch kept; checked at merge time |
-| **Total** | **100** | **69** | **99** | |
+| **Total** | **100** | **70** | **100** | |
 
 ### Repaired during this assessment
 
@@ -64,6 +66,18 @@ The owner asked that the advisor decide, on the owner's behalf, questions that a
 Diagonal check: iPhone 18 Pro simulator, iOS 27.2, glass, dark, built from the Example sources of the commit that adds this picture (the library in that build predates PR #38), 2026-11-30 23:52. On one row above the content the left edge reads `#000640` and the right edge `#002F54`; waves moved. A tap on the switch timed out in the test tool, so flat was **not** checked after this change; both styles use the same backdrop.
 
 ![iPhone 18 Pro, iOS 27.2 simulator, glass, dark, diagonal gradient, 2026-11-30 23:52](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-dark-diagonal-glass-iphone18pro-ios27.2.png)
+
+### O2 fixed (2026-12-01)
+
+The owner's instruction "continue fix TODO (missing points) for merge this pr to master" is the basis. The advisor was rate limited and did not review this change. The conflict is removed, not decided: the Log screen has the same moving gradient behind clear cells, and the "Random background" demo now colors only the capsule behind the Log title. The teal bar behind it is the Example's navigation bar color from `AppDelegate`, unchanged.
+
+Checked: iPhone 18 Pro simulator, iOS 27.2, a build of this change with the library of `master` (after PR #38), 2026-12-01 00:52 to 01:19. The capsule showed a different random color in each run; the rows are readable in light and dark. Flat style: Home in dark mode (diagonal) and the Log screen in light mode after tapping the theme tag. Waves on the Log screen were seen in the pictures; motion there was not measured. The test tool cannot read the Log screen's 600,000 rows, so taps were made only on Home.
+
+| Log, glass, light (00:52) | Log, glass, dark (01:01) | Home, flat, dark (01:16) | Log, flat, light (01:19) |
+|:-:|:-:|:-:|:-:|
+| ![iPhone 18 Pro, iOS 27.2 simulator, Log, glass, light, 2026-12-01 00:52](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-logtab-glass-light-iphone18pro-ios27.2.png) | ![iPhone 18 Pro, iOS 27.2 simulator, Log, glass, dark, 2026-12-01 01:01](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-logtab-glass-dark-iphone18pro-ios27.2.png) | ![iPhone 18 Pro, iOS 27.2 simulator, Home, flat, dark, 2026-12-01 01:16](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-logtab-home-flat-dark-iphone18pro-ios27.2.png) | ![iPhone 18 Pro, iOS 27.2 simulator, Log, flat, light, 2026-12-01 01:19](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-logtab-flat-light-iphone18pro-ios27.2.png) |
+
+Pictures built from the Example sources of the commit that adds them.
 
 ## 6. Runs on other systems
 
@@ -97,6 +111,6 @@ Update 2026-12-01: PR #40 was merged into `master` (`920ee29`) and `master` is m
 ## 8. Steps to merge
 
 1. Wait for CI on the head: 9 of 9 (G1).
-2. Owner answers O2.
+2. (O2 is fixed.)
 3. Read G3 to G5 again, then, only with the owner's permission: `gh pr merge 39 --merge`.
 4. Watch CI on `master`. No tag and no release.

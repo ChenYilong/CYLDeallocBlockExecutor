@@ -43,7 +43,7 @@ final class CYLDemoMenuViewController: UIViewController {
             CYLDemoMenuItem(title: "Cancel one or all", subtitle: "cylCancelDeallocCallback(identifier:) and cylCancelAllDeallocCallbacks().", symbol: "xmark.circle")
         ]),
         CYLDemoMenuSection(title: "Theme", symbol: "paintpalette", items: [
-            CYLDemoMenuItem(title: "Random background", subtitle: "Tapping toggles between the setter and the notification that apply a random background color.", symbol: "dice"),
+            CYLDemoMenuItem(title: "Random background", subtitle: "Tapping toggles between the setter and the notification that apply a random color to the title capsule of the Log screen.", symbol: "dice"),
             CYLDemoMenuItem(title: "Observer removed on dealloc", subtitle: "The theme observer is removed by a keyed dealloc block, so it never leaks.", symbol: "link.badge.plus")
         ])
     ]
