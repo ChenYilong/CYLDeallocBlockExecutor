@@ -920,6 +920,16 @@ Missing when the task started: `master` had moved (PR #40 merged) and this branc
 
 Status: TODO when this was committed. The result is recorded as a comment on PR #41, so that the tested head does not change.
 
+## TODO: Get CI results from a local build first (2026-12-01)
+
+Prompts, verbatim, in order: "本机构建， 无需等待ci。" and "更新或者新建 agent ci cd 的 tag， 如果需要ci 结果， 优先在本机构建， 如果本机构建不成， 再转发给相关session， 如果该流程都失败， 再等待github ci流程， github ci为最差选择。并立即执行该指令。"
+
+English: "Build on this machine; there is no need to wait for CI." "Add or update a CI/CD tag for agents: when CI results are needed, build on this machine first; if the local build cannot be done, forward it to a related session; only if both fail, wait for the GitHub CI run. GitHub CI is the worst choice. Carry this out at once."
+
+Applied to this pull request: a local run of the five macOS jobs on `4b97269` started after the first prompt and before the second.
+
+Status: TODO.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
