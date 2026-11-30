@@ -79,7 +79,7 @@ class LifecycleRegistryTest {
     }
 
     @Test fun replaceByKeyStartsUnfiredAndKeepsOneBlock() {
-        val key = "cyl.core.layoutBlock"
+        val key = "test.sample.layoutBlock"
         r.addLifecycleCallback<Any>(e, end, invokeOnce = true, key = key) { _, _, _ -> log += "old" }
         fire()
         r.addLifecycleCallback<Any>(e, end, invokeOnce = true, key = key) { _, _, _ -> log += "new" }
@@ -89,7 +89,7 @@ class LifecycleRegistryTest {
     }
 
     @Test fun isolationCancelAllAndRearmByEventSkipKeyedBlocks() {
-        r.addLifecycleCallback<Any>(e, end, invokeOnce = true, key = "cyl.core.x") { _, _, _ -> log += "core" }
+        r.addLifecycleCallback<Any>(e, end, invokeOnce = true, key = "test.sample.x") { _, _, _ -> log += "core" }
         r.addLifecycleCallback<Any>(e, end, invokeOnce = true) { _, _, _ -> log += "app" }
         fire()
         r.rearmLifecycleCallbacks(e)
@@ -97,7 +97,7 @@ class LifecycleRegistryTest {
         assertEquals(listOf("core", "app", "app"), log)
         r.cancelAllLifecycleCallbacks(e)
         assertEquals(1, r.blockCount)
-        r.rearmLifecycleCallback("cyl.core.x")
+        r.rearmLifecycleCallback("test.sample.x")
         fire()
         assertEquals("core", log.last())
     }
@@ -166,13 +166,13 @@ class LifecycleRegistryTest {
 
     @Test fun deallocIsolationCancelAllKeepsKeyedCancelByKeyRemovesIt() {
         r.addDeallocCallback<Any> { _, _, _ -> log += "app" }
-        r.addDeallocCallback<Any>(key = "cyl.core.kvo") { _, _, _ -> log += "core" }
+        r.addDeallocCallback<Any>(key = "test.sample.kvo") { _, _, _ -> log += "core" }
         r.cancelAllDeallocCallbacks()
         r.runDealloc()
         assertEquals(listOf("core"), log)
         log.clear()
-        r.addDeallocCallback<Any>(key = "cyl.core.kvo") { _, _, _ -> log += "core2" }
-        assertTrue(r.cancelDeallocCallback(key = "cyl.core.kvo"))
+        r.addDeallocCallback<Any>(key = "test.sample.kvo") { _, _, _ -> log += "core2" }
+        assertTrue(r.cancelDeallocCallback(key = "test.sample.kvo"))
         r.runDealloc()
         assertEquals(emptyList(), log)
     }

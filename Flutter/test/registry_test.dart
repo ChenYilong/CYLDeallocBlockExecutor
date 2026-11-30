@@ -80,10 +80,10 @@ void main() {
 
   test('replace by key starts unfired and keeps one block', () {
     r.addLifecycleCallback<Owner>(e, (o, id, i) => log.add('old'),
-        timing: end, invokeOnce: true, key: 'cyl.core.layoutBlock');
+        timing: end, invokeOnce: true, key: 'test.sample.layoutBlock');
     fire();
     r.addLifecycleCallback<Owner>(e, (o, id, i) => log.add('new'),
-        timing: end, invokeOnce: true, key: 'cyl.core.layoutBlock');
+        timing: end, invokeOnce: true, key: 'test.sample.layoutBlock');
     fire();
     fire();
     expect(log, ['old', 'new']);
@@ -92,7 +92,7 @@ void main() {
 
   test('isolation: cancel-all and re-arm by event skip keyed blocks', () {
     r.addLifecycleCallback<Owner>(e, (o, id, i) => log.add('core'),
-        timing: end, invokeOnce: true, key: 'cyl.core.x');
+        timing: end, invokeOnce: true, key: 'test.sample.x');
     r.addLifecycleCallback<Owner>(e, (o, id, i) => log.add('app'),
         timing: end, invokeOnce: true);
     fire();
@@ -101,7 +101,7 @@ void main() {
     expect(log, ['core', 'app', 'app']);
     r.cancelAllLifecycleCallbacks(e); // keeps the core block
     expect(r.blockCount, 1);
-    r.rearmLifecycleCallback(key: 'cyl.core.x');
+    r.rearmLifecycleCallback(key: 'test.sample.x');
     fire();
     expect(log.last, 'core');
   });
@@ -187,13 +187,13 @@ void main() {
 
   test('dealloc isolation: cancel-all keeps keyed, cancel by key removes it', () {
     r.addDeallocCallback<Owner>((o, id, i) => log.add('app'));
-    r.addDeallocCallback<Owner>((o, id, i) => log.add('core'), key: 'cyl.core.kvo');
+    r.addDeallocCallback<Owner>((o, id, i) => log.add('core'), key: 'test.sample.kvo');
     r.cancelAllDeallocCallbacks();
     r.runDealloc();
     expect(log, ['core']);
     log.clear();
-    r.addDeallocCallback<Owner>((o, id, i) => log.add('core2'), key: 'cyl.core.kvo');
-    expect(r.cancelDeallocCallback(key: 'cyl.core.kvo'), isTrue);
+    r.addDeallocCallback<Owner>((o, id, i) => log.add('core2'), key: 'test.sample.kvo');
+    expect(r.cancelDeallocCallback(key: 'test.sample.kvo'), isTrue);
     r.runDealloc();
     expect(log, isEmpty);
   });
