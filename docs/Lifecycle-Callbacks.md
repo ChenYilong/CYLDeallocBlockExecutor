@@ -820,7 +820,7 @@ Context: a client file using the 1.3.0 Objective-C API was compiled against the 
 
 Requirements: the 1.3.0 selectors keep their names and behaviour (including `nil` blocks); Swift callers are not changed or made ambiguous; CI compiles and runs an Objective-C caller; no release.
 
-Status: TODO.
+Status: DONE for the methods (2026-11-30); not for three names. Restored: the four selectors and `-initWithBlock:`, including `nil` blocks. The two block-taking category methods have Objective-C-only Swift members (`@available(swift, obsoleted: 1.0)`), so Swift calls are unchanged. `Tests/LifecycleTests/CYLObjCCompatTests.m` is built and run by the test runner, which CI already uses. Local results (Xcode 27.2, iOS 27.2 simulator): 97 checks passed in Debug and in Release, 7 of them from Objective-C; the Swift package builds with warnings as errors; `pod lib lint` passed. One difference from 1.3.0 stays: cancel returns `YES` only when a block was removed. Still missing: `CYLDeallocSelfCallback`, `CYLDeallocExecutorBlock`, `CYLDeallocCallbackIllegalIdentifier` and the old header files. Not checked: an Objective-C app that consumes the library through CocoaPods, Swift Package Manager or Carthage with `@import`. No release.
 
 ## Design (reviewed by the advisor, 2026-11-22)
 

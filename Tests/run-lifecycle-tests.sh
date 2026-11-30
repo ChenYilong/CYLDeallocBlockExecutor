@@ -14,8 +14,16 @@ mkdir -p "$APP"
 SDK="$(xcrun --sdk iphonesimulator --show-sdk-path)"
 # CYL_TEST_CONFIGURATION=release builds like a consumer's Release build (-O, no DEBUG).
 if [ "${CYL_TEST_CONFIGURATION:-debug}" = "release" ]; then FLAGS=(-O); else FLAGS=(-Onone -g -D DEBUG); fi
-xcrun --sdk iphonesimulator swiftc "${FLAGS[@]}" -target "$(uname -m)-apple-ios15.0-simulator" -sdk "$SDK" \
-  CYLDeallocBlockExecutor/*.swift Tests/LifecycleTests/main.swift -o "$APP/CYLLifecycleTests"
+TARGET="$(uname -m)-apple-ios15.0-simulator"
+# The Objective-C caller needs the library's generated header first. The module name must be the library's, because the
+# Objective-C runtime name of a Swift class contains it.
+xcrun --sdk iphonesimulator swiftc -typecheck -parse-as-library -module-name CYLDeallocBlockExecutor -target "$TARGET" \
+  -sdk "$SDK" -emit-objc-header-path "$OUT/CYLDeallocBlockExecutor-Swift.h" CYLDeallocBlockExecutor/*.swift
+xcrun --sdk iphonesimulator clang -c -fobjc-arc -fmodules -Wall -Werror -target "$TARGET" -isysroot "$SDK" -I "$OUT" \
+  Tests/LifecycleTests/CYLObjCCompatTests.m -o "$OUT/CYLObjCCompatTests.o"
+xcrun --sdk iphonesimulator swiftc "${FLAGS[@]}" -module-name CYLDeallocBlockExecutor -target "$TARGET" -sdk "$SDK" \
+  -import-objc-header Tests/LifecycleTests/CYLObjCCompatTests.h \
+  CYLDeallocBlockExecutor/*.swift Tests/LifecycleTests/main.swift "$OUT/CYLObjCCompatTests.o" -o "$APP/CYLLifecycleTests"
 cat > "$APP/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
