@@ -10,14 +10,20 @@ Reference / 参考: [Lifecycle-Callbacks.md](Lifecycle-Callbacks.md) (design v5 
 | 中文 | English |
 |:--|:--|
 | 任意对象的 15 个 `UIViewController` 事件，以及窗口移动、出现 / 移出屏幕、滚动（开始拖动、结束拖动、滚动结束）。 | The 15 `UIViewController` events of any object, plus window moves, entering and leaving the screen, and scrolling (drag begins, drag ends, scrolling ended). |
-| 任意自定义事件：CYLTabBarController 发出角标时机 `cyl.badge.didShow` / `didClear` / `didBecomeReady` / `animationDidStart` / `animationDidStop`，以及 `cyl.core.tabBarItemsReady`；动画组件发出 `cyl.animation.didStart` / `didPause` / `didResume` / `didStop`。 | Any custom event: CYLTabBarController posts the badge moments `cyl.badge.didShow` / `didClear` / `didBecomeReady` / `animationDidStart` / `animationDidStop` and `cyl.core.tabBarItemsReady`; the animation components post `cyl.animation.didStart` / `didPause` / `didResume` / `didStop`. |
+| 任意自定义事件：由应用或其他库发出，本库只负责路由（命名规则见下一节）。 | Any custom event, posted by the app or by another library; this library only routes it (the naming rule is in the next section). |
 | 任意控件什么时候销毁：对象自己的销毁块，或全局的销毁观察者（只拿到描述，拿不到对象）。 | When any control is destroyed: the object's own teardown block, or the global dealloc observer (a description, never the object). |
+
+## Naming custom events / 自定义事件命名
+
+| 中文 | English |
+|:--|:--|
+| 自定义事件名写作 `<owner>.<moment>`，例如 `test.sample.didHappen`。`<owner>` 是发出事件的一方，`<moment>` 是时机。事件名由发出它的库或应用定义并写入自己的文档；本库不定义任何组件的事件名，也不校验名称，只按名称路由。自 2.0.0 起，本库不再提供组件事件名常量。 | A custom event name is `<owner>.<moment>`, for example `test.sample.didHappen`: `<owner>` is who posts it, `<moment>` is when. The library or app that posts a name defines and documents it. This library defines no component's event names and does not check names; it only routes them. From 2.0.0 it ships no component event-name constants. |
 
 ## Insert your own behavior / 插入自定义行为
 
 ```swift
 // One object
-tabItem.cylAddLifecycleCallback(forCustomEvent: CYLAnimationEvent.didPause) { owner, _, info in /* … */ }
+tabItem.cylAddLifecycleCallback(forCustomEvent: "test.sample.didPause") { owner, _, info in /* … */ }
 
 // Every object: pause all animations while the user scrolls, resume afterwards
 CYLLifecycleCenter.addCallback(for: .scrollWillBeginDragging) { _, _, _ in animations.pauseAll() }
@@ -51,7 +57,7 @@ let stop = CYLLifecycleCenter.whileUserScrolls(pause: { animations.pauseAll() },
 ```swift
 CYLLifecycleLog.isEnabled = true
 CYLLifecycleLog.sink = { message in os_log("%{public}@", message) }
-// [CYLLifecycle] UIButton@6000012 posts cyl.animation.didPause: 2 block(s)
+// [CYLLifecycle] UIButton@6000012 posts test.sample.didPause: 2 block(s)
 // [CYLLifecycle] teardown CYLTabBarController@7f8: 1 block(s)
 // [CYLLifecycle] dealloc CYLTabBarController@7f8
 ```

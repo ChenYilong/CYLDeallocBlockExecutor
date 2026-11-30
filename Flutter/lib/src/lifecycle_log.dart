@@ -23,19 +23,3 @@ class LifecycleLog {
     if (enabled) sink('[CYLLifecycle] ${message()}');
   }
 }
-
-/// Well-known custom event names posted by the components (the library never posts them itself).
-abstract final class AnimationEvents {
-  static const didStart = 'cyl.animation.didStart';
-  static const didPause = 'cyl.animation.didPause';
-  static const didResume = 'cyl.animation.didResume';
-  static const didStop = 'cyl.animation.didStop';
-}
-
-abstract final class BadgeEvents {
-  static const didShow = 'cyl.badge.didShow';
-  static const didClear = 'cyl.badge.didClear';
-  static const didBecomeReady = 'cyl.badge.didBecomeReady';
-  static const animationDidStart = 'cyl.badge.animationDidStart';
-  static const animationDidStop = 'cyl.badge.animationDidStop';
-}

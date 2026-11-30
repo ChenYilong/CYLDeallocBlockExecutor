@@ -55,13 +55,13 @@ void main() {
   });
 
   test('custom events: order, owner, userInfo and the event name in info', () {
-    final a = r.addCustomCallback<Owner>('cyl.badge.didShow', (o, id, i) {
+    final a = r.addCustomCallback<Owner>('test.sample.didShow', (o, id, i) {
       expect(o, same(owner));
       log.add('a$id ${i.customEvent} ${i.userInfo?['value']}');
     });
-    final b = r.addCustomCallback<Owner>('cyl.badge.didShow', (o, id, i) => log.add('b$id'));
-    r.postLifecycleEvent('cyl.badge.didShow', userInfo: {'value': '3'});
-    expect(log, ['a$a cyl.badge.didShow 3', 'b$b']);
+    final b = r.addCustomCallback<Owner>('test.sample.didShow', (o, id, i) => log.add('b$id'));
+    r.postLifecycleEvent('test.sample.didShow', userInfo: {'value': '3'});
+    expect(log, ['a$a test.sample.didShow 3', 'b$b']);
   });
 
   test('custom events: invoke once, replace by key, cancel by identifier and by key', () {
@@ -137,7 +137,7 @@ void main() {
     final ri = LifecycleRegistry.of(item)..hookInstalled = true;
     ri.addLifecycleCallback<Owner>(LifecycleEvent.didEnterScreen, (o, i, x) => log.add('item enter'));
     ri.addLifecycleCallback<Owner>(LifecycleEvent.didLeaveScreen, (o, i, x) => log.add('item leave'));
-    ri.addCustomCallback<Owner>('cyl.badge.didShow', (o, i, x) => log.add('item badge'));
+    ri.addCustomCallback<Owner>('test.sample.didShow', (o, i, x) => log.add('item custom'));
     r.forwardLifecycleEvents(ri, events: {LifecycleEvent.didEnterScreen});
     r.fireAutomatic(LifecycleEvent.didEnterScreen, LifecycleTiming.afterSuper, info(LifecycleEvent.didEnterScreen));
     r.fireAutomatic(LifecycleEvent.didLeaveScreen, LifecycleTiming.afterSuper, info(LifecycleEvent.didLeaveScreen));
@@ -145,9 +145,9 @@ void main() {
     log.clear();
     r.forwardLifecycleEvents(ri);
     r.fireAutomatic(LifecycleEvent.didLeaveScreen, LifecycleTiming.afterSuper, info(LifecycleEvent.didLeaveScreen));
-    r.postLifecycleEvent('cyl.badge.didShow');
+    r.postLifecycleEvent('test.sample.didShow');
     r.fireAutomatic(LifecycleEvent.didEnterScreen, LifecycleTiming.afterSuper, info(LifecycleEvent.didEnterScreen));
-    expect(log, ['item leave', 'item badge', 'item enter']);
+    expect(log, ['item leave', 'item custom', 'item enter']);
   });
 
   testWidgets('scrollLifecycle: a drag begins, a fling decelerates and ends, in order', (tester) async {
@@ -172,22 +172,22 @@ void debugLogTests() {
     test('off by default and lazy; on, it names the owner, event, timing and the block count', () {
       final lines = <String>[];
       LifecycleLog.sink = lines.add;
-      LifecycleLog.describer = (o) => 'Tab(tab-1)';
+      LifecycleLog.describer = (o) => 'Sample(sample-1)';
       final r = LifecycleRegistry.of(Owner())..hookInstalled = true;
       r.addLifecycleCallback<Owner>(LifecycleEvent.viewDidAppear, (o, i, x) {});
       r.fireAutomatic(LifecycleEvent.viewDidAppear, LifecycleTiming.afterSuper, info(LifecycleEvent.viewDidAppear));
       expect(lines, isEmpty);
       LifecycleLog.enabled = true;
       r.fireAutomatic(LifecycleEvent.viewDidAppear, LifecycleTiming.afterSuper, info(LifecycleEvent.viewDidAppear));
-      r.addCustomCallback<Owner>(AnimationEvents.didPause, (o, i, x) {});
-      r.postLifecycleEvent(AnimationEvents.didPause);
+      r.addCustomCallback<Owner>('test.sample.didPause', (o, i, x) {});
+      r.postLifecycleEvent('test.sample.didPause');
       r.addDeallocCallback<Owner>((o, i, x) {});
       r.runDealloc();
       expect(lines, [
-        '[CYLLifecycle] Tab(tab-1) viewDidAppear/afterSuper: 1 block(s)',
-        '[CYLLifecycle] Tab(tab-1) posts cyl.animation.didPause: 1 block(s)',
-        '[CYLLifecycle] teardown Tab(tab-1): 1 block(s)',
-        '[CYLLifecycle] dealloc Tab(tab-1)',
+        '[CYLLifecycle] Sample(sample-1) viewDidAppear/afterSuper: 1 block(s)',
+        '[CYLLifecycle] Sample(sample-1) posts test.sample.didPause: 1 block(s)',
+        '[CYLLifecycle] teardown Sample(sample-1): 1 block(s)',
+        '[CYLLifecycle] dealloc Sample(sample-1)',
       ]);
     });
 
@@ -201,8 +201,6 @@ void debugLogTests() {
       expect(LifecycleCenter.cancelDeallocObserver(identifier: id), isTrue);
       r.runDealloc();
       expect(seen.length, 1);
-      expect(AnimationEvents.didResume, 'cyl.animation.didResume');
-      expect(BadgeEvents.animationDidStop, 'cyl.badge.animationDidStop');
     });
   });
 }
@@ -219,10 +217,10 @@ void forwardAndScrollHelperTests() {
       final ri = LifecycleRegistry.of(item)..hookInstalled = true;
       final heard = <String>[];
       LifecycleCenter.addCallback<Object>(LifecycleEvent.didEnterScreen, (o, i, x) => heard.add(identical(o, owner) ? 'source' : 'target'));
-      LifecycleCenter.addCustomCallback<Object>('cyl.badge.didShow', (o, i, x) => heard.add(identical(o, owner) ? 'source' : 'target'));
+      LifecycleCenter.addCustomCallback<Object>('test.sample.didShow', (o, i, x) => heard.add(identical(o, owner) ? 'source' : 'target'));
       r.forwardLifecycleEvents(ri);
       r.fireAutomatic(LifecycleEvent.didEnterScreen, LifecycleTiming.afterSuper, info(LifecycleEvent.didEnterScreen));
-      r.postLifecycleEvent('cyl.badge.didShow');
+      r.postLifecycleEvent('test.sample.didShow');
       expect(heard, ['source', 'source']);
     });
 

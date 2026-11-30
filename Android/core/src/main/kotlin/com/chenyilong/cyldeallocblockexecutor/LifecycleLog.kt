@@ -22,19 +22,3 @@ object LifecycleLog {
         if (enabled) sink("[CYLLifecycle] ${message()}")
     }
 }
-
-/** Well-known custom event names posted by the components (the library never posts them itself). */
-object AnimationEvents {
-    const val didStart = "cyl.animation.didStart"
-    const val didPause = "cyl.animation.didPause"
-    const val didResume = "cyl.animation.didResume"
-    const val didStop = "cyl.animation.didStop"
-}
-
-object BadgeEvents {
-    const val didShow = "cyl.badge.didShow"
-    const val didClear = "cyl.badge.didClear"
-    const val didBecomeReady = "cyl.badge.didBecomeReady"
-    const val animationDidStart = "cyl.badge.animationDidStart"
-    const val animationDidStop = "cyl.badge.animationDidStop"
-}
