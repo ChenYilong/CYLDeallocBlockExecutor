@@ -92,6 +92,8 @@ Update 2026-12-01: the two runs in the table above were made before the dark gra
 - Trial merges on 2026-11-30: PR #40 conflicts with this branch in `docs/Lifecycle-Callbacks.md`; PR #41 in that file and `AGENTS.md`. Whichever merges later keeps every task-log block and both `AGENTS.md` changes.
 - CI builds the Example and does not launch it.
 
+Update 2026-12-01: PR #40 was merged into `master` (`920ee29`) and `master` is merged into this branch again; the only conflict was the task log, and every line of both sides is kept. A trial merge with PR #41 now also conflicts in `.claude/settings.json`, because #41 adds entries around the changed line. There, take #41's file: it holds the same matcher line.
+
 ## 8. Steps to merge
 
 1. Wait for CI on the head: 9 of 9 (G1).
