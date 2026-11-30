@@ -936,7 +936,7 @@ Prompt, verbatim: "更新或者新建 agent ci cd 的 tag， 如果需要ci 结�
 
 English: the rule of the task below, plus: "iOS jobs are run by sessions whose name begins with mac, jobs of other platforms by sessions whose name begins with win. Only if none of the above can run what replaces CI, wait for the GitHub CI result."
 
-Status: TODO.
+Status: DONE (2026-12-01). The `ci-cd` section of `AGENTS.md` now names the sessions. An earlier limit added by the agent, that a session on the same machine adds nothing, was removed. The local run on `4b97269` stays the first step.
 
 ## Design (reviewed by the advisor, 2026-11-22)
 
