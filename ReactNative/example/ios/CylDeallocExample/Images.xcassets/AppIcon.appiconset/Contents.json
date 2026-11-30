@@ -49,6 +49,18 @@
       "size" : "60x60"
     },
     {
+      "idiom" : "ipad",
+      "filename" : "Icon-76x76@2x.png",
+      "scale" : "2x",
+      "size" : "76x76"
+    },
+    {
+      "idiom" : "ipad",
+      "filename" : "Icon-83.5x83.5@2x.png",
+      "scale" : "2x",
+      "size" : "83.5x83.5"
+    },
+    {
       "idiom" : "ios-marketing",
       "filename" : "Icon-1024x1024@1x.png",
       "scale" : "1x",

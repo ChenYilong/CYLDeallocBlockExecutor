@@ -786,6 +786,14 @@ Owner's answers (2026-11-30): (1) the core libraries use no images and have no r
 
 Status: DONE (2026-11-30). Rule classification: a new `resources` section in `AGENTS.md` (44 lines, under the 200-line limit, so no `docs/instructions/` file), the new skill `.agents/skills/cyl-resources/SKILL.md`, and an index line in `instructions.md`. The icon of the iOS Example is now the icon of the Android, Flutter (Android and iOS), React Native (Android and iOS) and HarmonyOS examples: 32 images replaced with their pixel sizes unchanged, and new files for `Android/example` (also declared in its manifest) and the empty React Native iOS set. The iOS file of the same pixel size is copied where one exists; other sizes are scaled from the 180×180 file, so the 1024×1024 icons are soft. The white corners drawn into the source stay in the square Android icons. Not applicable: a core resource bundle (the core libraries use no images) and the Mini Program (its icon is set on the WeChat platform). Verified: `Android/:example:assembleDebug` and the Flutter example debug APK (android-x64) build, and both packages declare the new icon; the React Native Android resource folder compiles with `aapt2`. Not built: the React Native app, HarmonyOS, and both iOS icon sets. Icons were not viewed on a device or emulator. No library code changed; no test suites ran.
 
+## TODO: Prepare PR #36 for the merge into master (2026-11-30)
+
+Prompt (verbatim): "继续完成本pr合并master评分标准中的missing point为合并到master做准备"
+
+English: "Continue completing the missing points of this PR's score for merging into master, to prepare the merge into master."
+
+Status: DONE (2026-11-30). Checked the example icon commits; fixed two missing iPad icons in the React Native example; committed the `project.pbxproj` that matches the `Podfile`; wrote the post-merge steps. Estimate 65, 95 once CI passes on the final head. Nothing merged, tagged or published. Details: section 10 of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md).
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
