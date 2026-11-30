@@ -27,6 +27,13 @@ public let cylDeallocCallbackIllegalIdentifier: UInt = 0
 @available(*, deprecated, renamed: "cylDeallocCallbackIllegalIdentifier")
 public let CYLDeallocCallbackIllegalIdentifier: UInt = cylDeallocCallbackIllegalIdentifier
 
+/// Gives Objective-C the 1.3.0 constant `CYLDeallocCallbackIllegalIdentifier`: Swift cannot export a global, but an
+/// enum case can carry that exact name. Swift code uses `cylDeallocCallbackIllegalIdentifier`.
+@available(swift, obsoleted: 1.0, message: "Use cylDeallocCallbackIllegalIdentifier")
+@objc public enum CYLDeallocCallbackLegacyConstant: UInt {
+    @objc(CYLDeallocCallbackIllegalIdentifier) case illegal = 0
+}
+
 private var executorsKey: UInt8 = 0
 
 // MARK: - NSObject extension

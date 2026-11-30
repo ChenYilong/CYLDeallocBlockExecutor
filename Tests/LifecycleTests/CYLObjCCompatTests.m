@@ -31,6 +31,21 @@ NSDictionary<NSString *, NSNumber *> *CYLRunObjCCompatChecks(void) {
     results[@"objc: cancel by identifier, and identifier 0 is refused"] = @(cancelled && !cancelledZero && cancelledRuns == 0);
     results[@"objc: executeAtDealloc runs once"] = @(executeRuns == 1);
 
+    // Without the 1.3.0 typedef a caller may write a strong `owner`: ARC then retains and releases the dying object.
+    __block NSUInteger strongRuns = 0;
+    __block BOOL strongOwnerUsable = NO;
+    @autoreleasepool {
+        NSObject *object = [NSObject new];
+        uintptr_t strongAddress = (uintptr_t)(__bridge void *)object;
+        [object cyl_willDeallocWithSelfCallback:^(id owner, NSUInteger identifier) {
+            id kept = owner;
+            strongRuns += 1;
+            strongOwnerUsable = [kept class] == [NSObject class] && (uintptr_t)(__bridge void *)kept == strongAddress;
+        }];
+    }
+    results[@"objc: a block with a strong owner runs once and can use it"] = @(strongRuns == 1 && strongOwnerUsable);
+    results[@"objc: CYLDeallocCallbackIllegalIdentifier is 0"] = @(CYLDeallocCallbackIllegalIdentifier == 0);
+
     __block NSUInteger afterCancelAll = 0;
     @autoreleasepool {
         NSObject *object = [NSObject new];
@@ -48,7 +63,7 @@ NSDictionary<NSString *, NSNumber *> *CYLRunObjCCompatChecks(void) {
         CYLDeallocExecutor *empty = [[CYLDeallocExecutor alloc] initWithBlock:nothing];
         (void)empty;
     }
-    results[@"objc: nil blocks are ignored"] = @(nilIdentifier == 0);
+    results[@"objc: nil blocks are ignored"] = @(nilIdentifier == CYLDeallocCallbackIllegalIdentifier);
 
     @autoreleasepool {
         CYLDeallocExecutor *executor = [[CYLDeallocExecutor alloc] initWithBlock:^{ executorRuns += 1; }];
