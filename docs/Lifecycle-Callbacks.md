@@ -802,6 +802,16 @@ English: "Unify the launch screens, consistent with iOS, and continue completing
 
 Status: DONE (2026-11-30). The owner chose the 2016 picture, filling the screen, right-aligned. Applied to the three iOS launch screens; Android 12+ and HarmonyOS keep the app icon. Checked by compile, an iOS Example build and a harness rendering; the system launch screen itself was not seen. CI for the new head not finished when this was written. Nothing merged, tagged or published. Details: section 11 of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md).
 
+## TODO: Example tag: Liquid Glass first, a flat switch, and an iTerm2-colored gradient (2026-11-30)
+
+Prompt, verbatim: "找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令： 更新或新增example tag : taglist优先使用液态玻璃样式。cyltabbar优先使用液态样式。允许example点击开关切换扁平与液态，优先展示液态。cyltabbar 对应的视图背景色使用渐变色，渐变色 颜色取 iterm2里的配置，也就是macos正在运行的进程的item2所使用的配置文件中的自定义颜色，主要为两个颜色。请macos获取windows系统转发任务给macos session完成背景色颜色获取。"
+
+English: Find this project's instruction files (the root agent and Claude files, `instructions.md`) and skills. First classify the rule below; if the agent or Claude files would pass 200 lines each, prefer a suitable file under `docs/instructions/`. Add files if none fits, make sure the rule is written, all in English, and apply it once in this task: add or update the `example` tag: the tag list prefers the Liquid Glass style; CYLTabBar prefers its liquid style; the example has a switch between flat and liquid, showing liquid first; the background of the CYLTabBar views is a gradient whose colors come from the iTerm2 configuration, namely the two main custom colors of the profile that the running iTerm2 on macOS uses. macOS reads the colors; a Windows session forwards that task to a macOS session.
+
+Classification: a rule for example demos. `AGENTS.md` (44 lines), `CLAUDE.md` (1) and `instructions.md` (77) are far under 200 lines, so no `docs/instructions/` file is needed.
+
+Status: TODO.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
