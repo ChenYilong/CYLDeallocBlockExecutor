@@ -832,6 +832,8 @@ Classification: a rule for example demos. `AGENTS.md` (44 lines), `CLAUDE.md` (1
 
 Status: DONE (2026-11-30). Rule: the `example` tag in `AGENTS.md`, a section in `instructions.md`, checklist items in `cyl-example-demo`. Applied to the iOS Example, the only example with a tag list and a CYLTabBar. The Podfile adds the `CYLFlatDesignTabBar` subspec, which brings in `lottie-ios` 4.6.1; the four pins are unchanged. Checked on an iPhone 18 Pro simulator (iOS 27.2, Xcode 27.2), built from a fresh clone: glass at launch in light and dark, flat after the switch, glass after switching back, and a tag tap in flat mode opens the Log tab. The Log tab keeps its random theme background and has no gradient. In the checkout that already had `Pods/`, `pod install` failed looking for a `1.100.0` tag; the fresh clone installed. Long press and More / Less were not rechecked. The gradient colors were sent to the Windows session; whether it read the message is not known.
 
+Update 2026-11-30: superseded. The header More / Less control was replaced by the tail fold, and the fold and the long press were checked in the later "tail fold" and "moving wave gradient" entries.
+
 Screenshots (iOS 27.2, iPhone 18 Pro simulator, 2026-11-30, simulator clock 18:11; Example sources of the commit that adds this entry; original pixels):
 
 | Liquid Glass, light | Liquid Glass, dark | Flat |
@@ -913,7 +915,7 @@ English: Keep completing the missing points of this PR's merge-to-master scoring
 
 Scope: PR #39, the current branch. It had no scoring document yet (the one for PR #36 is finished), so one is added with the same standard, then its gaps are closed. Merging and releasing are not part of this task.
 
-Status: TODO.
+Status: DONE (2026-11-30) except what needs the owner or CI. [Merge-Readiness-PR39.md](Merge-Readiness-PR39.md): 68 / 100, 98 / 100 once CI passes on the head; the last 2 points are two owner decisions. Repaired: a wrong Podfile comment, the conflict with master after PR #38, runs on iOS 17.5 and iPad, two stale doc lines. Not merged.
 
 ## TODO: Relax the file access scope rule and its hook (2026-11-30)
 

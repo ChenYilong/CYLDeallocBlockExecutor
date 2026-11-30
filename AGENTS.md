@@ -50,7 +50,7 @@ Updated 2026-11-30; these replace the gradient bullet above where they differ:
 - No screen of the example forces an appearance.
 - **Light colors (later on 2026-11-30, replaces the app icon colors above):** the pale mint to grey lavender of the owner's reference image, `#A6FFE8` to `#B8BACA`, from the top leading to the bottom trailing corner.
 
-The full rule is in [`instructions.md`](instructions.md) ("Example tag: Liquid Glass first" and "light and dark backgrounds, moving waves") and the checklist in [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md).
+The full rule is in [`instructions.md`](instructions.md) ("Example tag: Liquid Glass first", "light and dark backgrounds, moving waves" and "light colors from the owner's reference image") and the checklist in [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md).
 
 ## References
 
