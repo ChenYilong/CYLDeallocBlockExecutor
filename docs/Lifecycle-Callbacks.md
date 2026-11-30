@@ -920,7 +920,7 @@ then "现在执行" with the same text, then:
 
 English: Update the agent docs and change the hook, to relax the rule for reading files outside the repository. A single file needs no authorization; two or more need it. For two or more, first ask the advisor whether the access is necessary; if it is, access them, the advisor's consent being enough. Only if the advisor cannot decide does the owner authorize.
 
-Status: TODO.
+Status: DONE (2026-11-30) for this repository. `AGENTS.md` has a dated update, the hook follows it, and [File-Scope-Hook.md](File-Scope-Hook.md) has the table and limits. Choices made while applying it: the count is per task in the rule and per call in the hook; the advisor's consent is recorded in an ignored approvals file; changes outside the repository are not relaxed. 17 of 17 hook input cases passed. The copy of the hook registered in the parent folder was not changed.
 
 ## Design (reviewed by the advisor, 2026-11-22)
 
