@@ -6,6 +6,13 @@ Update 2026-12-01: `2ee7004` makes the dark gradient diagonal, and a later commi
 
 Update 2026-12-01, latest: O2 is fixed (the Log tab has the gradient) and flat style is checked after the direction change. **The score is 70 / 100 before the CI results for the head and 100 / 100 with them** (section 5). Where this differs from the figures below, this line is current.
 
+Update 2026-12-01, local CI: **100 / 100 on `f0b7810`.** `f0b7810` is this branch with `master` (`7377a26`, which holds PR #41) merged in. A later commit that changes only Markdown documents and no job input needs no new run (`ci-cd` rule). This replaces the earlier scores and open items below.
+
+- **G1:** the 10 jobs of `ci.yml` passed locally on `f0b7810` in a fresh clone on 2026-12-01: shellcheck; Node suites (58, 49 and 67 passed); the Swift package with warnings as errors; Carthage; the Example app after `pod install`; `pod lib lint`; lifecycle tests 99 / 99 in Debug and in Release on a simulator of this task, deleted afterwards; Flutter analyze and 45 tests; Android core 48 and binding 14 tests, none failed.
+- **Where the local run differs from GitHub:** macOS 27.3 and Xcode 27.2 (27B52) with an iOS 27.2 simulator instead of `macos-26`; CocoaPods 1.17.0, Carthage 0.40.0, Node 22; Android on JDK 17, while the workflow uses 21. The first Android run failed before any test because this machine's default Java is 11. No job needed another session.
+- **G5:** `MERGEABLE` at `f0b7810`. Read it again for the commit that is merged.
+- **`.claude`:** identical to `master`. The one-line settings difference noted above and the advice in section 7 about PR #41 are resolved; `AGENTS.md` and the task log keep both sides.
+
 ## 1. Verdict
 
 **Estimated score: 69 / 100 until CI passes on the head, 99 / 100 once it does** (first assessed at 68 and 98; section 5 has the later decisions). The threshold is 90 with every gate passed. The last point needs the owner (O2 in section 5). Merging is not part of this assessment and has not been authorized.
@@ -75,7 +82,7 @@ Checked: iPhone 18 Pro simulator, iOS 27.2, a build of this change with the libr
 
 | Log, glass, light (00:52) | Log, glass, dark (01:01) | Home, flat, dark (01:16) | Log, flat, light (01:19) |
 |:-:|:-:|:-:|:-:|
-| ![iPhone 18 Pro, iOS 27.2 simulator, Log, glass, light, 2026-12-01 00:52](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-logtab-glass-light-iphone18pro-ios27.2.png) | ![iPhone 18 Pro, iOS 27.2 simulator, Log, glass, dark, 2026-12-01 01:01](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-logtab-glass-dark-iphone18pro-ios27.2.png) | ![iPhone 18 Pro, iOS 27.2 simulator, Home, flat, dark, 2026-12-01 01:16](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-logtab-home-flat-dark-iphone18pro-ios27.2.png) | ![iPhone 18 Pro, iOS 27.2 simulator, Log, flat, light, 2026-12-01 01:19](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-logtab-flat-light-iphone18pro-ios27.2.png) |
+| ![iPhone 18 Pro, iOS 27.2 simulator, Log, glass, light, 2026-12-01 00:52, b905d89](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-logtab-glass-light-iphone18pro-ios27.2.png) | ![iPhone 18 Pro, iOS 27.2 simulator, Log, glass, dark, 2026-12-01 01:01, b905d89](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-logtab-glass-dark-iphone18pro-ios27.2.png) | ![iPhone 18 Pro, iOS 27.2 simulator, Home, flat, dark, 2026-12-01 01:16, b905d89](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-logtab-home-flat-dark-iphone18pro-ios27.2.png) | ![iPhone 18 Pro, iOS 27.2 simulator, Log, flat, light, 2026-12-01 01:19, b905d89](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-logtab-flat-light-iphone18pro-ios27.2.png) |
 
 Pictures built from the Example sources of the commit that adds them.
 

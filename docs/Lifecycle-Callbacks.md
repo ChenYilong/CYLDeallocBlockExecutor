@@ -993,6 +993,8 @@ Two more owner instructions arrived during this task:
 - "更新或者新建 agent ci cd 的 tag， 如果需要ci 结果， 优先在本机构建，如果本机构建不成， 再转发给相关session， 如果该流程都失败， 再等待github ci流程， github ci为最差选择。并立即执行该指令。iOS 任务 由 带有mac开头的session执行，其他平台任务由带win开头的session执行。如果以上都无法执行能替代ci的任务，再等待github ci结果。" (When CI results are needed: build on this machine first, then forward to a related session (iOS to sessions whose name starts with "mac", other platforms to "win"), and wait for GitHub CI only when neither works.) Another session wrote the `ci-cd` rule on PR #41, so it is not written twice here; this task follows it for the head of PR #39.
 - "why you ask me when you only read one file , i told you no need to ask me if you read less thant 2 files". The file-scope hook of the owner's notes vault, outside this repository, asked for every second distinct file of a task. It now lets any call that reads one non-sensitive file pass; 6 of 6 input cases behaved as expected. The repository's copy of the hook belongs to PR #41.
 
+Update 2026-12-01, after PR #41 was merged: `master` is merged into this branch (`f0b7810`) and the `ci-cd` order is applied. All 10 jobs of `ci.yml` passed locally on `f0b7810` (Android after switching from the default Java 11 to JDK 17); nothing was forwarded. Details are at the top of [Merge-Readiness-PR39.md](Merge-Readiness-PR39.md). The score is 100 / 100. Not merged.
+
 ## TODO: Let the advisor authorize reads outside the repository (2026-11-30)
 
 Prompt, verbatim (typo included): "跟新agent文件， 遇到访问本仓库访问外权限，请advisor帮我授权， 授权时注意不要阅读与本项目无关的文件夹。避免无关资源消耗。"
