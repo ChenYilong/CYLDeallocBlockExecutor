@@ -210,7 +210,7 @@ public struct CYLLifecycleInfo {
 
 /**
  * Gives every NSObject the typed lifecycle API: the block receives the owner with its own type, as
- * `CYLViewDidLayoutSubViewsBlock = (CYLTabBarController) -> Void` does in CYLTabBarController.
+ * a block declared as `(Owner) -> Void` would.
  */
 public protocol CYLLifecycleCallbackOwner: AnyObject {}
 
@@ -390,9 +390,9 @@ extension NSObject {
 extension CYLLifecycleCallbackOwner where Self: NSObject {
 
     /**
-     * Adds a block for the custom event `name`: an event the app or the library posts with `cylPostLifecycleEvent`
-     * (CYLTabBarController posts the badge moments: `cyl.badge.didShow`, `cyl.badge.didClear`, `cyl.badge.didBecomeReady`,
-     * `cyl.badge.animationDidStart`, `cyl.badge.animationDidStop`, and `cyl.core.tabBarItemsReady`). Same rules as the built-in
+     * Adds a block for the custom event `name`: an event the app or the library posts with `cylPostLifecycleEvent`.
+     * Name an event `<owner>.<moment>` (for example
+     * `test.sample.didHappen`): whoever posts a name owns and documents it; this library only routes names. Same rules as the built-in
      * events: several blocks per object, run in the order they were added, identifiers shared with every other block, a key
      * replaces the block added before under it, `invokeOnce` runs once until re-armed.
      *
@@ -463,8 +463,8 @@ extension UIView {
 
     /**
      * Evaluates again whether this view is on screen and fires `didEnterScreen` / `didLeaveScreen` on a change. Views that live in
-     * a system bar (a tab bar's buttons) are not observed with KVO, so call this after you change what they show (the tab bar
-     * controller does it when the selection changes).
+     * a system bar (a tab bar's buttons) are not observed with KVO, so call this after you change what they show (whoever changes
+     * the selection should call it).
      */
     public func cylRefreshScreenState() {
         guard cylCallbackModel(create: false) != nil || CYLLifecycleCenter.observesViewEvents else { return }

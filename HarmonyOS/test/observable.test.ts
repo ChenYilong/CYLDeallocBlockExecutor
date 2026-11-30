@@ -15,13 +15,13 @@ beforeEach(() => {
 });
 
 test('custom events: order by identifier, owner, userInfo and the event name in info', () => {
-  const a = r.addCustomCallback('cyl.badge.didShow', (o, id, info) => {
+  const a = r.addCustomCallback('test.sample.didShow', (o, id, info) => {
     assert.equal(o, owner);
     log.push(`a${id} ${info.customEvent} ${info.userInfo?.value}`);
   });
-  const b = r.addCustomCallback('cyl.badge.didShow', (_o, id) => log.push(`b${id}`));
-  r.postLifecycleEvent('cyl.badge.didShow', { value: '3' });
-  assert.deepEqual(log, [`a${a} cyl.badge.didShow 3`, `b${b}`]);
+  const b = r.addCustomCallback('test.sample.didShow', (_o, id) => log.push(`b${id}`));
+  r.postLifecycleEvent('test.sample.didShow', { value: '3' });
+  assert.deepEqual(log, [`a${a} test.sample.didShow 3`, `b${b}`]);
 });
 
 test('custom events: another name does not fire, invoke once, replace by key, cancel by identifier and by key', () => {
@@ -94,8 +94,8 @@ test('global observers: a timing, an owner type, a key, cancel; never on teardow
 });
 
 test('global observers see custom events too', () => {
-  LifecycleCenter.addCustomCallback('cyl.badge.didShow', (o, _id, info) => log.push(`${o === owner} ${info.userInfo?.value}`));
-  r.postLifecycleEvent('cyl.badge.didShow', { value: '9' });
+  LifecycleCenter.addCustomCallback('test.sample.didShow', (o, _id, info) => log.push(`${o === owner} ${info.userInfo?.value}`));
+  r.postLifecycleEvent('test.sample.didShow', { value: '9' });
   assert.deepEqual(log, ['true 9']);
 });
 
@@ -111,7 +111,7 @@ test('isUserScrolling: true between scrollWillBeginDragging and scrollDidEndScro
 
 test('pause all animations while scrolling, resume after: the owner scenario', () => {
   const paused = new Set<string>();
-  const animations = ['icon', 'badge'];
+  const animations = ['icon', 'label'];
   LifecycleCenter.addCallback('scrollWillBeginDragging', () => animations.forEach((a) => paused.add(a)));
   LifecycleCenter.addCallback('scrollDidEndScrolling', () => paused.clear());
   r.fireAutomatic('scrollWillBeginDragging', 'afterSuper');
@@ -126,7 +126,7 @@ test('forwarding: the target receives the forwarded events, a subset only those,
   ri.hookInstalled = true;
   ri.addLifecycleCallback('didEnterScreen', () => log.push('item enter'));
   ri.addLifecycleCallback('didLeaveScreen', () => log.push('item leave'));
-  ri.addCustomCallback('cyl.badge.didShow', () => log.push('item badge'));
+  ri.addCustomCallback('test.sample.didShow', () => log.push('item custom'));
   r.forwardLifecycleEvents(ri, ['didEnterScreen']);
   r.fireAutomatic('didEnterScreen', 'afterSuper');
   r.fireAutomatic('didLeaveScreen', 'afterSuper');
@@ -134,8 +134,8 @@ test('forwarding: the target receives the forwarded events, a subset only those,
   log.length = 0;
   r.forwardLifecycleEvents(ri);
   r.fireAutomatic('didLeaveScreen', 'afterSuper');
-  r.postLifecycleEvent('cyl.badge.didShow');
-  assert.deepEqual(log, ['item leave', 'item badge']);
+  r.postLifecycleEvent('test.sample.didShow');
+  assert.deepEqual(log, ['item leave', 'item custom']);
   log.length = 0;
   r.fireAutomatic('didEnterScreen', 'afterSuper');
   assert.deepEqual(log, ['item enter'], 'one forward per target: no double delivery');
@@ -150,20 +150,20 @@ test('debug log: off by default, lazy; on, it names the owner, event, timing and
   assert.deepEqual(lines, [], 'disabled: nothing is built or printed');
   LifecycleLog.enabled = true;
   try {
-    const named = { name: 'tab-1' };
+    const named = { name: 'sample-1' };
     const rn = LifecycleRegistry.of(named);
     rn.hookInstalled = true;
     rn.addLifecycleCallback('viewDidAppear', () => {});
     rn.fireAutomatic('viewDidAppear', 'afterSuper');
-    rn.addCustomCallback('cyl.animation.didPause', () => {});
-    rn.postLifecycleEvent('cyl.animation.didPause');
+    rn.addCustomCallback('test.sample.didPause', () => {});
+    rn.postLifecycleEvent('test.sample.didPause');
     rn.addDeallocCallback(() => {});
     rn.runDealloc();
     assert.deepEqual(lines, [
-      '[CYLLifecycle] Object(tab-1) viewDidAppear/afterSuper: 1 block(s)',
-      '[CYLLifecycle] Object(tab-1) posts cyl.animation.didPause: 1 block(s)',
-      '[CYLLifecycle] teardown Object(tab-1): 1 block(s)',
-      '[CYLLifecycle] dealloc Object(tab-1)',
+      '[CYLLifecycle] Object(sample-1) viewDidAppear/afterSuper: 1 block(s)',
+      '[CYLLifecycle] Object(sample-1) posts test.sample.didPause: 1 block(s)',
+      '[CYLLifecycle] teardown Object(sample-1): 1 block(s)',
+      '[CYLLifecycle] dealloc Object(sample-1)',
     ]);
   } finally {
     LifecycleLog.enabled = false;
@@ -183,11 +183,11 @@ test('a dealloc observer learns when any owner is torn down, with a description 
   assert.equal(seen.length, 1);
 });
 
-test('the animation and badge event names are the documented ones', async () => {
-  const { AnimationEvents, BadgeEvents } = await import('../cyldeallocblockexecutor/src/main/ets/index');
-  assert.deepEqual(Object.values(AnimationEvents), ['cyl.animation.didStart', 'cyl.animation.didPause', 'cyl.animation.didResume', 'cyl.animation.didStop']);
-  assert.equal(BadgeEvents.didShow, 'cyl.badge.didShow');
-  assert.equal(BadgeEvents.animationDidStop, 'cyl.badge.animationDidStop');
+test('the library defines no component event names', async () => {
+  const mod: Record<string, unknown> = await import('../cyldeallocblockexecutor/src/main/ets/index');
+  assert.equal(mod.AnimationEvents, undefined);
+  assert.equal(mod.BadgeEvents, undefined);
+  assert.equal(typeof mod.LifecycleLog, 'function');
 });
 
 test('a forward does not make a global observer hear the same moment twice', () => {
@@ -196,10 +196,10 @@ test('a forward does not make a global observer hear the same moment twice', () 
   ri.hookInstalled = true;
   const heard: string[] = [];
   LifecycleCenter.addCallback('didEnterScreen', (o) => heard.push(o === owner ? 'source' : 'target'));
-  LifecycleCenter.addCustomCallback('cyl.badge.didShow', (o) => heard.push(o === owner ? 'source' : 'target'));
+  LifecycleCenter.addCustomCallback('test.sample.didShow', (o) => heard.push(o === owner ? 'source' : 'target'));
   r.forwardLifecycleEvents(ri);
   r.fireAutomatic('didEnterScreen', 'afterSuper');
-  r.postLifecycleEvent('cyl.badge.didShow');
+  r.postLifecycleEvent('test.sample.didShow');
   assert.deepEqual(heard, ['source', 'source']);
 });
 

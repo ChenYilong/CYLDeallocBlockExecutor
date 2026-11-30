@@ -127,7 +127,8 @@ export class LifecycleRegistry {
 
   // custom events
 
-  /** Adds a block for the custom event `name` (a name the app or the core posts); returns its identifier. */
+  /** Adds a block for the custom event `name` (a name the app or another library posts); returns its identifier.
+   *  Name it `<owner>.<moment>` (for example `test.sample.didHappen`): whoever posts a name owns and documents it; the library only routes names. */
   addCustomCallback<T = any>(name: string, callback: LifecycleCallback<T>, options: CustomOptions = {}): number {
     this.removeKey(options.key, 'custom');
     const identifier = this.nextIdentifier++;

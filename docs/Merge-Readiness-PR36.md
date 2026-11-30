@@ -358,6 +358,14 @@ Section 9.1 records the decision to tag and publish 1.4.0. A later record change
 
 No tag, GitHub release or CocoaPods push was made. The newest tag is 1.3.0.
 
+**Update 2026-12-01, on three rows of the table above:**
+
+- **Version:** the owner confirmed 2.0.0. No version string has been changed yet.
+- **Component event constants:** the owner asked for L1 to L5 before the release. They are in [PR #42](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/42), open, with 9 of 9 checks passing on `eb11123`, including the Example build.
+- **`CYLUtils`:** at `b1836328` (head of CYLTabBarController `feat/harmony-animated-item-engines` when read, with the owner's authorization) it requires `>= 1.4, < 3.0`, which allows 2.0.0. The Example pins have not moved there; that needs `pod install` on a Mac, and the build has to be checked again.
+
+The score stays 95 / 100.
+
 ### 12.3 Still open, outside the 5 points
 
 - The two Example pins point at commits that were unmerged when section 9 was written; move to merged commits (section 9.2). Their current state was not rechecked.

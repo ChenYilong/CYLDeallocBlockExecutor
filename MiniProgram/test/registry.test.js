@@ -64,7 +64,7 @@ test('invoke once, re-arm runs it again',() => {
 });
 
 test('replace by key starts unfired and keeps one block',() => {
-  const key = 'cyl.core.layoutBlock';
+  const key = 'test.sample.layoutBlock';
   r.addLifecycleCallback(e,() => log.push('old'), { timing: 'end', invokeOnce: true, key });
   fire();
   r.addLifecycleCallback(e,() => log.push('new'), { timing: 'end', invokeOnce: true, key });
@@ -75,7 +75,7 @@ test('replace by key starts unfired and keeps one block',() => {
 });
 
 test('isolation: cancel-all and re-arm by event skip keyed blocks',() => {
-  r.addLifecycleCallback(e,() => log.push('core'), { timing: 'end', invokeOnce: true, key: 'cyl.core.x' });
+  r.addLifecycleCallback(e,() => log.push('core'), { timing: 'end', invokeOnce: true, key: 'test.sample.x' });
   r.addLifecycleCallback(e,() => log.push('app'), { timing: 'end', invokeOnce: true });
   fire();
   r.rearmLifecycleCallbacks(e);
@@ -83,7 +83,7 @@ test('isolation: cancel-all and re-arm by event skip keyed blocks',() => {
   assert.deepEqual(log, ['core', 'app', 'app']);
   r.cancelAllLifecycleCallbacks(e);
   assert.equal(r.blockCount, 1);
-  r.rearmLifecycleCallback('cyl.core.x');
+  r.rearmLifecycleCallback('test.sample.x');
   fire();
   assert.equal(log.at(-1), 'core');
 });
@@ -163,13 +163,13 @@ test('dealloc: order, once, shared identifiers, keyed replacement',() => {
 
 test('dealloc isolation: cancel-all keeps keyed, cancel by key removes it',() => {
   r.addDeallocCallback(() => log.push('app'));
-  r.addDeallocCallback(() => log.push('core'), { key: 'cyl.core.kvo' });
+  r.addDeallocCallback(() => log.push('core'), { key: 'test.sample.kvo' });
   r.cancelAllDeallocCallbacks();
   r.runDealloc();
   assert.deepEqual(log, ['core']);
   log.length = 0;
-  r.addDeallocCallback(() => log.push('core2'), { key: 'cyl.core.kvo' });
-  assert.equal(r.cancelDeallocCallback({ key: 'cyl.core.kvo' }), true);
+  r.addDeallocCallback(() => log.push('core2'), { key: 'test.sample.kvo' });
+  assert.equal(r.cancelDeallocCallback({ key: 'test.sample.kvo' }), true);
   r.runDealloc();
   assert.deepEqual(log, []);
 });

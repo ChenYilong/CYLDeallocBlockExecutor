@@ -103,6 +103,15 @@ Updated 2026-11-30; these replace the gradient bullet above where they differ:
 
 The full rule is in [`instructions.md`](instructions.md) ("Example tag: Liquid Glass first", "light and dark backgrounds, moving waves" and "light colors from the owner's reference image") and the checklist in [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md).
 
+Added 2026-12-01, WeChat Mini Program examples (owner):
+
+- **AppID source.** A Mini Program example needs a real AppID to run in WeChat DevTools (`touristappid` is refused). The owner keeps it on the Windows development machine, in the CollectionViewClassifyMenu Mini Program project: `C:\w\cvcm-b\CrossPlatform\wechat-miniprogram\project.private.config.json`. Use the `appid` in that file. This is the one local path the owner designated for it.
+- **Authorization.** The file is outside this repository. For the `file-scope` rule, the owner's instruction authorizes reading this one file for Mini Program work here. Read only its `appid` field, at run time, and pass it to [`MiniProgram/example/run-devtools.mjs`](MiniProgram/example/run-devtools.mjs) as `CYL_APPID`.
+- **Handling.** Never print, log or commit the AppID, and never copy the file.
+- **Before every commit,** check that `MiniProgram/example/project.config.json` still says `touristappid`: `run-devtools.mjs` puts the real AppID there during a run, and an interrupted run can leave it.
+- **Missing file.** Do not search other folders for an AppID; ask the owner.
+- **Who does the work.** Mini Program development and WeChat DevTools runs belong to a Windows session. **A macOS session forwards the task to a session whose name begins with `win`** (ignore upper and lower case, as in `ci-cd`), with the branch and commit SHA, and checks that the message arrived.
+
 ## References
 
 | Tag | Reference | When to read it |

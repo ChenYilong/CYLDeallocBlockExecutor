@@ -37,10 +37,10 @@ class ObservableMomentsTest {
     }
 
     @Test fun customEventsRunInIdentifierOrderWithTheNameAndUserInfo() {
-        val a = registry.addCustomCallback<Any>("cyl.badge.didShow") { o, id, info -> assertTrue(o === owner); log.add("a$id ${info.customEvent} ${info.userInfo?.get("value")}") }
-        val b = registry.addCustomCallback<Any>("cyl.badge.didShow") { _, id, _ -> log.add("b$id") }
-        registry.postLifecycleEvent("cyl.badge.didShow", mapOf("value" to "3"))
-        assertEquals(listOf("a$a cyl.badge.didShow 3", "b$b"), log)
+        val a = registry.addCustomCallback<Any>("test.sample.didShow") { o, id, info -> assertTrue(o === owner); log.add("a$id ${info.customEvent} ${info.userInfo?.get("value")}") }
+        val b = registry.addCustomCallback<Any>("test.sample.didShow") { _, id, _ -> log.add("b$id") }
+        registry.postLifecycleEvent("test.sample.didShow", mapOf("value" to "3"))
+        assertEquals(listOf("a$a test.sample.didShow 3", "b$b"), log)
     }
 
     @Test fun customEventsInvokeOnceReplaceByKeyAndCancel() {
@@ -97,8 +97,8 @@ class ObservableMomentsTest {
     }
 
     @Test fun globalObserversSeeCustomEventsAndIsUserScrollingFollowsTheScrollEvents() {
-        LifecycleCenter.addCustomCallback<Any>("cyl.badge.didShow") { o, _, info -> log.add("${o === owner} ${info.userInfo?.get("value")}") }
-        registry.postLifecycleEvent("cyl.badge.didShow", mapOf("value" to "9"))
+        LifecycleCenter.addCustomCallback<Any>("test.sample.didShow") { o, _, info -> log.add("${o === owner} ${info.userInfo?.get("value")}") }
+        registry.postLifecycleEvent("test.sample.didShow", mapOf("value" to "9"))
         assertEquals(listOf("true 9"), log)
         assertFalse(LifecycleCenter.isUserScrolling)
         registry.fireAutomatic(LifecycleEvent.scrollWillBeginDragging, LifecycleTiming.afterSuper)
@@ -114,7 +114,7 @@ class ObservableMomentsTest {
         val ri = LifecycleRegistry.of(item).also { it.hookInstalled = true }
         ri.addLifecycleCallback<Any>(LifecycleEvent.didEnterScreen) { _, _, _ -> log.add("item enter") }
         ri.addLifecycleCallback<Any>(LifecycleEvent.didLeaveScreen) { _, _, _ -> log.add("item leave") }
-        ri.addCustomCallback<Any>("cyl.badge.didShow") { _, _, _ -> log.add("item badge") }
+        ri.addCustomCallback<Any>("test.sample.didShow") { _, _, _ -> log.add("item custom") }
         registry.forwardLifecycleEvents(ri, setOf(LifecycleEvent.didEnterScreen))
         registry.fireAutomatic(LifecycleEvent.didEnterScreen, LifecycleTiming.afterSuper)
         registry.fireAutomatic(LifecycleEvent.didLeaveScreen, LifecycleTiming.afterSuper)
@@ -122,9 +122,9 @@ class ObservableMomentsTest {
         log.clear()
         registry.forwardLifecycleEvents(ri)
         registry.fireAutomatic(LifecycleEvent.didLeaveScreen, LifecycleTiming.afterSuper)
-        registry.postLifecycleEvent("cyl.badge.didShow")
+        registry.postLifecycleEvent("test.sample.didShow")
         registry.fireAutomatic(LifecycleEvent.didEnterScreen, LifecycleTiming.afterSuper)
-        assertEquals(listOf("item leave", "item badge", "item enter"), log)
+        assertEquals(listOf("item leave", "item custom", "item enter"), log)
     }
 
     @Test fun controllerReportsWindowScreenAndScrollMoments() {
@@ -167,10 +167,10 @@ class ScrollHelperAndForwardTest {
         val ri = LifecycleRegistry.of(item).also { it.hookInstalled = true }
         val heard = mutableListOf<String>()
         LifecycleCenter.addCallback<Any>(LifecycleEvent.didEnterScreen) { o, _, _ -> heard.add(if (o === owner) "source" else "target") }
-        LifecycleCenter.addCustomCallback<Any>("cyl.badge.didShow") { o, _, _ -> heard.add(if (o === owner) "source" else "target") }
+        LifecycleCenter.addCustomCallback<Any>("test.sample.didShow") { o, _, _ -> heard.add(if (o === owner) "source" else "target") }
         r.forwardLifecycleEvents(ri)
         r.fireAutomatic(LifecycleEvent.didEnterScreen, LifecycleTiming.afterSuper)
-        r.postLifecycleEvent("cyl.badge.didShow")
+        r.postLifecycleEvent("test.sample.didShow")
         assertEquals(listOf("source", "source"), heard)
     }
 
@@ -202,26 +202,26 @@ class DebugLogTest {
     }
 
     @Test fun offByDefaultAndLazyOnTheOwnersNameEventTimingAndBlockCount() {
-        class Tab
+        class Sample
         val lines = mutableListOf<String>()
         LifecycleLog.sink = { lines.add(it) }
-        LifecycleLog.describer = { "Tab(tab-1)" }
-        val tab = Tab()
-        val r = LifecycleRegistry.of(tab).also { it.hookInstalled = true }
+        LifecycleLog.describer = { "Sample(sample-1)" }
+        val sample = Sample()
+        val r = LifecycleRegistry.of(sample).also { it.hookInstalled = true }
         r.addLifecycleCallback<Any>(LifecycleEvent.viewDidAppear) { _, _, _ -> }
         r.fireAutomatic(LifecycleEvent.viewDidAppear, LifecycleTiming.afterSuper)
         assertEquals(emptyList(), lines, "disabled: nothing is built or printed")
         LifecycleLog.enabled = true
         r.fireAutomatic(LifecycleEvent.viewDidAppear, LifecycleTiming.afterSuper)
-        r.addCustomCallback<Any>(AnimationEvents.didPause) { _, _, _ -> }
-        r.postLifecycleEvent(AnimationEvents.didPause)
+        r.addCustomCallback<Any>("test.sample.didPause") { _, _, _ -> }
+        r.postLifecycleEvent("test.sample.didPause")
         r.addDeallocCallback<Any> { _, _, _ -> }
         r.runDealloc()
         assertEquals(listOf(
-            "[CYLLifecycle] Tab(tab-1) viewDidAppear/afterSuper: 1 block(s)",
-            "[CYLLifecycle] Tab(tab-1) posts cyl.animation.didPause: 1 block(s)",
-            "[CYLLifecycle] teardown Tab(tab-1): 1 block(s)",
-            "[CYLLifecycle] dealloc Tab(tab-1)",
+            "[CYLLifecycle] Sample(sample-1) viewDidAppear/afterSuper: 1 block(s)",
+            "[CYLLifecycle] Sample(sample-1) posts test.sample.didPause: 1 block(s)",
+            "[CYLLifecycle] teardown Sample(sample-1): 1 block(s)",
+            "[CYLLifecycle] dealloc Sample(sample-1)",
         ), lines)
     }
 
@@ -237,11 +237,4 @@ class DebugLogTest {
         assertEquals(1, seen.size)
     }
 
-    @Test fun theWellKnownEventNamesAreTheDocumentedOnes() {
-        assertEquals("cyl.animation.didStart", AnimationEvents.didStart)
-        assertEquals("cyl.animation.didPause", AnimationEvents.didPause)
-        assertEquals("cyl.animation.didResume", AnimationEvents.didResume)
-        assertEquals("cyl.animation.didStop", AnimationEvents.didStop)
-        assertEquals("cyl.badge.didBecomeReady", BadgeEvents.didBecomeReady)
-    }
 }
