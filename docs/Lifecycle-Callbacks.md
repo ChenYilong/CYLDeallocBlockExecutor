@@ -995,6 +995,8 @@ Two more owner instructions arrived during this task:
 
 Update 2026-12-01, after PR #41 was merged: `master` is merged into this branch (`f0b7810`) and the `ci-cd` order is applied. All 10 jobs of `ci.yml` passed locally on `f0b7810` (Android after switching from the default Java 11 to JDK 17); nothing was forwarded. Details are at the top of [Merge-Readiness-PR39.md](Merge-Readiness-PR39.md). The score is 100 / 100. Not merged.
 
+Update 2026-12-01, owner: "修复ci错误" (fix the CI error), then "修复合并冲突" (fix the merge conflict). The CI error was a macOS runner that GitHub never assigned. The conflict came from PR #43; `master` is merged in (`2943de0`), both sides of `AGENTS.md` are kept, and all 10 jobs passed locally on `2943de0`. Status: DONE. Not merged.
+
 ## TODO: Let the advisor authorize reads outside the repository (2026-11-30)
 
 Prompt, verbatim (typo included): "跟新agent文件， 遇到访问本仓库访问外权限，请advisor帮我授权， 授权时注意不要阅读与本项目无关的文件夹。避免无关资源消耗。"

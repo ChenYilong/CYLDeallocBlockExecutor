@@ -13,6 +13,8 @@ Update 2026-12-01, local CI: **100 / 100 on `f0b7810`.** `f0b7810` is this branc
 - **G5:** `MERGEABLE` at `f0b7810`. Read it again for the commit that is merged.
 - **`.claude`:** identical to `master`. The one-line settings difference noted above and the advice in section 7 about PR #41 are resolved; `AGENTS.md` and the task log keep both sides.
 
+Update 2026-12-01, after PRs #42 and #43 were merged: **100 / 100 on `2943de0`.** `master` (`eaac4a3`) is merged in. The only conflict was in `AGENTS.md`; both additions under the `example` tag are kept. The 10 jobs of `ci.yml`, including the new "No dependencies on any port" step, passed locally on `2943de0` in a fresh clone: Node 58, 49 and 67 passed; lifecycle tests 98 / 98 in Debug and in Release; Android core 47 and binding 14, none failed (JDK 17); Flutter 45; the Swift package, Carthage, the Example app and `pod lib lint` passed. The lifecycle and Android core counts are one lower than on `f0b7810`; PR #42 changed those tests. Same machine and tool versions as in the update below. `MERGEABLE` at `2943de0`. The Example was built, not launched again, with the library of PR #42. On `c8940f4`, GitHub's Carthage job had failed without running a step ("not acquired by Runner of type hosted"); it was not a code result.
+
 ## 1. Verdict
 
 **Estimated score: 69 / 100 until CI passes on the head, 99 / 100 once it does** (first assessed at 68 and 98; section 5 has the later decisions). The threshold is 90 with every gate passed. The last point needs the owner (O2 in section 5). Merging is not part of this assessment and has not been authorized.
