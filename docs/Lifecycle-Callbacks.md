@@ -854,6 +854,14 @@ Context: it follows the offer to let the hook stay silent for the first outside 
 
 Status: DONE (2026-11-30) in the repository hook. It now stays silent when the `Read` tool opens the only outside file of a task, and asks for everything else outside; a new `UserPromptSubmit` entry in `.claude/settings.json` restarts the count. Narrower than the offer: only the `Read` tool gets the free file, because the hook cannot tell whether a shell command reads or writes. The advisor reviewed the design. Tests: 32 of 32 cases passed with made-up input on a copy of the script, one of them 15 rounds of two parallel reads. Not tested in a live session. A hook outside this repository was not changed. See [File-Scope-Hook.md](File-Scope-Hook.md).
 
+## TODO: Have the advisor review questions for the owner before a turn ends (2026-11-30)
+
+Prompt, verbatim: "修改agent文件， 并执行： 在会话结尾， 默认模型如果有任何疑问，需要我确认 ， 请hook 发送会话行为， 让advisor帮我审核， 是否有必要询问我进行决定， 检查本任务相关文档，以及memory以及Context，如果我已经给出明确的指示， 或者以前我已经处理过类似问题， 并进行过决定， 请advisor帮我做决定，如果advisor还是无法决定，再发问题， 经由我来决定。 立刻执行该要求。"
+
+English: "Change the agent file, and carry this out: at the end of a turn, if the default model has any question that needs my confirmation, have a hook send the session's behaviour on, so that the advisor reviews for me whether I need to be asked. Check the documents of this task, the memory and Context. If I have already given a clear instruction, or have handled and decided a similar question before, have the advisor decide for me. Only if the advisor still cannot decide, send me the question. Carry this out at once."
+
+Status: TODO.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
