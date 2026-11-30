@@ -928,7 +928,7 @@ English: "Build on this machine; there is no need to wait for CI." "Add or updat
 
 Applied to this pull request: a local run of the five macOS jobs on `4b97269` started after the first prompt and before the second.
 
-Status: TODO.
+Status: DONE (2026-12-01) for the rule: `AGENTS.md` has a new `ci-cd` section. The agent added: a failure caused by the code is not moved elsewhere; a Markdown-only later commit needs no new run; the rule does not change who decides merges and releases. The advisor reviewed the plan. The result of the local run on `4b97269` is recorded as a comment on PR #41, so that the tested head does not change again.
 
 ## Design (reviewed by the advisor, 2026-11-22)
 
