@@ -846,7 +846,22 @@ English:
 2. Update the `example` tag docs: the current colors become the dark mode background; light mode uses the two colors that cover the largest areas of this project's icon; the background changes by itself when the example switches between light and dark.
 3. Update the `example` tag: the dark and light backgrounds must stay different, otherwise the components cannot be tested over both. The principle: a light base in light mode and a dark base in dark mode. The target effect is the reference image.
 
-Status: TODO.
+Status: DONE (2026-11-30). Rule: dated additions to the `example` tag in `AGENTS.md`, `instructions.md` and `cyl-example-demo` (colors, how they were measured, contrast). Applied to the iOS Example's Home screen: the forced dark mode is gone, colors over the gradient are dynamic, and `CYLDemoWaveBackdropView` draws the gradient with three moving waves. The Log tab is unchanged (its random theme background is the theme demo).
+
+Checked on an iPhone 18 Pro simulator (iOS 27.2, Xcode 27.2, clean derived data, `-Example` scheme):
+
+- Light to dark while running: same process before and after.
+- Screenshot pairs a few seconds apart: 29-35% of sampled pixels changed at 70-86% of the height, at most 0.2% at 15-60%; the same after a tab switch, after a trip to the background, and in light mode (the first four cases in dark and light glass, then flat light).
+- Reduce Motion on (set with `defaults write`, app relaunched): 0.0% changed.
+- Glass and flat, light and dark: screenshots below.
+
+Not rechecked after this change: More / expand, long press and tag taps. Not checked on a device or on an older iOS.
+
+Screenshots (iOS 27.2, iPhone 18 Pro simulator, 2026-11-30, simulator clock 19:26-19:27; Example sources of the commit that adds this entry; original pixels):
+
+| Glass, light | Glass, dark | Flat, light | Flat, dark |
+|:--|:--|:--|:--|
+| ![glass light](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-wave-glass-light-iphone18pro-ios27.2.png) | ![glass dark](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-wave-glass-dark-iphone18pro-ios27.2.png) | ![flat light](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-wave-flat-light-iphone18pro-ios27.2.png) | ![flat dark](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-wave-flat-dark-iphone18pro-ios27.2.png) |
 
 ## Design (reviewed by the advisor, 2026-11-22)
 

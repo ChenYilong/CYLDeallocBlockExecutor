@@ -42,7 +42,14 @@ Added 2026-11-30. For every example that shows a tag list or a CYLTabBar:
 - The background of the tab bar's screens is a **two-color gradient**. The colors are the two main custom colors (background and foreground) of the iTerm2 profile in use on the development Mac.
 - **Only a macOS session reads those colors.** A session on Windows asks a macOS session through a cross-session message and never guesses them.
 
-The full rule is in [`instructions.md`](instructions.md) ("Example tag: Liquid Glass first") and the checklist in [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md).
+Updated 2026-11-30; these replace the gradient bullet above where they differ:
+
+- **Principle: light mode has a light base with dark text; dark mode has a dark base with light text.** The two backgrounds must be clearly different, so that components can be tested over both.
+- **Dark:** the terminal profile colors above, kept as a dark base. **Light:** the two colors that cover the largest areas of the project's app icon, lightened to a pale base.
+- The background **changes by itself** when the appearance changes, and **moves in waves**.
+- No screen of the example forces an appearance.
+
+The full rule is in [`instructions.md`](instructions.md) ("Example tag: Liquid Glass first" and "light and dark backgrounds, moving waves") and the checklist in [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md).
 
 ## References
 

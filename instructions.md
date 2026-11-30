@@ -77,6 +77,17 @@ Tag: `example` in `AGENTS.md`. Applies to every example layer that has a tag lis
 - **Gradient:** the background of the tab bar's screens uses two colors, the main custom colors (background and foreground) of the iTerm2 profile in use by the running iTerm2 on the development Mac. Values read on 2026-11-30, sRGB: `#00033F` (top) and `#00FFBC` (bottom). Text on the gradient stays light and readable in light and dark mode. A screen whose background is itself the thing being demonstrated keeps it (the Log tab's random theme background).
 - **Who reads the colors:** a macOS session. A Windows session sends the task to a macOS session through a cross-session message and uses the values it gets back.
 
+### Example tag: light and dark backgrounds, moving waves (2026-11-30)
+
+Tag: `example`. Replaces the "Gradient" line above, including "Text on the gradient stays light and readable in light and dark mode".
+
+- **Principle:** light mode shows a light base with dark text, dark mode a dark base with light text. The two must be clearly different; otherwise the components cannot be tested over both. No screen of the example forces an appearance (`overrideUserInterfaceStyle`), and every text, icon, fill and border over the gradient is a dynamic color.
+- **Dark:** `#00033F` (top) to `#005769` (bottom), waves `#00FFBC`. These are the terminal profile colors; the bottom is one third `#00FFBC` over `#00033F`, because the unmixed color is not a dark base.
+- **Light:** the two largest color areas of the app icon (`AppIcon.appiconset`, `Icon-60@3x.png`, opaque pixels grouped by hue: pale yellow `#FDD394` 33%, orange `#F69448` 31%, gray and white 27%), each mixed 60% toward white so the base is light: `#FEEDD4` (top) to `#FBD4B6` (bottom), waves `#F69448`. Clustering the same pixels by RGB distance ranks the areas differently; the hue groups match the two sun-ray colors seen in the icon.
+- **Automatic switch:** the background changes with the appearance while the app runs. Layer colors are `CGColor`, so resolve them again in `traitCollectionDidChange`.
+- **Waves:** three sine-shaped layers slide sideways over the lower part; the gradient and the area behind the upper content stay still. Start them again when the view enters a window and when the app returns to the foreground. With Reduce Motion on, they stay still.
+- **Contrast:** text against the background is at least 4.5:1, also where all waves overlap. Computed from the colors (not from screen pixels, and without the cards and tags on top): light 11.0:1 at the lowest, dark 4.8:1.
+
 ## Simulator rules (2026-11-25)
 
 Category: testing. Read this before every simulator run.

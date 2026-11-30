@@ -18,18 +18,35 @@ enum CYLDemoStyle {
     /// Whether the tag list and the tab bar show Liquid Glass. True at every launch; the Home switch changes it.
     static var usesLiquidGlass = true
 
-    /// The two gradient colors: the custom background (#00033F) and foreground (#00FFBC) colors of the iTerm2 profile
-    /// in use on the development Mac, in sRGB. The cyl-example-demo skill says how to read them again.
-    static let gradientTop = UIColor(red: 0x00 / 255.0, green: 0x03 / 255.0, blue: 0x3F / 255.0, alpha: 1)
-    static let gradientBottom = UIColor(red: 0x00 / 255.0, green: 0xFF / 255.0, blue: 0xBC / 255.0, alpha: 1)
+    /// The page gradient, top and bottom, with a light base in light mode and a dark base in dark mode ("example" rule).
+    /// Dark: the custom background (#00033F) and foreground (#00FFBC) colors of the terminal profile in use on the
+    /// development Mac; the bottom is one third #00FFBC over #00033F (#005769), so the base stays dark.
+    /// Light: the two largest color areas of the app icon, the pale (#FDD394) and orange (#F69448) rays, each mixed
+    /// 60 percent toward white (#FEEDD4, #FBD4B6). The cyl-example-demo skill says how to read both again.
+    static let gradientTop = adaptive(light: rgb(0xFEEDD4), dark: rgb(0x00033F))
+    static let gradientBottom = adaptive(light: rgb(0xFBD4B6), dark: rgb(0x005769))
+
+    /// The moving waves over the lower part of the gradient: the unmixed accent of each mode.
+    static let wave = adaptive(light: rgb(0xF69448), dark: rgb(0x00FFBC))
+
+    /// Text and icons on the gradient.
+    static let text = adaptive(light: rgb(0x1C1C1E), dark: .white)
+
+    /// A color that follows the light or dark appearance.
+    static func adaptive(light: UIColor, dark: UIColor) -> UIColor {
+        UIColor { $0.userInterfaceStyle == .dark ? dark : light }
+    }
+
+    static func rgb(_ value: Int) -> UIColor {
+        UIColor(red: CGFloat((value >> 16) & 0xFF) / 255, green: CGFloat((value >> 8) & 0xFF) / 255,
+                blue: CGFloat(value & 0xFF) / 255, alpha: 1)
+    }
 }
 
 enum CYLDemoTabBarFactory {
 
     static func makeTabBarController() -> CYLTabBarController {
         let home = UINavigationController(rootViewController: CYLDemoMenuViewController())
-        // Home sits on the dark gradient in both appearances, so its text and bars always use the dark variants.
-        home.overrideUserInterfaceStyle = .dark
         let log = UINavigationController(rootViewController: ViewController())
         // Two tabs, no plus button, so the even-count rule of the plus button does not apply.
         let attributes: [[AnyHashable: Any]] = [
