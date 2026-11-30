@@ -830,7 +830,7 @@ English: "Update the agent file: when access outside this repository is needed, 
 
 Requirements: change the `file-scope` rule of `AGENTS.md` only, in English; the hook and the settings stay unchanged.
 
-Status: TODO.
+Status: DONE (2026-11-30). The `file-scope` section of `AGENTS.md` now delegates the decision to the advisor, within limits: only paths the current task needs; no credentials or private data; no answer means refusal; reading only. The "no credentials", "no answer means refusal" and "reading only" limits were added by the agent, not asked for in the prompt. The advisor was rate limited, so it did not review this wording. The hook is unchanged and still asks the user. No tests ran (documentation only).
 
 ## Design (reviewed by the advisor, 2026-11-22)
 
