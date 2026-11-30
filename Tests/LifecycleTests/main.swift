@@ -508,6 +508,9 @@ func runTests(window: UIWindow) {
     DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
         check(!sizes.isEmpty, "viewWillTransition with size (scene rotation)", "\(sizes)")
         runObservableTests(window: window)
+        for (name, passed) in CYLRunObjCCompatChecks().sorted(by: { $0.key < $1.key }) {
+            check(passed.boolValue, name)
+        }
         print("RESULT: \(failures.isEmpty ? "PASS" : "FAIL") \(passes) passed, \(failures.count) failed \(failures)")
         fflush(stdout)
         exit(failures.isEmpty ? 0 : 1)
