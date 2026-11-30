@@ -88,6 +88,17 @@ Tag: `example`. Replaces the "Gradient" line above, including "Text on the gradi
 - **Waves:** three sine-shaped layers slide sideways over the lower part; the gradient and the area behind the upper content stay still. Start them again when the view enters a window and when the app returns to the foreground. With Reduce Motion on, they stay still.
 - **Contrast:** text against the background is at least 4.5:1, also where all waves overlap. Computed from the colors (not from screen pixels, and without the cards and tags on top): light 11.0:1 at the lowest, dark 4.8:1.
 
+### Example tag: light colors from the owner's reference image (2026-11-30)
+
+Tag: `example`. Replaces the "Light" line above (app icon colors). The principle above is unchanged.
+
+- **Light:** `#A6FFE8` (top leading) to `#B8BACA` (bottom trailing), a diagonal linear gradient, sampled from the owner's reference image (a screenshot of light and dark example screens; it is not in this repository). The endpoints are extrapolated from the samples. The first is `#00FFBC` mixed 65% toward white; the second is close to `#00033F` mixed 72% toward white.
+- **Dark:** unchanged, including its top-to-bottom direction. The reference's dark screens run diagonally between colors close to `#00033F` and `#005769`.
+- **Waves in light mode:** white, 1.2 times the dark opacity. They make the lower part lighter than the reference, by about 20 color steps near the bottom corners; stronger waves washed the colors out more.
+- **Flat tags in light mode:** a faint grey edge (the orange edge is gone).
+- Text `#1C1C1E` contrast, computed from the endpoint colors: 14.7:1 and 8.8:1.
+- "The area behind the content stays still" above holds while sections are folded; expanded rows can reach the waves.
+
 ## Simulator rules (2026-11-25)
 
 Category: testing. Read this before every simulator run.

@@ -48,6 +48,7 @@ Updated 2026-11-30; these replace the gradient bullet above where they differ:
 - **Dark:** the terminal profile colors above, kept as a dark base. **Light:** the two colors that cover the largest areas of the project's app icon, lightened to a pale base.
 - The background **changes by itself** when the appearance changes, and **moves in waves**.
 - No screen of the example forces an appearance.
+- **Light colors (later on 2026-11-30, replaces the app icon colors above):** the pale mint to grey lavender of the owner's reference image, `#A6FFE8` to `#B8BACA`, from the top leading to the bottom trailing corner.
 
 The full rule is in [`instructions.md`](instructions.md) ("Example tag: Liquid Glass first" and "light and dark backgrounds, moving waves") and the checklist in [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md).
 

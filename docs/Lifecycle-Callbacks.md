@@ -869,7 +869,21 @@ Prompt, verbatim: "更换你白天模式背景色以下面截图的颜色为准�
 
 English: Change the light mode background to the colors of the reference image, and update the `example` tag. Same principle: a light base in light mode, a dark base in dark mode.
 
-Status: TODO.
+Status: DONE (2026-11-30). Light mode now uses the reference colors `#A6FFE8` to `#B8BACA`, diagonal; the app icon colors are no longer used. Dark mode is unchanged. White waves in light mode; faint grey edge on flat tags. Rule appended to the `example` tag, `instructions.md` and `cyl-example-demo`.
+
+Checked on an iPhone 18 Pro simulator (iOS 27.2, Xcode 27.2, clean derived data):
+
+- Pixels against the reference: `#A6FEE8` vs `#A6FEE7` at the top leading corner; within 14 steps at the other points above the waves; about 20 to 27 steps lighter near the bottom corners, under the waves.
+- Light waves move (19.1% of sampled pixels changed in the wave area, 0.0% at 15-60% of the height).
+- In flat light mode, on a build that differed only in wave opacity: expand and collapse, the long press popover, and a tag tap opening the Log tab.
+
+Not checked on a device or an older iOS. Reduce Motion was not rechecked (that code did not change).
+
+Screenshots (iOS 27.2, iPhone 18 Pro simulator, 2026-11-30, simulator clock about 20:20-20:21; Example sources of the commit that adds this entry; original pixels):
+
+| Glass, light | Glass, dark | Flat, light | Flat, dark |
+|:--|:--|:--|:--|
+| ![glass light](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-reference-light-glass-light-iphone18pro-ios27.2.png) | ![glass dark](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-reference-light-glass-dark-iphone18pro-ios27.2.png) | ![flat light](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-reference-light-flat-light-iphone18pro-ios27.2.png) | ![flat dark](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-reference-light-flat-dark-iphone18pro-ios27.2.png) |
 
 ## Design (reviewed by the advisor, 2026-11-22)
 

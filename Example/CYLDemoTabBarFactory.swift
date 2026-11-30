@@ -21,13 +21,13 @@ enum CYLDemoStyle {
     /// The page gradient, top and bottom, with a light base in light mode and a dark base in dark mode ("example" rule).
     /// Dark: the custom background (#00033F) and foreground (#00FFBC) colors of the terminal profile in use on the
     /// development Mac; the bottom is one third #00FFBC over #00033F (#005769), so the base stays dark.
-    /// Light: the two largest color areas of the app icon, the pale (#FDD394) and orange (#F69448) rays, each mixed
-    /// 60 percent toward white (#FEEDD4, #FBD4B6). The cyl-example-demo skill says how to read both again.
-    static let gradientTop = adaptive(light: rgb(0xFEEDD4), dark: rgb(0x00033F))
-    static let gradientBottom = adaptive(light: rgb(0xFBD4B6), dark: rgb(0x005769))
+    /// Light: the pale mint (#A6FFE8) to grey lavender (#B8BACA) of the owner's reference image, from the top leading
+    /// to the bottom trailing corner. The cyl-example-demo skill has the details.
+    static let gradientTop = adaptive(light: rgb(0xA6FFE8), dark: rgb(0x00033F))
+    static let gradientBottom = adaptive(light: rgb(0xB8BACA), dark: rgb(0x005769))
 
-    /// The moving waves over the lower part of the gradient: the unmixed accent of each mode.
-    static let wave = adaptive(light: rgb(0xF69448), dark: rgb(0x00FFBC))
+    /// The moving waves over the lower part of the gradient: white in light mode, the bright accent in dark mode.
+    static let wave = adaptive(light: .white, dark: rgb(0x00FFBC))
 
     /// Text and icons on the gradient.
     static let text = adaptive(light: rgb(0x1C1C1E), dark: .white)

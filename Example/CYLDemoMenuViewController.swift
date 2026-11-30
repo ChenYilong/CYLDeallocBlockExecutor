@@ -116,10 +116,10 @@ final class CYLDemoMenuViewController: UIViewController {
         style.moreButtonColor = CYLDemoStyle.text
         let navy = CYLDemoStyle.rgb(0x00033F)
         let fill = adaptive(white(liquidGlass ? 0.45 : 1), navy.withAlphaComponent(liquidGlass ? 0.35 : 1))
-        // A thin edge: the accent color marks a flat tag, a faint line a glass tag.
+        // A thin edge: faint on glass and in light mode, the bright accent on a flat tag in dark mode.
         let edge = liquidGlass
             ? adaptive(UIColor(white: 0, alpha: 0.12), white(0.35))
-            : CYLDemoStyle.wave
+            : adaptive(UIColor(white: 0, alpha: 0.12), CYLDemoStyle.rgb(0x00FFBC))
         for appearance in [style.normalAppearance, style.selectedAppearance, style.disabledAppearance] {
             appearance.backgroundColor = fill
             appearance.textColor = CYLDemoStyle.text
@@ -313,12 +313,6 @@ final class CYLDemoWaveBackdropView: UIView {
         isUserInteractionEnabled = false
         clipsToBounds = true
         waveLayers.forEach(layer.addSublayer)
-        if let gradient = layer as? CAGradientLayer {
-            // The top color holds down to 55 percent, behind most of the headers and tags.
-            gradient.locations = [0.55, 1]
-            gradient.startPoint = CGPoint(x: 0.5, y: 0)
-            gradient.endPoint = CGPoint(x: 0.5, y: 1)
-        }
         updateColors()
         // Core Animation drops animations in the background, so they start again on the way back.
         NotificationCenter.default.addObserver(self, selector: #selector(restartWaves),
@@ -349,15 +343,23 @@ final class CYLDemoWaveBackdropView: UIView {
         updateColors()
     }
 
-    /// Layers take CGColor, which does not follow the appearance: resolve the colors again when it changes.
+    /// Layers take CGColor, which does not follow the appearance: resolve the colors again when it changes. The
+    /// direction changes too: diagonal in light mode, as in the reference image; in dark mode top to bottom, with the
+    /// top color held down to 55 percent.
     private func updateColors() {
         guard let gradient = layer as? CAGradientLayer else { return }
         let resolve = { (color: UIColor) in color.resolvedColor(with: self.traitCollection) }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        let isDark = traitCollection.userInterfaceStyle == .dark
+        gradient.locations = isDark ? [0.55, 1] : [0, 1]
+        gradient.startPoint = isDark ? CGPoint(x: 0.5, y: 0) : .zero
+        gradient.endPoint = isDark ? CGPoint(x: 0.5, y: 1) : CGPoint(x: 1, y: 1)
+        // Slightly stronger in light mode so the white waves show; more would wash out the reference colors.
+        let waveStrength: CGFloat = isDark ? 1 : 1.2
         gradient.colors = [resolve(CYLDemoStyle.gradientTop).cgColor, resolve(CYLDemoStyle.gradientBottom).cgColor]
         for (shape, wave) in zip(waveLayers, CYLDemoWaveBackdropView.waves) {
-            shape.fillColor = resolve(CYLDemoStyle.wave).withAlphaComponent(wave.alpha).cgColor
+            shape.fillColor = resolve(CYLDemoStyle.wave).withAlphaComponent(wave.alpha * waveStrength).cgColor
         }
         CATransaction.commit()
     }
