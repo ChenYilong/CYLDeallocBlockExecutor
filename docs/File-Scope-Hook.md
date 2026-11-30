@@ -6,12 +6,13 @@
 
 `.claude/settings.json` registers [`.claude/hooks/file_scope.py`](../.claude/hooks/file_scope.py) as a Claude Code hook for two events. It runs `/usr/bin/python3 -I` with a 10 second timeout. It applies the `file-scope` rule of [`AGENTS.md`](../AGENTS.md) and is active only while that file has the tag. It only affects people who use Claude Code in this repository; it is not part of the library.
 
-- **`PreToolUse`** (`Read`, `Edit`, `MultiEdit`, `NotebookEdit`, `Grep`, `Glob`, `Bash`): when a call names a path outside the Git repository of the current working directory, it asks the user to approve the call, with one exception below. It does not deny anything, and it never answers "allow".
-- **The exception (2026-11-30):** it prints nothing, so the normal permission checks decide, when the `Read` tool opens the only outside file of the task: one existing regular file, and neither the path as written nor its real path looks like it holds credentials. Reading that file again stays silent. A second distinct file, a folder, `Grep`, `Glob`, a write tool or a shell command asks. Shell commands always ask, because the hook cannot tell a read from a write. Outside paths are counted also when the hook asks, even if the user then refuses.
+- **`PreToolUse`** (`Read`, `Edit`, `MultiEdit`, `NotebookEdit`, `Grep`, `Glob`): when a call names a path outside the Git repository of the current working directory, it asks the user to approve the call, with one exception below. It does not deny anything, and it never answers "allow".
+- **The exception (2026-11-30):** it prints nothing, so the normal permission checks decide, when the `Read` tool opens the only outside file of the task: one existing regular file, and neither the path as written nor its real path looks like it holds credentials. Reading that file again stays silent. A second distinct file, a folder, `Grep`, `Glob`, or a write tool asks. Outside paths are counted also when the hook asks, even if the user then refuses.
 - **`UserPromptSubmit`:** a new prompt starts a new count. Text that starts like a message from another session or a notification does not. It prints nothing. The count is kept per session in a `claude-file-scope-count` folder in the system temporary folder, under a file lock. If the count cannot be read or written, the hook asks.
 
 ## Limits
 
+- **Shell commands are not checked (owner, 2026-11-30).** `Bash` was removed from the matcher, so the owner is not asked about them by this hook. This includes reading, writing and deleting outside the repository; only the other permission checks, the sandbox and the written rule cover those. The script still has its shell parser, which this registration does not use; the limit below about shell paths applies only if `Bash` is matched again.
 - It is not a security boundary.
 - It does not know about advisor authorizations, so it asks from the second file even when the advisor has agreed.
 - The credential check looks only at names. It cannot recognize a secret or private data in a file with an ordinary name.
