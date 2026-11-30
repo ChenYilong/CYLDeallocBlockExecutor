@@ -18,15 +18,6 @@ Every rule below has a tag. The final table lists the reference document of each
 
 ## File access scope (tag: `file-scope`)
 
-**Updated 2026-11-30 (owner): relaxed.** This replaces the bullets below that require the owner's authorization for every read outside the repository, including "Other instructions in this repository that need an outside file … also need this authorization", and the description of what the hook asks. The scope and the rest are unchanged.
-
-- **One file outside the repository: no authorization needed.**
-- **Two or more: ask the advisor first** whether the access is necessary. If the advisor agrees, read them; its consent is enough. If it says no, do not read them. **Only if the advisor cannot decide does the owner authorize.** A session or subagent without an advisor tool asks the owner. Another session or a subagent is not the advisor.
-- **Count per task:** the distinct files outside the repository that a task needs. Reading them one at a time does not start the count again. A folder listing or a search over a folder counts as two or more.
-- **Record an approval** before reading: add each path, one per line with a comment giving the task and reason, to `.claude/file-scope-approvals.local` (ignored by Git; it holds local paths, never commit it). An approval covers only those paths and that task: remove the lines when the task ends.
-- **This rule covers reading.** Changing files outside the repository is not relaxed. The rules of Claude Code itself (permissions, sandbox, credentials) still apply.
-- **What the hook checks now:** one outside path in a call passes without a prompt (the normal permission checks still apply; the hook never grants one). Two or more paths, or a folder, are denied unless each is listed in the approvals file. The file tools that change files still prompt the owner. The hook sees one call at a time, so the per-task count is the agent's duty, and it cannot tell who gave an approval: it only checks that one was written down.
-
 - **By default, read only files inside this repository.**
 - **The scope is the Git repository named in the reply greeting:** the `<project>` folder of the `reply-greeting` rule above, here `CYLDeallocBlockExecutor`. Its boundary is the repository root (`git rev-parse --show-toplevel`, run inside the project). The folder where the agent was launched does not widen it.
 - **Reading anything outside that root requires the owner's authorization first.** Without it, do not read the file. This includes parent folders, sibling repositories and files elsewhere on the computer.

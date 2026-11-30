@@ -19,6 +19,3 @@ Pods/
 
 # Local-only handoff memory (never push)
 docs/todo/**/memory/
-
-# file-scope hook approvals: local paths, never committed
-.claude/file-scope-approvals.local

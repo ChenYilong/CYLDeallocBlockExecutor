@@ -922,6 +922,8 @@ English: Update the agent docs and change the hook, to relax the rule for readin
 
 Status: DONE (2026-11-30) for this repository. `AGENTS.md` has a dated update, the hook follows it, and [File-Scope-Hook.md](File-Scope-Hook.md) has the table and limits. Choices made while applying it: the count is per task in the rule and per call in the hook; the advisor's consent is recorded in an ignored approvals file; changes outside the repository are not relaxed. 17 of 17 hook input cases passed. The copy of the hook registered in the parent folder was not changed.
 
+Update 2026-11-30: this repeats PR #41 (`docs/file-scope-advisor`), which another session opened first for the same request. So that one rule is not written twice, commit `e5ca6ff` is reverted on this branch (it stays in the history and can be cherry-picked). One difference matters: this version let the hook pass reads that the advisor had approved, by way of an ignored approvals file; the hook in #41 does not know about advisor approvals and still prompts. The owner decides in #41.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
