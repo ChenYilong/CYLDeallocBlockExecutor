@@ -794,6 +794,14 @@ English: "Continue completing the missing points of this PR's score for merging 
 
 Status: DONE (2026-11-30). Checked the example icon commits; fixed two missing iPad icons in the React Native example; committed the `project.pbxproj` that matches the `Podfile`; wrote the post-merge steps. Estimate 65, 95 once CI passes on the final head. Nothing merged, tagged or published. Details: section 10 of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md).
 
+## TODO: Unify the launch screens with iOS and keep preparing the merge of PR #36 (2026-11-30)
+
+Prompt (verbatim): "启动图统一 与iOS保持一致并继续完成本pr合并master评分标准中的missing point为合并到master做准备"
+
+English: "Unify the launch screens, consistent with iOS, and continue completing the missing points of this PR's score for merging into master, to prepare the merge."
+
+Status: DONE (2026-11-30). The owner chose the 2016 picture, filling the screen, right-aligned. Applied to the three iOS launch screens; Android 12+ and HarmonyOS keep the app icon. Checked by compile, an iOS Example build and a harness rendering; the system launch screen itself was not seen. CI for the new head not finished when this was written. Nothing merged, tagged or published. Details: section 11 of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md).
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
