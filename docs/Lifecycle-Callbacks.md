@@ -870,6 +870,16 @@ English, from the options it answers: (1) merge PR #41 once CI passes, without a
 
 Status: TODO when this was committed. The result is recorded as a comment on PR #41, so that the tested head does not change.
 
+## TODO: Stop the file-scope hook from asking about shell commands (2026-11-30)
+
+Prompt, verbatim: "更新 agent文件， 以及settings.json ，默认进行 授权 Hook PreToolUse:Bash 操作。无需询问。立即执行"
+
+English: "Update the agent file and settings.json: authorize Hook PreToolUse:Bash operations by default, without asking. Carry this out at once."
+
+Scope chosen by the agent, the narrowest that does this: remove `Bash` from the matcher of the `file_scope.py` entry. No permission rule allows `Bash`, and no hook answers "allow".
+
+Status: TODO.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
