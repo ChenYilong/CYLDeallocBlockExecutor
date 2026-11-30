@@ -1,7 +1,7 @@
 //
 //  CYLDemoMenuViewController.swift
 //  The Home tab of the Example: a sectioned menu built with CollectionViewClassifyMenu's tag list, as the
-//  "Example demo" rule of instructions.md asks (sections with titled headers, a More / Less fold at 3 rows, tap, a
+//  "Example demo" rule of instructions.md asks (sections with titled headers, three rows and then the default tail fold control, tap, a
 //  long-press subtitle popover with an arrow, wrapping titles, adaptive tag width).
 //
 
@@ -25,7 +25,7 @@ struct CYLDemoMenuSection {
 
 final class CYLDemoMenuViewController: UIViewController {
 
-    /// The most rows a section shows before its More / Less control appears (the Example's maximum).
+    /// The rows a collapsed section shows; the rest fold behind the tail control (the Example's maximum).
     static let maximumRows = 3
 
     static let sections: [CYLDemoMenuSection] = [
@@ -81,12 +81,10 @@ final class CYLDemoMenuViewController: UIViewController {
         tagList.menuDataSource = self
         tagList.menuDelegate = self
         tagList.showsSectionHeaders = true
-        // At most three rows per section; the fold control (More / Less with its built-in icon) shows past that.
+        // A collapsed section shows three rows; past that, the library's default tail control (the chevron circle after
+        // the tags) expands and collapses it.
         tagList.defaultVisibleRows = CYLDemoMenuViewController.maximumRows
-        let fold = CYLMenuFoldControl(position: .headerTrailing, content: .iconAndTitle)
-        fold.title = "More"
-        fold.collapseTitle = "Less"
-        tagList.foldControl = fold
+        tagList.foldControl = CYLMenuFoldControl(position: .tail)
         // Titles wrap to as many lines as they need; the tag width follows the title, so a row holds as many tags as fit.
         let style = CYLMenuStyle()
         style.titleWraps = true

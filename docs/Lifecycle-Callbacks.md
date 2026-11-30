@@ -824,7 +824,13 @@ Prompt, verbatim: "taglist使用默认tail control样式 默认显示三行 多�
 
 English: The tag list uses the default tail fold control; it shows three rows by default and folds the rest.
 
-Status: TODO.
+Status: DONE (2026-11-30). The Example uses `CYLMenuFoldControl(position: .tail)` with `defaultVisibleRows = 3`; the header "More" / "Less" control is gone. Rule appended to `instructions.md` and `cyl-example-demo`. Checked on an iPhone 18 Pro simulator (iOS 27.2, Xcode 27.2, clean derived data), glass and flat: folded to three rows with the chevron circle, expanded with all six tags, folded again; in flat, a tap on an unfolded tag opens the Log tab. Only "Lifecycle events" has more than three rows. Long press was not rechecked after this change. Build the app with the `CYLDeallocBlockExecutor-Example` scheme: the `CYLDeallocBlockExecutor` scheme succeeds without rebuilding the app.
+
+Screenshots (iOS 27.2, iPhone 18 Pro simulator, 2026-11-30, simulator clock 18:59-19:01; Example sources of the commit that adds this entry; original pixels):
+
+| Glass, folded | Glass, expanded | Flat, folded | Flat, expanded |
+|:--|:--|:--|:--|
+| ![glass folded](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-tail-fold-glass-folded-iphone18pro-ios27.2.png) | ![glass expanded](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-tail-fold-glass-expanded-iphone18pro-ios27.2.png) | ![flat folded](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-tail-fold-flat-folded-iphone18pro-ios27.2.png) | ![flat expanded](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-tail-fold-flat-expanded-iphone18pro-ios27.2.png) |
 
 ## Design (reviewed by the advisor, 2026-11-22)
 

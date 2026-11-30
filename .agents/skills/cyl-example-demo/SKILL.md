@@ -1,6 +1,6 @@
 ---
 name: cyl-example-demo
-description: "How a demo example of CYLDeallocBlockExecutor shows a table-view style with sections: replace it with CollectionViewClassifyMenu's tag list (section headers with titles, More/Less fold with built-in icon, tap = old cell action, long-press subtitle popover with an arrow, wrapping titles, adaptive width, 3 rows max). Also the `example` tag: tag list and CYLTabBar show Liquid Glass first with a switch to flat, on a two-color gradient taken from the iTerm2 profile on the development Mac. Use before adding or changing a grouped list, tab bar, screen background or style switch in any example."
+description: "How a demo example of CYLDeallocBlockExecutor shows a table-view style with sections: replace it with CollectionViewClassifyMenu's tag list (section headers with titles, default tail fold control after 3 rows, tap = old cell action, long-press subtitle popover with an arrow, wrapping titles, adaptive width, 3 rows max). Also the `example` tag: tag list and CYLTabBar show Liquid Glass first with a switch to flat, on a two-color gradient taken from the iTerm2 profile on the development Mac. Use before adding or changing a grouped list, tab bar, screen background or style switch in any example."
 ---
 
 # Example demo: sectioned lists (added 2026-11-25)
@@ -31,4 +31,5 @@ The full rule is in `instructions.md` ("Example tag: Liquid Glass first"). When 
 15. Reading the colors again (macOS only): find the profile of the running session (`ITERM_PROFILE`, or `it2 session get-var profileName`), then take "Background Color" and "Foreground Color" of that profile from the iTerm2 preferences file, converted with `plutil -convert binary1 -o -` and parsed with Python's `plistlib` (the XML output of `defaults export` did not parse). Read only the color keys. The file is outside the repository: follow the `file-scope` tag. Never commit the profile name or a local path.
 16. On Windows, ask a macOS session for the two values; do not read or invent them.
 17. Verify: glass in light and dark, flat after the switch, glass again after switching back, and a tag tap in flat mode still does the old action. Pod changes: if `pod install` looks for a `1.100.0` tag, check in a fresh clone; on 2026-11-30 it failed only on a checkout with an existing `Pods/`.
-
+18. Fold control (2026-11-30, replaces "More" / "Less" in items 3 and 9): `tagList.foldControl = CYLMenuFoldControl(position: .tail)` with `defaultVisibleRows = 3`. No custom titles or content. Verify: three rows plus the chevron circle when folded, every tag when expanded, folded again after a second tap, in glass and flat.
+19. Build the app with the `CYLDeallocBlockExecutor-Example` scheme (the `CYLDeallocBlockExecutor` scheme succeeds without rebuilding the app).

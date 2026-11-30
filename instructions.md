@@ -58,6 +58,7 @@ Category: example demos (every example layer of this repository). This file has 
 - **When:** a demo screen needs a table-view style with sections (grouped rows). Do not build a grouped table; use the tag list of CollectionViewClassifyMenu (`CYLTagListView`), one tag per row, the row's main title and icon as the tag's title and image.
 - **Sections:** use the tag list's section style. Every section header has a title; an empty title is a bug.
 - **Fold:** a section with more rows than the maximum shows a fold button, "More" or "Less" with the built-in icon (the tag list's fold control, `defaultVisibleRows`). In this repository's example the maximum is 3 rows.
+- **Fold control (2026-11-30, replaces the "More" / "Less" words above):** the tag list uses the library's default tail control, `CYLMenuFoldControl(position: .tail)` (default content: the icon alone, a circle after the last visible tag), with `defaultVisibleRows = 3`: a section shows three rows and folds the rest.
 - **Tap:** tapping a tag does exactly what tapping the old cell did (same navigation, same logs).
 - **Long press:** a long press on a tag shows the row's subtitle in a small floating box with an arrow, through the tag list's long-press API (`tagLongPressHandler`). On iPhone the popover must stay a popover (`adaptivePresentationStyle` returns `.none`), not a sheet.
 - **Wrapping and width:** tag titles may wrap to more lines (the style's title-wrap API, `CYLMenuStyle.titleWraps`); never a one-line limit. Tag width is adaptive, so one row holds as many tags as fit.
