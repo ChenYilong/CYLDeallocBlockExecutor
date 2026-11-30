@@ -16,13 +16,21 @@
                     <view key="view" contentMode="scaleToFill" id="Ze5-6b-2t3">
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
                         <subviews>
-                            <imageView opaque="NO" clipsSubviews="YES" multipleTouchEnabled="YES" contentMode="center" image="LaunchImage" translatesAutoresizingMaskIntoConstraints="NO" id="YRO-k0-Ey4">
+                            <imageView opaque="NO" clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleToFill" image="LaunchPicture" translatesAutoresizingMaskIntoConstraints="NO" id="cyl-Lp-img">
+                                <rect key="frame" x="0.0" y="0.0" width="375" height="667"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" secondItem="cyl-Lp-img" secondAttribute="height" multiplier="750:1334" id="cyl-Lp-ar"/>
+                                </constraints>
                             </imageView>
                         </subviews>
                         <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
-                            <constraint firstItem="YRO-k0-Ey4" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="1a2-6s-vTC"/>
-                            <constraint firstItem="YRO-k0-Ey4" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" id="4X2-HB-R7a"/>
+                            <constraint firstItem="cyl-Lp-img" firstAttribute="trailing" secondItem="Ze5-6b-2t3" secondAttribute="trailing" id="cyl-Lp-c0"/>
+                            <constraint firstItem="cyl-Lp-img" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" id="cyl-Lp-c1"/>
+                            <constraint firstItem="cyl-Lp-img" firstAttribute="width" relation="greaterThanOrEqual" secondItem="Ze5-6b-2t3" secondAttribute="width" id="cyl-Lp-c2"/>
+                            <constraint firstItem="cyl-Lp-img" firstAttribute="height" relation="greaterThanOrEqual" secondItem="Ze5-6b-2t3" secondAttribute="height" id="cyl-Lp-c3"/>
+                            <constraint firstItem="cyl-Lp-img" firstAttribute="width" secondItem="Ze5-6b-2t3" secondAttribute="width" priority="250" id="cyl-Lp-c4"/>
+                            <constraint firstItem="cyl-Lp-img" firstAttribute="height" secondItem="Ze5-6b-2t3" secondAttribute="height" priority="250" id="cyl-Lp-c5"/>
                         </constraints>
                     </view>
                 </viewController>
@@ -32,6 +40,6 @@
         </scene>
     </scenes>
     <resources>
-        <image name="LaunchImage" width="168" height="185"/>
+        <image name="LaunchPicture" width="375" height="667"/>
     </resources>
 </document>

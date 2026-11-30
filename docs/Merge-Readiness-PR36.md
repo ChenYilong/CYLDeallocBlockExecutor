@@ -16,6 +16,8 @@ Nothing enforces these gates: GitHub reports `master` as **not protected**, so t
 
 **Update 2026-11-30, merge preparation:** the later commits from another session are now checked. The estimate stays **65 / 100**, and **95 / 100** once CI passes on the head. See [section 10](#10-merge-preparation-2026-11-30).
 
+**Update 2026-11-30, launch screens:** the three iOS launch screens now show one picture. The estimate stays **65 / 100**, and **95 / 100** once CI passes on the head. See [section 11](#11-unified-launch-screens-2026-11-30).
+
 ## 2. cylbadge repin
 
 **Rule, as relayed to this repository** (task log, "repin cylbadge"): a repository that depends on or vendors CYLTabBarController code, or draws its own badges, pins `cylbadge` and its required dependencies at CYLTabBarController `e7bb672ede94742794ad52b208f812d6befbbb7f` (branch `feat/harmony-animated-item-engines`, PR #824) and uses nothing else for badges. Otherwise it answers N/A.
@@ -286,4 +288,38 @@ Then tell the consumers to re-pin.
 ### 10.4 Coming next
 
 The other session reported that it will add one more change to this PR: unified launch screens, including the root iOS Example. It is **not** in this score. Until it is checked, treat the score as not covering it.
+
+## 11. Unified launch screens (2026-11-30)
+
+**Score unchanged: 65 / 100, and 95 / 100 only when all 9 checks pass on the head being merged.** This section covers the change that section 10.4 announced. The other session's own commit was not pushed; the change was made and checked here.
+
+### 11.1 Owner decisions
+
+The picture is the 2016 one (called A), filling the screen, **aligned to the right edge**. Centred, it lost the whole `@` on a tall iPhone screen.
+
+Source, in this repository's own history: `Example/Assets.xcassets/LaunchImage.launchimage/iPhone6-portrait@2x.png` (blob `37424d63`) and `iPhone6-Plus-portrait@3x.png` (blob `20713d45`), added in `c6e0a77` and removed in `1b9afcc` (2019-05-30). Copied byte for byte. The other session reported that the same files are in CYLTabBarController; that was not checked.
+
+### 11.2 Changes and checks
+
+| Platform | Change | Check |
+|:--|:--|:--|
+| iOS Example | `LaunchPicture.imageset`; the storyboard shows it, aspect ratio 750:1334, never smaller than the screen, right-aligned, centred vertically | `ibtool` and `actool` without messages for the picture; app build; rendering below |
+| Flutter iOS example | same picture and layout | `ibtool` and `actool` only. Not built: Flutter is not installed on this Mac |
+| React Native iOS example | same picture and layout; the two template text labels are removed | `ibtool` and `actool` only. Not built |
+| Android examples (library, Flutter, React Native) | none | see 11.3 |
+| HarmonyOS | none | see 11.3 |
+| Mini Program | not applicable: no launch screen in the code package | — |
+
+The old `LaunchImage` sets are left in place.
+
+![Launch storyboard rendered on iPhone 18 Pro](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/launch-screen-A-right-aligned-iphone18pro-ios27.2.png)
+
+*iOS 27.2, iPhone 18 Pro simulator, 2026-11-30, simulator clock 15:18; iOS Example storyboard from the commit that adds this section (parent `8e60646`), compiled with `ibtool` of the same Xcode. **This is not the system launch screen:** a temporary harness app loaded the compiled storyboard and asset catalog and showed them as its window. It was also rendered the same way on an iPad mini simulator and filled the screen.*
+
+**The system launch screen was not seen.** In a recording of the real app launch on a headless simulator the launch phase was black, and so was a recording of an earlier build with the old white storyboard. The cause was not found. Look at it on a device or in Simulator.app.
+
+### 11.3 Android and HarmonyOS still show the app icon
+
+- Android 12 (API 31) and higher: by the [splash screen guide](https://developer.android.com/develop/ui/views/launch/splash-screen) (read 2026-11-30 through a summarising fetch), the system splash shows an icon on a single background colour; `windowBackground` is used only when it is a colour. A full-screen picture would need an in-app splash screen, which is new code and was not added.
+- HarmonyOS: the module has a start-window icon and background colour. The installed SDK's module schema also lists a `startWindow` profile; its fields and minimum API version were not checked, and the project supports API 12.
 

@@ -33,6 +33,10 @@ This repository has no `CrossPlatform/` folder. The ports are the top-level fold
 
 `CYLTabBarControllerTestDemo` is an iOS-only demo and is outside this rule.
 
+## Launch picture targets (added 2026-11-30)
+
+The picture is `Example/Assets.xcassets/LaunchPicture.imageset` (750×1334 and 1242×2208). The Flutter and React Native iOS examples hold the same two files in their own `LaunchPicture.imageset`, and the three `LaunchScreen.storyboard` files use the same layout: fill the screen, keep the aspect ratio, align right. Android 12+ and HarmonyOS show the app icon instead; see `docs/Merge-Readiness-PR36.md`, section 11.
+
 ## Checklist
 
 1. Change the iOS source first.
