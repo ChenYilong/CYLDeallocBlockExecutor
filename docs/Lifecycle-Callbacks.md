@@ -863,6 +863,14 @@ Screenshots (iOS 27.2, iPhone 18 Pro simulator, 2026-11-30, simulator clock 19:2
 |:--|:--|:--|:--|
 | ![glass light](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-wave-glass-light-iphone18pro-ios27.2.png) | ![glass dark](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-wave-glass-dark-iphone18pro-ios27.2.png) | ![flat light](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-wave-flat-light-iphone18pro-ios27.2.png) | ![flat dark](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-wave-flat-dark-iphone18pro-ios27.2.png) |
 
+## TODO: Light mode background from the reference image (2026-11-30)
+
+Prompt, verbatim: "更换你白天模式背景色以下面截图的颜色为准：更新example tag： 需要暗黑模式与白天模式的背景保持区别，否则无法测试白天模式与暗黑模式的背景色与我们组件叠加后的效果。 白天要浅色低，暗黑要深色底。这个是原则，最终想实现的效果参考本图：。<the same reference image, given by its local path>" (the path is left out: this repository is public)
+
+English: Change the light mode background to the colors of the reference image, and update the `example` tag. Same principle: a light base in light mode, a dark base in dark mode.
+
+Status: TODO.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
