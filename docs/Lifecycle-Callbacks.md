@@ -878,7 +878,7 @@ English: "Update the agent file and settings.json: authorize Hook PreToolUse:Bas
 
 Scope chosen by the agent, the narrowest that does this: remove `Bash` from the matcher of the `file_scope.py` entry. No permission rule allows `Bash`, and no hook answers "allow".
 
-Status: TODO.
+Status: DONE (2026-11-30) in the repository; the change reaches `master` with this pull request. In the settings of the owner's vault, outside this repository, the matcher already had no `Bash` when this task came to edit it, so the task wrote nothing there. A shell command naming a path outside the repository then ran in the same time as one that does not. Whether another hook can still ask about shell commands was not checked. No tests ran: the hook script changed only in its comment text.
 
 ## Design (reviewed by the advisor, 2026-11-22)
 
