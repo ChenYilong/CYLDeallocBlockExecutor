@@ -13,17 +13,24 @@ project 'CYLDeallocBlockExecutor.xcodeproj'
 # sources itself; it imports the pod's module.
 #
 # CYLTabBarController is read-only here (another repository): consumed by commit. CYLAnimatedItem is its sibling pod in
-# the same repository, so it takes the same commit. CollectionViewClassifyMenu comes from feat/engine-api-core (the tag
-# list's title wrapping, fold rows and long press API are not on its master yet), pinned by commit.
+# the same repository, as are CYLBadge and CYLUtils, so all four take that commit. It is the one the owner's cylbadge
+# rule names (branch feat/harmony-animated-item-engines, CYLTabBarController PR #824, not merged on 2026-11-30). CollectionViewClassifyMenu comes from feat/harmony (not on its master
+# on 2026-11-30; the earlier pin does not compile with that CYLTabBarController commit), pinned by commit.
+# Owner decision 2026-11-30: pin both unmerged commits. Once they merge, move to the merged commits.
 CYL_CLASSIFY_MENU = { :git => 'https://github.com/ChenYilong/CollectionViewClassifyMenu.git',
-                      :commit => '59ce43cc72b677faa6edd5a287f01bbbb3594912' }
+                      :commit => '317247e17162a9130b54d68c02c0bb1b2d688cc7' }
 CYL_TAB_BAR = { :git => 'https://github.com/ChenYilong/CYLTabBarController.git',
-                :commit => 'dea0951e5b26ee09e6d39a67318921fd18d44fe4' }
+                :commit => 'e7bb672ede94742794ad52b208f812d6befbbb7f' }
 
 target 'CYLDeallocBlockExecutor' do
+  # With static libraries the pods at the pins above fail to build: the Clang modules of CYLBadge and CYLAnimatedItem
+  # form a cycle. Frameworks, as in CYLTabBarControllerTestDemo.
+  use_frameworks!
   pod 'CYLDeallocBlockExecutor', :path => '.'
   pod 'CYLTabBarController', CYL_TAB_BAR
   pod 'CYLAnimatedItem', CYL_TAB_BAR
+  pod 'CYLBadge', CYL_TAB_BAR
+  pod 'CYLUtils', CYL_TAB_BAR
   pod 'CollectionViewClassifyMenu', CYL_CLASSIFY_MENU
 end
 
