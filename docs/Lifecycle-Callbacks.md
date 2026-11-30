@@ -880,6 +880,16 @@ Scope chosen by the agent, the narrowest that does this: remove `Bash` from the 
 
 Status: DONE (2026-11-30) in the repository; the change reaches `master` with this pull request. In the settings of the owner's vault, outside this repository, the matcher already had no `Bash` when this task came to edit it, so the task wrote nothing there. A shell command naming a path outside the repository then ran in the same time as one that does not. Whether another hook can still ask about shell commands was not checked. No tests ran: the hook script changed only in its comment text.
 
+## TODO: Continue with what is still missing to merge this pull request into master (2026-12-01)
+
+Prompt, verbatim: "continue fix TODO (missing points) for merge this pr to master"
+
+English: the prompt is in English. "This pull request" is read as PR #41.
+
+Missing when the task started: `master` had moved (PR #40 merged) and this branch conflicted with it in this file; CI had not finished.
+
+Status: TODO when this was committed. The result is recorded as a comment on PR #41, so that the tested head does not change.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
