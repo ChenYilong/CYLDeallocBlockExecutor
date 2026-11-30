@@ -840,7 +840,7 @@ English: "Update the agent document again, about permission to access files outs
 
 Requirements: change the `file-scope` rule of `AGENTS.md` only, in English; the hook and the settings stay unchanged.
 
-Status: TODO.
+Status: DONE (2026-11-30). In `AGENTS.md`, one outside file per task needs no authorization. Two or more distinct files, or any listing or search outside, go to the advisor: if it says necessary they are read, if it cannot decide the owner decides. The per-task count and the "not necessary means do not read" case were added by the agent after the advisor review. The earlier limits stay on every outside read: project-related only, no credentials without the owner, reading only. The advisor reviewed this wording plan. The hook is unchanged and still asks for every outside read, including the single file. No tests ran (documentation only).
 
 ## Design (reviewed by the advisor, 2026-11-22)
 
