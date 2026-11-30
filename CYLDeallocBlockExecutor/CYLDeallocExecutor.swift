@@ -14,7 +14,9 @@ public final class CYLDeallocExecutor: NSObject {
 
     private var deallocExecutorBlock: CYLDeallocExecutorBlock?
 
-    public init(block: @escaping CYLDeallocExecutorBlock) {
+    /// `-initWithBlock:` in Objective-C, which may pass `nil`, as in 1.3.0.
+    @objc(initWithBlock:)
+    public init(block: CYLDeallocExecutorBlock?) {
         deallocExecutorBlock = block
         super.init()
     }
