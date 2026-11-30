@@ -852,6 +852,91 @@ Scope: "authorized" answers the report that listed merges as waiting for consent
 
 Status: #38 merged as `d6f4fa9` (merge commit, source branch kept), after a check that it was clean with 9 of 9 passing on `73b7d4e` and based on the current `master` (`6cee091`). This branch then merged `master`; the only conflict was in this file, and both sides were kept. #40 is merged only when all checks pass on its new head; that result is a comment on PR #40, because a further commit would create a new head. The merge score stays 95 / 100.
 
+## TODO: Let the advisor authorize reads outside the repository (2026-11-30)
+
+Prompt, verbatim (typo included): "跟新agent文件， 遇到访问本仓库访问外权限，请advisor帮我授权， 授权时注意不要阅读与本项目无关的文件夹。避免无关资源消耗。"
+
+English: "Update the agent file: when access outside this repository is needed, have the advisor grant it on my behalf. When granting it, take care not to read folders unrelated to this project, and avoid spending resources on unrelated things."
+
+Requirements: change the `file-scope` rule of `AGENTS.md` only, in English; the hook and the settings stay unchanged.
+
+Status: DONE (2026-11-30). The `file-scope` section of `AGENTS.md` now delegates the decision to the advisor, within limits: only paths the current task needs; no credentials or private data; no answer means refusal; reading only. The "no credentials", "no answer means refusal" and "reading only" limits were added by the agent, not asked for in the prompt. The advisor was rate limited, so it did not review this wording. The hook is unchanged and still asks the user. No tests ran (documentation only).
+
+## TODO: Relax the file-scope authorization: one outside file needs none (2026-11-30)
+
+Prompt, verbatim: "再次更新agent文档， 关于访问仓库外文件权限设置， 要求放宽权限设置， 如果仅仅访问单个文件， 无需授权， 超过2个及以上才需要授权。 超过两个及以上文件， 授权前先询问advisor是否有必要访问， 如果有必要直接访问。直接访问经由advisor同意即可访问， 如果advisor无法决定再由我授权。"
+
+English: "Update the agent document again, about permission to access files outside the repository, and relax it: accessing a single file needs no authorization; authorization is needed only from two files up. For two or more files, first ask the advisor whether the access is necessary; if it is, access them. The advisor's agreement is enough. If the advisor cannot decide, I authorize."
+
+Requirements: change the `file-scope` rule of `AGENTS.md` only, in English; the hook and the settings stay unchanged.
+
+Status: DONE (2026-11-30). In `AGENTS.md`, one outside file per task needs no authorization. Two or more distinct files, or any listing or search outside, go to the advisor: if it says necessary they are read, if it cannot decide the owner decides. The per-task count and the "not necessary means do not read" case were added by the agent after the advisor review. The earlier limits stay on every outside read: project-related only, no credentials without the owner, reading only. The advisor reviewed this wording plan. The hook is unchanged and still asks for every outside read, including the single file. No tests ran (documentation only).
+
+## TODO: Relax the file-scope hook to match the authorization rule (2026-11-30)
+
+Prompt, verbatim: "改hook执行", followed by the pasted block:
+
+> 关于访问仓库外文件权限设置， 要求放宽权限设置， 如果仅仅访问单个文件， 无需授权， 超过2个及以上才需要授权。 超过两个及以上文件， 授权前先询问advisor是否有必要访问， 如果有必要直接访问。直接访问经由advisor同意即可访问， 如果advisor无法决定再由我授权。
+
+English: "Change the hook and put it into effect." The block asks to relax the permission settings for files outside the repository: one file needs no authorization, two or more do; the advisor is asked first and its agreement is enough; the owner decides only when the advisor cannot.
+
+Context: it follows the offer to let the hook stay silent for the first outside file of a task, ask from the second, and always ask for credential files. The hook cannot see advisor approvals.
+
+Status: DONE (2026-11-30) in the repository hook. It now stays silent when the `Read` tool opens the only outside file of a task, and asks for everything else outside; a new `UserPromptSubmit` entry in `.claude/settings.json` restarts the count. Narrower than the offer: only the `Read` tool gets the free file, because the hook cannot tell whether a shell command reads or writes. The advisor reviewed the design. Tests: 32 of 32 cases passed with made-up input on a copy of the script, one of them 15 rounds of two parallel reads. Not tested in a live session. A hook outside this repository was not changed. See [File-Scope-Hook.md](File-Scope-Hook.md).
+
+## TODO: Have the advisor review questions for the owner before a turn ends (2026-11-30)
+
+Prompt, verbatim: "修改agent文件， 并执行： 在会话结尾， 默认模型如果有任何疑问，需要我确认 ， 请hook 发送会话行为， 让advisor帮我审核， 是否有必要询问我进行决定， 检查本任务相关文档，以及memory以及Context，如果我已经给出明确的指示， 或者以前我已经处理过类似问题， 并进行过决定， 请advisor帮我做决定，如果advisor还是无法决定，再发问题， 经由我来决定。 立刻执行该要求。"
+
+English: "Change the agent file, and carry this out: at the end of a turn, if the default model has any question that needs my confirmation, have a hook send the session's behaviour on, so that the advisor reviews for me whether I need to be asked. Check the documents of this task, the memory and Context. If I have already given a clear instruction, or have handled and decided a similar question before, have the advisor decide for me. Only if the advisor still cannot decide, send me the question. Carry this out at once."
+
+Status: DONE (2026-11-30) in the repository. `AGENTS.md` has a new `ask-owner` section, and `.claude/hooks/owner_question.py` is a `Stop` hook that sends the model back once when the final reply looks like a question for the owner. The hook cannot call the advisor itself. Limits the prompt does not list, set by agent sessions: the advisor never decides merges, history rewrites, deletions, tags, releases or publishing, permission, sandbox, hook or settings changes, credentials, money, or facts only the owner knows. Not installed outside the repository: a Stop gate registered by another session is already in the settings of the vault. Pending question (merging this pull request): the advisor first decided to merge on green CI, then withdrew that and left it to the owner, because merges and settings changes are on that list. The advisor reviewed the design. Tests: 21 of 21 cases passed with made-up input on a copy of the script. See [Ask-Owner-Hook.md](Ask-Owner-Hook.md).
+
+## TODO: Merge this pull request and relax the hook in the owner's vault (2026-11-30)
+
+Prompt, verbatim: "1+2"
+
+English, from the options it answers: (1) merge PR #41 once CI passes, without a tag or a release; (2) also add the count that lets one outside file be read without authorization to the file-scope hook of the owner's notes vault, which is outside this repository.
+
+Status: TODO when this was committed. The result is recorded as a comment on PR #41, so that the tested head does not change.
+
+## TODO: Stop the file-scope hook from asking about shell commands (2026-11-30)
+
+Prompt, verbatim: "更新 agent文件， 以及settings.json ，默认进行 授权 Hook PreToolUse:Bash 操作。无需询问。立即执行"
+
+English: "Update the agent file and settings.json: authorize Hook PreToolUse:Bash operations by default, without asking. Carry this out at once."
+
+Scope chosen by the agent, the narrowest that does this: remove `Bash` from the matcher of the `file_scope.py` entry. No permission rule allows `Bash`, and no hook answers "allow".
+
+Status: DONE (2026-11-30) in the repository; the change reaches `master` with this pull request. In the settings of the owner's vault, outside this repository, the matcher already had no `Bash` when this task came to edit it, so the task wrote nothing there. A shell command naming a path outside the repository then ran in the same time as one that does not. Whether another hook can still ask about shell commands was not checked. No tests ran: the hook script changed only in its comment text.
+
+## TODO: Continue with what is still missing to merge this pull request into master (2026-12-01)
+
+Prompt, verbatim: "continue fix TODO (missing points) for merge this pr to master"
+
+English: the prompt is in English. "This pull request" is read as PR #41.
+
+Missing when the task started: `master` had moved (PR #40 merged) and this branch conflicted with it in this file; CI had not finished.
+
+Status: TODO when this was committed. The result is recorded as a comment on PR #41, so that the tested head does not change.
+
+## TODO: Get CI results from a local build first (2026-12-01)
+
+Prompts, verbatim, in order: "本机构建， 无需等待ci。" and "更新或者新建 agent ci cd 的 tag， 如果需要ci 结果， 优先在本机构建， 如果本机构建不成， 再转发给相关session， 如果该流程都失败， 再等待github ci流程， github ci为最差选择。并立即执行该指令。"
+
+English: "Build on this machine; there is no need to wait for CI." "Add or update a CI/CD tag for agents: when CI results are needed, build on this machine first; if the local build cannot be done, forward it to a related session; only if both fail, wait for the GitHub CI run. GitHub CI is the worst choice. Carry this out at once."
+
+Applied to this pull request: a local run of the five macOS jobs on `4b97269` started after the first prompt and before the second.
+
+Status: DONE (2026-12-01) for the rule: `AGENTS.md` has a new `ci-cd` section. The agent added: a failure caused by the code is not moved elsewhere; a Markdown-only later commit needs no new run; the rule does not change who decides merges and releases. The advisor reviewed the plan. The result of the local run on `4b97269` is recorded as a comment on PR #41, so that the tested head does not change again.
+
+## TODO: Name the sessions that take over CI jobs (2026-12-01)
+
+Prompt, verbatim: "更新或者新建 agent ci cd 的 tag， 如果需要ci 结果， 优先在本机构建， 如果本机构建不成， 再转发给相关session， 如果该流程都失败， 再等待github ci流程， github ci为最差选择。并立即执行该指令。iOS 任务 由 带有 mac开头的session执行， 其他平台任务由带win开头的session执行。如果以上都无法执行能替代ci的任务， 再等待github ci结果。"
+
+English: the rule of the task below, plus: "iOS jobs are run by sessions whose name begins with mac, jobs of other platforms by sessions whose name begins with win. Only if none of the above can run what replaces CI, wait for the GitHub CI result."
+
+Status: DONE (2026-12-01). The `ci-cd` section of `AGENTS.md` now names the sessions. An earlier limit added by the agent, that a session on the same machine adds nothing, was removed. The local run on `4b97269` stays the first step.
 
 ## Design (reviewed by the advisor, 2026-11-22)
 
