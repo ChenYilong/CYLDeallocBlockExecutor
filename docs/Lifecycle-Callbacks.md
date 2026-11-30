@@ -4,6 +4,55 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
+### TODO: open the pull request for the notes branch (2026-11-29, branch `docs/learn-codebase-notes`)
+
+**Prompt (verbatim).** 开 PR
+
+**English translation.** Open a pull request.
+
+**Status.** DONE. [PR #36](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/36) into `master`. At opening it had no conflict with `master`. It shares two commits with PR #35. Not merged.
+
+### TODO: enforce the file-read scope with a hook (2026-11-29, branch `docs/learn-codebase-notes`)
+
+**Context.** The `file-scope` rule in `AGENTS.md` was only text. A hook of the surrounding notes folder also sends `instructions.md` files from parent folders into the conversation.
+
+**Requirements (English translation of the prompt).** Add a hook or permission setting that enforces the read limit. When a repository has `.git/NO_AUTO_SYNC`, parent `instructions.md` files must not be sent into the conversation automatically.
+
+**Prompt (verbatim).** ❯ fix 添加用来强制限制读取的 hook 或权限设置。笔记库现有的 hook 还可能自动把上级 instructions.md 送进对话。 根据 .git/NO_AUTO_SYNC; 来进行判断， 如果有 该文件，就禁止 自动把上级 instructions.md 送进对话
+
+**Status.** DONE. Added `.claude/hooks/file_scope.py`, registered for this repository and in the notes folder's local settings. The notes folder's injection hook now leaves out every `instructions.md` outside a repository that has `.git/NO_AUTO_SYNC`; that hook is not part of this repository. Tested by running both scripts with made-up hook input: 23 read-scope cases matched the expected result, one of them a known gap (a path read inside a program), and the hook stayed inactive without the tag. The injection cases matched. Not observed: a permission prompt from the new hook in a running session.
+
+### DONE: limit file reads to this repository in the agent rules (2026-11-29, branch `docs/learn-codebase-notes`)
+
+**Context.** `AGENTS.md` had no rule about which files an agent may read.
+
+**Requirements (English translation of the prompt).** Write in the agent document, entirely in English and in a suitable section: by default, file reads are limited to files under this repository's path, so they do not go beyond the project. Going beyond it needs the owner's authorization. Reading files outside the Git repository without permission is forbidden. The repository scope is defined by the folder (project) name that this agent file appends to the greeting.
+
+**Prompt (verbatim).** 全英全英文写入 在agent 文档中，标注， 默认文件读取操作限制在本仓库路径下的文件，避免超过 本项目范围， 超过的话， 需要我的授权。 禁止不经允许超出我的git仓库所在范围进行文件阅读操作。 具体git仓库范围，以本agent文件中打招呼时候追加的文件夹， 项目名为准。 全英文写入agent 合适章节
+
+**Result.** Added the `file-scope` rule to `AGENTS.md`, with the `reply-greeting` rule that names the project. These are written rules; the hook that enforces them is the task above.
+
+### DONE: learn-codebase on macOS (2026-11-29, branch `docs/learn-codebase-notes`)
+
+**Context.** The notes in [learn-codebase/](learn-codebase/README.md) describe `505d187` and were produced on Windows. This computer had no claude-mem watch root for this repository.
+
+**Requirements (English translation of the prompt).** Pull, follow `docs/learn-codebase/README.md` to finish the setup, then continue with learn-codebase.
+
+**Prompt (verbatim).** GIT PULL THEN follow docs/learn-codebase/readme to finish setup, and continue to do  learn-codebase
+
+**Result.** Added this repository as a claude-mem watch root on the Mac. Read the 133 source files in full. New notes: [learn-codebase-2026-11-29-mac/](learn-codebase/learn-codebase-2026-11-29-mac/README.md). Tests on an export of `f935876`: iOS 89 / 89 (Debug and Release, both launches), Android core 41 / 41 and binding 12 / 12, Flutter 43 / 43 with a clean analyze, React Native 56 / 56, HarmonyOS 47 / 47, Mini Program 65 / 65. New findings, reproduced: two Flutter appear-order bugs (widget tests, no device) and the Android helper script's Gradle version. Also reproduced on iOS: F8 and the same-key replacement across block kinds. No library code changed. The notes are not reviewed.
+
+### DONE: `didTouchOutside` (2026-11-26, branch `feat/screen-focus-events`, on top of `appDidBecomeActiveOnScreen` of PR #30)
+
+- Prompt (verbatim, from the CYLSearchViewController session): "最好是在管理cylseachbarview 这个最小控件的生命周期。这样可以应用在所有容器中。advisor帮忙设计CYLDeallocBlockExecutor的api以及本项目如何调用，sonnet实现。唤起的键盘也应是底部有搜索按钮的特定键盘类型 advisor在设计时也应考虑用户点击seachbarview以外的任何区域都应隐藏键盘。这也需要生命周期管理 包括容器内的滚动手势或者滚动事件" (earlier the same day: "为cylseachbar实现出现屏幕就立即执行键盘聚焦功能，预期是第一次进入seachbar所在页面，前后台切换，切换tababr等等场景，只要是消失后重新出现就触发自动聚焦。类似iOS里的viewdidappear事件。... 如果无法实现 修改CYLDeallocBlockExecutor 新增代码API完成。")
+- Prompt (English): "Manage the life cycle at the smallest component, the search bar view, so it works in every container. The keyboard it raises has a search key. Any touch outside the search bar hides the keyboard, which also needs life cycle management, including scroll gestures and scroll events in the container. If the library cannot do it, add an API to CYLDeallocBlockExecutor."
+- Design (advisor): generic events appended to `CYLLifecycleEvent` (raw values of the existing events unchanged); the library knows nothing about search bars.
+  - `appDidBecomeActiveOnScreen` is the Dealloc session's own work (PR #30, `32c2103`); this branch is based on it and adds only `didTouchOutside`.
+  - `didTouchOutside`: a touch began in the owner's window on a view that is not the owner or one of its subviews; `info.touchedView`. Views only. Source: `UIWindow.sendEvent(_:)` wrapped like the window hooks (previous implementation called first); nothing happens unless a view waits and a touch began. No gesture recognizer.
+  - Scrolling is covered by `didTouchOutside`: every finger scroll starts with a touch that began outside the owner. TODO (not blocking): a trackpad or pointer scroll on iPad is not a touch.
+- Result: `bash Tests/run-lifecycle-tests.sh 9F762C22-...` Debug and `CYL_TEST_CONFIGURATION=release`: 90 passed, 0 failed each (89 on PR #30 before). New check: outside touches only, with the touched view. XCTest cannot create a `UITouch`: the test drives `CYLLifecycleSources.dispatchTouchBegan(in:touchedView:)`, the function the hook calls.
+- TODO: `pod lib lint`; Android (`dispatchTouchEvent`), HarmonyOS (root `onTouch`), Flutter (`TapRegion.onTapOutside`), React Native (responder capture), mini program (root `touchstart`) ports of the two events; foreground return: Android re-fires appear on resume already.
+
 ### TODO: round 18, advisor review of the all-platform score and the next plan (2026-11-24, branch `integration/round-18`)
 
 **Context.** Round 17 ended at an effect score of about 90.2 / 100 (cell score 205 / 205, saturated). Review, deductions and plan: [Cross-Platform-API.md](Cross-Platform-API.md#round-18-advisor-review-2026-11-24).
@@ -184,6 +233,186 @@ public typealias CYLViewDidLayoutSubViewsBlock = (CYLTabBarController) -> Void
 
 </details>
 
+### DONE (2026-11-25): example demo rule, sectioned lists use the ClassifyMenu tag list
+
+**Context:** the examples of this library show lists as plain table views. The owner wants one rule for all demo examples: where a screen needs a table with sections, it uses the tag list of CollectionViewClassifyMenu instead, and the rule is written down in the repository instructions and a skill, then executed once in this task.
+
+**Requirements (English):**
+
+1. Find this project's instructions files (root agent / Claude files if any, `instructions.md`) and its skills; classify the rule as "example demo". If an agent / Claude file would pass 200 lines, put the rule in a suitable file of `docs/instructions/`. Create the files if they do not exist. Write in English only.
+2. Rule: in demo examples, a table-view style with sections is replaced by CollectionViewClassifyMenu's tag list (title and icon of each row as a tag), with section headers (every header has a title), a more / less fold button with a built-in icon when a section exceeds the maximum rows, tapping a tag does what tapping the cell did, a long press on a tag shows the subtitle in a small floating box with an arrow (through the tag list's long-press API), tag titles may wrap (the style's title-wrap API), tag width is adaptive so a row holds as many tags as fit, and this example allows at most 3 rows per section before folding.
+3. Execute the rule once in this task (iOS Example, the only table-view example; the other platforms' lists are scroll-test fixtures).
+
+**Status: DONE (2026-11-25), iOS Example.** Rule: `instructions.md` and the skill `cyl-example-demo`. Execution: the Example root is now a CYLTabBarController (pod pin `dea0951e`, read-only): the Home tab is `CYLDemoMenuViewController`, a `CYLTagListView` with three titled sections (Lifecycle events 6 tags, Dealloc blocks 3, Theme 2), `defaultVisibleRows = 3` so the first section folds with More / Less, `style.titleWraps = true` (one tag title wraps to two lines), adaptive tag width, a tap that toggles the theme and shows the Log tab, and a long press that shows the subtitle in a popover with an arrow (`menu(_:didLongPressItemAt:)`, `adaptivePresentationStyle` `.none`). The old log list (`ViewController`) is the second tab, Log; its behaviour is unchanged (its tap path, the once-only push, no longer exists: the tab replaces it).
+
+Dependencies (Example only, `Podfile`): `CYLDeallocBlockExecutor` `:path => '.'` (the one copy: CYLTabBarController/Core asks for `~> 1.4`, so the Example target no longer compiles the library sources and imports the pod module), `CYLTabBarController` and `CYLAnimatedItem` at `dea0951e`, `CollectionViewClassifyMenu` at `59ce43cc` (branch `feat/engine-api-core`, not on its master). The app module is named `CYLDeallocExample` (the target name equals the library module and made a module cycle); the app scheme is `CYLDeallocBlockExecutor-Example` (the Pods project has a scheme with the target's own name). CI: the Example step runs `pod install` and builds the workspace.
+
+Tested once on a new simulator (iPhone 18 Pro, iOS 27.2, Xcode 27.2): build succeeded, launch shows the Home menu, long press shows the popover with an arrow and the subtitle, More shows all 6 rows of the first section, a tap on a tag shows the Log tab with the theme changed, the Log tab label is "Log". The framework scheme still builds from the project alone (Carthage). Not run: CI, the lifecycle suite (library code untouched).
+
+Open points, both in other repositories: (1) the fold control `.iconAndTitle` shows "More" with the chevron collapsed but only the chevron expanded (`CYLMenuFoldControl.showsTitle(whenExpanded:)`), so "Less" with an icon is not possible yet: the owner asked for More or Less with the built-in icon; a ClassifyMenu API change is needed, not an example workaround. (2) The Home navigation bar shows no title on iOS 27 with the Example's white title appearance; cosmetic.
+
+![iOS: sectioned tag-list demo menu](assets/ios-example-taglist-menu.png)
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。归类为找到example演示相关。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：
+
+ deme example演示，如果遇到需要使用类似 tableview 包含section分组功能的样式，优先使用以下样式替换。为example引入并使用CollectionViewClassifyMenu  的taglist 展示提取主标题与icon，使用具有section样式。可以显示more less 折叠展开按钮，点击tag后维持与点击cell相同效果。长按cell显示副标题，小的悬浮框带有箭头。小的悬浮显示副标题。按照taglist中长按自定义API以实现该功能。设置 taglist允许换行，设置的是tag里面的title lable的文字允许换行，没有只能一行的限制， CollectionViewClassifyMen 允许换行的API。 本次执行max 在example。 。本example可以设置为3行。tag宽度采用自适应样式。预期是一行尽可能显示更多tag。section heder 必须有title内容。超出最多行数限制，展示展开按钮。展开按钮显示more或者less 并附带内置icon
+
+</details>
+
+## TODO: Example tag list in Liquid Glass style (2026-11-25)
+
+Context: the Home tab of the Example (PR #28) shows the ClassifyMenu tag list. Requirement: change that tag list to a Liquid Glass style; record the style requirement in the Example's instruction files (English only) and apply it once in this task.
+
+Prompt (verbatim): "将本example中的taglist改为液态玻璃样式。并找到example相关instructions文件，全英文写入样式要求。并实行本次要求。"
+
+Plan: rule in `instructions.md` and checklist item 10 in `.agents/skills/cyl-example-demo/SKILL.md`; the Example uses the public style API (translucent tags, clear background, colorful backdrop); real `UIGlassEffect` per tag needs a ClassifyMenu core change (requested from its session).
+
+Status: DONE (2026-11-25). `CYLDemoMenuViewController` uses a gradient backdrop, a clear list, translucent tags (light/dark dynamic fill and border, corner radius 16), a transparent navigation bar and extended layout. Original-pixel screenshots, iOS 27.2 simulator (iPhone 18 Pro), Debug build of branch `feat/example-taglist`, Xcode 27.2, 2026-11-25 17:35:
+
+![Home tab, light](assets/ios-example-taglist-glass-light.png)
+![Home tab, dark](assets/ios-example-taglist-glass-dark.png)
+
+Open: per-tag system glass (`UIGlassEffect`) needs a CollectionViewClassifyMenu core API; not added here (rule: core first).
+
+## TODO: Simulator rules in the instruction files (2026-11-25)
+
+Context: simulators and apps were left running after test runs. Requirement: record a mandatory notice and rule in the root instruction file and a skill (English only), and execute the rule once in this task.
+
+Prompt (verbatim): "根目录文件加上文字必须提示，运行模拟器前必须阅读模拟器运行规则该文档或下面这段文字 运行模拟器 测试截图结束后 ，立即杀掉终止app，以及模拟器进程。使用时在重新启动。避免运行后，任务完毕也不关掉app ，也不关闭模拟器进程。"
+
+Where: `instructions.md` (62 lines, under the 200-line limit, so no `docs/instructions` split) gets a notice at the top and a "Simulator rules" section; new skill `.agents/skills/cyl-simulator-run/SKILL.md`.
+
+Status: DONE (2026-11-25). Executed once: the app `ChenYilong.CYLDeallocExecutor` was terminated and the own simulator `CYLDealloc glass` (D303DAC8) was shut down and deleted; `simctl list devices | grep Booted` shows none of it.
+
+## TODO: Free-RAM scripts and document, macOS section (2026-11-26)
+
+Context: the owner asked for heavy apps and idle simulators to be closed on the Mac before simulator debugging; that run is turned into reusable scripts plus a developer document.
+
+Prompt (verbatim): "全英文处理本任务：在docs文档中新建文件，名字为全英文释放RAM文档。区分windows和macos章节，将你刚刚执行的脚本相关放进根目录的脚本文件，名字为全英文释放RAM。本次插入文档的是macos章节。要求脚本放根目录，文档是一个给开发者开的如何手动调用刚刚那个提到的脚本。如果一个脚本不够用可以在脚本文件夹创建多个脚本，文档采用相对文件路径链接的方式指出脚本位置：macos开发者会按照该文档找到脚本手动运行。"
+
+Where: [Free-RAM.md](Free-RAM.md) (macOS section written, Windows section is a placeholder) and `scripts/free-ram/` (`free-ram-macos.sh`, `macos-display.sh`).
+
+Status: DONE (2026-11-26). Both scripts pass `bash -n` and a dry run on this Mac; the dry run kept the simulator a running `xcodebuild test` named. Display commands (brightness, mirroring, iTerm2 hiding) were not executed here: they need a normal Terminal.
+
+## TODO: Handoff document for the next developer (2026-11-26)
+
+Context: the owner is leaving and hands the project to the next developer.
+
+Where: [todo/20261104/](todo/20261104/Next-Merge-Open-PRs-Release-1.4.0-Run-Mini-Program-DevTools.md) (one file per week folder), pushed to `feat/example-taglist`.
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+你本次主要添加的除iOS端以外其他端的章节， （android，鸿蒙，小程序，rn flutter）， 需要更新的文档地址在这里：我现在要离职，我要把这个项目的开发工作交给下一个同事，请你写一份全英文交接文档。放进docs的todo文件夹，如果没有就新建。在todo 文件夹下新建一个文件夹，文件名规则为 ： 年月第几周 ，举例说明：20261104 表示2026年11月的第四周。首先你要查到我们现在在本月的哪一周，然后再新建文件夹。如果该文件夹已经存在则无须新建文件夹。文件夹新建好后创建文档，注意这个文件夹下只能有一个文件，你如果发现已经有文件，你要进入文件追加内容，而非再新建文件。文档名为本次交接任务的重点todo项的提炼内容总结，需要标题告诉下一个同事，你接下来重点做什么。文档内容要写入目前项目所有todo。并要求advisor对目前项目进度打分，以及距离发布标准，百分制打分，能得多少分以及miss point在哪里。事无巨细，todo 重大缺陷，还没做决定的一些问题都要记录下。给出表格，第一列 本项目所有处于open 状态的分支地址，第二列以及每个分支的进度百分比评估，第三列todo项。
+
+再给出表格，本项目中所有bug 列表，以及为什么没有修，以及修复计划，修复思路，以及相关文档地址。立即推送到本分支。由于仅仅是文档，修复，没有代码风险。文档好后，把基于分支的，我能直接访问的GitHub https开头的链接发给我，我转发给同事，以完成交接工作。
+
+</details>
+
+Status: DONE (2026-11-26). Advisor scores: effect 92.2 / 100, release readiness 70 / 100. The sentence "the document to update is here:" had no address, so the new handoff document carries one chapter per platform.
+
+## TODO: Local conversation-context notes for the next developer (2026-11-26)
+
+Context: the owner leaves today; the next developer starts tomorrow.
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+我现在今天就要离职，我要把这个项目的开发工作交给明天来的下一个同事，请你写一份我们对话的 上下文 文档。放进docs的todo文件夹，如果没有就新建。在todo 文件夹下新建一个文件夹，文件名规则为 ： 年月第几周 ，举例说明：20261104 表示2026年11月的第四周。首先你要查到我们现在在本月的哪一周，然后再新建文件夹。如果该文件夹已经存在则无须新建文件夹。然后在该文件夹下按照今天是星期几创建一个两位数字开头的文件夹。比如周日就是00，周一就是01，依次类推，我们约定周日是一周的第0天，是一周的起点，周六是一周的结束编号06。 不存在07和以上编号。 今天的文件夹新建好后，进入今天的文件夹再创建一个新的文件夹，文件夹名字固定为memory，将该memory 文件夹 加入gitignore， 不要传到GitHub去，仅仅还存在本机，在memory文件夹下开始新建文档，文档名为纯数字，两位，注意这个文件夹下不仅仅有一个文件，你如果发现已经有文件，就新建文件追加编号，比如第一个人新建了一个文件名字叫 00，你就新建01， 新建好后， 文档内容要写入你能看到的我们对话的所有上下文，注意一个文件限制200行内容。写满就新建文件，文件名规则同上。如此往复一直到写完为止。如此往复将你能想起来的所有memory和上下文都写进去。
+
+</details>
+
+Status: DONE (2026-11-26). Week folder `20261104`, day folder `04` (Thursday; Sunday is `00`). The notes are on the owner's Mac only; `docs/todo/**/memory/` is in `.gitignore` and in the repository's local exclude file (so branches without the new line ignore it too). Nothing from the folder was committed.
+
+## TODO: Push the unfinished local work (2026-11-26)
+
+Prompt (verbatim): "提交本地未完成的代码，commit push pr中写好为什么没写完就commit了，别人应该从哪里写。"
+
+Status: DONE (2026-11-26). `ci.yml` change on PR #28 (`b10e0b6`); draft PR #31 (Flutter analyzer excludes, React Native lockfile, from the `integration/round-18` worktree); draft PR #32 (2026-11-23 WIP, reference only). Each PR says why and where to continue. Nothing was verified by a build here. The vault checkout's 120 staged files equal `master` `4276a6d`, so they were not committed.
+
+## TODO: Take over from the handoff and start coding (2026-11-27)
+
+Context: the next developer picks up the handoff in [todo/20261104/](todo/20261104/Next-Merge-Open-PRs-Release-1.4.0-Run-Mini-Program-DevTools.md). Merging, the release and the Mini Program run need the owner; this task takes the code items that do not.
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+拉取远端最新代码，找到本项目最近的一条commit所在分支，切换到最近提交所在分支。阅读分支下，docs 文件夹下的包含 handover 文字的文件夹，遍历文件夹中的所有文件以及子文件夹下的所有文件。阅读交接文档完成交接任务。开始编写代码。
+
+</details>
+
+English: "Pull the latest code, find the branch of the newest commit and switch to it. Read the handover folders under `docs/` with all their files and subfolders. Read the handoff document, take over the tasks, and start writing code."
+
+Plan: HarmonyOS example, the ArkTS warning at `EntryAbility.ets:21` (an unhandled `getMainWindow()` promise).
+
+Status: DONE (2026-11-27). `getMainWindow()` now has a `.catch` that logs to `hilog` tag `CYL`. `build-har.sh entry`: BUILD SUCCESSFUL, the ArkTS warning is gone (only the expected "skip sign" warning). HarmonyOS Node suite 47 / 47. Not run on the emulator (the change only adds an error path). CI of PRs #28 to #31: the Linux jobs pass; the macOS jobs have been queued since 2026-11-25 / 26 and never started.
+
+Second item (same prompt, "继续编写代码", 2026-11-27): the React Native example ignored `RCT_METRO_PORT` on iOS.
+
+Status: DONE (2026-11-27). Cause: `RCT_METRO_PORT` is a compile-time macro of React-Core (`RCTDefines.h`, set through the `React-Core` podspec), and this install uses `React-Core-prebuilt`, so the port stays 8081 whatever the build says. Fix in the example host only (no library change): `SceneDelegate.bundleURL()` reads the port at run time, from the launch environment first, then the new `RCTMetroPort` Info.plist key (`$(RCT_METRO_PORT)`); an explicit `RCT_jsLocation` default still wins. Usage: [ReactNative/example/README.md](../ReactNative/example/README.md). Verified on a fresh Debug build (prebuilt React-Core) on a new iPhone 18 Pro simulator, iOS 27.2, Xcode 27.2, macOS 27.3, deleted afterwards; nothing listened on 8081.
+
+| Run | Result | Screenshot (original pixels) |
+| :-- | :-- | :-- |
+| Built with `RCT_METRO_PORT=8088`, Metro on 8088, plain launch | Metro served the bundle; Home screen with rows | ![RN iOS, Info.plist port 8088, iOS 27.2 simulator, 2026-11-27](assets/rn-ios-metro-port-infoplist-8088.png) |
+| Same build, `SIMCTL_CHILD_RCT_METRO_PORT=8099` (no server there) | Red box asks for `http://localhost:8099/index.bundle…`: the launch environment overrides the Info.plist value | ![RN iOS, launch environment port 8099, iOS 27.2 simulator, 2026-11-27](assets/rn-ios-metro-port-env-8099.png) |
+
+Third item (owner prompt verbatim: "continue", 2026-11-27): commit the round 18 iOS host screenshots of the React Native and Flutter examples (rows 6 and 7), which exist only in `/tmp/xpr/r18-shots/rows67/` (lost on reboot), labeled, into `docs/assets/`; then bring [Issues.md](Issues.md) in line with GitHub (no open issue on 2026-11-26).
+
+Status: DONE (2026-11-27). Seven screenshots copied unchanged (1206 × 2622) to `docs/assets/r18-ios-*.png` and labeled in a table under "Round 18 iOS rows 6–7" in [Cross-Platform-API.md](Cross-Platform-API.md) (iPhone 18 Pro simulator, iOS 27.2, Xcode 27.2, S = `d0e752a`, capture times). [Issues.md](Issues.md): #5, #7, #8 marked closed (GitHub: closed 2026-11-22; all 7 issues closed). Also found: PR #30 is now green (9 / 9), so #27 and #30 can both be merged once the owner agrees; the macOS jobs of #28, #29, #31 still wait for a runner (no run of this repository is in progress, so the limit is likely account-wide).
+
+Fourth item (owner prompt verbatim: "merge #27 and #30", 2026-11-27): merge PR #27 (`integration/round-18`) and PR #30 (`feat/did-become-active-on-screen`) into `master` with merge commits (consumers pin commits of both), in that order; keep the branches.
+
+Status: DONE (2026-11-27). #27 merged as `601de23` (9 / 9 checks), #30 merged as `0e2ca33` (9 / 9 checks; its CI ran on the old base `4276a6d`, but the two PRs share no code file, only the two docs, which merged without conflict). Both branches kept: consumers pin `5ba2813`, `32c2103`, `eab21d1`. PRs #28 and #29 retargeted to `master`; both then conflicted in `docs/Lifecycle-Callbacks.md` (task-log entries added at the same place). #28: `master` merged in, both sides kept. #29 (owned by the CYLSearchViewController session) not touched: it needs the same merge.
+
+## TODO: Find the most recently updated docs and finish their open TODO (2026-11-29)
+
+Context: the one task-log entry still marked `Status: TODO` is "Merge #33 when green, otherwise fix the CI error" below, with its follow-up for #29. On 2026-11-29 both pull requests show 9 / 9 checks passed. #33 is still a draft; the one merge condition in its description (retarget to `master` after #27) is met.
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+找到最近更细腻过得文档， 找到todo ，fix todo
+
+</details>
+
+English: "Find the most recently updated docs, find the TODOs, and fix them." ("更细腻过得" is read as a typing slip for "更新过的", "updated".)
+
+Status: TODO.
+
+Update (2026-11-30): the entry it names, "Merge #33 when green", is settled; see its update below. This replaces the status above.
+
+## TODO: Merge #33 when green, otherwise fix the CI error (2026-11-27)
+
+Context: PR #33 (Windows session) carries the Mini Program `onResize` core fix `b792f24` that the DevTools pass (11 / 11 on `5cbc571`) depends on.
+
+Prompt (verbatim): "merge #33 when green otherwise fix ci error"
+
+Follow-up (verbatim): "fix #29 too": the same rule for PR #29 (`fdde21d`).
+
+Status: TODO.
+
+Update (2026-11-30): #33 was merged (2026-11-28). #29 was not merged into `master`: it is merged into the consolidated branch `docs/learn-codebase-notes` (PR #36) and reaches `master` with it. This replaces the status above.
+
+## TODO: Fix #29, then the advisor plan to 100 (2026-11-27)
+
+Context: #27 and #30 are merged; #29 conflicts with `master`. The owner then asks for an advisor review of the cross-platform score and for the plan to be implemented, with tests delegated.
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+fix #29 too
+continue TODO (missing points): advisor opus
+advisor点评目前全平台接口实现得分 以及下一步计划与建议。并立即让默认模型sonnet按照建议去实现。将得分优化到100转发合适任务给其他session 直接使用本机环境进行测试，iOS在macos机器，其余在windows机器。转发任务给相应session无需等待ci结果。集成方自己测试，只保留编译检查，不跑上面这完整套件
+
+</details>
+
+English: "Fix #29 too. Continue the TODO (missing points) with the Opus advisor: have the advisor review the cross-platform interface score and give the next plan and advice, then have the default model (Sonnet) implement it right away, raising the score to 100. Forward suitable tasks to other sessions and test on this machine's environment: iOS on the macOS machine, the rest on the Windows machine. Do not wait for CI results when forwarding. Integrators test on their own; keep only the compile checks here, do not run the full suites above."
+
+Status: DONE (2026-11-27). #29: `master` merged in as `fdde21d` (doc conflicts only, both sides kept; `eab21d1` stays a parent), now MERGEABLE against `master`. Advisor: rate-limited, so the round 19 review in [Cross-Platform-API.md](Cross-Platform-API.md#round-19-review-and-plan-2026-11-27) is Sonnet's own; no library code is missing for the score. Tasks sent (no CI wait): Windows session of this repository (Mini Program DevTools, HarmonyOS Profiler, Android on Windows), Mac CYLTabBarController session (badge pause, Rive Loop ON, native pause paths), Mac CYLSearchViewController session (FYI on `fdde21d`). Results: Mini Program 11 / 11 in DevTools on `5cbc571` (PR #33); iOS library compile check on `fdde21d` passes in Debug and Release. Score about 94.7 / 100 (was 92.7). Not done: the React Native iOS memory warning needs Simulator.app at the Mac (owner); porting the two new events to the other platforms waits for the owner.
+
 ## TODO: `appDidBecomeActiveOnScreen` event (2026-11-26)
 
 Context: request from the CYLSearchViewController session (owner order 2026-11-26): CYLSearchBarView must focus its text field every time it reappears. `didEnterScreen` / `didLeaveScreen` cover first entry, tab switch and push / pop; returning from the background has no event.
@@ -232,6 +461,346 @@ advisor点评目前全平台接口实现得分 以及下一步计划与建议。
 English: "Continue the TODO (missing points). Advisor (Opus): review the current interface-implementation scores of all platforms and give the next plan and advice; the default model (Sonnet) implements it at once. To push the score to 100, forward suitable tasks to other sessions to test on their own machines: iOS on macOS, the rest on Windows. Do not wait for CI. Integrators test by themselves; keep only compile checks here, do not run the full suites."
 
 Status: DONE (2026-11-27, delivered). The advisor was rate-limited for this turn, so the review is from the round 18 deduction table and the 2026-11-27 runs: no library code is missing; the rest is runs and owner steps. The runs are in [Test-Handoff.md, round 19](Test-Handoff.md#round-19-handoff-2026-11-27-the-runs-that-close-the-remaining-points-by-integrator-sessions), sent to mac/CYLTabBarController (rows 1, 2), mac/CYLDeallocBlockExecutor (row 3) and winsCYLTabBarController (rows 4 to 8). Compile check here: `node --check` on every Mini Program file, clean; no other platform's code changed in this branch.
+
+## DONE: move the learn-codebase notes into `docs/learn-codebase/` and let claude-mem ingest them (2026-11-29)
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+"~/.claude-mem/deliverables/CYLTableViewPlaceHolder/learn-codebase-2026-11-29/FAQ.md" 按照文档，建议， 将 交付物"~/.claude-mem/deliverables/CYLDeallocBlockExecutor" 移动到 docs/learn-codebase/ ，并更新 让 claude-mem 主动收录我们本次在本git仓库内新建的文件夹。
+
+(Local paths were shortened to `~/...` before publishing.)
+
+</details>
+
+English: "Following the FAQ document and its recommendations, move the deliverables folder for CYLDeallocBlockExecutor to `docs/learn-codebase/`, and update the setup so claude-mem actively ingests the folder newly created in this git repository."
+
+Status: DONE (2026-11-29; published by the next entry). The 23 files moved to `docs/learn-codebase/learn-codebase-2026-11-29/` (checksums verified, no local paths found in them) and the old folder was removed. On this machine `CLAUDE_MEM_MEMORY_WATCH_ROOTS` in the claude-mem settings now lists `docs/learn-codebase/` with project `CYLDeallocBlockExecutor`; after a worker restart all 18 `.md` files were stored as memory records. The watcher reads only `.md` files up to 64 KB, so the `.tsv` and `probes/` files are not ingested. The setting is per machine and is not part of the repository.
+
+## DONE: publish the learn-codebase notes (2026-11-29, branch `docs/learn-codebase-notes`)
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+要把这些笔记提交到公开仓库？先清除本机路径和用户名，检查扫描出的两处疑似密钥关键词，把没复核的结论明确标出来，再更新 Task-Log 并推送。claude-mem 照常能收录。
+
+</details>
+
+English: "Commit these notes to the public repository? First remove local paths and the user name, check the two suspected secret keywords the scan found, clearly mark the conclusions that were not reviewed, then update the task log and push. claude-mem keeps ingesting them as before."
+
+Status: DONE (2026-11-29). Removed before the first commit: the local paths quoted in the previous entry and one local lock-file path in `11-build-ci-scripts.md`. The pattern scan for local paths, the local user name, session ids and personal email addresses then matched nothing in the committed changes. Public identifiers of this repository (the GitHub account in URLs, `com.chenyilong.*` bundle ids and the tracked `xcuserdata/chenyilong.xcuserdatad` paths in the file inventory) are kept. Secret keywords: the prompt mentions two hits; in these notes the scan matched five lines (`signingConfigs`, `scrollToken`, `windowToken`, and two mentions of `keystore`, one being the file list entry for the already tracked example `debug.keystore`, which was not opened). None of the lines contains a key or password. Every note now starts with a "Not reviewed" notice, and the evidence column of the findings table says what was reproduced. claude-mem still watches `docs/learn-codebase/` and stores each changed note as a new record.
+
+## DONE: write the learn-codebase guide and add the `memory` agent rule (2026-11-29, branch `docs/learn-codebase-notes`)
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+在 该根目录下 " \docs\learn-codebase"   新建一个文档， README ， 该文档需要记录，以后换了电脑， 之后， 重新使用 claude-mem 的 learn-codebase 指令的时候， 应该如何指定交付物路劲， CLAUDE_MEM_MEMORY_WATCH_ROOTS 如何重新配置，以及交付物如何删除隐私信息后提交git，结合本次经验， 总结成文档， 并在agents文件中，新建tag ，叫做 memory ， 该新建文档中， 需要在 执行 learn-codebase 之前阅读，本次新建的文档，给出相对路径的文档地址。 以上指令全英文执行，文档全英文编写。
+
+</details>
+
+English: "In `docs/learn-codebase` under the repository root, create a README. It must record how, on a new computer, to choose the deliverables path when running claude-mem's learn-codebase command again, how to reconfigure `CLAUDE_MEM_MEMORY_WATCH_ROOTS`, and how to remove private information from the deliverables before committing them to git, summarizing the experience from this work. In the agents file, add a tag called `memory` saying that the new document must be read before running learn-codebase, and give the document's relative path. Carry out all of this in English and write the documents entirely in English."
+
+Status: DONE (2026-11-29; committed with the next entry). Added [`docs/learn-codebase/README.md`](learn-codebase/README.md) and a new root `AGENTS.md` (the repository had none) with the `memory` tag, and listed `AGENTS.md` in `instructions.md`. Tested: the settings script on a made-up settings file (not the real one), the record-count command against the local database (19 distinct files), and the relative links. The scan with the local values filled in found no local path or user name in the guide or in `AGENTS.md`. The worker restart commands were not run again.
+
+## DONE: load `AGENTS.md` through a root `CLAUDE.md`, then commit and push (2026-11-29, branch `docs/learn-codebase-notes`)
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+Add a root CLAUDE.md with @AGENTS.md, then commit and push.
+
+</details>
+
+Status: DONE (2026-11-29). Added a root `CLAUDE.md` that contains only the import of `AGENTS.md`, so Claude Code sessions in this repository load the agent rules. Whether a new session loads them was not tested. This entry, the guide and the `memory` rule are committed and pushed together.
+
+## TODO: Check the local uncommitted code and finish it (2026-11-30)
+
+Prompt (verbatim): "检查本地uncommitted code ，结合上下文继续完成，并整合进正在完成的任务中 提交到本分支。"
+
+English: "Check the local uncommitted code, finish it using the context, merge it into the task in progress, and commit to this branch."
+
+Status: DONE (2026-11-30), no code to commit.
+
+- This checkout (`docs/learn-codebase-notes`) had no uncommitted or untracked files, and the repository had no stash. The other local worktrees are listed by Git as `prunable`; their directories were not opened.
+- One local commit was on no remote: `22c4a52` on `feat/screen-focus-events-rebased` (`didTouchOutside`). Not merged: it still uses the old event name `didBecomeActiveOnScreen`, so merging it would undo the rename to `appDidBecomeActiveOnScreen`. Compared with PR #29 (`bdfea93`), its code differs only in that name; the added lines not found in PR #29 carry the old name. The local branch was kept.
+- Task in progress: PR #28 passes 9 / 9 checks on `7efec1f` (the conflict merge) and is mergeable. PR #29 (`bdfea93`) also passes 9 / 9 and is mergeable. PR #33 is merged. Neither #28 nor #29 was merged here: that waits for the owner.
+
+## TODO: fix the open TODOs from the recently updated documents (2026-11-29, branch `fix/learn-codebase-findings`)
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+阅读 最近更新过的文档， 提取其中的todo ， 继续fix todo
+
+</details>
+
+English: "Read the recently updated documents, extract the TODOs in them, and continue fixing the TODOs."
+
+Sources read: this log (also its newer copies on `feat/example-taglist`, `feat/screen-focus-events` and `ci/keep-macos-jobs`), [Test-Handoff.md](Test-Handoff.md), `docs/todo/20261104/` on `feat/example-taglist`, and [the findings](learn-codebase/learn-codebase-2026-11-29/09-findings.md).
+
+Plan for this Windows machine (non-iOS), a failing test before each code fix: F2, F11, F4 to F6, F3, then the documentation findings F16, F15, F13, F12 and F7. Not in this task: iOS items (F8, F14, F17 and the handoff's iOS rows; for a Mac session), F9 and F10 (need HarmonyOS device evidence first), and owner steps (merging pull requests, the 1.4.0 release, branch deletion).
+
+Status: DONE (2026-11-29) for the items in the plan, with the limits below.
+
+- Fixed, each reproduced by a failing test first: F2 on Android, Flutter, React Native, HarmonyOS and the Mini Program (global observers now get `scrollDidEndScrolling` when an owner is torn down mid-scroll); F4 (observing the same owner and view again replaces the earlier observation; the removers are view tags, because a static map would keep the view and its activity alive, found in review and not by a test); F5 and F6 (a pending `viewDidAppear` is sent before `viewDidDisappear`; a paused owner gets no `didEnterScreen`; destroying an on-screen owner sends `didLeaveScreen`).
+- Event order decision to confirm: `start()` then `stop()` with no pause now drops the pending appear. Before, `viewDidAppear` arrived at destroy. No disappear events are sent for it, so that `viewWillAppear` has no closing event.
+- Documentation or comments only: F1, F3 (also the typed property name), F7, F11 (behavior unchanged), F12, F15, F16, and part of F13 (also `HarmonyOS/package.json` `main`). The findings table says what is left.
+- Handoff item "verify the pushed `ci.yml` change (`b10e0b6`)": the head of PR #28 contains it and its `SPM + Example build` check passes.
+- Checks on Windows, in a copy outside the repository: Node tests Mini Program 67, React Native 58, HarmonyOS 49; `npm run typecheck` for React Native and HarmonyOS; `flutter test` 45 and `flutter analyze` clean; Gradle (JDK 21) core 48 and binding 14 tests, `:example:assembleDebug`; HarmonyOS hvigor HAR and HAP builds (unsigned; the known `EntryAbility.ets:21` warning remains on this branch, fixed on PR #28). No emulator, simulator or device run.
+- Open: iOS items (F2 parity, F8, F14, F17, Rive Loop ON, badge pause, React Native iOS memory warning; Mac session), F9 and F10 (HarmonyOS device evidence), and owner steps (merging #28, #29, #33, #34, the 1.4.0 release, branch deletion, the ClassifyMenu requests, the choice of free-RAM helper).
+
+## TODO: continue fixing the open TODOs (2026-11-29, branch `fix/learn-codebase-findings`)
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+continue fix todo
+
+</details>
+
+Context: what is left on this Windows machine are the emulator runs. They need the shared emulator lock described in [Test-Handoff.md](Test-Handoff.md). Another session logged a task on `feat/example-taglist` (`dd0fb7b`) to finish the merge TODO; #33 was merged on 2026-11-29.
+
+Plan: tell the other session what is already fixed here; if the lock becomes free, run the Android example (second machine; F2, F5 and F6 on an emulator) and the Flutter example's `replace` teardown on one read-only emulator.
+
+Second "continue fix todo" (same prompt, about 11:30): the lock was still held. While waiting, check the handoff item "Verify draft PR #31", which needs no emulator; verification only, nothing is pushed to that branch.
+
+PR #31 check (2026-11-29, Windows, on an export of its head `613d0bc`, which was not changed): `flutter analyze` in `Flutter/` and `Flutter/example/` found no issues and `flutter test` passed 43. In `ReactNative/example`, `yarn@1.22.22 install --frozen-lockfile --ignore-scripts` succeeded and left `yarn.lock` unchanged; all 513 resolved entries point to `registry.yarnpkg.com` and each has an integrity line. `package.json` of that example is the same on `master`. Not checked: whether the two analyzer excludes make a difference after a build, an app build with this lockfile, and install scripts. Whether to commit the lockfile, retarget or merge the PR is the owner's choice.
+
+Before the release: the lock was held by another session's HarmonyOS emulator for the whole wait (about 9 minutes on 2026-11-29); no emulator run was made and the lock and that emulator were not touched. Reading for the open F5 question: this log, `Usage-iOS.md`, the library sources and the iOS tests were searched, and nothing found says which events iOS sends for a cancelled appearance.
+
+Emulator pass (2026-11-29 11:46 to 12:04, Windows, after the lock was released): one read-only API 37 x86_64 emulator. The first launch exited with code 139 after it had booted; a second launch with `-no-snapshot -gpu swiftshader_indirect` stayed up. Input was driven with adb and results read from logcat. The Android example was built with JDK 21 from `master` (before) and from `233a8cb` (after).
+
+| Check | Before | After |
+| :-- | :-- | :-- |
+| `NestedScrollView` screen, fling then Back about 80 ms later (2 runs each) | 2 pauses, 1 resume, both runs | 2 pauses, 2 resumes, both runs; the activity's own blocks received no end event |
+| `RecyclerView` in a fragment, same input (1 run each) | 2 pauses, 2 resumes | 2 pauses, 2 resumes |
+| Activity and fragment events other than layout events, compared per owner | | Same order as before in all 3 runs |
+
+The fragment screen was already balanced before the fix, so it only shows no regression; the `NestedScrollView` screen shows the F2 fix. The event comparison is a regression check: these runs did not target the F5 or F6 paths, and F4 was not exercised on a device.
+
+Flutter example, after only (profile build, Flutter 3.50.0): tapping `replace` during a fling logged `willMoveToParent`, `didMoveToParent`, `viewWillDisappear`, `viewDidDisappear`, `didLeaveScreen`, then the global resume (2 pauses, 2 resumes), then teardown. The State's own blocks received no `scrollDidEndScrolling` for that scroll.
+
+Found while building: with Flutter 3.50.0, newer than the 3.47 line named in the header of the example's `main.dart`, the Android build asks for Android Gradle Plugin 9.1.1 or later, and `Flutter/example/android/settings.gradle.kts` has 9.1.0. The build was not tried with 3.47. This run used `--android-skip-build-dependency-validation`; no file was changed.
+
+Not run: HarmonyOS device checks (F9, F10) and the Mini Program in WeChat DevTools. The app and the emulator were stopped and the lock was removed.
+
+Status: DONE for the Android and Flutter emulator pass; the Mini Program DevTools run and the HarmonyOS device checks are still open. The lock was released without them because other sessions had asked for the slot.
+
+## TODO: run the Mini Program in WeChat DevTools and check F9 and F10 on HarmonyOS (2026-11-29, branch `fix/learn-codebase-findings`)
+
+Prompt (verbatim): "continue fix todo"
+
+Context: the lock became free after the sessions that had asked for it were done. Left from the emulator work are the Mini Program run in WeChat DevTools after the changes of this branch, and device evidence for F9 and F10.
+
+Plan: run `MiniProgram/example/run-devtools.mjs` on a copy of the branch outside the repository; on one HarmonyOS emulator, log the two size sources for F10, then check the F9 order; change library code only for a problem a run shows, with a failing test first.
+
+Lock use (2026-11-29, about 12:55 to 13:09, Windows): the lock was removed afterwards, WeChat DevTools was quit and the HarmonyOS emulator stopped.
+
+Mini Program, WeChat DevTools: `run-devtools.mjs` on a copy of `233a8cb` passed 11 / 11. This time the system proxy setting was enough. The theme and resize rows are forwarded calls, not a system switch or a real rotation.
+
+F2 in WeChat DevTools: a probe in a copy (not committed) added a global observer in `app.js` that no page owns, set `scrollEndDelay` to 5000 ms so the page is still scrolling, scrolled, and left the page, first with `reLaunch` and then with `redirectTo`.
+
+| | Global counts after both |
+| :-- | :-- |
+| `master` | 2 pauses, 0 resumes |
+| This branch | 2 pauses, 2 resumes; each resume came before the page's teardown block |
+
+HarmonyOS, one Mate 70 Pro emulator, unsigned HAP from a copy of the branch with probe lines that are not committed.
+
+F10, confirmed: one rotation fired `viewWillTransition` twice, first from the window listener in px, then from the component's `onAreaChange` in vp.
+
+| Rotation | Window listener (px) | Component area (vp) |
+| :-- | :-- | :-- |
+| To landscape | 2832 x 1316 | 809.14 x 348 |
+| To portrait | 1316 x 2832 | 376 x 742.29 |
+
+The widths differ by a factor of 3.5. Converting px to vp would give a height of 376 against 348 in landscape (809.14 against 742.29 in portrait), so a unit conversion alone would still fire twice: the window and the root component are different areas. Which source drives `viewWillTransition` is a design decision for the owner. No code was changed for F10.
+
+F9, reproduced and fixed: the probe added a child component with its own bridge and removed it while shown (no `onPageHide`).
+
+| | Order after `aboutToDisappear` |
+| :-- | :-- |
+| Before (1 removal) | window moves, `didLeaveScreen`, `viewWillDisappear`, `viewDidDisappear`, parent moves, teardown |
+| After (2 removals) | `viewWillDisappear`, `viewDidDisappear`, `didLeaveScreen`, window moves, parent moves, teardown |
+
+The fix is one line: `CYLLifecycleBridge.aboutToDisappear` ends the appearance before it detaches the window. The order after the fix is the one the Mini Program logged for `onUnload`. The demo page's Close button logged the disappear events, then the window moves, the parent moves and teardown. There is no unit test: the bridge is an `.ets` file that imports system kits, which the Node tests do not load. After the change: HarmonyOS Node tests 49 / 49, `npm run typecheck` passed (dependencies installed in a copy), and the unsigned HAR and HAP builds succeeded.
+
+Status: DONE for the Mini Program run and F9; F10 is open, waiting for the design decision.
+
+## TODO: commit and push the F9 fix and the run records, then update PR #35 (2026-11-29, branch `fix/learn-codebase-findings`)
+
+Prompt (verbatim): "提交并推送" (commit and push)
+
+Plan: commit the HarmonyOS bridge fix, this log and the findings table; push to the branch of PR #35; update the PR description; leave the PR unmerged. The open decisions (F5, F10, the Flutter example plugin version) are not part of this request.
+
+Status: DONE (2026-11-29). Committed as `fc3ff2a` (3 files) and pushed to [PR #35](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/35); the description now lists F9, the emulator and DevTools runs and what stays open. The PR was not merged. CI for the new head had not finished when this was written.
+
+## TODO: advisor decides F10, F5 and the Flutter example plugin version (2026-11-29, branch `fix/learn-codebase-findings`)
+
+Prompt (verbatim): "ASK ADVISOR TO HANDLE DECISION ABOUT" followed by the three open questions, pasted in Chinese: "1. F10： HarmonyOS 的 viewWillTransition 以哪个尺寸为准？我建议以页面根组件尺寸为准。 2. F5： Android 上被取消的页面出现过程，保持现状（不发结束事件），还是补发两个消失事件？ 3. Flutter 示例： 要不要把 Android Gradle 插件从 9.1.0 升到 9.1.1 或更高？"
+
+Plan: collect the evidence each question needs, ask the advisor, record the decisions, then apply them with a failing test before each code fix.
+
+**Decisions** (decided by the advisor at the user's request, 2026-11-29):
+
+1. F10: the root component's `onAreaChange` is the only source of `viewWillTransition`; `CYLLifecycleBridge` no longer subscribes the window size. Reason: it is the one source the documented basic usage has, it is already in vp, and the window path also fired a second layout event. Cost: a bridge user who does not forward `onAreaChange` gets no `viewWillTransition` (stated in Usage-HarmonyOS.md and the bridge comment).
+2. F5: `stop()` after `start()` with no `pause()` and a pending appearance sends `viewWillDisappear` and `viewDidDisappear`, no `viewDidAppear` and no screen events. Reason: every `viewWillAppear` is then closed, so work started there is stopped; the React Native and Mini Program controllers close a cancelled appearance with the disappear events too. For iOS, only reports were found (an unofficial one shows the same two events after a cancelled transition; Apple's page that was found mentions `viewWillDisappear` for a cancelled interactive transition); not run on iOS. Open for a Mac session: confirm with a cancelled swipe back.
+3. Flutter example: Android Gradle Plugin 9.1.0 to 9.1.1, the lowest version Flutter 3.50.0 accepts, the smallest change.
+
+**Results** (Windows, copies of the working tree outside the repository):
+
+- F5: the changed controller test failed first on the old code (core 48, 1 failure). After the change: core 48 and binding 14 passed, `:example:assembleDebug` succeeded. Not run on an Android device.
+- F10: HarmonyOS Node tests 49 / 49, `npm run typecheck` passed, unsigned HAR and HAP builds succeeded. No unit test (the bridge is an `.ets` file the Node tests do not load). On a Mate 70 Pro emulator, with one probe line in a copy that logs the component size, four rotations (landscape, portrait, twice each) logged one `viewWillTransition` each, next to a component size of 809.14 x 348 or 376 x 742.29 vp; before the change one rotation logged two. The lock was removed and the emulator stopped afterwards.
+- Flutter: with 3.50.0, `flutter build apk --profile --target-platform android-x64` succeeded without `--android-skip-build-dependency-validation` and changed none of the three Gradle files checked (`settings.gradle.kts`, `gradle.properties`, `app/build.gradle.kts`). It warns that support for Gradle 9.3.1, Android Gradle Plugin 9.1.1 and Kotlin (reported as 2.4.10) will be dropped later. Not run: the new APK on a device, and a build with the 3.47 line the example names. CI does not build this Android app.
+
+Status: DONE. Not committed or pushed in this task; see the next entry.
+
+## TODO: commit and push the advisor decisions, then update PR #35 (2026-11-29, branch `fix/learn-codebase-findings`)
+
+Prompt (verbatim): the "next step" block of the previous reply, pasted back with no other words: "下一步 本地有 8 个文件未提交。回复“提交并推送”，我会： - 提交并推送到 PR #35。 - 把 PR 描述里“请确认事件顺序”一节换成 F5 的决定。 - 补充 F10 的修复和 Flutter 插件版本升级。 推送后 CI 会重新运行，包括排队中的 macOS 任务。" Taken as the request to do that step.
+
+Plan: commit the eight files, push to the branch of PR #35, update the description; leave the PR unmerged.
+
+Status: DONE (2026-11-29). Committed as `805d52b` (8 files) and pushed to [PR #35](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/35). In the description, the event order question is replaced by the three decisions, and the new checks are listed. The PR was not merged. CI for the new head had not finished when this was written.
+
+## TODO: commit and push the fixes, then open a PR to `master` (2026-11-29, branch `fix/learn-codebase-findings`)
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+commit and push, then open a PR to master
+
+</details>
+
+Status: DONE (2026-11-29). Committed as `502e4ac`, pushed, and opened [PR #35](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/35) to `master`; it also carries the two notes commits. Not merged. The scan of the added lines found no local user name, personal address or key. The emulator runs and the event-order question stay open and are listed in the PR.
+
+## CI: stop cancelling queued macOS jobs (2026-11-27)
+
+Prompt (verbatim): "fix ci error". No job had failed (PRs #28 to #33; the last failed run, `integration/round-18` on 2026-11-24, was fixed in `5ba2813`). The visible error was cancellation: the five macOS jobs wait hours for a `macos-26` runner and `cancel-in-progress: true` cancelled them on each new push, so `feat/example-taglist` had about 12 cancelled runs and no finished macOS result. Owner choice: stop cancelling.
+
+Status: DONE (2026-11-27). `.github/workflows/ci.yml`: `cancel-in-progress: false`; a newer push waits as the single pending run of its ref, so CI still ends on the latest commit. Branch `ci/keep-macos-jobs` from `master` `0e2ca33`.
+
+## TODO: Resolve the PR #28 merge conflict (2026-11-30)
+
+Prompt (verbatim): "fix #28"
+
+Status: DONE (2026-11-30). Merged `master` `7466fd8` into `feat/example-taglist`. One conflict, in `Cross-Platform-API.md`: both sides added sections at the same place, so both are kept, with a note on the outdated statements of the round 19 review. No build or test was run locally; CI on the PR verifies the merge.
+
+## TODO → DONE: record the round 19 Windows runs (2026-11-30, branch `test/round19-windows-results`, merged through PR #37 into `docs/learn-codebase-notes`, PR #36)
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+continue
+
+</details>
+
+Context: on 2026-11-27 the owner chose that the library's Windows session runs every Windows row of round 19 ("This session runs them (Recommended)").
+
+Status: DONE (2026-11-30) for the record: the Android and HarmonyOS results of 2026-11-27 are in [Cross-Platform-API.md](Cross-Platform-API.md). Rows 4 and 5 ran later on 2026-11-30 (row 4: the channel passes, the tab icon pause is not shown; row 5: fails in CYLTabBarController code). Row 7 passed later that day with scratch-only host changes, and rows 4 and 5 passed on rerun against the CYLTabBarController fix `8c68e4fe`. Row 8 got a static check only (later on 2026-11-30, prompt "continue"): not passed, because the Mini Program wrapper does not forward the three events to this library; see [Cross-Platform-API.md](Cross-Platform-API.md). No library code changed, and the library test suites were not run.
+
+## TODO → DONE: commit the local uncommitted change with the round 19 work (2026-11-30)
+
+<details>
+<summary>Original prompt (verbatim)</summary>
+
+检查本地uncommitted code ，结合上下文继续完成，并整合进正在完成的任务中 提交到本分支。
+
+</details>
+
+Status: DONE. The only uncommitted change was the "repin cylbadge" entry below; it is documentation only. It was re-checked and committed here, on the branch of the task in progress (PR #37). No code changed and no tests ran for this.
+
+## TODO → DONE (2026-11-29): repin cylbadge (N/A for this repository)
+
+**Prompt (verbatim).** repin cylbadge
+
+**Scope.** Another session relayed the owner's request from there: a repository that depends on or vendors CYLTabBarController code, or draws its own badges, pins `cylbadge` and its required dependencies at CYLTabBarController `e7bb672ede94742794ad52b208f812d6befbbb7f` (branch `feat/harmony-animated-item-engines`, PR #824, not merged) and uses nothing else for badges; otherwise it answers N/A. The same message says `cylanimateditem` and `cyltabbar` need no upgrade for this.
+
+**Result: N/A. No code or pin changed. No tests run.** Checked on `fix/learn-codebase-findings` (`9011d0b`):
+
+- A search found no vendored CYLTabBarController code and no badge drawing. The badge hits in code are the `cyl.badge.*` event-name constants, their doc comments and tests; they are public API of this library. The five names equal the ones in the HarmonyOS `cylbadge/src/main/ets/CYLBadgeEvents.ts` at `e7bb672e` (the other platforms of `cylbadge` were not compared).
+- `CYLTabBarControllerTestDemo/Podfile` depends on CYLTabBarController at `960dc211`. The demo sources show no badge use, so it was left as is.
+- `origin/feat/example-taglist` (PR #28, open, not merged) depends on CYLTabBarController at `dea0951e`; its `Podfile.lock` lists the `CYLBadgeView` subspec as a dependency of that pod. A search found no badge drawing on that branch. Any iOS pin move there belongs to the Mac session.
+- Cross-repository dependency: at `e7bb672e` the HarmonyOS `cylutils` depends on `cyldeallocblockexecutor` in CYLTabBarController's own folder tree (not compared with this branch), and the iOS pods need `CYLDeallocBlockExecutor ~> 1.4` (as relayed, and as the `Podfile` comment on `feat/example-taglist` says for CYLTabBarController/Core). The podspec here says 1.4.0, but the newest tag is 1.3.0.
+- CollectionViewClassifyMenu is handled by another session; this task changed none of its files.
+
+Re-checked 2026-11-30, when the entry was committed to `test/round19-windows-results` (it had been left uncommitted in the `fix/learn-codebase-findings` checkout): the version and newest tag, the five event names at `e7bb672e`, the `cylutils` dependency, the demo `Podfile` pin on `9011d0b` and `master`, the `feat/example-taglist` pins, and PR #28 and #824 still open. A search of `CYLTabBarControllerTestDemo` on `9011d0b` found no badge use.
+
+## TODO: Merge all open pull requests into one (2026-11-30)
+
+Prompt (verbatim): "合并所有open pr到本pr所在分支，仅仅保留一个pr"
+
+English: "Merge all open pull requests into the branch of this pull request, and keep only one pull request."
+
+Status: DONE (2026-11-30). Merged with merge commits into `docs/learn-codebase-notes` (PR #36), in this order: #29 (`bdfea93`), #35 (`9011d0b`), #34 (`fdce10b`), #28 (`7efec1f`), #31 (`613d0bc`), #37 (`9bf1e93`). The conflicts were only in `Lifecycle-Callbacks.md` and `Cross-Platform-API.md`, each time two additions at the same place: both sides kept. #32 is the one exception: closed without merging, because its description says "do not merge", its layout is superseded and it conflicts in Android, HarmonyOS and Mini Program code; only `MiniProgram/wrap.js` may be worth porting. No source branch was deleted. Local checks on the merged tree: Node suites React Native 58 / 58, HarmonyOS 49 / 49, Mini Program 67 / 67; the iOS sources and tests compile in Debug and Release (tests not run); `ci.yml` parses. Android, Flutter, the iOS test run and `pod lib lint` are left to CI. Merge PR #36 into `master` with a merge commit, not a squash: consumers pin commits of the merged branches.
+
+## TODO: Assess whether PR #36 can merge into master (2026-11-30)
+
+Prompt (verbatim): "请advisor在本分支对应文档，没有就新建文档，评估目前是否达到合并master分支要求 重点查看cylbadge repin适配情况，给出合并master的评分标准以及验收标准，支持gap missing point 并给出修复建议，给出详细步骤至少十条。全英文文档"
+
+English: "Have the advisor assess, in the matching document on this branch (create one if there is none), whether the branch now meets the requirements to merge into master. Look closely at how well the cylbadge repin has been adopted. Give a scoring standard and acceptance criteria for merging into master, list the gaps and missing points with fix suggestions, and give at least ten detailed steps. The document is entirely in English."
+
+Status: DONE (2026-11-30). Written in [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md), assessed at `d59833d`, with the advisor model. Verdict: not ready, estimated 40 / 100; CI is not finished and the cylbadge repin is open (the earlier "N/A" was checked before PR #28 added the Example `Podfile`). No code or pin changed. No tests run for this task. CYLTabBarController source was not read; only the state of its PR #824 was queried.
+
+## TODO: Raise the merge readiness score of PR #36 to 100 (2026-11-30)
+
+Prompt (verbatim): "sonnet根据advisor建议以及修复步骤完成分数提升，一直到100分"
+
+English: "Sonnet: following the advisor's advice and the repair steps, raise the score, until it reaches 100."
+
+Scope: carry out the steps of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md). This instruction is taken as the owner's authorization for what those steps name, and nothing more: the CYLTabBarController reads of steps 2 and 5 (the compare between the two pins and the five badge event names), and the cancellation of the two stale CI runs of step 11. Merging into `master`, tagging and publishing are not covered.
+
+Status: DONE (2026-11-30) as far as it can go without owner decisions; **100 was not reached.** Estimate 54 / 100, 84 once CI passes on the pushed head (real result: a comment on PR #36). The cylbadge repin of the root Example does not build with CollectionViewClassifyMenu `59ce43cc`, so it was reverted. TestDemo cannot be built (missing `.m` sources, also on `master`): N/A, comment corrected. React Native lockfile check, notes headers, score table and `gitleaks` done. Also asked the CollectionViewClassifyMenu session for a compatible commit (it reports `317247e1`, not applied) and asked the Windows session to pause pushes. Nothing merged or tagged. Details: section 8 of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md).
+
+## TODO → DONE: apply the owner's merge readiness decisions for PR #36 (2026-11-30)
+
+Prompt (verbatim): "A 另外两项也可以一起回复：
+
+	1. 	是否保留 hook 并写清说明，同时接受没有真机测试（+2）。是
+	2. 	合并后是否打 1.4.0 标签并发布（+5）。是"
+
+English: "A. The other two can be answered together: 1. Keep the hook and document it, and accept that there is no real-device test: yes. 2. Tag and publish 1.4.0 after the merge: yes." "A" is option A as offered: pin the four CYLTabBarController pods at `e7bb672e` and move CollectionViewClassifyMenu to `317247e1`.
+
+Status: DONE. Repinned; `use_frameworks!` added because the static build had a module cycle; the Example builds and its home screen showed on an iOS 27.2 simulator. Added [File-Scope-Hook.md](File-Scope-Hook.md). Corrected the React Native score to 99. Details: section 9 of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md). Not merged, tagged or published. A Windows session had relayed similar answers earlier; nothing was applied until this prompt.
+
+## TODO → DONE: complete the missing points of the PR #36 merge score (2026-11-30)
+
+Prompt (verbatim): "完成本pr合并master评分标准中的missing point为合并到master做准备"
+
+English: "Complete the missing points in this PR's scoring standard for merging into master, to prepare the merge."
+
+Status: DONE (2026-11-30) for this session's part; the merge is still blocked. The macOS session was already on the same steps and did them in `d5d422c` (section 8 of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md)), so the Windows session did not repeat them. It asked the owner for the open decisions, passed the answers to the macOS session, which records them and applies any pin change, and ran a read-only compare of the two CYLTabBarController pins that agrees with section 8.1 on `8c68e4fe`. No code or pin changed here. No tests ran.
+
+## TODO → DONE: add the `resources` rule and make the example app icons consistent (2026-11-30)
+
+Prompt (verbatim):
+
+> 找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：
+> 新建或更新 资源文件 tag
+>  全平台资源图保持一致 复制iOS端icon到croasplatform平台，放进core核心代码资源包文件中，修复资源图不一致的问题。
+
+English: "Find the instruction files of this project (possibly the root AGENTS, CLAUDE and instructions files) and first decide where the content below belongs. If an agent or Claude file would exceed 200 lines, prefer a suitable file in the instructions folder under docs. Find the skill files too; add files where none exist, so the rule is written. Write everything in English, and carry out the instruction below once in this task: add or update a resource-files tag: all platforms use the same resource images; copy the iOS icons to the cross-platform ports, put them in the core resource bundle, and fix inconsistent resource images."
+
+Owner's answers (2026-11-30): (1) the core libraries use no images and have no resource bundle, so only make the example app icons consistent and record the core bundle as not applicable; (2) also give `Android/example`, which declares no icon, the iOS icon.
+
+Status: DONE (2026-11-30). Rule classification: a new `resources` section in `AGENTS.md` (44 lines, under the 200-line limit, so no `docs/instructions/` file), the new skill `.agents/skills/cyl-resources/SKILL.md`, and an index line in `instructions.md`. The icon of the iOS Example is now the icon of the Android, Flutter (Android and iOS), React Native (Android and iOS) and HarmonyOS examples: 32 images replaced with their pixel sizes unchanged, and new files for `Android/example` (also declared in its manifest) and the empty React Native iOS set. The iOS file of the same pixel size is copied where one exists; other sizes are scaled from the 180×180 file, so the 1024×1024 icons are soft. The white corners drawn into the source stay in the square Android icons. Not applicable: a core resource bundle (the core libraries use no images) and the Mini Program (its icon is set on the WeChat platform). Verified: `Android/:example:assembleDebug` and the Flutter example debug APK (android-x64) build, and both packages declare the new icon; the React Native Android resource folder compiles with `aapt2`. Not built: the React Native app, HarmonyOS, and both iOS icon sets. Icons were not viewed on a device or emulator. No library code changed; no test suites ran.
+
+## TODO: Prepare PR #36 for the merge into master (2026-11-30)
+
+Prompt (verbatim): "继续完成本pr合并master评分标准中的missing point为合并到master做准备"
+
+English: "Continue completing the missing points of this PR's score for merging into master, to prepare the merge into master."
+
+Status: DONE (2026-11-30). Checked the example icon commits; fixed two missing iPad icons in the React Native example; committed the `project.pbxproj` that matches the `Podfile`; wrote the post-merge steps. Estimate 65, 95 once CI passes on the final head. Nothing merged, tagged or published. Details: section 10 of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md).
+
+## TODO: Unify the launch screens with iOS and keep preparing the merge of PR #36 (2026-11-30)
+
+Prompt (verbatim): "启动图统一 与iOS保持一致并继续完成本pr合并master评分标准中的missing point为合并到master做准备"
+
+English: "Unify the launch screens, consistent with iOS, and continue completing the missing points of this PR's score for merging into master, to prepare the merge."
+
+Status: DONE (2026-11-30). The owner chose the 2016 picture, filling the screen, right-aligned. Applied to the three iOS launch screens; Android 12+ and HarmonyOS keep the app icon. Checked by compile, an iOS Example build and a harness rendering; the system launch screen itself was not seen. CI for the new head not finished when this was written. Nothing merged, tagged or published. Details: section 11 of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md).
 
 ## Design (reviewed by the advisor, 2026-11-22)
 
@@ -403,6 +972,7 @@ Score = 100 × (rows of both tables whose last column is not `TODO`) / (all rows
 | `scrollWillBeginDragging` | Runs when the user starts dragging the scroll view of a view controller or view (so animations can pause). | `.scrollWillBeginDragging`, `info.scrollView`: `CYLScrollObserver` (pan gesture target, no delegate); view controllers observe `contentScrollView(for: .top)` once on screen, views the nearest enclosing scroll view, `cylObserveScrolling(of:)` any other. Tests (passed, 80 / 80 on the iOS 17 simulator): "scroll events of a view and the global pause / resume" |
 | `scrollDidEndDragging` | Runs when the user lifts the finger; `info.willDecelerate` tells whether the scroll view keeps moving. | `.scrollDidEndDragging`, `info.willDecelerate` (`isDecelerating` read on the next run loop pass). Same test |
 | `scrollDidEndScrolling` | Runs when the scroll view stopped for good: after deceleration, or at the end of the drag when it does not decelerate (so animations can resume). | `.scrollDidEndScrolling`: a 60 Hz timer polls `isDecelerating` after a drag that decelerates (KVO on `contentOffset` alone never sees the stop: UIKit clears the flag after the last offset change), or at the end of a drag without deceleration. Same test |
+| `didTouchOutside` | Runs when a touch begins in the owner's window outside the owner and its subviews; `info.touchedView`. Views only; also the start of every finger scroll elsewhere. | `.didTouchOutside`: `UIWindow.sendEvent(_:)` wrapped (`CYLLifecycleSources.installTouchHook`), `dispatchTouchBegan(in:touchedView:)`. Test: "didTouchOutside: outside touches only, with the touched view" |
 
 ## Capabilities
 
@@ -425,6 +995,8 @@ Score = 100 × (rows of both tables whose last column is not `TODO`) / (all rows
 | Global observers | One block that observes an event on every object (optionally of one owner type): pause every animation while the user scrolls without knowing the owners. Runs after the object's own blocks; never receives dealloc. | `CYLLifecycleCenter.addCallback(for:timing:ownerType:key:)`, `addCallback(forCustomEvent:…)`, `cancelCallback(identifier:)` / `(key:)`, `isUserScrolling`; `CYLLifecycleCenter.swift`. Tests (passed, 80 / 80 on the iOS 17 simulator): "global observers: …" (4 checks), "isUserScrolling …" |
 | Event forwarding | An object that is not a view (a `UITabBarItem`) receives the events of the view that shows it. | `cylForwardLifecycleEvents(_:to:)` (the target is weak, a second forward replaces the first). Tests (passed, 80 / 80 on the iOS 17 simulator): "forwarding: …" (2 checks) |
 
+
+**Open on iOS (2026-11-29).** The five ports now send the global observers a `scrollDidEndScrolling` when an owner is torn down in the middle of a scroll ([Cross-Platform-API.md](Cross-Platform-API.md)). iOS, the reference, does not yet; to be checked and aligned by a Mac session.
 
 **Fix (2026-11-24, from CYLTabBarController PR #823).** After a flick `scrollDidEndScrolling` was never delivered, so animations paused on `scrollWillBeginDragging` stayed paused. Cause: the observer waited for a `contentOffset` change with `isDecelerating == false`, but UIKit clears `isDecelerating` after the last offset change. Now a timer polls until the deceleration ends. Regression test: "a flick resumes once the deceleration is over, without another offset change" (82 / 82, Debug and Release, iOS 17 simulator). Not yet seen on a real flick in a host app.
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The remover of each owner's observation is a tag on the observed view, so it lives exactly as long as the view. -->
+    <item name="cyl_window_observations" type="id" />
+    <item name="cyl_visibility_observations" type="id" />
+</resources>

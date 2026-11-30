@@ -131,6 +131,8 @@ SHAs: library code at `5ba2813` (head of `integration/round-18`, PR #27) for iOS
 | 7 | Android | CYLTabBarController Android example on the Windows emulator (second machine): dark mode, rotation, `RUNNING_LOW` trim, flings | the library events in logcat tag `CYL`; pauses == resumes | 1 | winsCYLTabBarController |
 | 8 | Mini Program | CYLTabBarController Mini Program in WeChat DevTools: switch the simulator theme and rotate it from the DevTools menus (not forwarded calls); Debug > simulate memory warning | `traitCollectionDidChange`, `viewWillTransition` with a size, `didReceiveMemoryWarning` | 2 | winsCYLTabBarController |
 
+Row 7: the Android binding reports a trim only from `TRIM_MEMORY_RUNNING_CRITICAL` (and `onLowMemory`), so a `RUNNING_LOW` send may show nothing through the binding. Log `info.trimLevel` and record which level arrived.
+
 DevTools on that machine needs `MiniProgram/example/no-happy-eyeballs-proxy.mjs` as its manual proxy (the timeout finding of 2026-11-27) and `cli auto --trust-project` started through a shell.
 
 Bucket (c), owner only, not handed out: the 1.4.0 tag and `pod trunk push`, merge order of #27 to #33, real devices, and the Mini Program load problem's cause (it is gone, not traced). With rows 1 to 8 passed the estimate is iOS 97, Android 100, HarmonyOS 98, Flutter 100, React Native 100, Mini Program 99; 100 everywhere needs the owner steps.

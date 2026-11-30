@@ -1,5 +1,5 @@
 # JitPack builds the Android modules in Android/ (the root of this repository is the iOS library).
-# Not run yet: needs the Android SDK that JitPack provides.
+# Needs the Android SDK that JitPack provides; run results are in docs/Cross-Platform-API.md.
 jdk:
   - openjdk17
 install:
