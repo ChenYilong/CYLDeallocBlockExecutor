@@ -14,6 +14,8 @@ Nothing enforces these gates: GitHub reports `master` as **not protected**, so t
 
 **Update 2026-11-30, after the owner's decisions:** the repin is done and gate G2 is closed. The estimate is **65 / 100**, and **95 / 100** once CI passes on the head. See [section 9](#9-owner-decisions-and-the-repin-2026-11-30).
 
+**Update 2026-11-30, merge preparation:** the later commits from another session are now checked. The estimate stays **65 / 100**, and **95 / 100** once CI passes on the head. See [section 10](#10-merge-preparation-2026-11-30).
+
 ## 2. cylbadge repin
 
 **Rule, as relayed to this repository** (task log, "repin cylbadge"): a repository that depends on or vendors CYLTabBarController code, or draws its own badges, pins `cylbadge` and its required dependencies at CYLTabBarController `e7bb672ede94742794ad52b208f812d6befbbb7f` (branch `feat/harmony-animated-item-engines`, PR #824) and uses nothing else for badges. Otherwise it answers N/A.
@@ -236,4 +238,52 @@ The merge itself (step 13) is not among these decisions.
 ### 9.4 Not covered by this score
 
 A later commit from another session (example app icons and a `resources` rule) may join this PR. This score does not cover it. By that session's report before pushing, the React Native app, the HarmonyOS example and the two iOS icon sets were not built. While they stay unbuilt, "Unverified changes carried in" is 8 instead of 10: **63 / 100, or 93 / 100 with CI**. CI builds none of the example apps except the iOS Example.
+
+## 10. Merge preparation (2026-11-30)
+
+**Estimate: 65 / 100 now; 95 / 100 only when `gh pr checks 36` shows all 9 checks passing on the head being merged.** The last 5 points need the merge, the 1.4.0 tag and publication. The per-job result is recorded as a comment on PR #36.
+
+### 10.1 The commits described in section 9.4 have joined (`c261731`, `c5ff55f`)
+
+They give the Android, Flutter, React Native and HarmonyOS examples the iOS example's app icon. What was checked, on copies of the tree:
+
+| Change | Check | Result |
+|:--|:--|:--|
+| Flutter iOS icon set | `actool` compile of the asset catalog (not an app build) | no warning |
+| React Native iOS icon set | `actool`, iPhone and iPad (the app's device family is `1,2`) | **defect:** the iPad 76x76@2x and 83.5x83.5@2x icons were missing. Fixed by adding the same two images from the Flutter set and their `Contents.json` entries; then no warning |
+| React Native Android icons | `yarn install --frozen-lockfile --ignore-scripts`, then `./gradlew :app:processDebugResources` (JDK 21; resources, not a full app build) | BUILD SUCCESSFUL |
+| HarmonyOS icons | DevEco toolchain, `hvigorw assembleHap` | BUILD SUCCESSFUL, unsigned HAP; not run |
+| Android library example and Flutter APK | built by the other session (its report) | not repeated here |
+
+With these checks, "Unverified changes carried in" stays at 10, and the 63 / 93 case of section 9.4 no longer applies to these commits. None of these example apps was launched, and CI builds only the iOS one.
+
+### 10.2 Other preparation
+
+| Item | Result |
+|:--|:--|
+| CI on `c5ff55f` (before this commit) | 8 of 9 had passed when this was written, including `SPM + Example build` with the new pins and `use_frameworks!`; Carthage was still pending |
+| `project.pbxproj` | the committed project still linked the static pod library. `pod install` with the committed `Podfile` changes it to link and embed frameworks; that change is now committed |
+| Publication rights | `pod trunk info` lists ChenYilong as owner; the newest published version is 1.3.0 |
+| Tag format | the podspec uses `:tag => s.version.to_s`; existing tags have no `v`, so the tag is `1.4.0` |
+| `pod spec lint` | cannot pass before the tag `1.4.0` exists |
+
+### 10.3 After CI passes (not run; merging and publishing need the owner's go-ahead)
+
+```bash
+gh pr checks 36                                   # 9 of 9 on the head being merged
+gh pr merge 36 --merge                            # merge commit, no squash; keep the branches
+git fetch origin && git switch master && git merge --ff-only origin/master
+git merge-base --is-ancestor eab21d1 HEAD         # the consumer pin stays reachable
+# wait for CI on master to pass
+git tag 1.4.0 && git push origin 1.4.0
+pod spec lint CYLDeallocBlockExecutor.podspec
+pod trunk push CYLDeallocBlockExecutor.podspec    # hard to undo
+gh release create 1.4.0 --title 1.4.0 --generate-notes
+```
+
+Then tell the consumers to re-pin.
+
+### 10.4 Coming next
+
+The other session reported that it will add one more change to this PR: unified launch screens, including the root iOS Example. It is **not** in this score. Until it is checked, treat the score as not covering it.
 

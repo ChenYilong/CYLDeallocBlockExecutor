@@ -9,7 +9,6 @@
 /* Begin PBXBuildFile section */
 		0237469B91BF18F11035A5CD /* CYLDemoMenuViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2FDC1173A69C2A037DD07BD /* CYLDemoMenuViewController.swift */; };
 		0626B1ECBCDCEAF342B42704 /* CYLLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC0FFEE1C3064BD00000002 /* CYLLifecycle.swift */; };
-		0DAFABA5723172A443E3730C /* libPods-CYLDeallocBlockExecutor.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 9B2FD6EC399863A872EF22A5 /* libPods-CYLDeallocBlockExecutor.a */; };
 		6D26A590498BE2C9828D3F7D /* CYLCallbackModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC0FFEE1C3064BD00000001 /* CYLCallbackModel.swift */; };
 		7A1CE0D50F2B4C8C00000121 /* CYLLifecycleCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC0FFEE1C3064BD00000101 /* CYLLifecycleCenter.swift */; };
 		7A1CE0D50F2B4C8C00000122 /* CYLLifecycleSources.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC0FFEE1C3064BD00000102 /* CYLLifecycleSources.swift */; };
@@ -25,6 +24,7 @@
 		D90D2070028EDE69F8932A74 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D6707B62C0689C0ED36287D /* SceneDelegate.swift */; };
 		DB7003F29692FE9DFD9657A1 /* CYLDeallocExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AE3DD3A1C3064BD003184AD /* CYLDeallocExecutor.swift */; };
 		F4EC65AC86A380ECDDD43785 /* UIViewController+CYLLifecycleHooks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC0FFEE1C3064BD00000003 /* UIViewController+CYLLifecycleHooks.swift */; };
+		FEEC12E8E970CD25D9641432 /* Pods_CYLDeallocBlockExecutor.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A827326061CC6ED1B104197E /* Pods_CYLDeallocBlockExecutor.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -48,7 +48,7 @@
 		9ACCE5671C303E0000D98916 /* UIView+ThemeManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "UIView+ThemeManager.swift"; sourceTree = "<group>"; };
 		9AE3DD3A1C3064BD003184AD /* CYLDeallocExecutor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CYLDeallocExecutor.swift; sourceTree = "<group>"; };
 		9AE3DD3C1C3064BD003184AD /* NSObject+CYLDeallocBlockExecutor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "NSObject+CYLDeallocBlockExecutor.swift"; sourceTree = "<group>"; };
-		9B2FD6EC399863A872EF22A5 /* libPods-CYLDeallocBlockExecutor.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-CYLDeallocBlockExecutor.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A827326061CC6ED1B104197E /* Pods_CYLDeallocBlockExecutor.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_CYLDeallocBlockExecutor.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA721609BE16E39B9A3C4E6D /* CYLDeallocBlockExecutor-Framework.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = "CYLDeallocBlockExecutor-Framework.framework"; sourceTree = BUILT_PRODUCTS_DIR; };
 		B2FDC1173A69C2A037DD07BD /* CYLDemoMenuViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CYLDemoMenuViewController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -66,7 +66,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				0DAFABA5723172A443E3730C /* libPods-CYLDeallocBlockExecutor.a in Frameworks */,
+				FEEC12E8E970CD25D9641432 /* Pods_CYLDeallocBlockExecutor.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -128,7 +128,7 @@
 			isa = PBXGroup;
 			children = (
 				CA229B3A7B5F74C52D40EF71 /* iOS */,
-				9B2FD6EC399863A872EF22A5 /* libPods-CYLDeallocBlockExecutor.a */,
+				A827326061CC6ED1B104197E /* Pods_CYLDeallocBlockExecutor.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -191,6 +191,7 @@
 				9ACCE52C1C3034A900D98916 /* Frameworks */,
 				9ACCE52D1C3034A900D98916 /* Resources */,
 				8CDEB4E7E097467E094B8880 /* [CP] Copy Pods Resources */,
+				DC5A2B4FCF4CC57923C8A559 /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
@@ -285,18 +286,38 @@
 			inputPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-CYLDeallocBlockExecutor/Pods-CYLDeallocBlockExecutor-resources.sh",
 				"${PODS_ROOT}/CYLAnimatedItem/CYLTabBarController/CYLAnimatedItem/Resources/CYLAnimatedItem.bundle",
-				"${PODS_ROOT}/CYLTabBarController/CYLTabBarController/Resources/CYLTabBarController.bundle",
+				"${PODS_ROOT}/CYLBadge/CYLTabBarController/CYLBadgeView/Resources/CYLBadge.bundle",
+				"${PODS_ROOT}/CYLUtils/CYLTabBarController/Resources/CYLTabBarController.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/CollectionViewClassifyMenu/CYLClassifyMenuResources.bundle",
 			);
 			name = "[CP] Copy Pods Resources";
 			outputPaths = (
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/CYLAnimatedItem.bundle",
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/CYLBadge.bundle",
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/CYLTabBarController.bundle",
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/CYLClassifyMenuResources.bundle",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-CYLDeallocBlockExecutor/Pods-CYLDeallocBlockExecutor-resources.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+		DC5A2B4FCF4CC57923C8A559 /* [CP] Embed Pods Frameworks */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-CYLDeallocBlockExecutor/Pods-CYLDeallocBlockExecutor-frameworks.sh",
+				"${BUILT_PRODUCTS_DIR}/CYLDeallocBlockExecutor/CYLDeallocBlockExecutor.framework",
+			);
+			name = "[CP] Embed Pods Frameworks";
+			outputPaths = (
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/CYLDeallocBlockExecutor.framework",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-CYLDeallocBlockExecutor/Pods-CYLDeallocBlockExecutor-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
 /* End PBXShellScriptBuildPhase section */
