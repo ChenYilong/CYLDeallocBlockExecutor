@@ -12,6 +12,10 @@ Glob, any write tool and any shell command, which it cannot tell apart from a
 write. Every outside path it sees is counted, also when it asks. It does not
 know about advisor authorizations.
 
+Since 2026-11-30 (owner) .claude/settings.json no longer matches Bash, so shell
+commands do not reach this hook; the shell code below applies only if it is
+matched again.
+
 UserPromptSubmit: a new prompt starts a new count, except text that is marked as
 a message from another session or a notification. It never prints anything.
 
