@@ -822,6 +822,16 @@ Requirements: the 1.3.0 selectors keep their names and behaviour (including `nil
 
 Status: DONE for the methods and the constant (2026-11-30); not for two type names and the headers. Restored: the four selectors, `-initWithBlock:` (including `nil` blocks) and `CYLDeallocCallbackIllegalIdentifier`, exported as the case of an `@objc` enum. The two block-taking category methods have Objective-C-only Swift members (`@available(swift, obsoleted: 1.0)`), so Swift calls are unchanged. `Tests/LifecycleTests/CYLObjCCompatTests.m` is built and run by the test runner, which CI already uses. Local results (Xcode 27.2, iOS 27.2 simulator): 99 checks passed in Debug and in Release, 9 of them from Objective-C, including a block with a strong `owner`; the Swift package builds with warnings as errors; `pod lib lint` passed. One difference from 1.3.0 stays: cancel returns `YES` only when a block was removed. Still missing: `CYLDeallocSelfCallback`, `CYLDeallocExecutorBlock` and the old header files. A file with `@import Foundation;` and `@import CYLDeallocBlockExecutor;` compiled (syntax check only, no link or run) against the framework built by the `CYLDeallocBlockExecutor-Framework` scheme. Not checked: Objective-C consumers through CocoaPods or Swift Package Manager. No release.
 
+## TODO: Let the advisor authorize reads outside the repository (2026-11-30)
+
+Prompt, verbatim (typo included): "跟新agent文件， 遇到访问本仓库访问外权限，请advisor帮我授权， 授权时注意不要阅读与本项目无关的文件夹。避免无关资源消耗。"
+
+English: "Update the agent file: when access outside this repository is needed, have the advisor grant it on my behalf. When granting it, take care not to read folders unrelated to this project, and avoid spending resources on unrelated things."
+
+Requirements: change the `file-scope` rule of `AGENTS.md` only, in English; the hook and the settings stay unchanged.
+
+Status: TODO.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
