@@ -83,6 +83,17 @@ Limits added by agents:
 - Shared images go into the resource bundle of the core library. The core libraries use no images and have no resource bundle, so do not add one, or any image to a published package, without the owner's approval.
 - The file list and checklist are in [`.agents/skills/cyl-resources/SKILL.md`](.agents/skills/cyl-resources/SKILL.md).
 
+## Example demos (tag: `example`)
+
+Added 2026-12-01, WeChat Mini Program examples (owner):
+
+- **AppID source.** A Mini Program example needs a real AppID to run in WeChat DevTools (`touristappid` is refused). The owner keeps it on the Windows development machine, in the CollectionViewClassifyMenu Mini Program project: `C:\w\cvcm-b\CrossPlatform\wechat-miniprogram\project.private.config.json`. Use the `appid` in that file. This is the one local path the owner designated for it.
+- **Authorization.** The file is outside this repository. For the `file-scope` rule, the owner's instruction authorizes reading this one file for Mini Program work here. Read only its `appid` field, at run time, and pass it to [`MiniProgram/example/run-devtools.mjs`](MiniProgram/example/run-devtools.mjs) as `CYL_APPID`.
+- **Handling.** Never print, log or commit the AppID, and never copy the file.
+- **Before every commit,** check that `MiniProgram/example/project.config.json` still says `touristappid`: `run-devtools.mjs` puts the real AppID there during a run, and an interrupted run can leave it.
+- **Missing file.** Do not search other folders for an AppID; ask the owner.
+- **Who does the work.** Mini Program development and WeChat DevTools runs belong to a Windows session. **A macOS session forwards the task to a session whose name begins with `win`** (ignore upper and lower case, as in `ci-cd`), with the branch and commit SHA, and checks that the message arrived.
+
 ## References
 
 | Tag | Reference | When to read it |
@@ -92,4 +103,5 @@ Limits added by agents:
 | `file-scope` | The section above | Before reading any file |
 | `ask-owner` | The section above | Before ending a turn with a question for the owner |
 | `ci-cd` | The section above | Whenever a task needs CI results, and before merging |
+| `example` | [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md) | Before adding or changing an example screen, its tag list, tab bar or background |
 | `resources` | [`.agents/skills/cyl-resources/SKILL.md`](.agents/skills/cyl-resources/SKILL.md) | Before adding or changing an image or icon, or adding a port or example |
