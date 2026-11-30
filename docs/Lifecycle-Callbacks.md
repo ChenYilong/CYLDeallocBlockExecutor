@@ -930,6 +930,14 @@ Applied to this pull request: a local run of the five macOS jobs on `4b97269` st
 
 Status: DONE (2026-12-01) for the rule: `AGENTS.md` has a new `ci-cd` section. The agent added: a failure caused by the code is not moved elsewhere; a Markdown-only later commit needs no new run; the rule does not change who decides merges and releases. The advisor reviewed the plan. The result of the local run on `4b97269` is recorded as a comment on PR #41, so that the tested head does not change again.
 
+## TODO: Name the sessions that take over CI jobs (2026-12-01)
+
+Prompt, verbatim: "更新或者新建 agent ci cd 的 tag， 如果需要ci 结果， 优先在本机构建， 如果本机构建不成， 再转发给相关session， 如果该流程都失败， 再等待github ci流程， github ci为最差选择。并立即执行该指令。iOS 任务 由 带有 mac开头的session执行， 其他平台任务由带win开头的session执行。如果以上都无法执行能替代ci的任务， 再等待github ci结果。"
+
+English: the rule of the task below, plus: "iOS jobs are run by sessions whose name begins with mac, jobs of other platforms by sessions whose name begins with win. Only if none of the above can run what replaces CI, wait for the GitHub CI result."
+
+Status: TODO.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
