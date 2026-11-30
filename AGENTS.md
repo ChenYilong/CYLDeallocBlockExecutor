@@ -62,6 +62,20 @@ Owner, 2026-11-30. **Before you end a turn with a question or a request for conf
 
 - **Enforcement:** [`.claude/hooks/owner_question.py`](.claude/hooks/owner_question.py), a `Stop` hook. When the final reply looks like a question for the owner, it refuses to end the turn once and tells the model to apply this section. It cannot call the advisor itself, it guesses from the wording, and it does not see questions asked with the `AskUserQuestion` tool. See [`docs/Ask-Owner-Hook.md`](docs/Ask-Owner-Hook.md).
 
+## CI and CD (tag: `ci-cd`)
+
+Owner, 2026-12-01. **When a task needs CI results, use these in order. GitHub CI is the last choice.**
+
+1. **Build on this machine first.** Run the jobs of [`.github/workflows/ci.yml`](.github/workflows/ci.yml) step for step on the commit in question: a fresh clone on an APFS volume (not an exFAT one), clean derived data, and your own simulator by UDID (see "Simulator rules" in `instructions.md`). Record the macOS, Xcode and simulator runtime versions; CI runs on `macos-26`.
+2. **Then ask a related session.** If a job cannot be built here (for example a missing tool or runtime), send that job and the exact commit SHA to a session whose machine or toolchain can run it, and check that the message arrived. A session on the same machine with the same tools adds nothing. Its result is evidence, never an approval.
+3. **Wait for GitHub CI only when both fail.** A result GitHub already has for the same SHA counts and needs no waiting.
+
+Limits added by agents:
+
+- A job that fails because of the code is a result. Fix the code; do not move it elsewhere until it passes. To tell whether the change caused it, run the same job on a clean `master`.
+- A later commit that changes only Markdown documents that no job reads needs no new run.
+- This rule only says where results come from. Merging, tags, releases and publishing stay with the owner (see `ask-owner`). Never merge with `--admin`.
+
 ## Resource images (tag: `resources`)
 
 - **Every platform uses the same resource images. The iOS images are the source.** The app icon source is `Example/Assets.xcassets/AppIcon.appiconset`.
@@ -77,4 +91,5 @@ Owner, 2026-11-30. **Before you end a turn with a question or a request for conf
 | `reply-greeting` | The section above | Every reply |
 | `file-scope` | The section above | Before reading any file |
 | `ask-owner` | The section above | Before ending a turn with a question for the owner |
+| `ci-cd` | The section above | Whenever a task needs CI results, and before merging |
 | `resources` | [`.agents/skills/cyl-resources/SKILL.md`](.agents/skills/cyl-resources/SKILL.md) | Before adding or changing an image or icon, or adding a port or example |
