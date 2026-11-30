@@ -121,6 +121,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - name: No dependencies on any port
+        run: node Tests/check-no-dependencies.mjs
       - run: cd ReactNative && node --test "test/*.test.ts"
       - run: cd HarmonyOS && node --import ./test/register.mjs --test "test/*.test.ts"
       - run: cd MiniProgram && node --test "test/*.test.js"

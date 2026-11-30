@@ -47,7 +47,7 @@ object AndroidBinding {
         application.registerComponentCallbacks(componentCallbacks)
     }
 
-    // Design v5: window moves, on-screen visibility and scrolling of any view (a badge host, a tab button, a page).
+    // Design v5: window moves, on-screen visibility and scrolling of any view (a row, a button, a page).
 
     /**
      * Reports the window moves of [view] on [owner]'s controller: `willMoveToWindow` / `didMoveToWindow` when [view] is attached

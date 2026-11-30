@@ -61,7 +61,7 @@ final class PerformSubViewController: PerformBaseViewController {
     }
 }
 
-/// Like CYLTabBarController's layout: super, core body, raw .end invoke.
+/// Like a host library's layout: super, core body, raw .end invoke.
 class CoreLayoutViewController: UIViewController {
     override init(nibName: String?, bundle: Bundle?) {
         super.init(nibName: nibName, bundle: bundle)
@@ -82,7 +82,7 @@ final class AppPerformLayoutViewController: CoreLayoutViewController {
     }
 }
 
-/// Like CYLTabBarController: no override, registers in init; an app subclass overrides.
+/// Like a host library's base class: no override, registers in init; an app subclass overrides.
 class CoreLikeViewController: UIViewController {
     override init(nibName: String?, bundle: Bundle?) {
         super.init(nibName: nibName, bundle: bundle)
@@ -99,7 +99,7 @@ final class AppSubclassViewController: CoreLikeViewController {
     }
 }
 
-/// An exchange-style swizzle like CYLTabBarController's installAutomaticNavigationSetting.
+/// An exchange-style swizzle that another library may install.
 var exchangeCalls = 0
 extension UIViewController {
     @objc dynamic func cylTest_exchangedViewDidAppear(_ animated: Bool) {
@@ -195,7 +195,7 @@ func runTests(window: UIWindow) {
     performing.loadViewIfNeeded()
     check(log == ["beforeSuper", "afterSuper", "body", "end"], "cylPerformLifecycle order, no double fire", "\(log)")
 
-    // 4. Raw manual .end with automatic .afterSuper on the same event (CYLTabBarController's layout block).
+    // 4. Raw manual .end with automatic .afterSuper on the same event (a host library's layout block).
     log = []
     let raw = RawViewController()
     raw.cylSetManualLifecycleDispatch(true, for: [.viewDidLayoutSubviews], timings: [.end])
@@ -392,10 +392,10 @@ func runTests(window: UIWindow) {
     autoreleasepool {
         let isolated = PlainViewController()
         let observed = isolationTarget
-        isolated.cylAddLifecycleCallback(for: .viewWillLayoutSubviews, key: "cyl.core.willLayout") { _, _, _ in log.append("core") }
+        isolated.cylAddLifecycleCallback(for: .viewWillLayoutSubviews, key: "test.sample.willLayout") { _, _, _ in log.append("core") }
         isolated.cylAddLifecycleCallback(for: .viewWillLayoutSubviews) { _, _, _ in log.append("app") }
         observed.addObserver(isolated, forKeyPath: "value", options: .new, context: nil)
-        isolated.cylWillDealloc(key: "cyl.core.kvo") { owner, _, _ in
+        isolated.cylWillDealloc(key: "test.sample.kvo") { owner, _, _ in
             observed.removeObserver(owner.takeUnretainedValue() as! NSObject, forKeyPath: "value")
         }
         // The app's broad calls.
@@ -410,12 +410,12 @@ func runTests(window: UIWindow) {
     // 20. The core re-arms its block by key; the app's run-once block does not run again.
     log = []
     let rearmed = PlainViewController()
-    rearmed.cylAddLifecycleCallback(for: .viewWillLayoutSubviews, invokeOnce: true, key: "cyl.core.layoutBlock") { _, _, _ in log.append("core") }
+    rearmed.cylAddLifecycleCallback(for: .viewWillLayoutSubviews, invokeOnce: true, key: "test.sample.layoutBlock") { _, _, _ in log.append("core") }
     rearmed.cylAddLifecycleCallback(for: .viewWillLayoutSubviews, invokeOnce: true) { _, _, _ in log.append("app") }
     rearmed.loadViewIfNeeded()
     rearmed.view.setNeedsLayout(); rearmed.view.layoutIfNeeded()
     log = []
-    rearmed.cylRearmLifecycleCallback(key: "cyl.core.layoutBlock")
+    rearmed.cylRearmLifecycleCallback(key: "test.sample.layoutBlock")
     rearmed.view.setNeedsLayout(); rearmed.view.layoutIfNeeded()
     check(log == ["core"], "isolation: core re-arms by key, app's run-once block stays fired", "\(log)")
     log = []
@@ -423,7 +423,7 @@ func runTests(window: UIWindow) {
     rearmed.view.setNeedsLayout(); rearmed.view.layoutIfNeeded()
     check(log == ["app"], "isolation: re-arm by event skips keyed blocks", "\(log)")
     log = []
-    check(rearmed.cylCancelLifecycleCallback(key: "cyl.core.layoutBlock"), "cancel by key returns true")
+    check(rearmed.cylCancelLifecycleCallback(key: "test.sample.layoutBlock"), "cancel by key returns true")
     rearmed.cylRearmLifecycleCallbacks(for: .viewWillLayoutSubviews)
     rearmed.view.setNeedsLayout(); rearmed.view.layoutIfNeeded()
     check(log == ["app"], "cancel by key removes only that block", "\(log)")
@@ -522,15 +522,15 @@ func runObservableTests(window: UIWindow) {
     // Custom events: order, userInfo, key replacement, invoke once, cancel.
     log = []
     let poster = NSObject()
-    let first = poster.cylAddLifecycleCallback(forCustomEvent: "cyl.badge.didShow") { owner, identifier, info in
+    let first = poster.cylAddLifecycleCallback(forCustomEvent: "test.sample.didShow") { owner, identifier, info in
         log.append("a \(info.customEvent ?? "-") \(info.userInfo?["value"] as? String ?? "-") \(info.isDealloc)")
     }
-    poster.cylAddLifecycleCallback(forCustomEvent: "cyl.badge.didShow", invokeOnce: true, key: "once") { _, _, _ in log.append("once") }
-    poster.cylAddLifecycleCallback(forCustomEvent: "cyl.badge.didShow", key: "k") { _, _, _ in log.append("k1") }
-    poster.cylAddLifecycleCallback(forCustomEvent: "cyl.badge.didShow", key: "k") { _, _, _ in log.append("k2") }
-    poster.cylPostLifecycleEvent("cyl.badge.didShow", userInfo: ["value": "3"])
-    poster.cylPostLifecycleEvent("cyl.badge.didShow", userInfo: ["value": "4"])
-    check(log == ["a cyl.badge.didShow 3 false", "once", "k2", "a cyl.badge.didShow 4 false", "k2"], "custom events: order, userInfo, invoke once, replace by key", "\(log)")
+    poster.cylAddLifecycleCallback(forCustomEvent: "test.sample.didShow", invokeOnce: true, key: "once") { _, _, _ in log.append("once") }
+    poster.cylAddLifecycleCallback(forCustomEvent: "test.sample.didShow", key: "k") { _, _, _ in log.append("k1") }
+    poster.cylAddLifecycleCallback(forCustomEvent: "test.sample.didShow", key: "k") { _, _, _ in log.append("k2") }
+    poster.cylPostLifecycleEvent("test.sample.didShow", userInfo: ["value": "3"])
+    poster.cylPostLifecycleEvent("test.sample.didShow", userInfo: ["value": "4"])
+    check(log == ["a test.sample.didShow 3 false", "once", "k2", "a test.sample.didShow 4 false", "k2"], "custom events: order, userInfo, invoke once, replace by key", "\(log)")
     check(poster.cylCancelLifecycleCallback(identifier: first), "custom events: cancel by identifier")
     log = []
     poster.cylPostLifecycleEvent("another")
@@ -563,7 +563,7 @@ func runObservableTests(window: UIWindow) {
     let target = NSObject()
     target.cylAddLifecycleCallback(for: .didEnterScreen) { _, _, _ in log.append("target enter") }
     target.cylAddLifecycleCallback(for: .didLeaveScreen) { _, _, _ in log.append("target leave") }
-    target.cylAddLifecycleCallback(forCustomEvent: "cyl.badge.didShow") { _, _, _ in log.append("target badge") }
+    target.cylAddLifecycleCallback(forCustomEvent: "test.sample.didShow") { _, _, _ in log.append("target custom") }
     source.cylForwardLifecycleEvents([.didEnterScreen], to: target)
     source.cylFireDerived(.didEnterScreen)
     source.cylFireDerived(.didLeaveScreen)
@@ -571,9 +571,9 @@ func runObservableTests(window: UIWindow) {
     log = []
     source.cylForwardLifecycleEvents(to: target)
     source.cylFireDerived(.didLeaveScreen)
-    source.cylPostLifecycleEvent("cyl.badge.didShow")
+    source.cylPostLifecycleEvent("test.sample.didShow")
     source.cylFireDerived(.didEnterScreen)
-    check(log == ["target leave", "target badge", "target enter"], "forwarding: a second forward replaces the first (no double delivery)", "\(log)")
+    check(log == ["target leave", "target custom", "target enter"], "forwarding: a second forward replaces the first (no double delivery)", "\(log)")
 
     // Window moves and screen events of a view.
     log = []
@@ -629,7 +629,7 @@ func runObservableTests(window: UIWindow) {
     check(log == ["begin", "pause all", "end drag true", "end scroll", "resume all"], "scroll events of a view and the global pause / resume", "\(log)")
     scrollView.removeFromSuperview()
 
-    // A flick: UIKit clears isDecelerating after the last contentOffset change, so only polling sees the end (CYLTabBarController #823).
+    // A flick: UIKit clears isDecelerating after the last contentOffset change, so only polling sees the end.
     CYLLifecycleCenter.reset()
     log = []
     final class FlickScrollView: UIScrollView {
@@ -720,10 +720,10 @@ func runObservableTests(window: UIWindow) {
     let forwardSource = NSObject()
     let forwardTarget = NSObject()
     CYLLifecycleCenter.addCallback(for: .didEnterScreen) { owner, _, _ in heard.append(owner === forwardSource ? "source" : "target") }
-    CYLLifecycleCenter.addCallback(forCustomEvent: "cyl.badge.didShow") { owner, _, _ in heard.append(owner === forwardSource ? "source" : "target") }
+    CYLLifecycleCenter.addCallback(forCustomEvent: "test.sample.didShow") { owner, _, _ in heard.append(owner === forwardSource ? "source" : "target") }
     forwardSource.cylForwardLifecycleEvents(to: forwardTarget)
     forwardSource.cylFireDerived(.didEnterScreen)
-    forwardSource.cylPostLifecycleEvent("cyl.badge.didShow")
+    forwardSource.cylPostLifecycleEvent("test.sample.didShow")
     check(heard == ["source", "source"], "forwarding: a global observer hears each moment once", "\(heard)")
     CYLLifecycleCenter.reset()
     var scrollCalls: [String] = []
@@ -742,13 +742,13 @@ func runObservableTests(window: UIWindow) {
     var lines: [String] = []
     CYLLifecycleLog.sink = { lines.append($0) }
     let logged = NSObject()
-    logged.cylAddLifecycleCallback(forCustomEvent: CYLAnimationEvent.didPause) { _, _, _ in }
-    logged.cylPostLifecycleEvent(CYLAnimationEvent.didPause)
+    logged.cylAddLifecycleCallback(forCustomEvent: "test.sample.didPause") { _, _, _ in }
+    logged.cylPostLifecycleEvent("test.sample.didPause")
     check(lines.isEmpty, "debug log: disabled prints nothing")
     CYLLifecycleLog.isEnabled = true
-    logged.cylPostLifecycleEvent(CYLAnimationEvent.didPause)
+    logged.cylPostLifecycleEvent("test.sample.didPause")
     let describe = CYLLifecycleLog.describe(logged)
-    check(lines == ["[CYLLifecycle] \(describe) posts cyl.animation.didPause: 1 block(s)"], "debug log: names the owner, the event and the block count", "\(lines)")
+    check(lines == ["[CYLLifecycle] \(describe) posts test.sample.didPause: 1 block(s)"], "debug log: names the owner, the event and the block count", "\(lines)")
     var destroyed: [String] = []
     let observerId = CYLLifecycleCenter.addDeallocObserver { description, info in destroyed.append("\(description) \(info.isDealloc)") }
     var dyingDescription = ""
@@ -761,7 +761,6 @@ func runObservableTests(window: UIWindow) {
     check(CYLLifecycleCenter.cancelDeallocObserver(identifier: observerId), "dealloc observer: cancel")
     CYLLifecycleLog.isEnabled = false
     CYLLifecycleLog.sink = { print($0) }
-    check(CYLAnimationEvent.didStart == "cyl.animation.didStart" && CYLBadgeEvent.didBecomeReady == "cyl.badge.didBecomeReady", "well-known event names")
     CYLLifecycleCenter.reset()
 }
 

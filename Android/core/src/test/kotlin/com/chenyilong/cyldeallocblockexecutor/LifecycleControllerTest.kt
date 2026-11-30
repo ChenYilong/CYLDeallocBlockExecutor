@@ -150,7 +150,7 @@ class LifecycleControllerTest {
 
     @Test fun manualEndBesideAutomaticAfterSuper() {
         c.registry.setManualLifecycleDispatch(true, setOf(viewDidLayoutSubviews), setOf(LifecycleTiming.end))
-        c.registry.addLifecycleCallback<Any>(viewDidLayoutSubviews, LifecycleTiming.end, invokeOnce = true, key = "cyl.core.layoutBlock") { _, _, _ -> log += "end-block" }
+        c.registry.addLifecycleCallback<Any>(viewDidLayoutSubviews, LifecycleTiming.end, invokeOnce = true, key = "test.sample.layoutBlock") { _, _, _ -> log += "end-block" }
         c.registry.addLifecycleCallback<Any>(viewDidLayoutSubviews) { _, _, _ -> log += "after" }
         c.layout()
         assertEquals(listOf("after"), log)
