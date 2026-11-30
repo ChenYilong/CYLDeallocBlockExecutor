@@ -113,6 +113,7 @@ class LifecycleRegistry {
   // MARK: custom events
 
   /// Adds a block for the custom event [name]; returns its identifier.
+  /// Name it `<owner>.<moment>` (for example `test.sample.didHappen`): whoever posts a name owns and documents it; the library only routes names.
   int addCustomCallback<T extends Object>(
     String name,
     LifecycleCallback<T> callback, {

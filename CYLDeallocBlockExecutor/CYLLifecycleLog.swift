@@ -29,21 +29,3 @@ public enum CYLLifecycleLog {
         "\(type(of: owner))@\(String(UInt(bitPattern: ObjectIdentifier(owner).hashValue), radix: 16))"
     }
 }
-
-/**
- * Well-known custom event names posted by the components (the library never posts them itself).
- */
-public enum CYLAnimationEvent {
-    public static let didStart = "cyl.animation.didStart"
-    public static let didPause = "cyl.animation.didPause"
-    public static let didResume = "cyl.animation.didResume"
-    public static let didStop = "cyl.animation.didStop"
-}
-
-public enum CYLBadgeEvent {
-    public static let didShow = "cyl.badge.didShow"
-    public static let didClear = "cyl.badge.didClear"
-    public static let didBecomeReady = "cyl.badge.didBecomeReady"
-    public static let animationDidStart = "cyl.badge.animationDidStart"
-    public static let animationDidStop = "cyl.badge.animationDidStop"
-}
