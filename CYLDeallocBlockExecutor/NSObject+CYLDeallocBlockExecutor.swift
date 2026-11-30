@@ -27,6 +27,13 @@ public let cylDeallocCallbackIllegalIdentifier: UInt = 0
 @available(*, deprecated, renamed: "cylDeallocCallbackIllegalIdentifier")
 public let CYLDeallocCallbackIllegalIdentifier: UInt = cylDeallocCallbackIllegalIdentifier
 
+/// Gives Objective-C the 1.3.0 constant `CYLDeallocCallbackIllegalIdentifier`: Swift cannot export a global, but an
+/// enum case can carry that exact name. Swift code uses `cylDeallocCallbackIllegalIdentifier`.
+@available(swift, obsoleted: 1.0, message: "Use cylDeallocCallbackIllegalIdentifier")
+@objc public enum CYLDeallocCallbackLegacyConstant: UInt {
+    @objc(CYLDeallocCallbackIllegalIdentifier) case illegal = 0
+}
+
 private var executorsKey: UInt8 = 0
 
 // MARK: - NSObject extension
@@ -64,6 +71,7 @@ extension NSObject {
     /// Remove callback by identifier.
     ///
     /// - Returns: Remove success or not.
+    @objc(cyl_cancelDeallocCallbackWithIdentifier:)
     @discardableResult
     public func cylCancelDeallocCallback(identifier: UInt) -> Bool {
         guard let model = cylCallbackModel(create: false) else { return false }
@@ -81,6 +89,7 @@ extension NSObject {
 
     /// Remove all dealloc callbacks added without a key (every 1.3.0 callback); keyed callbacks belong to whoever holds
     /// the key (`cylCancelDeallocCallback(key:)`).
+    @objc(cyl_cancelAllDeallocCallbacks)
     public func cylCancelAllDeallocCallbacks() {
         cylCallbackModel(create: false)?.removeAllDeallocCallbacks()
     }
@@ -109,6 +118,10 @@ extension NSObject {
 
     @available(*, deprecated, message: "Deprecated in 1.2.0. Use `cylWillDealloc(selfCallback:)` instead.")
     public func cyl_executeAtDealloc(_ block: @escaping CYLDeallocExecutorBlock) {
+        cylAddDeallocExecutor(block)
+    }
+
+    fileprivate func cylAddDeallocExecutor(_ block: @escaping CYLDeallocExecutorBlock) {
         let executor = CYLDeallocExecutor(block: block)
         cylDeallocCallbackLock.lock(); defer { cylDeallocCallbackLock.unlock() }
         let executors: NSMutableArray
@@ -119,5 +132,29 @@ extension NSObject {
             objc_setAssociatedObject(self, &executorsKey, executors, .OBJC_ASSOCIATION_RETAIN)
         }
         executors.add(executor)
+    }
+}
+
+// MARK: - Objective-C entry points (1.3.0 selectors)
+
+/// The blocks of these selectors cannot use the Swift signatures (`Unmanaged` has no Objective-C form), and Objective-C
+/// may pass `nil`, which 1.3.0 accepted. Swift callers use the members above.
+extension NSObject {
+
+    /// `-cyl_willDeallocWithSelfCallback:`. `owner` is being deallocated: do not keep it. A `nil` block returns `0`.
+    @available(swift, obsoleted: 1.0, message: "Use cylWillDealloc(selfCallback:)")
+    @objc(cyl_willDeallocWithSelfCallback:)
+    @discardableResult
+    public func cylObjCWillDealloc(selfCallback: (@convention(block) (AnyObject, UInt) -> Void)?) -> UInt {
+        guard let selfCallback else { return cylDeallocCallbackIllegalIdentifier }
+        return cylWillDealloc(callback: { owner, identifier, _ in selfCallback(owner.takeUnretainedValue(), identifier) })
+    }
+
+    /// `-cyl_executeAtDealloc:`. A `nil` block is ignored.
+    @available(swift, obsoleted: 1.0, message: "Use cylWillDealloc(selfCallback:)")
+    @objc(cyl_executeAtDealloc:)
+    public func cylObjCExecuteAtDealloc(_ block: (() -> Void)?) {
+        guard let block else { return }
+        cylAddDeallocExecutor(block)
     }
 }

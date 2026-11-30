@@ -18,6 +18,8 @@ Nothing enforces these gates: GitHub reports `master` as **not protected**, so t
 
 **Update 2026-11-30, launch screens:** the three iOS launch screens now show one picture. The estimate stays **65 / 100**, and **95 / 100** once CI passes on the head. See [section 11](#11-unified-launch-screens-2026-11-30).
 
+**Update 2026-11-30, merged:** all 9 checks passed on `0796a54`, and PR #36 was merged into `master` as `6cee091`: **95 / 100**. 1.4.0 is not tagged or published; the Objective-C API of 1.3.0 is missing and is being restored first.
+
 ## 2. cylbadge repin
 
 **Rule, as relayed to this repository** (task log, "repin cylbadge"): a repository that depends on or vendors CYLTabBarController code, or draws its own badges, pins `cylbadge` and its required dependencies at CYLTabBarController `e7bb672ede94742794ad52b208f812d6befbbb7f` (branch `feat/harmony-animated-item-engines`, PR #824) and uses nothing else for badges. Otherwise it answers N/A.
