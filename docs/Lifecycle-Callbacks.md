@@ -753,6 +753,17 @@ Scope: carry out the steps of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md)
 
 Status: DONE (2026-11-30) as far as it can go without owner decisions; **100 was not reached.** Estimate 54 / 100, 84 once CI passes on the pushed head (real result: a comment on PR #36). The cylbadge repin of the root Example does not build with CollectionViewClassifyMenu `59ce43cc`, so it was reverted. TestDemo cannot be built (missing `.m` sources, also on `master`): N/A, comment corrected. React Native lockfile check, notes headers, score table and `gitleaks` done. Also asked the CollectionViewClassifyMenu session for a compatible commit (it reports `317247e1`, not applied) and asked the Windows session to pause pushes. Nothing merged or tagged. Details: section 8 of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md).
 
+## TODO → DONE: apply the owner's merge readiness decisions for PR #36 (2026-11-30)
+
+Prompt (verbatim): "A 另外两项也可以一起回复：
+
+	1. 	是否保留 hook 并写清说明，同时接受没有真机测试（+2）。是
+	2. 	合并后是否打 1.4.0 标签并发布（+5）。是"
+
+English: "A. The other two can be answered together: 1. Keep the hook and document it, and accept that there is no real-device test: yes. 2. Tag and publish 1.4.0 after the merge: yes." "A" is option A as offered: pin the four CYLTabBarController pods at `e7bb672e` and move CollectionViewClassifyMenu to `317247e1`.
+
+Status: DONE. Repinned; `use_frameworks!` added because the static build had a module cycle; the Example builds and its home screen showed on an iOS 27.2 simulator. Added [File-Scope-Hook.md](File-Scope-Hook.md). Corrected the React Native score to 99. Details: section 9 of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md). Not merged, tagged or published. A Windows session had relayed similar answers earlier; nothing was applied until this prompt.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.

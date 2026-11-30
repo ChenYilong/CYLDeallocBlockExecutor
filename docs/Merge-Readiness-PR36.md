@@ -12,6 +12,8 @@ Nothing enforces these gates: GitHub reports `master` as **not protected**, so t
 
 **Update 2026-11-30:** after the repair steps the estimate is **54 / 100**, and **84 / 100** once CI passes on the pushed head. Still not ready. See [section 8](#8-re-score-after-the-repair-steps-2026-11-30). Sections 1 to 7 are the first assessment.
 
+**Update 2026-11-30, after the owner's decisions:** the repin is done and gate G2 is closed. The estimate is **65 / 100**, and **95 / 100** once CI passes on the head. See [section 9](#9-owner-decisions-and-the-repin-2026-11-30).
+
 ## 2. cylbadge repin
 
 **Rule, as relayed to this repository** (task log, "repin cylbadge"): a repository that depends on or vendors CYLTabBarController code, or draws its own badges, pins `cylbadge` and its required dependencies at CYLTabBarController `e7bb672ede94742794ad52b208f812d6befbbb7f` (branch `feat/harmony-animated-item-engines`, PR #824) and uses nothing else for badges. Otherwise it answers N/A.
@@ -155,7 +157,7 @@ If #824 will stay open for long, use option B for this merge and repin in a foll
 
 | Platform | Result |
 |:--|:--|
-| iOS | all five `cyl.badge.*` event names are in the `CYLBadge` pod sources (other `cyl.badge.*` strings there are animation identifiers) |
+| iOS | all five `cyl.badge.*` event names are in the pod sources that `pod install` downloaded at the target (the search covered all of them; other `cyl.badge.*` strings there are animation identifiers) |
 | Android | `CYLBadgeEvents.kt`: the same five names |
 | HarmonyOS | `CYLBadgeEvents.ts`: the same five names |
 | Flutter, React Native, Mini Program | no `cyl.badge.*` literal in the files with "badge" in their name. Other files were not searched, so this shows no conflict, not full equality |
@@ -190,4 +192,48 @@ Authorization for these reads: the owner's prompt "raise the score following the
 1. cylbadge: approve A' (ClassifyMenu `317247e1` or another commit) or sign exemption B. +9, and closes G2: 93.
 2. Keep or remove the shipped hook, and accept the missing real-device evidence or test a device. +2: 95.
 3. After the merge, approve the 1.4.0 tag and publication. +5: 100.
+
+## 9. Owner decisions and the repin (2026-11-30)
+
+**Estimate: 65 / 100, and 95 / 100 only when `gh pr checks 36` shows all 9 checks passing on the head that carries this section.** With that, every gate passes and the score is above the threshold of 90. Without it the branch is not ready. The real result is a comment on PR #36.
+
+### 9.1 Decisions, given by the owner
+
+| Topic | Decision |
+|:--|:--|
+| cylbadge (G2) | A: pin the four CYLTabBarController pods at `e7bb672e` and move CollectionViewClassifyMenu to `317247e1` (called A' in section 8) |
+| File-scope hook (M10) | keep it and document it: [File-Scope-Hook.md](File-Scope-Hook.md) |
+| Real device (M7) | accept the merge on emulator and simulator evidence only; no real device on any platform |
+| Release (M9) | tag 1.4.0 and publish after the merge |
+
+The merge itself (step 13) is not among these decisions.
+
+### 9.2 The repin
+
+- Root `Podfile`: `CYLTabBarController`, `CYLAnimatedItem`, `CYLBadge`, `CYLUtils` at `e7bb672ede94742794ad52b208f812d6befbbb7f`; `CollectionViewClassifyMenu` at `317247e17162a9130b54d68c02c0bb1b2d688cc7`. `Podfile.lock` has no `dea0951e` or `59ce43cc` left.
+- **`use_frameworks!` was needed.** With both new pins and static libraries, the build failed: `Cyclic dependency in module 'CYLBadge': CYLBadge -> CYLAnimatedItem -> CYLBadge`. With frameworks it succeeded (generic iOS Simulator, Debug, fresh DerivedData, no signing).
+- Smoke launch: the app was installed and launched on a temporary iPhone 18 Pro simulator, and its process was still running after the screenshots. **Only the home screen was looked at**; no tag was tapped and no other screen or event was checked. The simulator was then shut down and deleted.
+
+![Example home screen with the new pins](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/merge-readiness-example-home-ios27.2.png)
+
+*iOS 27.2, iPhone 18 Pro simulator, Debug build with the iOS 27.2 simulator SDK; library sources of `d5d422c` plus the new `Podfile` pins; 2026-11-30, simulator clock 13:19.*
+
+- Remaining risk: both pins are unmerged commits (CYLTabBarController PR #824; CollectionViewClassifyMenu branch `feat/harmony`). If such a branch is rewritten and deleted, the pin can stop resolving. Move to the merged commits afterwards. `317247e1` has no test run reported by its session.
+
+### 9.3 Score
+
+| Item | Max | Section 8 | Now | Left open |
+|:--|--:|--:|--:|:--|
+| CI on the final head | 30 | 0 | 0 (30 when 9 / 9 pass) | CI |
+| Dependency and cylbadge pins | 20 | 11 | 20 | move to merged commits later |
+| Docs and task log | 15 | 15 | 15 | — |
+| Public repository hygiene | 10 | 10 | 10 | — |
+| Version and release | 10 | 5 | 5 | tag and publish after the merge (+5) |
+| Unverified changes carried in | 10 | 8 | 10 | accepted by the owner: no real device |
+| History and merge method | 5 | 5 | 5 | — |
+| **Total** | **100** | **54** | **65** | **95 with CI; 100 after the 1.4.0 release** |
+
+### 9.4 Not covered by this score
+
+A later commit from another session (example app icons and a `resources` rule) may join this PR. This score does not cover it. By that session's report before pushing, the React Native app, the HarmonyOS example and the two iOS icon sets were not built. While they stay unbuilt, "Unverified changes carried in" is 8 instead of 10: **63 / 100, or 93 / 100 with CI**. CI builds none of the example apps except the iOS Example.
 
