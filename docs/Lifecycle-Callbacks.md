@@ -885,6 +885,16 @@ Screenshots (iOS 27.2, iPhone 18 Pro simulator, 2026-11-30, simulator clock abou
 |:--|:--|:--|:--|
 | ![glass light](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-reference-light-glass-light-iphone18pro-ios27.2.png) | ![glass dark](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-reference-light-glass-dark-iphone18pro-ios27.2.png) | ![flat light](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-reference-light-flat-light-iphone18pro-ios27.2.png) | ![flat dark](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-reference-light-flat-dark-iphone18pro-ios27.2.png) |
 
+## TODO: Close the merge readiness gaps of PR #39 (2026-11-30)
+
+Prompt, verbatim: "继续完成本pr合并master评分标准中的missing point为合并到master做准备"
+
+English: Keep completing the missing points of this PR's merge-to-master scoring standard, to prepare for the merge into master.
+
+Scope: PR #39, the current branch. It had no scoring document yet (the one for PR #36 is finished), so one is added with the same standard, then its gaps are closed. Merging and releasing are not part of this task.
+
+Status: TODO.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
