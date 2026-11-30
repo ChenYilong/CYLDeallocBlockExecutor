@@ -938,6 +938,16 @@ English: the rule of the task below, plus: "iOS jobs are run by sessions whose n
 
 Status: DONE (2026-12-01). The `ci-cd` section of `AGENTS.md` now names the sessions. An earlier limit added by the agent, that a session on the same machine adds nothing, was removed. The local run on `4b97269` stays the first step.
 
+## TODO → DONE: add the Mini Program AppID rule to the `example` tag (2026-12-01)
+
+Prompt (verbatim):
+
+> 写进agent example相关tag， 没有就新增， 微信小程序appid 本地存储路径在 这里， macos请转发给windows session完成小程序开发， > C:\w\cvcm-b\CrossPlatform\wechat-miniprogram\project.private.config.json APPID 用这个里面的，全英文
+
+English: "Write it into the agent file under the example tag, adding the tag if there is none: the WeChat Mini Program AppID is stored locally at this path; macOS forwards the work to a Windows session to do the Mini Program development; use the AppID in that file. All in English."
+
+Status: DONE (2026-12-01). `master` had no `example` tag, so `AGENTS.md` gets one, under the same heading as the unmerged #39 adds; whichever pull request merges second keeps both texts under that heading. The path is the one the owner designated and gave in the prompt. The file was not read, and no AppID is written anywhere. Documents only; no tests ran.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
