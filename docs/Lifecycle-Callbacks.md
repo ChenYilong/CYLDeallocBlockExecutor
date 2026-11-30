@@ -802,6 +802,26 @@ English: "Unify the launch screens, consistent with iOS, and continue completing
 
 Status: DONE (2026-11-30). The owner chose the 2016 picture, filling the screen, right-aligned. Applied to the three iOS launch screens; Android 12+ and HarmonyOS keep the app icon. Checked by compile, an iOS Example build and a harness rendering; the system launch screen itself was not seen. CI for the new head not finished when this was written. Nothing merged, tagged or published. Details: section 11 of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md).
 
+## DONE: Merge PR #36 into master (2026-11-30)
+
+Prompts, verbatim: "1" (answering "merge only, do not release yet"), then "继续完成本pr合并master评分标准中的missing point为合并到master做准备", then "1".
+
+English: Option 1: merge only, do not release yet. Continue completing the missing points of this PR's merge score to prepare the merge.
+
+Status: DONE. All 9 checks passed on `0796a54`; merged with merge commit `6cee091` at 03:14 UTC. No 1.4.0 tag, no release, no branch deleted. Recorded here after the merge so that the tested head did not change.
+
+## TODO: Restore Objective-C compatibility (2026-11-30)
+
+Prompt, verbatim: "修 OC 兼容"
+
+English: "Fix the Objective-C compatibility."
+
+Context: a client file using the 1.3.0 Objective-C API was compiled against the header generated from the sources of `6cee091` (Xcode 27.2, iOS 15 simulator target): 6 errors. Missing: `cyl_willDeallocWithSelfCallback:`, `cyl_cancelDeallocCallbackWithIdentifier:`, `cyl_cancelAllDeallocCallbacks`, `cyl_executeAtDealloc:`, `-[CYLDeallocExecutor initWithBlock:]` and `CYLDeallocCallbackIllegalIdentifier`.
+
+Requirements: the 1.3.0 selectors keep their names and behaviour (including `nil` blocks); Swift callers are not changed or made ambiguous; CI compiles and runs an Objective-C caller; no release.
+
+Status: DONE for the methods and the constant (2026-11-30); not for two type names and the headers. Restored: the four selectors, `-initWithBlock:` (including `nil` blocks) and `CYLDeallocCallbackIllegalIdentifier`, exported as the case of an `@objc` enum. The two block-taking category methods have Objective-C-only Swift members (`@available(swift, obsoleted: 1.0)`), so Swift calls are unchanged. `Tests/LifecycleTests/CYLObjCCompatTests.m` is built and run by the test runner, which CI already uses. Local results (Xcode 27.2, iOS 27.2 simulator): 99 checks passed in Debug and in Release, 9 of them from Objective-C, including a block with a strong `owner`; the Swift package builds with warnings as errors; `pod lib lint` passed. One difference from 1.3.0 stays: cancel returns `YES` only when a block was removed. Still missing: `CYLDeallocSelfCallback`, `CYLDeallocExecutorBlock` and the old header files. A file with `@import Foundation;` and `@import CYLDeallocBlockExecutor;` compiled (syntax check only, no link or run) against the framework built by the `CYLDeallocBlockExecutor-Framework` scheme. Not checked: Objective-C consumers through CocoaPods or Swift Package Manager. No release.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
