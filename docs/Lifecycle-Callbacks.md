@@ -842,6 +842,18 @@ Requirements: change the `file-scope` rule of `AGENTS.md` only, in English; the 
 
 Status: DONE (2026-11-30). In `AGENTS.md`, one outside file per task needs no authorization. Two or more distinct files, or any listing or search outside, go to the advisor: if it says necessary they are read, if it cannot decide the owner decides. The per-task count and the "not necessary means do not read" case were added by the agent after the advisor review. The earlier limits stay on every outside read: project-related only, no credentials without the owner, reading only. The advisor reviewed this wording plan. The hook is unchanged and still asks for every outside read, including the single file. No tests ran (documentation only).
 
+## TODO: Relax the file-scope hook to match the authorization rule (2026-11-30)
+
+Prompt, verbatim: "改hook执行", followed by the pasted block:
+
+> 关于访问仓库外文件权限设置， 要求放宽权限设置， 如果仅仅访问单个文件， 无需授权， 超过2个及以上才需要授权。 超过两个及以上文件， 授权前先询问advisor是否有必要访问， 如果有必要直接访问。直接访问经由advisor同意即可访问， 如果advisor无法决定再由我授权。
+
+English: "Change the hook and put it into effect." The block asks to relax the permission settings for files outside the repository: one file needs no authorization, two or more do; the advisor is asked first and its agreement is enough; the owner decides only when the advisor cannot.
+
+Context: it follows the offer to let the hook stay silent for the first outside file of a task, ask from the second, and always ask for credential files. The hook cannot see advisor approvals.
+
+Status: TODO.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
