@@ -95,7 +95,8 @@ class LifecycleRegistry(owner: Any) {
 
     // custom events
 
-    /** Adds a block for the custom event [name]; returns its identifier. */
+    /** Adds a block for the custom event [name]; returns its identifier.
+     *  Name it `<owner>.<moment>` (for example `test.sample.didHappen`): whoever posts a name owns and documents it; the library only routes names. */
     @Suppress("UNCHECKED_CAST")
     fun <T : Any> addCustomCallback(
         name: String,

@@ -938,9 +938,33 @@ English: the rule of the task below, plus: "iOS jobs are run by sessions whose n
 
 Status: DONE (2026-12-01). The `ci-cd` section of `AGENTS.md` now names the sessions. An earlier limit added by the agent, that a session on the same machine adds nothing, was removed. The local run on `4b97269` stays the first step.
 
+## TODO → DONE: keep component names out of the library before 2.0.0 (L1 to L5) (2026-12-01)
+
+Prompt (verbatim): "本定 2.0.0，允许读取该 podspec，L1–L5 发布前做”"
+
+English: "The version is 2.0.0; reading that podspec is allowed; do L1 to L5 before the release." (The first Chinese word is read as a typo of "the version".) The podspec is `CYLUtils.podspec` of CYLTabBarController, branch `feat/harmony-animated-item-engines`, named in the question this answers.
+
+Scope: L1 to L5 and a pull request to `master`. No version change, merge, tag or release. L1 removes the animation and badge event-name constants from every port (the names stay as strings); L3 documents the naming rule `<owner>.<moment>`; L4 removes component names from library comments and tests; L5 adds a no-dependency check to CI. L2 belongs to the owners of the names, in their repositories. The advisor reviewed the removal: no deprecation shims, because no name is in tag 1.3.0 (checked with `git grep`).
+
+Podspec result: at that branch (head `b1836328064a24e91018d70e7d3479fd2d706afd` when read), `CYLUtils` requires `CYLDeallocBlockExecutor` `>= 1.4, < 3.0`, so 2.0.0 is allowed there. The Example is pinned at `e7bb672e`, which by the comment on #38 requires `~> 1.4`. The version change therefore needs a pin move: a separate follow-up, with `pod install` on a Mac.
+
+Acceptance (100, pass 60): L1 on six ports with a check that fails before it (35); L3 and L4 (25); L5, shown to fail on a planted dependency (20); the local test batch and CI (20).
+
+Status: DONE in code (2026-12-01); the CI result is on the pull request.
+
+- L1: removed on all ports. The new absence tests of the three JavaScript ports failed before the removal. A `git grep` outside `docs/` now finds the old names only in those tests.
+- L3: the naming rule is in the doc comment of the custom-event API on each port and in [Observing-and-Debugging.md](Observing-and-Debugging.md).
+- L4: component names are gone from library comments and test sample names. Left: system types such as `UITabBar`, and the copyright line of `HarmonyOS/cyldeallocblockexecutor/LICENSE`, which names another project; it is legal text and was not edited. The example apps and `CYLTabBarControllerTestDemo` were not changed.
+- L5: `Tests/check-no-dependencies.mjs`, run by the Node job in CI. It passes here and exited 1 on a planted dependency in six temporary copies (podspec, Swift package, Android core, Flutter, React Native, HarmonyOS module).
+- Local, Windows: Node suites React Native 58, HarmonyOS 49, Mini Program 67, no failure; `typecheck` of React Native and HarmonyOS (the first run failed on the new absence tests and was fixed); Flutter 3.50.0 `analyze` clean, 45 tests; Gradle (JDK 21) core 47 and binding 14 tests (one name test removed); unsigned HarmonyOS HAR and example HAP builds. Not run: WeChat DevTools, any device or emulator. The iOS jobs cannot run here and no macOS session was listed, so they are left to GitHub CI.
+- Consumers (a CYLTabBarController session searched its repository at `e7bb672e` and `b1836328`, search only): its Android animated-item module and test, and its Mini Program animated item, tab bar and one test, use the removed constants; they must define their own (L2) before moving to 2.0.0. It reports no use of the constants by its iOS code and none by HarmonyOS consumers; its vendored HarmonyOS copy of this library still exports them.
+
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
+
+**2026-12-01, for 2.0.0:** the public constant types of the animation and badge event names (`CYLAnimationEvent` / `CYLBadgeEvent`, `AnimationEvents` / `BadgeEvents` on the ports) are removed; the name strings do not change. The advisor reviewed the removal: no deprecation shims, because tag 1.3.0 does not contain them. Later text below that mentions them describes the earlier design.
 
 ### Timing
 

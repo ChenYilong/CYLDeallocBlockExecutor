@@ -363,8 +363,8 @@ final class CYLVisibilityState: NSObject {
     private func installObservationsIfNeeded(_ view: UIView) {
         guard observations.isEmpty, view.window != nil, !Self.isSystemOwned(view) else { return }
         // Views the system owns (a tab bar's buttons) are not observed with KVO: it would swap the class of an object UIKit manages.
-        // They are re-evaluated at window moves, scrolling, and by `cylRefreshScreenState()` (the tab bar controller calls it when the
-        // selection changes).
+        // They are re-evaluated at window moves, scrolling, and by `cylRefreshScreenState()` (whoever changes the selection
+        // calls it).
         observations.append(view.observe(\.isHidden, options: [.new]) { [weak self] _, _ in self?.update() })
         observations.append(view.observe(\.alpha, options: [.new]) { [weak self] _, _ in self?.update() })
     }
