@@ -67,8 +67,8 @@ Owner, 2026-11-30. **Before you end a turn with a question or a request for conf
 Owner, 2026-12-01. **When a task needs CI results, use these in order. GitHub CI is the last choice.**
 
 1. **Build on this machine first.** Run the jobs of [`.github/workflows/ci.yml`](.github/workflows/ci.yml) step for step on the commit in question: a fresh clone on an APFS volume (not an exFAT one), clean derived data, and your own simulator by UDID (see "Simulator rules" in `instructions.md`). Record the macOS, Xcode and simulator runtime versions; CI runs on `macos-26`.
-2. **Then ask a related session.** If a job cannot be built here (for example a missing tool or runtime), send that job and the exact commit SHA to a session whose machine or toolchain can run it, and check that the message arrived. A session on the same machine with the same tools adds nothing. Its result is evidence, never an approval.
-3. **Wait for GitHub CI only when both fail.** A result GitHub already has for the same SHA counts and needs no waiting.
+2. **Then ask a related session.** If a job cannot be built here (for example a missing tool or runtime), send that job and the exact commit SHA to a related session and check that the message arrived. **iOS jobs go to a session whose name begins with `mac`; jobs of every other platform go to a session whose name begins with `win`** (ignore upper and lower case). If no such session exists or answers with a result, the step has failed. A peer's result is evidence, never an approval.
+3. **Wait for GitHub CI only when nothing above can run a job that replaces it.** A result GitHub already has for the same SHA counts and needs no waiting.
 
 Limits added by agents:
 
