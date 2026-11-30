@@ -895,6 +895,33 @@ Scope: PR #39, the current branch. It had no scoring document yet (the one for P
 
 Status: TODO.
 
+## TODO: Relax the file access scope rule and its hook (2026-11-30)
+
+Prompts, verbatim, in order. The first:
+
+```
+再次更新agent文档， 关于访问仓库外文件权限设置， 要求放宽权限设置，
+    如果仅仅访问单个文件， 无需授权， 超过2个及以上才需要授权。
+    超过两个及以上文件， 授权前先询问advisor是否有必要访问，
+    如果有必要直接访问。直接访问经由advisor同意即可访问，
+    如果advisor无法决定再由我授权。
+```
+
+then "现在执行" with the same text, then:
+
+```
+改hook执行
+   关于访问仓库外文件权限设置， 要求放宽权限设置，
+    如果仅仅访问单个文件， 无需授权， 超过2个及以上才需要授权。
+    超过两个及以上文件， 授权前先询问advisor是否有必要访问，
+    如果有必要直接访问。直接访问经由advisor同意即可访问，
+    如果advisor无法决定再由我授权。
+```
+
+English: Update the agent docs and change the hook, to relax the rule for reading files outside the repository. A single file needs no authorization; two or more need it. For two or more, first ask the advisor whether the access is necessary; if it is, access them, the advisor's consent being enough. Only if the advisor cannot decide does the owner authorize.
+
+Status: TODO.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
