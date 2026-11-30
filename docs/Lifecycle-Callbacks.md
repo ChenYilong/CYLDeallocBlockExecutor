@@ -917,6 +917,8 @@ Scope: PR #39, the current branch. It had no scoring document yet (the one for P
 
 Status: DONE (2026-11-30) except what needs the owner or CI. [Merge-Readiness-PR39.md](Merge-Readiness-PR39.md): 68 / 100, 98 / 100 once CI passes on the head; the last 2 points are two owner decisions. Repaired: a wrong Podfile comment, the conflict with master after PR #38, runs on iOS 17.5 and iPad, two stale doc lines. Not merged.
 
+Update 2026-12-01: 69 / 100, 99 / 100 once CI passes. Questions were reviewed with the advisor first, as the owner asked ("请advisor帮我做决定，如果advisor还是无法决定，再发问题"; the rule itself is in PR #41). Decided by the advisor, basis: simulator-only evidence accepted (the owner's decision for PR #36, section 9.1 of its score document; no motion code changed since `0299b59`); the dark gradient is now diagonal (the request naming the reference image as the wanted result). Left to the owner: whether the Log tab gets the gradient, which would hide the random-background demo; and the merge.
+
 ## TODO: Relax the file access scope rule and its hook (2026-11-30)
 
 Prompts, verbatim, in order. The first:

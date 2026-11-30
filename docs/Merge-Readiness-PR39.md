@@ -4,7 +4,7 @@ Assessed 2026-11-30 with the advisor model. Branch `feat/example-liquid-glass`: 
 
 ## 1. Verdict
 
-**Estimated score: 68 / 100 until CI passes on the head, 98 / 100 once it does.** The threshold is 90 with every gate passed. The last 2 points need the owner (section 5). Merging is not part of this assessment and has not been authorized.
+**Estimated score: 69 / 100 until CI passes on the head, 99 / 100 once it does** (first assessed at 68 and 98; section 5 has the later decisions). The threshold is 90 with every gate passed. The last point needs the owner (O2 in section 5). Merging is not part of this assessment and has not been authorized.
 
 ## 2. What the PR changes
 
@@ -32,9 +32,9 @@ Assessed 2026-11-30 with the advisor model. Branch `feat/example-liquid-glass`: 
 | Docs and task log | 15 | 15 | 15 | — |
 | Public repository hygiene | 10 | 10 | 10 | — |
 | Version and release | 10 | 10 | 10 | — (no library change, no release) |
-| Unverified changes carried in | 10 | 8 | 8 | owner decisions O1 and O2 (+2) |
+| Unverified changes carried in | 10 | 9 | 9 | owner decision O2 (+1) |
 | History and merge method | 5 | 5 | 5 | merge commit, branch kept; checked at merge time |
-| **Total** | **100** | **68** | **98** | |
+| **Total** | **100** | **69** | **99** | |
 
 ### Repaired during this assessment
 
@@ -47,13 +47,19 @@ Assessed 2026-11-30 with the advisor model. Branch `feat/example-liquid-glass`: 
 | A task-log status still said long press and More / Less were not rechecked | Dated update appended |
 | A second version of the file-scope rule change was on this branch, beside PR #41 | Reverted (`8efb65f` has no policy file change against `master`) |
 
-## 5. Owner decisions
+## 5. Decisions
 
-| ID | Question | Effect |
+The owner asked that the advisor decide, on the owner's behalf, questions that an earlier instruction or decision already answers (the `ask-owner` rule proposed in PR #41).
+
+| ID | Question | Result |
 |:--|:--|:--|
-| O1 | Accept simulator-only evidence: no real device; not run on iOS 15, 16 or 18; landscape not checked; Reduce Motion last checked on `0299b59`, before the final light colors | part of the +2 |
-| O2 | The Log tab has no gradient, although the first request covers the screens of the tab bar. It keeps its random-background demo. Keep it, or add the gradient | part of the +2 |
-| — | Dark mode runs top to bottom; the reference picture's dark half runs diagonally. A look choice, not scored | none |
+| O1 | Accept simulator-only evidence? | **Accepted, decided by the advisor.** Basis: for PR #36 the owner accepted emulator and simulator evidence only, with no real device on any platform ([section 9.1](Merge-Readiness-PR36.md#91-decisions-given-by-the-owner)). The Reduce Motion check made on `0299b59` still applies: no motion or animation line of the Example changed from there to `b6e5243`, nor by the direction change below. Still not run: iOS 15, 16 and 18, landscape, and any real device |
+| — | Dark gradient direction | **Diagonal, like light; decided by the advisor.** Basis: the request in the task log that names the reference image as the wanted result; the dark half of that image runs diagonally. Colors unchanged |
+| O2 | The Log tab has no gradient, although the rule covers the screens of the tab bar | **Open, for the owner.** The Log screen's background is the visible result of the "Random background" demo (`Example/ViewController.swift`, set on load, on a tap and again when the appearance changes); Home's gradient hides that demo on Home. A gradient on Log would leave the demo with no visible result. No earlier decision covers this |
+
+Diagonal check: iPhone 18 Pro simulator, iOS 27.2, glass, dark, built from the Example sources of the commit that adds this picture (the library in that build predates PR #38), 2026-11-30 23:52. On one row above the content the left edge reads `#000640` and the right edge `#002F54`; waves moved. A tap on the switch timed out in the test tool, so flat was **not** checked after this change; both styles use the same backdrop.
+
+![iPhone 18 Pro, iOS 27.2 simulator, glass, dark, diagonal gradient, 2026-11-30 23:52](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-dark-diagonal-glass-iphone18pro-ios27.2.png)
 
 ## 6. Runs on other systems
 
@@ -83,6 +89,6 @@ Earlier iPhone 18 Pro, iOS 27.2 evidence is in the task log.
 ## 8. Steps to merge
 
 1. Wait for CI on the head: 9 of 9 (G1).
-2. Owner answers O1 and O2.
+2. Owner answers O2.
 3. Read G3 to G5 again, then, only with the owner's permission: `gh pr merge 39 --merge`.
 4. Watch CI on `master`. No tag and no release.

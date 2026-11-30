@@ -343,18 +343,17 @@ final class CYLDemoWaveBackdropView: UIView {
         updateColors()
     }
 
-    /// Layers take CGColor, which does not follow the appearance: resolve the colors again when it changes. The
-    /// direction changes too: diagonal in light mode, as in the reference image; in dark mode top to bottom, with the
-    /// top color held down to 55 percent.
+    /// Layers take CGColor, which does not follow the appearance: resolve the colors again when it changes. Both
+    /// appearances run diagonally, as in the reference image.
     private func updateColors() {
         guard let gradient = layer as? CAGradientLayer else { return }
         let resolve = { (color: UIColor) in color.resolvedColor(with: self.traitCollection) }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         let isDark = traitCollection.userInterfaceStyle == .dark
-        gradient.locations = isDark ? [0.55, 1] : [0, 1]
-        gradient.startPoint = isDark ? CGPoint(x: 0.5, y: 0) : .zero
-        gradient.endPoint = isDark ? CGPoint(x: 0.5, y: 1) : CGPoint(x: 1, y: 1)
+        gradient.locations = [0, 1]
+        gradient.startPoint = .zero
+        gradient.endPoint = CGPoint(x: 1, y: 1)
         // Slightly stronger in light mode so the white waves show; more would wash out the reference colors.
         let waveStrength: CGFloat = isDark ? 1 : 1.2
         gradient.colors = [resolve(CYLDemoStyle.gradientTop).cgColor, resolve(CYLDemoStyle.gradientBottom).cgColor]
