@@ -852,7 +852,7 @@ English: "Change the hook and put it into effect." The block asks to relax the p
 
 Context: it follows the offer to let the hook stay silent for the first outside file of a task, ask from the second, and always ask for credential files. The hook cannot see advisor approvals.
 
-Status: TODO.
+Status: DONE (2026-11-30) in the repository hook. It now stays silent when the `Read` tool opens the only outside file of a task, and asks for everything else outside; a new `UserPromptSubmit` entry in `.claude/settings.json` restarts the count. Narrower than the offer: only the `Read` tool gets the free file, because the hook cannot tell whether a shell command reads or writes. The advisor reviewed the design. Tests: 32 of 32 cases passed with made-up input on a copy of the script, one of them 15 rounds of two parallel reads. Not tested in a live session. A hook outside this repository was not changed. See [File-Scope-Hook.md](File-Scope-Hook.md).
 
 ## Design (reviewed by the advisor, 2026-11-22)
 
