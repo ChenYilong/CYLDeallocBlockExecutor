@@ -919,6 +919,8 @@ Status: DONE (2026-11-30) except what needs the owner or CI. [Merge-Readiness-PR
 
 Update 2026-12-01: 69 / 100, 99 / 100 once CI passes. Questions were reviewed with the advisor first, as the owner asked ("请advisor帮我做决定，如果advisor还是无法决定，再发问题"; the rule itself is in PR #41). Decided by the advisor, basis: simulator-only evidence accepted (the owner's decision for PR #36, section 9.1 of its score document; no motion code changed since `0299b59`); the dark gradient is now diagonal (the request naming the reference image as the wanted result). Left to the owner: whether the Log tab gets the gradient, which would hide the random-background demo; and the merge.
 
+Update 2026-12-01: the owner authorized Bash `PreToolUse` operations without asking (the prompt is quoted in PR #41's task log). This branch's `.claude/settings.json` now has the identical matcher line as #41, without `Bash`; the rule text and the hook script change with #41.
+
 ## TODO: Relax the file access scope rule and its hook (2026-11-30)
 
 Prompts, verbatim, in order. The first:

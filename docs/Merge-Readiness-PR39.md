@@ -2,6 +2,8 @@
 
 Assessed 2026-11-30 with the advisor model. Branch `feat/example-liquid-glass`: the code of `b6e5243`, with `master` (`d6f4fa9`, which holds PR #38) merged in as `8efb65f`. Scores are estimates, not measurements. The standard is the one of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md).
 
+Update 2026-12-01: `2ee7004` makes the dark gradient diagonal, and a later commit changes one line of `.claude/settings.json` (the file-scope hook entry no longer matches `Bash`, at the owner's request; the same line as in PR #41).
+
 ## 1. Verdict
 
 **Estimated score: 69 / 100 until CI passes on the head, 99 / 100 once it does** (first assessed at 68 and 98; section 5 has the later decisions). The threshold is 90 with every gate passed. The last point needs the owner (O2 in section 5). Merging is not part of this assessment and has not been authorized.
@@ -22,6 +24,8 @@ Assessed 2026-11-30 with the advisor model. Branch `feat/example-liquid-glass`: 
 | G3 | No credentials or private data in what reaches `master` | Pass within limits: `gitleaks` over `origin/master..HEAD` found no leaks and a pattern search of added lines found no local paths. Screenshots were checked by eye, not by the scanner |
 | G4 | Pinned commit `eab21d1` stays reachable | Pass (`git merge-base --is-ancestor`) |
 | G5 | No conflict markers; mergeable | Pass at `8efb65f` (`MERGEABLE`) after merging `master`. The only conflict was the task log; every line of both sides is kept. Read again before merging |
+
+G5 update 2026-12-01: `2ee7004` was `MERGEABLE`. Read it again for the commit that is merged.
 
 ## 4. Score
 
@@ -79,6 +83,8 @@ Build: Xcode 27.2, iOS Simulator, the Example sources of `b6e5243` (unchanged si
 | ![iPad Pro 11-inch, iOS 27.2 simulator, glass, light, b6e5243, 2026-11-30 23:04](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-merge-check-glass-light-ipad-pro11-ios27.2.png) | ![iPad Pro 11-inch, iOS 27.2 simulator, glass, dark, b6e5243, 2026-11-30 23:04](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-merge-check-glass-dark-ipad-pro11-ios27.2.png) |
 
 Earlier iPhone 18 Pro, iOS 27.2 evidence is in the task log.
+
+Update 2026-12-01: the two runs in the table above were made before the dark gradient became diagonal in `2ee7004`, so their dark pictures show the earlier top-to-bottom direction.
 
 ## 7. Known risks and merge order
 
