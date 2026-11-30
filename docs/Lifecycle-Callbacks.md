@@ -832,6 +832,22 @@ Screenshots (iOS 27.2, iPhone 18 Pro simulator, 2026-11-30, simulator clock 18:5
 |:--|:--|:--|:--|
 | ![glass folded](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-tail-fold-glass-folded-iphone18pro-ios27.2.png) | ![glass expanded](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-tail-fold-glass-expanded-iphone18pro-ios27.2.png) | ![flat folded](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-tail-fold-flat-folded-iphone18pro-ios27.2.png) | ![flat expanded](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-tail-fold-flat-expanded-iphone18pro-ios27.2.png) |
 
+## TODO: Example tag: a moving wave gradient, distinct light and dark backgrounds (2026-11-30)
+
+Three prompts, verbatim and in order:
+
+1. "更新example tag ，文档，并 让渐变背景动起来，实现波动效果"
+2. "更新example tag 文档，将目前的配色作为暗黑模式的背景色，白天模式使用本项目icon图片中两个占比最大的色块，在example切换白天黑夜模式时自动更换背景颜色。"
+3. "更新example tag： 需要暗黑模式与白天模式的背景保持区别，否则无法测试白天模式与暗黑模式的背景色与我们组件叠加后的效果。 白天要浅色低，暗黑要深色底。这个是原则，最终想实现的效果参考本图：。<a reference image given by its local path>" (the path is left out here: this repository is public)
+
+English:
+
+1. Update the `example` tag and the docs, and make the gradient background move with a wave effect.
+2. Update the `example` tag docs: the current colors become the dark mode background; light mode uses the two colors that cover the largest areas of this project's icon; the background changes by itself when the example switches between light and dark.
+3. Update the `example` tag: the dark and light backgrounds must stay different, otherwise the components cannot be tested over both. The principle: a light base in light mode and a dark base in dark mode. The target effect is the reference image.
+
+Status: TODO.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
