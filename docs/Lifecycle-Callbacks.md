@@ -862,6 +862,14 @@ English: "Change the agent file, and carry this out: at the end of a turn, if th
 
 Status: DONE (2026-11-30) in the repository. `AGENTS.md` has a new `ask-owner` section, and `.claude/hooks/owner_question.py` is a `Stop` hook that sends the model back once when the final reply looks like a question for the owner. The hook cannot call the advisor itself. Limits the prompt does not list, set by agent sessions: the advisor never decides merges, history rewrites, deletions, tags, releases or publishing, permission, sandbox, hook or settings changes, credentials, money, or facts only the owner knows. Not installed outside the repository: a Stop gate registered by another session is already in the settings of the vault. Pending question (merging this pull request): the advisor first decided to merge on green CI, then withdrew that and left it to the owner, because merges and settings changes are on that list. The advisor reviewed the design. Tests: 21 of 21 cases passed with made-up input on a copy of the script. See [Ask-Owner-Hook.md](Ask-Owner-Hook.md).
 
+## TODO: Merge this pull request and relax the hook in the owner's vault (2026-11-30)
+
+Prompt, verbatim: "1+2"
+
+English, from the options it answers: (1) merge PR #41 once CI passes, without a tag or a release; (2) also add the count that lets one outside file be read without authorization to the file-scope hook of the owner's notes vault, which is outside this repository.
+
+Status: TODO when this was committed. The result is recorded as a comment on PR #41, so that the tested head does not change.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
