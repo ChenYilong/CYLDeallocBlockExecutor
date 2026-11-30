@@ -182,7 +182,7 @@ void main() {
           timings: {LifecycleTiming.end});
       s.lifecycle.addLifecycleCallback<_PageState>(
           LifecycleEvent.viewDidLayoutSubviews, (o, id, i) => log.add('layout-block'),
-          timing: LifecycleTiming.end, invokeOnce: true, key: 'cyl.core.layoutBlock');
+          timing: LifecycleTiming.end, invokeOnce: true, key: 'test.sample.layoutBlock');
     };
     await tester.pumpWidget(app(const Page()));
     expect(log, isNot(contains('layout-block')));

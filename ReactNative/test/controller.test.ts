@@ -257,7 +257,7 @@ test('manual end after the body beside automatic afterSuper', () => {
   const c = make();
   c.attach();
   c.registry.setManualLifecycleDispatch(true, ['viewDidLayoutSubviews'], ['end']);
-  c.registry.addLifecycleCallback('viewDidLayoutSubviews', () => log.push('end-block'), { timing: 'end', key: 'cyl.core.layoutBlock', invokeOnce: true });
+  c.registry.addLifecycleCallback('viewDidLayoutSubviews', () => log.push('end-block'), { timing: 'end', key: 'test.sample.layoutBlock', invokeOnce: true });
   c.registry.addLifecycleCallback('viewDidLayoutSubviews', () => log.push('after'));
   c.onLayout();
   assert.deepEqual(log, ['after']);

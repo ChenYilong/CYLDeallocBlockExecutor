@@ -3,7 +3,7 @@
 
 import PackageDescription
 
-// Same sources and platform as CYLDeallocBlockExecutor.podspec, so CYLTabBarController can depend on it through
+// Same sources and platform as CYLDeallocBlockExecutor.podspec, so a consumer can depend on it through
 // Swift Package Manager as it does through CocoaPods.
 let package = Package(
     name: "CYLDeallocBlockExecutor",
