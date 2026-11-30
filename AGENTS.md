@@ -34,6 +34,16 @@ Every rule below has a tag. The final table lists the reference document of each
 - Shared images go into the resource bundle of the core library. The core libraries use no images and have no resource bundle, so do not add one, or any image to a published package, without the owner's approval.
 - The file list and checklist are in [`.agents/skills/cyl-resources/SKILL.md`](.agents/skills/cyl-resources/SKILL.md).
 
+## Example demos (tag: `example`)
+
+Added 2026-11-30. For every example that shows a tag list or a CYLTabBar:
+
+- Both show **Liquid Glass first**. A switch in the example changes them to flat and back; every launch starts with glass.
+- The background of the tab bar's screens is a **two-color gradient**. The colors are the two main custom colors (background and foreground) of the iTerm2 profile in use on the development Mac.
+- **Only a macOS session reads those colors.** A session on Windows asks a macOS session through a cross-session message and never guesses them.
+
+The full rule is in [`instructions.md`](instructions.md) ("Example tag: Liquid Glass first") and the checklist in [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md).
+
 ## References
 
 | Tag | Reference | When to read it |
@@ -41,4 +51,5 @@ Every rule below has a tag. The final table lists the reference document of each
 | `memory` | [`docs/learn-codebase/README.md`](docs/learn-codebase/README.md) | Required before running learn-codebase |
 | `reply-greeting` | The section above | Every reply |
 | `file-scope` | The section above | Before reading any file |
+| `example` | [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md) | Before adding or changing an example screen, its tag list, tab bar or background |
 | `resources` | [`.agents/skills/cyl-resources/SKILL.md`](.agents/skills/cyl-resources/SKILL.md) | Before adding or changing an image or icon, or adding a port or example |

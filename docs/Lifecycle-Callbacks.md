@@ -810,7 +810,13 @@ English: Find this project's instruction files (the root agent and Claude files,
 
 Classification: a rule for example demos. `AGENTS.md` (44 lines), `CLAUDE.md` (1) and `instructions.md` (77) are far under 200 lines, so no `docs/instructions/` file is needed.
 
-Status: TODO.
+Status: DONE (2026-11-30). Rule: the `example` tag in `AGENTS.md`, a section in `instructions.md`, checklist items in `cyl-example-demo`. Applied to the iOS Example, the only example with a tag list and a CYLTabBar. The Podfile adds the `CYLFlatDesignTabBar` subspec, which brings in `lottie-ios` 4.6.1; the four pins are unchanged. Checked on an iPhone 18 Pro simulator (iOS 27.2, Xcode 27.2), built from a fresh clone: glass at launch in light and dark, flat after the switch, glass after switching back, and a tag tap in flat mode opens the Log tab. The Log tab keeps its random theme background and has no gradient. In the checkout that already had `Pods/`, `pod install` failed looking for a `1.100.0` tag; the fresh clone installed. Long press and More / Less were not rechecked. The gradient colors were sent to the Windows session; whether it read the message is not known.
+
+Screenshots (iOS 27.2, iPhone 18 Pro simulator, 2026-11-30, simulator clock 18:11; Example sources of the commit that adds this entry; original pixels):
+
+| Liquid Glass, light | Liquid Glass, dark | Flat |
+|:--|:--|:--|
+| ![liquid light](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-style-liquid-light-iphone18pro-ios27.2.png) | ![liquid dark](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-style-liquid-dark-iphone18pro-ios27.2.png) | ![flat](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-style-flat-light-iphone18pro-ios27.2.png) |
 
 ## Design (reviewed by the advisor, 2026-11-22)
 

@@ -27,7 +27,11 @@ target 'CYLDeallocBlockExecutor' do
   # form a cycle. Frameworks, as in CYLTabBarControllerTestDemo.
   use_frameworks!
   pod 'CYLDeallocBlockExecutor', :path => '.'
-  pod 'CYLTabBarController', CYL_TAB_BAR
+  # CYLFlatDesignTabBar is the flat tab bar of the Example's style switch ("example" rule of instructions.md). Without
+  # this subspec, `.flatDesign` falls back to the default style, which iOS 26 and later draw as Liquid Glass. It brings
+  # in Lottie. One declaration with :subspecs: a second `pod 'CYLTabBarController/...'` line made CocoaPods look for a
+  # 1.100.0 tag that does not exist.
+  pod 'CYLTabBarController', CYL_TAB_BAR.merge(:subspecs => ['Core', 'CYLFlatDesignTabBar'])
   pod 'CYLAnimatedItem', CYL_TAB_BAR
   pod 'CYLBadge', CYL_TAB_BAR
   pod 'CYLUtils', CYL_TAB_BAR

@@ -55,6 +55,7 @@ final class CYLDemoMenuViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         navigationItem.title = "Home"
+        navigationItem.rightBarButtonItem = UIBarButtonItem(customView: makeStyleSwitch())
         edgesForExtendedLayout = .all
         extendedLayoutIncludesOpaqueBars = true
         // A transparent bar lets the glass backdrop run up under the title.
@@ -89,7 +90,7 @@ final class CYLDemoMenuViewController: UIViewController {
         // Titles wrap to as many lines as they need; the tag width follows the title, so a row holds as many tags as fit.
         let style = CYLMenuStyle()
         style.titleWraps = true
-        CYLDemoMenuViewController.applyLiquidGlass(to: style)
+        CYLDemoMenuViewController.applyStyle(to: style, liquidGlass: CYLDemoStyle.usesLiquidGlass)
         tagList.style = style
         view.addSubview(tagList)
         NSLayoutConstraint.activate([
@@ -101,28 +102,57 @@ final class CYLDemoMenuViewController: UIViewController {
         tagList.reloadMenuData()
     }
 
-    /// The Liquid Glass look of the "Example demo" rule, through the public style API: a clear list, translucent
-    /// tags with a light edge and a capsule-like corner radius, readable header and fold colors.
-    static func applyLiquidGlass(to style: CYLMenuStyle) {
+    /// The two looks of the "example" rule, through the public style API: Liquid Glass tags (CYLTagBackgroundStyle),
+    /// tinted with the top gradient color, or flat opaque tags. Both use light text on the dark gradient.
+    static func applyStyle(to style: CYLMenuStyle, liquidGlass: Bool) {
+        style.backgroundStyle = liquidGlass ? .liquidGlass : .flat
         style.backgroundColor = .clear
-        style.headerTextColor = .label
-        style.foldControlColor = .label
-        style.moreButtonColor = .label
-        let glassFill = UIColor { trait in
-            trait.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.14) : UIColor(white: 1, alpha: 0.42)
-        }
-        let glassEdge = UIColor { trait in
-            trait.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.30) : UIColor(white: 1, alpha: 0.75)
-        }
+        // The section cards let the gradient through (the default card is opaque): glass in the glass look, a light
+        // translucent panel in the flat one.
+        style.sectionBackgroundStyle = liquidGlass ? .liquidGlass : .flat
+        style.sectionBackgroundColor = UIColor(white: 1, alpha: liquidGlass ? 0.04 : 0.08)
+        style.headerTextColor = .white
+        style.foldControlColor = .white
+        style.moreButtonColor = .white
+        let fill = CYLDemoStyle.gradientTop.withAlphaComponent(liquidGlass ? 0.35 : 1)
+        // A thin edge: the bright gradient color marks a flat tag, a faint white one a glass tag.
+        let edge = liquidGlass ? UIColor(white: 1, alpha: 0.35) : CYLDemoStyle.gradientBottom
         for appearance in [style.normalAppearance, style.selectedAppearance, style.disabledAppearance] {
-            appearance.backgroundColor = glassFill
-            appearance.textColor = .label
-            appearance.iconColor = .label
-            appearance.borderColor = glassEdge
+            appearance.backgroundColor = fill
+            appearance.textColor = .white
+            appearance.iconColor = .white
+            appearance.borderColor = edge
             appearance.borderWidth = 1
-            appearance.cornerRadius = 16
+            appearance.cornerRadius = liquidGlass ? 16 : 6
         }
-        style.elevation = 2
+        style.elevation = liquidGlass ? 2 : 0
+    }
+
+    /// The labeled switch in the navigation bar: on is Liquid Glass (the default), off is flat.
+    private func makeStyleSwitch() -> UIView {
+        let label = UILabel()
+        label.text = "Liquid Glass"
+        label.font = .preferredFont(forTextStyle: .footnote)
+        label.textColor = .white
+        label.isAccessibilityElement = false
+        let toggle = UISwitch()
+        toggle.isOn = CYLDemoStyle.usesLiquidGlass
+        toggle.onTintColor = .systemTeal
+        toggle.accessibilityLabel = "Liquid Glass"
+        toggle.addTarget(self, action: #selector(styleSwitchChanged(_:)), for: .valueChanged)
+        let stack = UIStackView(arrangedSubviews: [label, toggle])
+        stack.spacing = 8
+        stack.alignment = .center
+        return stack
+    }
+
+    /// The tab bar style is fixed at creation, so a change builds a new root with the new style.
+    @objc private func styleSwitchChanged(_ sender: UISwitch) {
+        CYLDemoStyle.usesLiquidGlass = sender.isOn
+        // A short delay lets the switch finish its animation before its screen is replaced.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            self?.view.window?.rootViewController = CYLDemoTabBarFactory.makeTabBarController()
+        }
     }
 
     /// Tapping a tag does what tapping the old log cell did: toggle the theme, then show the log (the Log tab).
@@ -247,7 +277,7 @@ final class CYLDemoSubtitleViewController: UIViewController, UIPopoverPresentati
     }
 }
 
-/// A soft multi-color gradient: the backdrop that the glass tags sit on.
+/// The two-color gradient behind the tags and under the tab bar: dark for most of the screen, bright at the bottom.
 final class CYLDemoGlassBackdropView: UIView {
 
     override class var layerClass: AnyClass { CAGradientLayer.self }
@@ -255,26 +285,15 @@ final class CYLDemoGlassBackdropView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
-        updateColors()
         guard let gradient = layer as? CAGradientLayer else { return }
-        gradient.startPoint = CGPoint(x: 0, y: 0)
-        gradient.endPoint = CGPoint(x: 1, y: 1)
+        gradient.colors = [CYLDemoStyle.gradientTop.cgColor, CYLDemoStyle.gradientBottom.cgColor]
+        // The top color holds down to 55 percent, so the light header and tag text stays readable.
+        gradient.locations = [0.55, 1]
+        gradient.startPoint = CGPoint(x: 0.5, y: 0)
+        gradient.endPoint = CGPoint(x: 0.5, y: 1)
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
-    }
-
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        super.traitCollectionDidChange(previousTraitCollection)
-        updateColors()
-    }
-
-    private func updateColors() {
-        let dark = traitCollection.userInterfaceStyle == .dark
-        let colors: [UIColor] = dark
-            ? [UIColor(red: 0.10, green: 0.12, blue: 0.35, alpha: 1), UIColor(red: 0.35, green: 0.10, blue: 0.40, alpha: 1), UIColor(red: 0.05, green: 0.30, blue: 0.35, alpha: 1)]
-            : [UIColor(red: 0.55, green: 0.75, blue: 1.00, alpha: 1), UIColor(red: 0.95, green: 0.70, blue: 0.90, alpha: 1), UIColor(red: 1.00, green: 0.85, blue: 0.60, alpha: 1)]
-        (layer as? CAGradientLayer)?.colors = colors.map { $0.resolvedColor(with: traitCollection).cgColor }
     }
 }

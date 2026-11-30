@@ -5,32 +5,50 @@ PODS:
     - CYLAnimatedItem/Core (= 1.100.0)
   - CYLAnimatedItem/Core (1.100.0):
     - CYLBadge (= 1.100.0)
+  - CYLAnimatedItem/Engine (1.100.0):
+    - CYLAnimatedItem/Core
+  - CYLAnimatedItem/LottieSwift (1.100.0):
+    - CYLAnimatedItem/Engine
+    - lottie-ios (>= 4.5.1)
   - CYLBadge (1.100.0):
     - CYLUtils (= 1.100.0)
   - CYLDeallocBlockExecutor (1.4.0)
-  - CYLTabBarController (1.100.0):
-    - CYLTabBarController/Core (= 1.100.0)
   - CYLTabBarController/Core (1.100.0):
     - CYLTabBarController/CYLAnimatedItem
     - CYLTabBarController/CYLBadgeView
     - CYLTabBarController/CYLUtils
   - CYLTabBarController/CYLAnimatedItem (1.100.0):
     - CYLAnimatedItem/Core (= 1.100.0)
+  - CYLTabBarController/CYLAnimatedItemLottieSwift (1.100.0):
+    - CYLAnimatedItem/LottieSwift (= 1.100.0)
   - CYLTabBarController/CYLBadgeView (1.100.0):
     - CYLBadge (= 1.100.0)
+  - CYLTabBarController/CYLFlatDesignTabBar (1.100.0):
+    - CYLTabBarController/CYLFlatDesignTabBar-ObjectiveC
+  - CYLTabBarController/CYLFlatDesignTabBar-ObjectiveC (1.100.0):
+    - CYLTabBarController/LottieSwift
   - CYLTabBarController/CYLUtils (1.100.0):
     - CYLAnimatedItem/Core (= 1.100.0)
     - CYLUtils (= 1.100.0)
+  - CYLTabBarController/LottieSwift (1.100.0):
+    - CYLTabBarController/Core
+    - CYLTabBarController/CYLAnimatedItemLottieSwift
   - CYLUtils (1.100.0):
     - CYLDeallocBlockExecutor (~> 1.4)
+  - lottie-ios (4.6.1)
 
 DEPENDENCIES:
   - CollectionViewClassifyMenu (from `https://github.com/ChenYilong/CollectionViewClassifyMenu.git`, commit `317247e17162a9130b54d68c02c0bb1b2d688cc7`)
   - CYLAnimatedItem (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `e7bb672ede94742794ad52b208f812d6befbbb7f`)
   - CYLBadge (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `e7bb672ede94742794ad52b208f812d6befbbb7f`)
   - CYLDeallocBlockExecutor (from `.`)
-  - CYLTabBarController (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `e7bb672ede94742794ad52b208f812d6befbbb7f`)
+  - CYLTabBarController/Core (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `e7bb672ede94742794ad52b208f812d6befbbb7f`)
+  - CYLTabBarController/CYLFlatDesignTabBar (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `e7bb672ede94742794ad52b208f812d6befbbb7f`)
   - CYLUtils (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `e7bb672ede94742794ad52b208f812d6befbbb7f`)
+
+SPEC REPOS:
+  trunk:
+    - lottie-ios
 
 EXTERNAL SOURCES:
   CollectionViewClassifyMenu:
@@ -75,7 +93,8 @@ SPEC CHECKSUMS:
   CYLDeallocBlockExecutor: f596e5de54c18a2245d87994137f7f47874a0eaa
   CYLTabBarController: 9fc416a9124e0f58e7645fd70341bbfe1e8eef73
   CYLUtils: 19d7a6cb5cd02f264279d6b242f842c2825d5048
+  lottie-ios: 6467ca7035120c5b0e0acee58bb679cf15875686
 
-PODFILE CHECKSUM: aa7bcc546ac1c1e6c5d48639f2bcf2f8a7ad89d9
+PODFILE CHECKSUM: c01b449eff58ba68050deb957f5859a30f39231c
 
 COCOAPODS: 1.17.0

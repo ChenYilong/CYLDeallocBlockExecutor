@@ -1,6 +1,6 @@
 ---
 name: cyl-example-demo
-description: "How a demo example of CYLDeallocBlockExecutor shows a table-view style with sections: replace it with CollectionViewClassifyMenu's tag list (section headers with titles, More/Less fold with built-in icon, tap = old cell action, long-press subtitle popover with an arrow, wrapping titles, adaptive width, 3 rows max). Use before adding or changing a grouped list in any example."
+description: "How a demo example of CYLDeallocBlockExecutor shows a table-view style with sections: replace it with CollectionViewClassifyMenu's tag list (section headers with titles, More/Less fold with built-in icon, tap = old cell action, long-press subtitle popover with an arrow, wrapping titles, adaptive width, 3 rows max). Also the `example` tag: tag list and CYLTabBar show Liquid Glass first with a switch to flat, on a two-color gradient taken from the iTerm2 profile on the development Mac. Use before adding or changing a grouped list, tab bar, screen background or style switch in any example."
 ---
 
 # Example demo: sectioned lists (added 2026-11-25)
@@ -19,3 +19,16 @@ The same rule is in `instructions.md` ("Example demo: sectioned lists use the Cl
 8. Dependency: Example app only; one copy of this library (`:path`); never add the menu to this library's `podspec` or `Package.swift`.
 9. Verify on one simulator of your own: tap, long-press popover, fold with More / Less, a wrapped title; labeled original-pixel screenshots.
 10. Style: Liquid Glass. Colorful backdrop behind the list; `style.backgroundColor = .clear`; translucent tag appearances with a light 1 pt border and a large corner radius; header and fold colors readable in light and dark. Public style API only; real `UIGlassEffect` per tag is a CollectionViewClassifyMenu change first. Screenshot in light and dark.
+
+## Checklist: `example` tag (added 2026-11-30)
+
+The full rule is in `instructions.md` ("Example tag: Liquid Glass first"). When they disagree, `instructions.md` wins.
+
+11. Tag list: `style.backgroundStyle` and `style.sectionBackgroundStyle` are `.liquidGlass` when the switch is on, `.flat` when off. Keep the section cards translucent in both.
+12. CYLTabBar: `styleType: .liquidGlass` when on, `.flatDesign` when off (needs the `CYLFlatDesignTabBar` subspec, in one `pod` line with `:subspecs`). A switch change builds a new tab bar controller.
+13. The switch has the accessibility label "Liquid Glass" and is on at every launch.
+14. Gradient: two colors, `#00033F` on top and `#00FFBC` at the bottom (read 2026-11-30); the top color holds down to 55 percent. Light text on it.
+15. Reading the colors again (macOS only): find the profile of the running session (`ITERM_PROFILE`, or `it2 session get-var profileName`), then take "Background Color" and "Foreground Color" of that profile from the iTerm2 preferences file, converted with `plutil -convert binary1 -o -` and parsed with Python's `plistlib` (the XML output of `defaults export` did not parse). Read only the color keys. The file is outside the repository: follow the `file-scope` tag. Never commit the profile name or a local path.
+16. On Windows, ask a macOS session for the two values; do not read or invent them.
+17. Verify: glass in light and dark, flat after the switch, glass again after switching back, and a tag tap in flat mode still does the old action. Pod changes: if `pod install` looks for a `1.100.0` tag, check in a fresh clone; on 2026-11-30 it failed only on a checkout with an existing `Pods/`.
+

@@ -66,6 +66,16 @@ Category: example demos (every example layer of this repository). This file has 
 - **Style:** Liquid Glass (2026-11-25). The tag list of every example demo screen uses a Liquid Glass look: a colorful backdrop behind the list (glass needs something to refract), translucent tags with a thin light border and a large corner radius, a clear list background, text readable in light and dark. Use the public `CYLMenuStyle` / `CYLTagAppearance` API; true system glass (`UIGlassEffect`, iOS 26+) per tag is added to CollectionViewClassifyMenu first, then adopted here.
 - **Scope:** lists that exist to test scrolling (the fling rows of the Android, Flutter, React Native, HarmonyOS and Mini Program examples) stay as they are.
 
+### Example tag: Liquid Glass first, a flat switch, a two-color gradient (2026-11-30)
+
+Tag: `example` in `AGENTS.md`. Applies to every example layer that has a tag list or a CYLTabBar. In this repository that is the iOS Example only (2026-11-30); the other platforms' examples have neither.
+
+- **Tag list:** Liquid Glass first, through `CYLMenuStyle.backgroundStyle = .liquidGlass` and `sectionBackgroundStyle = .liquidGlass`. This adopts the per-tag system glass that the "Style" line above waited for: the pinned CollectionViewClassifyMenu has it. Section cards stay translucent, so the gradient shows through.
+- **CYLTabBar:** the liquid style first (`styleType: .liquidGlass`).
+- **Switch:** the example has a labeled switch that changes both to flat (`.flat` tags, `styleType: .flatDesign`) and back. Every launch starts with glass. The tab bar style is fixed at creation, so the switch builds a new controller. `.flatDesign` needs the `CYLTabBarController/CYLFlatDesignTabBar` subspec (without it the default style is used, which iOS 26 and later draw as glass); declare it with `:subspecs` in one `pod` line.
+- **Gradient:** the background of the tab bar's screens uses two colors, the main custom colors (background and foreground) of the iTerm2 profile in use by the running iTerm2 on the development Mac. Values read on 2026-11-30, sRGB: `#00033F` (top) and `#00FFBC` (bottom). Text on the gradient stays light and readable in light and dark mode. A screen whose background is itself the thing being demonstrated keeps it (the Log tab's random theme background).
+- **Who reads the colors:** a macOS session. A Windows session sends the task to a macOS session through a cross-session message and uses the values it gets back.
+
 ## Simulator rules (2026-11-25)
 
 Category: testing. Read this before every simulator run.
