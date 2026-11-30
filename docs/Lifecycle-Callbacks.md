@@ -980,6 +980,14 @@ Status: DONE (2026-11-30) for this repository. `AGENTS.md` has a dated update, t
 
 Update 2026-11-30: this repeats PR #41 (`docs/file-scope-advisor`), which another session opened first for the same request. So that one rule is not written twice, commit `e5ca6ff` is reverted on this branch (it stays in the history and can be cherry-picked). One difference matters: this version let the hook pass reads that the advisor had approved, by way of an ignored approvals file; the hook in #41 does not know about advisor approvals and still prompts. The owner decides in #41.
 
+## TODO: Fix the remaining missing points of PR #39 (2026-12-01)
+
+Prompt, verbatim: "continue fix TODO (missing points) for merge this pr to master"
+
+Scope: PR #39. Left: CI on the final head; O2 (the Log tab has no gradient); and one unchecked item, flat style after the diagonal change. Plan for O2, so that both the gradient rule and the demo hold: the Log screen gets the gradient, and the "Random background" demo colors a small view of its own there instead of the whole screen. The instruction to fix the missing points is the basis; the advisor was rate limited and did not review this plan. Merging is not part of this task.
+
+Status: TODO.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
