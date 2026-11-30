@@ -802,6 +802,26 @@ English: "Unify the launch screens, consistent with iOS, and continue completing
 
 Status: DONE (2026-11-30). The owner chose the 2016 picture, filling the screen, right-aligned. Applied to the three iOS launch screens; Android 12+ and HarmonyOS keep the app icon. Checked by compile, an iOS Example build and a harness rendering; the system launch screen itself was not seen. CI for the new head not finished when this was written. Nothing merged, tagged or published. Details: section 11 of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md).
 
+## TODO → DONE: record the PR #36 merge score after the merge (2026-11-30)
+
+Prompt (verbatim): "继续完成本pr合并master评分标准中的missing point为合并到master做准备"
+
+English: "Continue completing the missing points of this PR's score for merging into master, to prepare the merge into master."
+
+Context: this session worked on PR #35. PR #35 was merged into `docs/learn-codebase-notes`, and PR #36 carried it into `master` (`6cee091`) before this task started. The score meant here is [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md).
+
+Acceptance (100, pass 60): every acceptance criterion checked again against GitHub and Git (60); the score and the open points recorded without stale instructions (40).
+
+Status: DONE (2026-11-30), 100 for this record. The merge score is 95 / 100; the last 5 points (tag and publish) were not carried out. See [section 12](Merge-Readiness-PR36.md#12-after-the-merge-2026-11-30). No code changed; no test suites ran. Windows session; the advisor was rate-limited and did not review this.
+
+## TODO → DONE: prepare the post-merge record for `master` (2026-11-30)
+
+Prompt (verbatim): "继续完成本pr合并master评分标准中的missing point为合并到master做准备" (given a second time in this session, after the entry above was reported as not committed)
+
+Scope: read again the state of the open pull requests and tags, then commit and push the record and open a pull request to `master`. Taken to cover that preparation only: no merge, tag or publication.
+
+Status: DONE (2026-11-30). When checked, `master` was still `6cee091`, #38 and #39 were open and the newest tag was 1.3.0, so the merge score stays 95 / 100. A trial merge (`git merge-tree`) of this change with #38 and with #39, and of #38 with #39, conflicted only in this file.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.

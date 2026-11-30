@@ -4,6 +4,8 @@ Assessed 2026-11-30. Branch `docs/learn-codebase-notes`, code and docs as of `d5
 
 ## 1. Verdict
 
+**Update 2026-11-30, after the merge:** PR #36 is merged and CI on `master` passed. The score is **95 / 100**. **Do not run the 1.4.0 release commands of section 10.3 as written.** See [section 12](#12-after-the-merge-2026-11-30).
+
 **Not ready to merge. Estimated score: 40 / 100.** 30 of the missing points are CI, which has not finished on the consolidated branch. With CI green and nothing else changed, the score would be about 70, still under the threshold of 90.
 
 Two gates are open: CI (G1) and the cylbadge decision (G2).
@@ -323,3 +325,41 @@ The old `LaunchImage` sets are left in place.
 - Android 12 (API 31) and higher: by the [splash screen guide](https://developer.android.com/develop/ui/views/launch/splash-screen) (read 2026-11-30 through a summarising fetch), the system splash shows an icon on a single background colour; `windowBackground` is used only when it is a colour. A full-screen picture would need an in-app splash screen, which is new code and was not added.
 - HarmonyOS: the module has a start-window icon and background colour. The installed SDK's module schema also lists a `startWindow` profile; its fields and minimum API version were not checked, and the project supports API 12.
 
+## 12. After the merge (2026-11-30)
+
+**Score: 95 / 100. PR #36 is merged.** The 5 points left belong to the release, which is on hold.
+
+### 12.1 Acceptance criteria of section 5, checked again
+
+| # | Criterion | Evidence | Result |
+|--:|:--|:--|:--|
+| 1 | 9 of 9 checks pass on the merged commit | `gh pr checks 36` shows 9 passes; run `46340771317` succeeded on `0796a54`, the head that was merged | Met |
+| 2 | The CI Example step passes with the final pins | `SPM + Example build` is one of the 9 passes | Met |
+| 3 | `Podfile` and `Podfile.lock` agree, G2 closed | both name `e7bb672e` and `317247e1`; no `dea0951e` or `59ce43cc` in either. G2 as recorded in section 9. The pin comments were not reread | Met for the two files |
+| 4 | `eab21d1` is an ancestor of the merged head | `git merge-base --is-ancestor eab21d1 origin/master` | Met |
+| 5 | Merge commit; source branches kept | `6cee091` has parents `7466fd8` and `0796a54`. The branches of #28, #29, #31, #34, #35, #36 and #37 are still on the remote | Met |
+| 6 | CI on `master` passes after the merge | run `46345780413` succeeded on `6cee091` | Met |
+
+A search of `master` found no conflict markers.
+
+### 12.2 The last 5 points: release on hold
+
+Section 9.1 records the decision to tag and publish 1.4.0. A later record changes it: a comment on [PR #38](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/38), written by another session, logs the owner's choice of option B, to release as **2.0.0** because of the remaining Objective-C differences. This session did not receive that choice from the owner.
+
+| Blocker | Source | Needed |
+|:--|:--|:--|
+| The Objective-C API of 1.3.0 is missing on `master` | PR #38 reports that a 1.3.0 client file fails with 6 errors (not rerun here; a search of the `master` sources found no `@objc(cyl_…)` declaration) | Merge PR #38 (open; mergeable with 9 of 9 passing when read for this section) |
+| `CYLUtils` at `e7bb672e` requires `CYLDeallocBlockExecutor ~> 1.4`, so a 2.0.0 podspec makes `pod install` of the Example fail | the same PR #38 comment, from its local trial; not rechecked | A CYLTabBarController commit that allows 2.x, then move the Example pins |
+| `master` still says 1.4.0 | podspec `s.version`; the README says "1.4.0, unreleased" | A separate version change |
+| The release version needs a clear answer | sections 9.1 and the PR #38 comment disagree | The owner confirms 2.0.0 |
+| Open request: remove `CYLAnimationEvent` and `CYLBadgeEvent` before releasing (items L1 to L6 of the CYLTabBarController badge document, relayed by another session) | not approved by the owner in this session; the names are still in 16 non-doc files on `master` | The owner decides: before the release, later, or never |
+
+No tag, GitHub release or CocoaPods push was made. The newest tag is 1.3.0.
+
+### 12.3 Still open, outside the 5 points
+
+- The two Example pins point at commits that were unmerged when section 9 was written; move to merged commits (section 9.2). Their current state was not rechecked.
+- `master` is still not protected.
+- Gap M11 (Mini Program round 19 row 8): the fix belongs in CYLTabBarController; its current state was not checked.
+- [PR #39](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/39) (Example UI) is open. This score does not cover it or PR #38.
+- A trial merge showed that this section's change, #38 and #39 conflict with each other only in [Lifecycle-Callbacks.md](Lifecycle-Callbacks.md), where each adds task-log entries. When resolving, keep all entries.
