@@ -832,6 +832,16 @@ Requirements: change the `file-scope` rule of `AGENTS.md` only, in English; the 
 
 Status: DONE (2026-11-30). The `file-scope` section of `AGENTS.md` now delegates the decision to the advisor, within limits: only paths the current task needs; no credentials or private data; no answer means refusal; reading only. The "no credentials", "no answer means refusal" and "reading only" limits were added by the agent, not asked for in the prompt. The advisor was rate limited, so it did not review this wording. The hook is unchanged and still asks the user. No tests ran (documentation only).
 
+## TODO: Relax the file-scope authorization: one outside file needs none (2026-11-30)
+
+Prompt, verbatim: "再次更新agent文档， 关于访问仓库外文件权限设置， 要求放宽权限设置， 如果仅仅访问单个文件， 无需授权， 超过2个及以上才需要授权。 超过两个及以上文件， 授权前先询问advisor是否有必要访问， 如果有必要直接访问。直接访问经由advisor同意即可访问， 如果advisor无法决定再由我授权。"
+
+English: "Update the agent document again, about permission to access files outside the repository, and relax it: accessing a single file needs no authorization; authorization is needed only from two files up. For two or more files, first ask the advisor whether the access is necessary; if it is, access them. The advisor's agreement is enough. If the advisor cannot decide, I authorize."
+
+Requirements: change the `file-scope` rule of `AGENTS.md` only, in English; the hook and the settings stay unchanged.
+
+Status: TODO.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
