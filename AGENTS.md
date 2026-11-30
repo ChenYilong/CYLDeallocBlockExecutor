@@ -27,6 +27,13 @@ Every rule below has a tag. The final table lists the reference document of each
 - **Enforcement:** [`.claude/hooks/file_scope.py`](.claude/hooks/file_scope.py), registered in [`.claude/settings.json`](.claude/settings.json), asks the owner before a file tool or a shell command reads outside the root. Approving that prompt is the authorization. It is active while this file has the `file-scope` tag. A session launched in a parent folder loads that folder's settings, so the hook must be registered there too.
 - **The hook is not a security boundary.** For shell commands it sees only paths written in the command, not paths built at run time by variables, substitutions or programs, and it does not check other tools such as MCP servers. The rule above still applies to them.
 
+## Resource images (tag: `resources`)
+
+- **Every platform uses the same resource images. The iOS images are the source.** The app icon source is `Example/Assets.xcassets/AppIcon.appiconset`.
+- When you add or change an image, copy the iOS version to every cross-platform port in the same task, and fix any difference you find. The ports are the top-level `Android`, `Flutter`, `ReactNative`, `HarmonyOS` and `MiniProgram` folders; this repository has no `CrossPlatform/` folder.
+- Shared images go into the resource bundle of the core library. The core libraries use no images and have no resource bundle, so do not add one, or any image to a published package, without the owner's approval.
+- The file list and checklist are in [`.agents/skills/cyl-resources/SKILL.md`](.agents/skills/cyl-resources/SKILL.md).
+
 ## References
 
 | Tag | Reference | When to read it |
@@ -34,3 +41,4 @@ Every rule below has a tag. The final table lists the reference document of each
 | `memory` | [`docs/learn-codebase/README.md`](docs/learn-codebase/README.md) | Required before running learn-codebase |
 | `reply-greeting` | The section above | Every reply |
 | `file-scope` | The section above | Before reading any file |
+| `resources` | [`.agents/skills/cyl-resources/SKILL.md`](.agents/skills/cyl-resources/SKILL.md) | Before adding or changing an image or icon, or adding a port or example |

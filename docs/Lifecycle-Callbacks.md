@@ -764,13 +764,27 @@ English: "A. The other two can be answered together: 1. Keep the hook and docume
 
 Status: DONE. Repinned; `use_frameworks!` added because the static build had a module cycle; the Example builds and its home screen showed on an iOS 27.2 simulator. Added [File-Scope-Hook.md](File-Scope-Hook.md). Corrected the React Native score to 99. Details: section 9 of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md). Not merged, tagged or published. A Windows session had relayed similar answers earlier; nothing was applied until this prompt.
 
-## TODO: complete the missing points of the PR #36 merge score (2026-11-30)
+## TODO → DONE: complete the missing points of the PR #36 merge score (2026-11-30)
 
 Prompt (verbatim): "完成本pr合并master评分标准中的missing point为合并到master做准备"
 
 English: "Complete the missing points in this PR's scoring standard for merging into master, to prepare the merge."
 
 Status: DONE (2026-11-30) for this session's part; the merge is still blocked. The macOS session was already on the same steps and did them in `d5d422c` (section 8 of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md)), so the Windows session did not repeat them. It asked the owner for the open decisions, passed the answers to the macOS session, which records them and applies any pin change, and ran a read-only compare of the two CYLTabBarController pins that agrees with section 8.1 on `8c68e4fe`. No code or pin changed here. No tests ran.
+
+## TODO → DONE: add the `resources` rule and make the example app icons consistent (2026-11-30)
+
+Prompt (verbatim):
+
+> 找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：
+> 新建或更新 资源文件 tag
+>  全平台资源图保持一致 复制iOS端icon到croasplatform平台，放进core核心代码资源包文件中，修复资源图不一致的问题。
+
+English: "Find the instruction files of this project (possibly the root AGENTS, CLAUDE and instructions files) and first decide where the content below belongs. If an agent or Claude file would exceed 200 lines, prefer a suitable file in the instructions folder under docs. Find the skill files too; add files where none exist, so the rule is written. Write everything in English, and carry out the instruction below once in this task: add or update a resource-files tag: all platforms use the same resource images; copy the iOS icons to the cross-platform ports, put them in the core resource bundle, and fix inconsistent resource images."
+
+Owner's answers (2026-11-30): (1) the core libraries use no images and have no resource bundle, so only make the example app icons consistent and record the core bundle as not applicable; (2) also give `Android/example`, which declares no icon, the iOS icon.
+
+Status: DONE (2026-11-30). Rule classification: a new `resources` section in `AGENTS.md` (44 lines, under the 200-line limit, so no `docs/instructions/` file), the new skill `.agents/skills/cyl-resources/SKILL.md`, and an index line in `instructions.md`. The icon of the iOS Example is now the icon of the Android, Flutter (Android and iOS), React Native (Android and iOS) and HarmonyOS examples: 32 images replaced with their pixel sizes unchanged, and new files for `Android/example` (also declared in its manifest) and the empty React Native iOS set. The iOS file of the same pixel size is copied where one exists; other sizes are scaled from the 180×180 file, so the 1024×1024 icons are soft. The white corners drawn into the source stay in the square Android icons. Not applicable: a core resource bundle (the core libraries use no images) and the Mini Program (its icon is set on the WeChat platform). Verified: `Android/:example:assembleDebug` and the Flutter example debug APK (android-x64) build, and both packages declare the new icon; the React Native Android resource folder compiles with `aapt2`. Not built: the React Native app, HarmonyOS, and both iOS icon sets. Icons were not viewed on a device or emulator. No library code changed; no test suites ran.
 
 ## Design (reviewed by the advisor, 2026-11-22)
 

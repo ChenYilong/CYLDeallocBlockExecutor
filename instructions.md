@@ -11,6 +11,7 @@ Read this file before reading or writing files in this repository. It inherits t
 - `.agents/skills/cyl-naming/SKILL.md`: how to name new code (the rules below, as a skill).
 - `.agents/skills/cyl-example-demo/SKILL.md`: how a demo example shows sectioned lists (the "Example demo" rule below, as a skill).
 - `.agents/skills/cyl-simulator-run/SKILL.md`: the checklist of the "Simulator rules" below.
+- `.agents/skills/cyl-resources/SKILL.md`: how resource images stay identical on every platform (the `resources` tag of `AGENTS.md`).
 - `docs/Lifecycle-Callbacks.md`: the task log, the API design and the score.
 
 ## Working rules
