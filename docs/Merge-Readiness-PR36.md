@@ -20,6 +20,8 @@ Nothing enforces these gates: GitHub reports `master` as **not protected**, so t
 
 **Update 2026-11-30, launch screens:** the three iOS launch screens now show one picture. The estimate stays **65 / 100**, and **95 / 100** once CI passes on the head. See [section 11](#11-unified-launch-screens-2026-11-30).
 
+**Update 2026-11-30, merged:** all 9 checks passed on `0796a54`, and PR #36 was merged into `master` as `6cee091`: **95 / 100**. 1.4.0 is not tagged or published; the Objective-C API of 1.3.0 was missing at that commit; PR #38 (merged as `d6f4fa9`) restores its methods and constant.
+
 ## 2. cylbadge repin
 
 **Rule, as relayed to this repository** (task log, "repin cylbadge"): a repository that depends on or vendors CYLTabBarController code, or draws its own badges, pins `cylbadge` and its required dependencies at CYLTabBarController `e7bb672ede94742794ad52b208f812d6befbbb7f` (branch `feat/harmony-animated-item-engines`, PR #824) and uses nothing else for badges. Otherwise it answers N/A.
@@ -348,7 +350,7 @@ Section 9.1 records the decision to tag and publish 1.4.0. A later record change
 
 | Blocker | Source | Needed |
 |:--|:--|:--|
-| The Objective-C API of 1.3.0 is missing on `master` | PR #38 reports that a 1.3.0 client file fails with 6 errors (not rerun here; a search of the `master` sources found no `@objc(cyl_…)` declaration) | Merge PR #38 (open; mergeable with 9 of 9 passing when read for this section) |
+| The Objective-C API of 1.3.0 was missing on `6cee091` | PR #38 reports that a 1.3.0 client file failed with 6 errors (not rerun here) | Done for the methods and the constant: PR #38 merged as `d6f4fa9`. By its task log, two type names and the old header files are still missing |
 | `CYLUtils` at `e7bb672e` requires `CYLDeallocBlockExecutor ~> 1.4`, so a 2.0.0 podspec makes `pod install` of the Example fail | the same PR #38 comment, from its local trial; not rechecked | A CYLTabBarController commit that allows 2.x, then move the Example pins |
 | `master` still says 1.4.0 | podspec `s.version`; the README says "1.4.0, unreleased" | A separate version change |
 | The release version needs a clear answer | sections 9.1 and the PR #38 comment disagree | The owner confirms 2.0.0 |
@@ -361,5 +363,5 @@ No tag, GitHub release or CocoaPods push was made. The newest tag is 1.3.0.
 - The two Example pins point at commits that were unmerged when section 9 was written; move to merged commits (section 9.2). Their current state was not rechecked.
 - `master` is still not protected.
 - Gap M11 (Mini Program round 19 row 8): the fix belongs in CYLTabBarController; its current state was not checked.
-- [PR #39](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/39) (Example UI) is open. This score does not cover it or PR #38.
-- A trial merge showed that this section's change, #38 and #39 conflict with each other only in [Lifecycle-Callbacks.md](Lifecycle-Callbacks.md), where each adds task-log entries. When resolving, keep all entries.
+- [PR #39](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/39) (Example UI) is open. This score does not cover it or the code of PR #38.
+- A trial merge before #38 was merged showed that this section's change, #38 and #39 conflicted with each other only in [Lifecycle-Callbacks.md](Lifecycle-Callbacks.md), where each adds task-log entries. #39 needs the same resolution: keep all entries.

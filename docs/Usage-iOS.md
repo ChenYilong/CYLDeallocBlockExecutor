@@ -114,6 +114,13 @@ cylWillDealloc(key: "theme.removeObserver") { owner, _, _ in
 |:--|:--|
 | 1.4.0 的行为变化：`cylCancelDeallocCallback(identifier:)` 只在真的取消了 block 时返回 `true`。 | Change in 1.4.0: `cylCancelDeallocCallback(identifier:)` returns `true` only when a block was really cancelled. |
 
+## Calling from Objective-C / 在 Objective-C 中调用
+
+| 中文 | English |
+|:--|:--|
+| 1.3.0 的方法名在 Objective-C 中保持不变：上表左列的四个方法，以及 `-[CYLDeallocExecutor initWithBlock:]`；传 `nil` block 和以前一样被忽略。常量 `CYLDeallocCallbackIllegalIdentifier` 也保留。导入方式改为先 `@import Foundation;`，再 `@import CYLDeallocBlockExecutor;`。 | The 1.3.0 method names are unchanged in Objective-C: the four methods in the left column above and `-[CYLDeallocExecutor initWithBlock:]`; a `nil` block is ignored as before. The constant `CYLDeallocCallbackIllegalIdentifier` is kept too. Import with `@import Foundation;` first, then `@import CYLDeallocBlockExecutor;`. |
+| 以下名字没有提供，需要改代码：旧头文件（`#import "NSObject+CYLDeallocBlockExecutor.h"`、`<CYLDeallocBlockExecutor/CYLDeallocBlockExecutor.h>`）、类型名 `CYLDeallocSelfCallback` 和 `CYLDeallocExecutorBlock`（直接写 block 类型）。 | Not provided, so code that uses them must change: the old headers (`#import "NSObject+CYLDeallocBlockExecutor.h"`, `<CYLDeallocBlockExecutor/CYLDeallocBlockExecutor.h>`), and the type names `CYLDeallocSelfCallback` and `CYLDeallocExecutorBlock` (write the block type instead). |
+
 ## Scenarios / 应用场景
 
 | 中文 | English |
