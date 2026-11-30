@@ -802,6 +802,26 @@ English: "Unify the launch screens, consistent with iOS, and continue completing
 
 Status: DONE (2026-11-30). The owner chose the 2016 picture, filling the screen, right-aligned. Applied to the three iOS launch screens; Android 12+ and HarmonyOS keep the app icon. Checked by compile, an iOS Example build and a harness rendering; the system launch screen itself was not seen. CI for the new head not finished when this was written. Nothing merged, tagged or published. Details: section 11 of [Merge-Readiness-PR36.md](Merge-Readiness-PR36.md).
 
+## DONE: Merge PR #36 into master (2026-11-30)
+
+Prompts, verbatim: "1" (answering "merge only, do not release yet"), then "继续完成本pr合并master评分标准中的missing point为合并到master做准备", then "1".
+
+English: Option 1: merge only, do not release yet. Continue completing the missing points of this PR's merge score to prepare the merge.
+
+Status: DONE. All 9 checks passed on `0796a54`; merged with merge commit `6cee091` at 03:14 UTC. No 1.4.0 tag, no release, no branch deleted. Recorded here after the merge so that the tested head did not change.
+
+## TODO: Restore Objective-C compatibility (2026-11-30)
+
+Prompt, verbatim: "修 OC 兼容"
+
+English: "Fix the Objective-C compatibility."
+
+Context: a client file using the 1.3.0 Objective-C API was compiled against the header generated from the sources of `6cee091` (Xcode 27.2, iOS 15 simulator target): 6 errors. Missing: `cyl_willDeallocWithSelfCallback:`, `cyl_cancelDeallocCallbackWithIdentifier:`, `cyl_cancelAllDeallocCallbacks`, `cyl_executeAtDealloc:`, `-[CYLDeallocExecutor initWithBlock:]` and `CYLDeallocCallbackIllegalIdentifier`.
+
+Requirements: the 1.3.0 selectors keep their names and behaviour (including `nil` blocks); Swift callers are not changed or made ambiguous; CI compiles and runs an Objective-C caller; no release.
+
+Status: DONE for the methods and the constant (2026-11-30); not for two type names and the headers. Restored: the four selectors, `-initWithBlock:` (including `nil` blocks) and `CYLDeallocCallbackIllegalIdentifier`, exported as the case of an `@objc` enum. The two block-taking category methods have Objective-C-only Swift members (`@available(swift, obsoleted: 1.0)`), so Swift calls are unchanged. `Tests/LifecycleTests/CYLObjCCompatTests.m` is built and run by the test runner, which CI already uses. Local results (Xcode 27.2, iOS 27.2 simulator): 99 checks passed in Debug and in Release, 9 of them from Objective-C, including a block with a strong `owner`; the Swift package builds with warnings as errors; `pod lib lint` passed. One difference from 1.3.0 stays: cancel returns `YES` only when a block was removed. Still missing: `CYLDeallocSelfCallback`, `CYLDeallocExecutorBlock` and the old header files. A file with `@import Foundation;` and `@import CYLDeallocBlockExecutor;` compiled (syntax check only, no link or run) against the framework built by the `CYLDeallocBlockExecutor-Framework` scheme. Not checked: Objective-C consumers through CocoaPods or Swift Package Manager. No release.
+
 ## TODO → DONE: record the PR #36 merge score after the merge (2026-11-30)
 
 Prompt (verbatim): "继续完成本pr合并master评分标准中的missing point为合并到master做准备"
@@ -821,6 +841,17 @@ Prompt (verbatim): "继续完成本pr合并master评分标准中的missing point
 Scope: read again the state of the open pull requests and tags, then commit and push the record and open a pull request to `master`. Taken to cover that preparation only: no merge, tag or publication.
 
 Status: DONE (2026-11-30). When checked, `master` was still `6cee091`, #38 and #39 were open and the newest tag was 1.3.0, so the merge score stays 95 / 100. A trial merge (`git merge-tree`) of this change with #38 and with #39, and of #38 with #39, conflicted only in this file.
+
+## DONE for #38, #40 follows: merge #38 and #40 into `master` (2026-11-30)
+
+Prompt (verbatim): "授权> 继续完成本pr合并master评分标准中的missing point为合并到master做准备"
+
+English: "Authorized. Continue completing the missing points of this PR's score for merging into master, to prepare the merge."
+
+Scope: "authorized" answers the report that listed merges as waiting for consent. It is taken to cover merging #38 and #40 only: no version change, tag, release or publication, no removal of the event constants, and no change to #39. The advisor agreed with this reading.
+
+Status: #38 merged as `d6f4fa9` (merge commit, source branch kept), after a check that it was clean with 9 of 9 passing on `73b7d4e` and based on the current `master` (`6cee091`). This branch then merged `master`; the only conflict was in this file, and both sides were kept. #40 is merged only when all checks pass on its new head; that result is a comment on PR #40, because a further commit would create a new head. The merge score stays 95 / 100.
+
 
 ## Design (reviewed by the advisor, 2026-11-22)
 

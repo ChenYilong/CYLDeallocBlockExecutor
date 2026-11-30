@@ -47,6 +47,8 @@ Re-evaluated with SonarCloud's report on CYLTabBarController PR #788 (956 open i
 - Dart (Flutter): libraries namespace everything, `import … as` and `hide` resolve clashes, extensions are named. No prefix needed for collisions; platform channel names and asset paths are global strings: keep a prefix there.
 - ArkTS (HarmonyOS) and JavaScript / TypeScript (React Native, WeChat Mini Program): ES modules namespace code. Global names still clash: custom component tags, global CSS class names, native module names, event names, storage keys, resource names. Keep a prefix on those.
 
+Added 2026-11-30: when the Swift signature has no Objective-C form (for example a block that takes `Unmanaged`), or Objective-C must be able to pass `nil`, `@objc` cannot go on the camelCase member. Declare a separate member with the old selector in `@objc(...)` and hide it from Swift with `@available(swift, obsoleted: 1.0)`. `Tests/LifecycleTests/CYLObjCCompatTests.m` calls every 1.3.0 selector; add a call there for each new one.
+
 ### Applied in this repository (1.4.0)
 
 `cyl_addLifecycleCallback` → `cylAddLifecycleCallback`, and the same for every member listed in [docs/Lifecycle-Callbacks.md](docs/Lifecycle-Callbacks.md); the 1.3.0 names above stay as deprecated shims; `CYLLifecycleEvent`, `CYLLifecycleTiming`, `CYLLifecycleInfo`, `CYLDeallocCallback` keep their names.
