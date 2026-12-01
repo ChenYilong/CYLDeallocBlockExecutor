@@ -970,6 +970,22 @@ English: "Write it into the agent file under the example tag, adding the tag if 
 Status: DONE (2026-12-01). `master` had no `example` tag, so `AGENTS.md` gets one, under the same heading as the unmerged #39 adds; whichever pull request merges second keeps both texts under that heading. The path is the one the owner designated and gave in the prompt. The file was not read, and no AppID is written anywhere. Documents only; no tests ran.
 
 
+## DONE: Windows free-RAM scripts and document (2026-11-30)
+
+Prompt (verbatim):
+
+> 全英文处理本任务：在docs文档中找到或者新建文件，名字为全英文释放RAM文档。区分windows和macos章节，如果该文件已经存在切windows和macos章节已经存在切含有内容则直接阅读文档执行匹配本机的章节。如果章节内容缺失则将你以下执行的脚本相关放进根目录的脚本文件，名字为全英文释放RAM。要求脚本放根目录，文档是一个给开发者开的如何手动调用刚刚那个提到的脚本。如果一个脚本不够用可以在脚本文件夹创建多个脚本，文档采用相对文件路径链接的方式指出脚本位置：开发者会按照该文档找到脚本手动运行。写完后你自己调试一边脚本运行，重点测试的是在模拟器被占用的情况下依然能强制该模拟器重启。
+>
+> 你记录到该文档的任务是：
+>
+> 我确定没有模拟器在调试，关闭以下进程，完成后向所有windows 和macos上的session发送消息 模拟器已经重启，如果在等待模拟器来调试可以重新开始模拟器调试：关闭微信小程序和 关闭鸿蒙模拟器 关闭，关闭ReactNative watchman，关闭graddle 关闭obsidian  关闭android studio 关闭android模拟器，关闭Chrome 关闭所有finder 窗口。包含baidu关键词的app， 关闭oneDeive， 关闭包含 Coplit关键词的app。 关闭jetbrains关键词的app，关闭不活跃的模拟器，不活跃的意思是没有session正在使用模拟器调试。 不活跃的模拟器让他休眠或者关掉。关闭bionic 关闭opencode ，关闭minimax code。关闭textExpander 。调低所有显示器显示亮度接近为全黑。重置模拟器锁。关闭
+> llama-server。
+>  本次插入的是windows章节  关闭obsidian 关闭android studio，，关闭Chrome edge浏览器，重启文件浏览 关闭所有文件浏览 窗口,关闭不活跃的模拟器，不活跃的意思是没有session正在使用模拟器调试。重启本任务需要的模拟器
+
+English: handle the task in English. Find or create the free-RAM document in `docs`, with separate Windows and macOS sections; if the section for this machine has content, follow it, otherwise write the scripts into the root scripts folder and document how a developer runs them by hand, with relative links. Test the scripts, above all that a busy emulator can still be forced to restart. The recorded task is in [Free-RAM.md](Free-RAM.md).
+
+Status: DONE. The entry point is [`Free-RAM.ps1`](../Free-RAM.ps1) with three scripts in [`scripts/free-ram/`](../scripts/free-ram/); the macOS section already existed and is unchanged. A busy, a hung and a stale-locked Android emulator and a busy HarmonyOS emulator were each force-restarted. The cleanup run found a log-file bug that made its Android restart fail; after the fix, two Android restarts passed, the second with `adb shell` attached. Details: [test record](Free-RAM.md#test-record-2026-11-30-windows-11).
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
