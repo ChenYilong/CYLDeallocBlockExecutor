@@ -997,6 +997,16 @@ Update 2026-12-01, after PR #41 was merged: `master` is merged into this branch 
 
 Update 2026-12-01, owner: "修复ci错误" (fix the CI error), then "修复合并冲突" (fix the merge conflict). The CI error was a macOS runner that GitHub never assigned. The conflict came from PR #43; `master` is merged in (`2943de0`), both sides of `AGENTS.md` are kept, and all 10 jobs passed locally on `2943de0`. Status: DONE. Not merged.
 
+## TODO: Re-pin CYLTabBarController to the newest commit of its branch (2026-12-02)
+
+Prompt, verbatim: "repin cyltabbarcontroller 对应分支feat/harmony-animated-item-engines最新commit修复本pr的ci错误"
+
+English: "Re-pin CYLTabBarController to the newest commit of its branch feat/harmony-animated-item-engines, to fix the CI error of this PR."
+
+Context: PR #39 passed all 9 jobs on `c546b74`. The Example pins CYLTabBarController (and its sibling pods CYLAnimatedItem, CYLBadge, CYLUtils) by commit in the `Podfile`, at `e7bb672e`. The upstream branch has since been rewritten (it diverges from that commit) and its newest commit is `09e923ae`. Plan: move the pin, regenerate `Podfile.lock`, run the Example job and the Example app locally (the `ci-cd` order), then push.
+
+Status: DONE (2026-12-02). `Podfile` and `Podfile.lock` now pin all four pods at `09e923ae`; the only other change in the lock file is that CYLUtils now asks for `CYLDeallocBlockExecutor` `>= 1.4, < 3.0` instead of `~> 1.4` (still resolved to this checkout, 1.4.0). On a fresh clone (macOS 27.3, Xcode 27.2, CocoaPods 1.17.0): `pod install` and the Example build pass, and the Example launches on an own iOS 27.2 simulator and shows the Home screen (Log tab not tapped). Not merged.
+
 ## TODO: Let the advisor authorize reads outside the repository (2026-11-30)
 
 Prompt, verbatim (typo included): "跟新agent文件， 遇到访问本仓库访问外权限，请advisor帮我授权， 授权时注意不要阅读与本项目无关的文件夹。避免无关资源消耗。"

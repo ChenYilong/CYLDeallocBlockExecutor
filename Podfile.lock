@@ -34,17 +34,17 @@ PODS:
     - CYLTabBarController/Core
     - CYLTabBarController/CYLAnimatedItemLottieSwift
   - CYLUtils (1.100.0):
-    - CYLDeallocBlockExecutor (~> 1.4)
+    - CYLDeallocBlockExecutor (< 3.0, >= 1.4)
   - lottie-ios (4.6.1)
 
 DEPENDENCIES:
   - CollectionViewClassifyMenu (from `https://github.com/ChenYilong/CollectionViewClassifyMenu.git`, commit `317247e17162a9130b54d68c02c0bb1b2d688cc7`)
-  - CYLAnimatedItem (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `e7bb672ede94742794ad52b208f812d6befbbb7f`)
-  - CYLBadge (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `e7bb672ede94742794ad52b208f812d6befbbb7f`)
+  - CYLAnimatedItem (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `09e923ae40b684ad41b21622d07c9f3ace01a705`)
+  - CYLBadge (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `09e923ae40b684ad41b21622d07c9f3ace01a705`)
   - CYLDeallocBlockExecutor (from `.`)
-  - CYLTabBarController/Core (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `e7bb672ede94742794ad52b208f812d6befbbb7f`)
-  - CYLTabBarController/CYLFlatDesignTabBar (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `e7bb672ede94742794ad52b208f812d6befbbb7f`)
-  - CYLUtils (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `e7bb672ede94742794ad52b208f812d6befbbb7f`)
+  - CYLTabBarController/Core (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `09e923ae40b684ad41b21622d07c9f3ace01a705`)
+  - CYLTabBarController/CYLFlatDesignTabBar (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `09e923ae40b684ad41b21622d07c9f3ace01a705`)
+  - CYLUtils (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `09e923ae40b684ad41b21622d07c9f3ace01a705`)
 
 SPEC REPOS:
   trunk:
@@ -55,18 +55,18 @@ EXTERNAL SOURCES:
     :commit: 317247e17162a9130b54d68c02c0bb1b2d688cc7
     :git: https://github.com/ChenYilong/CollectionViewClassifyMenu.git
   CYLAnimatedItem:
-    :commit: e7bb672ede94742794ad52b208f812d6befbbb7f
+    :commit: 09e923ae40b684ad41b21622d07c9f3ace01a705
     :git: https://github.com/ChenYilong/CYLTabBarController.git
   CYLBadge:
-    :commit: e7bb672ede94742794ad52b208f812d6befbbb7f
+    :commit: 09e923ae40b684ad41b21622d07c9f3ace01a705
     :git: https://github.com/ChenYilong/CYLTabBarController.git
   CYLDeallocBlockExecutor:
     :path: "."
   CYLTabBarController:
-    :commit: e7bb672ede94742794ad52b208f812d6befbbb7f
+    :commit: 09e923ae40b684ad41b21622d07c9f3ace01a705
     :git: https://github.com/ChenYilong/CYLTabBarController.git
   CYLUtils:
-    :commit: e7bb672ede94742794ad52b208f812d6befbbb7f
+    :commit: 09e923ae40b684ad41b21622d07c9f3ace01a705
     :git: https://github.com/ChenYilong/CYLTabBarController.git
 
 CHECKOUT OPTIONS:
@@ -74,16 +74,16 @@ CHECKOUT OPTIONS:
     :commit: 317247e17162a9130b54d68c02c0bb1b2d688cc7
     :git: https://github.com/ChenYilong/CollectionViewClassifyMenu.git
   CYLAnimatedItem:
-    :commit: e7bb672ede94742794ad52b208f812d6befbbb7f
+    :commit: 09e923ae40b684ad41b21622d07c9f3ace01a705
     :git: https://github.com/ChenYilong/CYLTabBarController.git
   CYLBadge:
-    :commit: e7bb672ede94742794ad52b208f812d6befbbb7f
+    :commit: 09e923ae40b684ad41b21622d07c9f3ace01a705
     :git: https://github.com/ChenYilong/CYLTabBarController.git
   CYLTabBarController:
-    :commit: e7bb672ede94742794ad52b208f812d6befbbb7f
+    :commit: 09e923ae40b684ad41b21622d07c9f3ace01a705
     :git: https://github.com/ChenYilong/CYLTabBarController.git
   CYLUtils:
-    :commit: e7bb672ede94742794ad52b208f812d6befbbb7f
+    :commit: 09e923ae40b684ad41b21622d07c9f3ace01a705
     :git: https://github.com/ChenYilong/CYLTabBarController.git
 
 SPEC CHECKSUMS:
@@ -92,9 +92,9 @@ SPEC CHECKSUMS:
   CYLBadge: de5053affcc29847c87cc81897f3e4589753e0b5
   CYLDeallocBlockExecutor: f596e5de54c18a2245d87994137f7f47874a0eaa
   CYLTabBarController: 9fc416a9124e0f58e7645fd70341bbfe1e8eef73
-  CYLUtils: 19d7a6cb5cd02f264279d6b242f842c2825d5048
+  CYLUtils: 43fed9d95cc73e312183a76dd4513baf0872a11d
   lottie-ios: 6467ca7035120c5b0e0acee58bb679cf15875686
 
-PODFILE CHECKSUM: 8f7fcdb6e11fa200e5f6deb4d9dcdbf51e8f1f1d
+PODFILE CHECKSUM: f5b7c3ca85b00b092f240ddc052479472533c5af
 
 COCOAPODS: 1.17.0

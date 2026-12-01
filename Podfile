@@ -17,10 +17,12 @@ project 'CYLDeallocBlockExecutor.xcodeproj'
 # rule names (branch feat/harmony-animated-item-engines, CYLTabBarController PR #824, not merged on 2026-11-30). CollectionViewClassifyMenu comes from feat/harmony (not on its master
 # on 2026-11-30; the earlier pin does not compile with that CYLTabBarController commit), pinned by commit.
 # Owner decision 2026-11-30: pin both unmerged commits. Once they merge, move to the merged commits.
+# Owner, 2026-12-02: the CYLTabBarController pin moves to the newest commit of that branch (09e923ae). The branch was
+# rewritten upstream, so the earlier pin (e7bb672e) is no longer on it.
 CYL_CLASSIFY_MENU = { :git => 'https://github.com/ChenYilong/CollectionViewClassifyMenu.git',
                       :commit => '317247e17162a9130b54d68c02c0bb1b2d688cc7' }
 CYL_TAB_BAR = { :git => 'https://github.com/ChenYilong/CYLTabBarController.git',
-                :commit => 'e7bb672ede94742794ad52b208f812d6befbbb7f' }
+                :commit => '09e923ae40b684ad41b21622d07c9f3ace01a705' }
 
 target 'CYLDeallocBlockExecutor' do
   # With static libraries the pods at the pins above fail to build: the Clang modules of CYLBadge and CYLAnimatedItem
