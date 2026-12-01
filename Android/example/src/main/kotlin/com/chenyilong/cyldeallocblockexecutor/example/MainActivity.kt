@@ -31,6 +31,7 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(android.R.style.Theme_Material_Light_NoActionBar) // leaves the launch screen theme
         // The binding fires `viewDidLoad` / `willMoveToParent` from `onActivityCreated`, which runs inside super.onCreate:
         // the blocks must be added before it.
         val registry = AndroidBinding.controllerOf(this).registry

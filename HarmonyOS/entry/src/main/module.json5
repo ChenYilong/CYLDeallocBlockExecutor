@@ -15,7 +15,7 @@
         "description": "$string:module_desc",
         "icon": "$media:icon",
         "label": "$string:EntryAbility_label",
-        "startWindowIcon": "$media:icon",
+        "startWindowIcon": "$media:cyl_launch_picture",
         "startWindowBackground": "$color:start_window_background",
         "exported": true,
         "skills": [{ "entities": ["entity.system.home"], "actions": ["action.system.home"] }]

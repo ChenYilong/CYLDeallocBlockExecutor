@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modify this file to customize your launch splash screen -->
+<!-- Launch screen: the 2016 CYLTabBarController picture, right-aligned like iOS and centred vertically.
+     The 540x960dp box keeps the 9:16 shape and covers screens up to 960dp tall; taller screens show the background colour above and below. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="?android:colorBackground" />
-
-    <!-- You can insert your own image assets here -->
-    <!-- <item>
+    <item android:drawable="@color/cyl_launch_background_color" />
+    <item
+        android:width="540dp"
+        android:height="960dp"
+        android:gravity="right|center_vertical">
         <bitmap
-            android:gravity="center"
-            android:src="@mipmap/launch_image" />
-    </item> -->
+            android:gravity="fill"
+            android:src="@drawable/cyl_launch_picture" />
+    </item>
 </layer-list>
