@@ -1007,6 +1007,16 @@ Context: PR #39 passed all 9 jobs on `c546b74`. The Example pins CYLTabBarContro
 
 Status: DONE (2026-12-02). `Podfile` and `Podfile.lock` now pin all four pods at `09e923ae`; the only other change in the lock file is that CYLUtils now asks for `CYLDeallocBlockExecutor` `>= 1.4, < 3.0` instead of `~> 1.4` (still resolved to this checkout, 1.4.0). On a fresh clone (macOS 27.3, Xcode 27.2, CocoaPods 1.17.0): `pod install` and the Example build pass, and the Example launches on an own iOS 27.2 simulator and shows the Home screen (Log tab not tapped). Not merged.
 
+## TODO: Swift Package Manager support for the iOS core, for CYLTabBarController's sub-components (2026-12-02)
+
+Prompt, verbatim: "为\ncyltababrcontroller想实现spm支持子组件依赖 cyltababrcontroller core所依赖的子组件能兼容spm依赖吗。需要子组件iOS平台core代码也支持spm方式依赖 请为本仓库iOS core 核心代码支持spm依赖 并更新readme增加spm导入本库core接入方式"
+
+English: "CYLTabBarController wants to support sub-component dependencies through SPM. Can the sub-components that CYLTabBarController Core depends on be consumed through SPM? The iOS core code of the sub-components must also be usable as an SPM dependency: make this repository's iOS core code support SPM, and update the README with how to import this library's core through SPM."
+
+Context: `Package.swift` already exists (added during 1.4.0) and builds in CI (`SPM + Example build`), but the README names only CocoaPods, no released tag contains a `Package.swift` (the newest tag is 1.3.0), and nothing checks that an Objective-C target can use the package. Plan: check Swift and Objective-C consumers, fix what fails, add the SPM entry to the README and `docs/Usage-iOS.md`. Tags and releases stay with the owner.
+
+Status: DONE (2026-12-02). The package already worked, so `Package.swift` is unchanged. Checked on iOS 27.2 / Xcode 27.2: a Swift package and an Objective-C package (`@import`) that depend on it by path build, and a Swift package that depends on it by git URL and commit builds and passes 2 tests. Added `Tests/check-spm-consumers.sh` with `Tests/SPMConsumers/` (Swift and Objective-C) and a CI step for it, the SPM entry in `README.md` and `docs/Usage-iOS.md`. Not done, owner only: the 1.4.0 tag. No released tag has a `Package.swift`, so a version dependency such as `from: "1.4.0"` cannot resolve until that tag exists; until then consumers use a branch or a commit. Not merged.
+
 ## TODO: Let the advisor authorize reads outside the repository (2026-11-30)
 
 Prompt, verbatim (typo included): "跟新agent文件， 遇到访问本仓库访问外权限，请advisor帮我授权， 授权时注意不要阅读与本项目无关的文件夹。避免无关资源消耗。"

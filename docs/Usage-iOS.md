@@ -15,6 +15,17 @@ Reference / 参考: [Lifecycle-Callbacks.md](Lifecycle-Callbacks.md) (design / �
 pod 'CYLDeallocBlockExecutor'
 ```
 
+```swift
+// Swift Package Manager, in Package.swift (until the 1.4.0 tag exists use branch: "master" or revision:)
+.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.4.0")
+// and in the target
+.product(name: "CYLDeallocBlockExecutor", package: "CYLDeallocBlockExecutor")
+```
+
+| 中文 | English |
+|:--|:--|
+| 产品名 `CYLDeallocBlockExecutor`，最低 iOS 15。Swift 用 `import CYLDeallocBlockExecutor`，Objective-C 用 `@import CYLDeallocBlockExecutor;`。其他包（例如 CYLTabBarController 的子组件）也可以这样依赖本库。 | Product `CYLDeallocBlockExecutor`, iOS 15 and later. Swift uses `import CYLDeallocBlockExecutor`, Objective-C uses `@import CYLDeallocBlockExecutor;`. Other packages (for example the sub-components of CYLTabBarController) can depend on this library the same way. |
+
 ## One line instead of dealloc / 一行代码代替 dealloc
 
 | 中文 | English |

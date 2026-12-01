@@ -58,6 +58,24 @@ Chinese first, English second in every pair; code is written once. Details are i
 pod 'CYLDeallocBlockExecutor'
 ```
 
+Swift Package Manager (the core, `iOS 15+`; also for another package's `Package.swift`, such as the sub-components of CYLTabBarController):
+
+```swift
+// Package.swift
+dependencies: [
+    .package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.4.0"),
+],
+targets: [
+    .target(name: "YourTarget", dependencies: [
+        .product(name: "CYLDeallocBlockExecutor", package: "CYLDeallocBlockExecutor"),
+    ]),
+]
+```
+
+| 中文 | English |
+|:--|:--|
+| Xcode：File > Add Package Dependencies，填入仓库地址，选择 `CYLDeallocBlockExecutor`。1.4.0 尚未发布标签：在此之前用 `branch: "master"` 或 `revision: "<提交>"` 代替 `from: "1.4.0"`。Swift 代码 `import CYLDeallocBlockExecutor`；Objective-C 代码 `@import CYLDeallocBlockExecutor;`（用 1.3.0 的 `cyl_` 选择子）。`Tests/check-spm-consumers.sh` 用一个 Swift 包和一个 Objective-C 包检查这两种用法。 | Xcode: File > Add Package Dependencies, enter the repository URL, pick `CYLDeallocBlockExecutor`. The 1.4.0 tag is not published yet: until then use `branch: "master"` or `revision: "<commit>"` instead of `from: "1.4.0"`. Swift code uses `import CYLDeallocBlockExecutor`; Objective-C code uses `@import CYLDeallocBlockExecutor;` (with the 1.3.0 `cyl_` selectors). `Tests/check-spm-consumers.sh` checks both uses with one Swift package and one Objective-C package. |
+
 ```swift
 // Replace dealloc
 foo.cylWillDealloc { owner, identifier in
