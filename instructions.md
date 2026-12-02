@@ -13,6 +13,7 @@ Read this file before reading or writing files in this repository. It inherits t
 - `.agents/skills/cyl-simulator-run/SKILL.md`: the checklist of the "Simulator rules" below.
 - `.agents/skills/cyl-resources/SKILL.md`: how resource images stay identical on every platform (the `resources` tag of `AGENTS.md`).
 - `.agents/skills/cyl-ci-wait/SKILL.md`: what to do while you wait for CI: run `Tests/run-local-ci.sh`, fix failures (the `ci-cd` tag of `AGENTS.md`).
+- `.agents/skills/cyl-git/SKILL.md`: read in full before any git operation; git pulls over HTTP/1.1 (the `git` tag of `AGENTS.md`).
 - `docs/Lifecycle-Callbacks.md`: the task log, the API design and the score.
 
 ## Working rules
