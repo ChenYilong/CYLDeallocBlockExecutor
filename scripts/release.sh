@@ -7,7 +7,7 @@
 #   scripts/release.sh bump <x.y.z>         # set s.version and the SPM `from:` versions in README.md and docs/*.md
 #   scripts/release.sh push                 # pod trunk push (the tag must already be pushed)
 #   scripts/release.sh github-release <tag> # GitHub Release with generated notes (once per tag)
-#   scripts/release.sh xcframework          # build build/CYLDeallocBlockExecutor.xcframework.zip (Carthage binary, optional)
+#   RELEASE_REF=<tag> scripts/release.sh xcframework  # (RELEASE_REF defaults to HEAD) build build/CYLDeallocBlockExecutor.xcframework.zip (Carthage binary, optional)
 #   scripts/release.sh publish <tag>        # check-tag, lib, push, github-release (what the Release workflow runs)
 #
 # Release flow: `bump` on a branch from master -> pull request, CI -> merge -> tag the merge commit with the same
@@ -91,7 +91,7 @@ build_xcframework() {
   command -v carthage >/dev/null 2>&1 || { echo "error: carthage is not installed (brew install carthage)" >&2; exit 1; }
   root=$PWD
   work=$(mktemp -d "${TMPDIR:-/tmp}/cyl-xcframework.XXXXXX")
-  git archive HEAD | tar -x -C "$work"
+  git archive "${RELEASE_REF:-HEAD}" | tar -x -C "$work"
   (cd "$work" && carthage build --no-skip-current --use-xcframeworks --platform iOS)
   mkdir -p "$root/build"
   rm -f "$root/build/$ASSET"
