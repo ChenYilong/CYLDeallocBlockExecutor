@@ -62,7 +62,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
-      - run: shellcheck Tests/*.sh
+      - run: shellcheck Tests/*.sh scripts/release.sh
       # Guards: no image or video under docs/ (they belong to the image repository, AGENTS.md tag `assets`), and
       # Package.swift and the podspec describe the same library.
       - name: No images under docs/

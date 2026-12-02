@@ -1,0 +1,25 @@
+# Releasing CYLDeallocBlockExecutor
+
+Owner-ordered 2026-12-02. The script is [`scripts/release.sh`](../scripts/release.sh), adapted from `scripts/pod-lint.sh` of CYLTabBarController. Merging, tagging and publishing are the owner's decisions; the script never merges or tags.
+
+## Flow
+
+1. `sh scripts/release.sh bump <x.y.z>` on a branch from `master`: sets `s.version` in `CYLDeallocBlockExecutor.podspec` and the SPM `from:` version in `README.md` and `docs/*.md`.
+2. Pull request, CI green, merge.
+3. Tag the merge commit with the same version (annotated tag) and push only that tag: `git tag -a <x.y.z> <commit> -m "..."`, `git push origin refs/tags/<x.y.z>`.
+4. The workflow `.github/workflows/release.yml` runs on the tag (it needs the repository secret `COCOAPODS_TRUNK_TOKEN`), or run it by hand on a machine with a CocoaPods trunk session: `sh scripts/release.sh publish <x.y.z>`.
+
+## What `publish <tag>` does
+
+| Step | Command | Fails when |
+| :-- | :-- | :-- |
+| 1. Check | `check-tag <tag>` | the tag is not `s.version`, or is not on `origin` |
+| 2. Lint | `pod lib lint --allow-warnings` | the podspec does not lint |
+| 3. CocoaPods | `pod trunk push --allow-warnings` | no trunk session (`pod trunk me`) or the version already exists |
+| 4. GitHub Release | `gh release create <tag> --verify-tag --generate-notes` | the tag is missing; an existing release is kept |
+
+The Carthage XCFramework (`scripts/release.sh xcframework`, then `gh release upload <tag> build/CYLDeallocBlockExecutor.xcframework.zip`) is optional: Carthage builds this repository from source, and the job `carthage` of `ci.yml` checks that.
+
+## Swift Package Manager
+
+The tag is the release: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.4.0")`. Do not move or delete a published tag.

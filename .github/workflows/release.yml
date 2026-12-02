@@ -1,0 +1,60 @@
+# Release on a version tag (for example 1.4.1), on a GitHub-hosted macOS runner (`macos-26`, or the repository variable
+# MACOS_RUNNER). Adapted from CYLTabBarController's release.yml.
+#   1. The tag must equal `s.version` in CYLDeallocBlockExecutor.podspec (`scripts/release.sh check-tag`).
+#   2. `pod lib lint`, then `pod trunk push` with the repository secret COCOAPODS_TRUNK_TOKEN.
+#   3. A GitHub Release with generated notes, and the Carthage XCFramework attached to it.
+# `workflow_dispatch` publishes a tag that already exists (for example when the secret was set after the tag was pushed).
+name: Release
+
+on:
+  push:
+    tags: [ '[0-9]+.[0-9]+.[0-9]+' ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to publish (equal to s.version)
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish ${{ github.event.inputs.tag || github.ref_name }}
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    timeout-minutes: 60
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+          fetch-depth: 0
+      - name: Versions
+        run: |
+          xcodebuild -version
+          pod --version
+      - name: Tag matches the podspec version
+        run: sh scripts/release.sh check-tag "$TAG"
+      - name: Publish to CocoaPods trunk
+        env:
+          COCOAPODS_TRUNK_TOKEN: ${{ secrets.COCOAPODS_TRUNK_TOKEN }}
+        run: |
+          if [ -z "$COCOAPODS_TRUNK_TOKEN" ]; then
+            echo "::error::The repository secret COCOAPODS_TRUNK_TOKEN is not set."
+            exit 1
+          fi
+          pod lib lint CYLDeallocBlockExecutor.podspec --allow-warnings
+          pod trunk push CYLDeallocBlockExecutor.podspec --allow-warnings
+      - name: GitHub Release
+        run: sh scripts/release.sh github-release "$TAG"
+      - name: Carthage XCFramework on the release
+        run: |
+          brew list carthage >/dev/null 2>&1 || brew install carthage
+          sh scripts/release.sh xcframework
+          gh release upload "$TAG" build/CYLDeallocBlockExecutor.xcframework.zip --clobber

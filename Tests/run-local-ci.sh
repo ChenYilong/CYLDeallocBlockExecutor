@@ -32,7 +32,7 @@ new_sim() { # name -> UDID, booted
 }
 drop_sim() { xcrun simctl shutdown "$1" > /dev/null 2>&1; xcrun simctl delete "$1" > /dev/null 2>&1; }
 
-job shellcheck bash -c 'shellcheck Tests/*.sh'
+job shellcheck bash -c 'shellcheck Tests/*.sh scripts/release.sh'
 job node bash -c 'set -e; node Tests/check-no-dependencies.mjs; (cd ReactNative && node --test "test/*.test.ts"); (cd HarmonyOS && node --import ./test/register.mjs --test "test/*.test.ts"); (cd MiniProgram && node --test "test/*.test.js")'
 job guards bash -c 'set -e; bash Tests/check-no-docs-images.sh; bash Tests/check-spm-podspec-parity.sh'
 job consumers bash Tests/check-spm-consumers.sh

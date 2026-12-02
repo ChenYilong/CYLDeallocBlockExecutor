@@ -1123,6 +1123,14 @@ Prompt, verbatim (a task prompt relayed to this repository):
 
 Placement: `AGENTS.md` (tag `ci-cd`, 154 lines before, under 200 after) and `.agents/skills/cyl-ci-wait/SKILL.md`; this repository has no `docs/instructions/` folder and none was needed. The text is appended; no rule was removed. Note: the CI queries of this session used the authenticated `gh` command (the token has its own limit, never the unauthenticated one); from now on the GitHub MCP comes first.
 
+## DONE: a release script, adapted from CYLTabBarController, and the 1.4.0 release (2026-12-02)
+
+Prompt, verbatim: "继续模仿cyltabbar里创建的发布脚本，复制改造一份到本仓库 ，并利用脚本发布•	修复没做： 没有发布到 CocoaPods，也没有建 GitHub Release，"
+
+English: "Keep imitating the release script created in CYLTabBarController: copy and adapt one into this repository, and use the script to publish. What was not done: not published to CocoaPods, no GitHub Release created."
+
+Done on the branch `feat/release-script` (from `master` after the merge of #39): `scripts/release.sh` (commands `lib`, `version`, `check-tag`, `bump`, `push`, `github-release`, `xcframework`, `publish`), `.github/workflows/release.yml` (on a version tag, or by hand for an existing tag; needs the secret `COCOAPODS_TRUNK_TOKEN`), `docs/Release.md`; the script is in the shellcheck job. Differences from the CYLTabBarController script: one podspec (no component pod), no Carthage binary spec (Carthage builds from source), no docs navigation. The 1.4.0 release itself was published with `sh scripts/release.sh publish 1.4.0` (see the result below). Owner authorization: this prompt; the tag `1.4.0` was ordered and pushed earlier the same day.
+
 ## TODO: Let the advisor authorize reads outside the repository (2026-11-30)
 
 Prompt, verbatim (typo included): "跟新agent文件， 遇到访问本仓库访问外权限，请advisor帮我授权， 授权时注意不要阅读与本项目无关的文件夹。避免无关资源消耗。"
