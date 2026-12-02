@@ -1526,6 +1526,12 @@ Score = 100 × (rows of both tables whose last column is not `TODO`) / (all rows
 
 **Fix (2026-11-24, from CYLTabBarController PR #823).** A scroll view already on screen when a global scroll observer was added (an app switches "pause while scrolling" on later) was not observed until the next `viewDidAppear`: real flicks gave 0 / 0. Now `CYLLifecycleCenter.addCallback(for: .scrollWillBeginDragging / .scrollDidEndDragging / .scrollDidEndScrolling)` attaches to the content scroll view of every loaded view controller that is in a window (walks the scenes' windows, children and presented controllers; `UIApplication` is reached by name so app extensions still compile, where it does nothing). Test: "a global scroll observer added later attaches to the scroll view already on screen" (85 / 85, Debug and Release, iOS 17 simulator). Scroll views that are not a view controller's content scroll view (for example inside a cell) still need `cylObserveScrolling(of:)`, or a block on the view.
 
+## Task log: SwiftPM source mirror CYLDeallocBlockExecutor-Swift (2026-12-03)
+
+**DONE (mirror created, tagged 1.4.0, cold resolve 120 KB and iOS Simulator build verified; PR open).** Prompts (verbatim): "advisor评估本仓库是否有必要为了cyltabbar的spm瘦身而模仿cvcm仓库Create the empty repo ChenYilong/CollectionViewClassifyMenu-Swift.请advisor给出建议，sonnet执行"; "并为 CYLDeallocBlockExecutor 以及 CYLDeallocBlockExecutor-Swift(打标签、模仿cyltabbar 发布脚本 发布 ，完成cyltabbar spm瘦身通知所有集成方更新tag 版本号依赖 master为准".
+
+Decision: the mirror is for this repository (it is most of the tab bar's cold download); library files of master equal tag 1.4.0, so no new version is needed. `scripts/sync-swift-mirror.sh <tag>` (modelled on CYLTabBarController's `sync-spm-mirror.sh`) and `scripts/release.sh mirror <tag>` keep it in sync.
+
 ## Task log: git pulls over HTTP/1.1 (2026-12-02)
 
 **DONE.** Prompt (verbatim, translated parts kept in the owner's words): "Find this project's instructions files … confirm the classification first. If an agent/Claude file goes over the 200-line limit per file, put it in a suitable file of `docs/instructions` first … and the skills files; if none exist, add files so the write succeeds; write everything in English, and run the instruction below once in this task: Before any git operation, read the git tag file in full, then run git. Update the ci-cd tag in English with this experience, and with the git tag: pull git over HTTP/1.1, with priority over HTTP/2, to avoid the HTTP/2 stream being cancelled when the large CYLTabBarController repository is downloaded."
@@ -1566,9 +1572,3 @@ Decision table, run locally with a stub of `gh` that lists the green commits, on
 | `workflow_dispatch` | `code=true` |
 
 shellcheck of both scripts and YAML parsing of `ci.yml` pass. Not yet shown: the GitHub runs (a code run, then a documents-only push on top of it with `changes` passed and every other job `skipped`). Required checks: the job names are unchanged; which checks the branch rules require is the owner's decision (the job names are `changes (documents only?)`, `shellcheck`, `SPM + Example build`, `SPM remote consumer (cold, by revision)`, `Carthage`, `pod lib lint`, `Lifecycle tests (debug)`, `Lifecycle tests (release)`, `Node suites (React Native, HarmonyOS, Mini Program)`, `Android (core and binding)`, `Flutter (analyze and test)`).
-
-## Task log: SwiftPM source mirror CYLDeallocBlockExecutor-Swift (2026-12-03)
-
-**DONE (mirror created, tagged 1.4.0, cold resolve 120 KB and iOS Simulator build verified; PR open).** Prompts (verbatim): "advisor评估本仓库是否有必要为了cyltabbar的spm瘦身而模仿cvcm仓库Create the empty repo ChenYilong/CollectionViewClassifyMenu-Swift.请advisor给出建议，sonnet执行"; "并为 CYLDeallocBlockExecutor 以及 CYLDeallocBlockExecutor-Swift(打标签、模仿cyltabbar 发布脚本 发布 ，完成cyltabbar spm瘦身通知所有集成方更新tag 版本号依赖 master为准".
-
-Decision: the mirror is for this repository (it is most of the tab bar's cold download); library files of master equal tag 1.4.0, so no new version is needed. `scripts/sync-swift-mirror.sh <tag>` (modelled on CYLTabBarController's `sync-spm-mirror.sh`) and `scripts/release.sh mirror <tag>` keep it in sync.

@@ -14,6 +14,9 @@ MIRROR_URL="${CYL_SWIFT_MIRROR_URL:-https://github.com/ChenYilong/CYLDeallocBloc
 cd "$(dirname "$0")/.."
 SRC="$PWD"
 GIT=(git -c http.version=HTTP/1.1)
+if command -v gh > /dev/null 2>&1; then
+  GIT+=(-c credential.helper= -c "credential.helper=!gh auth git-credential")
+fi
 
 "${GIT[@]}" fetch -q origin "refs/tags/$TAG:refs/tags/$TAG" 2> /dev/null || true
 if ! "${GIT[@]}" ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null 2>&1; then
@@ -46,4 +49,8 @@ fi
 git remote get-url origin > /dev/null 2>&1 || git remote add origin "$MIRROR_URL"
 git tag -a "$TAG" -m "Mirror of CYLDeallocBlockExecutor $TAG ($SHA)"
 "${GIT[@]}" push -q origin "HEAD:refs/heads/master" "refs/tags/$TAG"
+if command -v gh > /dev/null 2>&1 && ! gh release view "$TAG" --repo "${MIRROR_URL%.git}" > /dev/null 2>&1; then
+  gh release create "$TAG" --repo "${MIRROR_URL%.git}" --verify-tag --title "$TAG" \
+    --notes "Source mirror of CYLDeallocBlockExecutor $TAG ($SHA). Notes: https://github.com/ChenYilong/CYLDeallocBlockExecutor/releases/tag/$TAG"
+fi
 echo "Mirror master is at $(git rev-parse --short HEAD) with tag $TAG (source $SHA)."
