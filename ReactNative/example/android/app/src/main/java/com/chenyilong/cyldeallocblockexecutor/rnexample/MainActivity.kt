@@ -10,6 +10,7 @@ class MainActivity : ReactActivity() {
 
   // react-native-screens: restoring fragments from a saved state crashes after process death, so start without one.
   override fun onCreate(savedInstanceState: Bundle?) {
+    setTheme(R.style.AppTheme) // leaves the launch screen theme
     super.onCreate(null)
   }
 

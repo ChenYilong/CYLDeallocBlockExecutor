@@ -1173,6 +1173,36 @@ English: "Write it into the agent file under the example tag, adding the tag if 
 Status: DONE (2026-12-01). `master` had no `example` tag, so `AGENTS.md` gets one, under the same heading as the unmerged #39 adds; whichever pull request merges second keeps both texts under that heading. The path is the one the owner designated and gave in the prompt. The file was not read, and no AppID is written anywhere. Documents only; no tests ran.
 
 
+## DONE: use the 2016 launch picture on the Android and HarmonyOS examples (2026-12-01)
+
+Prompts (verbatim):
+
+> 启动图保持统一，不能是空白页，模仿cyltabbarcontroller项目中iOS某一个example中使用2016年那张图片局中显示
+
+> 在本session构建完成现在做不了构建，也不能推送。后台任务拿到锁后我会接着做：1. 构建本库 Android 示例、Flutter、React Native 和 HarmonyOS。2. 在模拟器上冷启动，查看启动画面。
+
+> continue
+
+English: keep the launch screen the same everywhere, not blank, using the 2016 picture of a CYLTabBarController iOS example; build the Android, Flutter, React Native and HarmonyOS examples and look at the launch screen after a cold start on an emulator. The later decision for iOS (fill the screen, right-aligned) is followed where a platform allows a full-screen picture. The picture files are byte copies of blobs `20713d45` and `37424d63` from this repository (added in `c6e0a77`).
+
+Status: DONE for what the available emulators can show; see "Not seen" below.
+
+Builds (2026-12-01, base `eaac4a3` plus this change): the Android library example, the Flutter example (android-x64, debug), the React Native example (x86_64, debug) and the HarmonyOS entry HAP (unsigned) build.
+
+Cold starts recorded on AVD `CYL_Second_API_37` (API 37, 1080×2400, 420dpi):
+
+- First recording of the library example: the splash drew the picture much larger than the declared 78dp and the circular mask cut off its top and bottom. `cyl_splash_icon.xml` now declares 50×89dp.
+- Second recording, all three: the splash shows the whole picture, about 89×158dp, centred on `#FDC46A`. The "@" cut at the right edge is part of the original picture.
+- After the splash, the library and Flutter examples show their first page. The React Native debug build showed a white page and then the system's nearby-devices permission dialog; Metro was not running, so its first page was not checked.
+
+![Cold-start splash of the three Android examples](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/launch-splash-android-examples-api37.png)
+
+Cold start on the HarmonyOS emulator `Mate 70 Pro` (6.0.0.112, API 21), unsigned HAP: the launch window shows the whole picture, centred on `#FDC46A` (captured during the opening animation), and then the first page appears.
+
+![HarmonyOS launch window and first page](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/launch-splash-harmonyos-mate70pro.png)
+
+Not seen: the right-aligned layout used below Android 12 (no emulator image of API 30 or lower is available on this machine).
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launch screen of MainActivity; onCreate switches back to the application theme. -->
+    <style name="cyl_LaunchTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/cyl_launch_background</item>
+    </style>
+</resources>

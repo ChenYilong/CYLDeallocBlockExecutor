@@ -35,7 +35,7 @@ This repository has no `CrossPlatform/` folder. The ports are the top-level fold
 
 ## Launch picture targets (added 2026-11-30)
 
-The picture is `Example/Assets.xcassets/LaunchPicture.imageset` (750×1334 and 1242×2208). The Flutter and React Native iOS examples hold the same two files in their own `LaunchPicture.imageset`, and the three `LaunchScreen.storyboard` files use the same layout: fill the screen, keep the aspect ratio, align right. Android 12+ and HarmonyOS show the app icon instead; see `docs/Merge-Readiness-PR36.md`, section 11.
+The picture is `Example/Assets.xcassets/LaunchPicture.imageset` (750×1334 and 1242×2208). The Flutter and React Native iOS examples hold the same two files in their own `LaunchPicture.imageset`, and the three `LaunchScreen.storyboard` files use the same layout: fill the screen, keep the aspect ratio, align right. The Android examples (library, Flutter, React Native) and the HarmonyOS entry use the same picture (updated 2026-12-01). Below Android 12 the launch window shows it in a 540×960dp box, right-aligned and centred vertically. Android 12+ allows only an icon on one colour in the system splash, so those examples show the whole picture small and centred on `#FDC46A`. `cyl_splash_icon.xml` declares it as 50×89dp; the system enlarges it, to about 89×158dp on an API 37 emulator, and the whole picture stays inside the circular mask (a 78×139dp declaration was clipped). The layout for versions below Android 12 has not been seen on a device or emulator. HarmonyOS uses the picture as `startWindowIcon` on the same colour.
 
 ## Checklist
 
