@@ -1295,6 +1295,34 @@ English: handle the task in English. Find or create the free-RAM document in `do
 
 Status: DONE. The entry point is [`Free-RAM.ps1`](../Free-RAM.ps1) with three scripts in [`scripts/free-ram/`](../scripts/free-ram/); the macOS section already existed and is unchanged. A busy, a hung and a stale-locked Android emulator and a busy HarmonyOS emulator were each force-restarted. The cleanup run found a log-file bug that made its Android restart fail; after the fix, two Android restarts passed, the second with `adb shell` attached. Details: [test record](Free-RAM.md#test-record-2026-11-30-windows-11).
 
+## TODO → DONE (fix awaiting CI): find the cause of two intermittent Lifecycle tests (2026-12-02)
+
+Prompt (verbatim): "查清那两个偶发失败的 Lifecycle 测试原因"
+
+English: "Find the cause of the two intermittent Lifecycle tests."
+
+Scope: "viewWillTransition with size (scene rotation)" and "a flick resumes once the deceleration is over, without another offset change" in `Tests/LifecycleTests/main.swift`, which failed once in the release job of the `master` run for `da91b77` and passed on the same tree and on `eaac4a3`. Reading the logs and the test code first; a fix only if the cause is clear. iOS cannot run on this Windows machine: no claim about the cause is made without evidence from a log or the code.
+
+Acceptance (100, pass 60): the failing runs' logs read and the failing lines quoted (30); the cause named from the code with the line that makes it timing-dependent (40); a fix or a recorded decision,Status: cause found from the logs and the code (2026-12-02); the fix is test-only and has not run yet (no Swift toolchain on Windows, no `mac` session listed, so the iOS jobs of the pull request are the run).
+
+**Confirmed (log and code):**
+
+- Both launches of the test app run in one job (`Tests/run-lifecycle-tests.sh`: the second with `-exchangeFirst`). On `da91b77`, launch 1 failed two tests, launch 2 only the rotation test; `da91b77` has the same tree as `eb11123`, which passed all 9 jobs, so #42 did not cause it. The older failed lifecycle runs I could read (23 November) failed a different test, long fixed; the rotation test passed in the other runs I read.
+- Step 13 requested a scene rotation and checked `sizes` after a fixed 2 s (`asyncAfter(.now() + 2)`). Launch 1: `FAIL viewWillTransition with size (scene rotation) []` exactly 2 s after the request.
+- Step 10 registered three callbacks on `appearing` (trait change, safe area, layout margins) that were never cancelled and write into the global `log`.
+- The flick test then failed with `["pause", "margins", "safeArea", "trait:2", "resume"]`: `resume` did fire (the 60 Hz poll works); the three extra entries are what those callbacks write. `runObservableTests` has no turn of the main run loop before the flick's first `spin(0.1)`, so anything that arrives late is delivered there.
+- Neither launch printed `INFO geometry update error`, so the system did not reject the request.
+
+**Inferred, not measured:** the rotation was delivered late: after 2 s, and at the flick test's first run-loop turn in launch 1. No callback printed a timestamp. The runner was loaded: `runObservableTests` took about 5.8 s up to the flick in launch 1, under 0.7 s in all of launch 2.
+
+**Open:** why launch 2 had no rotation 2 s after the request. Either it was slower than that, or it did not happen (for example the scene was already in the target orientation, or the request was ignored). The fix prints what is needed to tell the cases apart.
+
+**Fix (`Tests/LifecycleTests/main.swift` only):** the three step-10 callbacks are cancelled once checked; step 13 prints the scene orientation before the request, asks for portrait if the scene is already landscape, waits for the rotation (poll every 0.1 s, at most 20 s) instead of a fixed 2 s, prints `INFO scene rotation seen: <bool>, after <s> s, orientation now <n>`, and lets the run loop turn 0.5 s before the next tests. The library is not implicated for launch 1: its callbacks fired, late.
+
+**To read from CI:** the four `INFO scene rotation seen` lines (two launches, debug and release). Above 2 s confirms the slow rotation directly; all fast means the fix is consistent with the cause but does not prove it. run (30).
+
+Status: TODO.
+
 ## Design (reviewed by the advisor, 2026-11-22)
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
