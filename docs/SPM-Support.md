@@ -1,0 +1,154 @@
+# Swift Package Manager support of the iOS core
+
+This document is in English only. It assesses how well this repository works as a Swift Package Manager (SwiftPM) dependency, sets the
+scoring rubric and the acceptance gates, and gives the plan. It was written on 2026-12-02 after reading CYLTabBarController's
+[Swift package slimming](https://github.com/ChenYilong/CYLTabBarController/blob/feat/harmony-animated-item-engines/docs/Swift-Package-Slimming.md)
+and [on-demand engines](https://github.com/ChenYilong/CYLTabBarController/blob/feat/harmony-animated-item-engines/docs/Swift-Package-On-Demand-Engines.md)
+documents (branch `feat/harmony-animated-item-engines`). The score rules are the same ones: a row scores only when its command and its output
+are in this document; measured results are kept apart from untested ones. 1 MB is 1,000,000 bytes unless a tool prints MiB.
+
+**Who needs what.** CYLTabBarController (Core, `CYLUtilsKit`) depends on this library. For its SwiftPM support to work, this library must be a
+package that others can resolve, build and download cheaply. The reviewer of this assessment is the advisor of the session; the plan is
+written so that a Sonnet session can run the code steps.
+
+## Verdict
+
+**Score on 2026-12-02: 43 / 100.** The package itself works in Swift and in Objective-C. What holds the score down is **versioning** (no
+release tag contains `Package.swift`; tags are the owner's) and the **download size** (about 40 MB cold, against a goal of 10 MB). One
+fact decides the order of the work, and it was tested (see "Measured: a version cannot depend on a revision"): SwiftPM refuses a package
+that is required by version (`from:`) when that package pins a dependency by revision. CYLTabBarController pins this library by
+`revision:`, so **no project can depend on CYLTabBarController by version until this repository has a tag and CYLTabBarController uses it.**
+
+## Scoring rubric (100 points, fixed on 2026-12-02)
+
+| Row | Criterion | Pts | Now | Evidence or gap |
+|:--|:--|--:|--:|:--|
+| | **A. Builds and consumers** | **25** | **15** | |
+| A1 | Package builds for the iOS Simulator, warnings as errors | 5 | 5 | CI job `SPM + Example build`, completed green on `c546b74` (run 46481889143) |
+| A2 | A Swift package consumer by path builds | 4 | 4 | `Tests/check-spm-consumers.sh`, run locally on `99fbeda`: `** BUILD SUCCEEDED **` |
+| A3 | An Objective-C package consumer (`@import`) builds | 4 | 4 | same script, same run |
+| A4 | A remote-URL consumer: cold cache, the current SHA, tests on a simulator | 5 | 2 | resolve measured below; tests passed only for the pre-rewrite `c642323`, which no longer exists |
+| A5 | An Objective-C **app** in a real Xcode project builds | 4 | 0 | not done |
+| A6 | A Swift 6 language-mode consumer compiles | 3 | 0 | not tested |
+| | **B. Versions and identity** | **25** | **2** | |
+| B1 | A release tag that contains `Package.swift`, so `from:` resolves | 12 | 0 | no tag has it; the newest is 1.3.0. Owner |
+| B2 | A CI check that `Package.swift` and the podspec agree (platform, sources, Swift version) | 5 | 0 | not done |
+| B3 | All dependents use one URL and one current revision, fetchable by a plain clone | 6 | 0 | see "Dependents" below |
+| B4 | A consumer whose manifest is tools-version 5.9 resolves | 2 | 2 | the consumers above are 5.9 |
+| | **C. Download size** | **30** | **11** | rules below the table |
+| C1 | This package's `repositories/` share, cold: at most 10 MB = 15, at most 50 MB = 7 | 15 | 7 | 39.6 MB, measured below |
+| C2 | This package's `checkouts/` share: at most 5 MB = 5, at most 15 MB = 2 | 5 | 0 | 15.5 MB, measured below |
+| C3 | No image under `docs/` in any head or tag, plus a CI guard | 5 | 3 | no image left (checked on the rewrite); the guard is missing |
+| C4 | SwiftPM, CocoaPods and a plain clone side by side, with the conditions | 5 | 1 | the plain clone is measured; CocoaPods is not |
+| | **D. CI and documents** | **20** | **15** | |
+| D1 | The consumer step is green on GitHub | 4 | 2 | local only; the run of `fc8da8c` had not finished when this was written |
+| D2 | A remote-URL consumer job in CI: push events, `revision: $GITHUB_SHA`, cold | 3 | 0 | not done |
+| D3 | CocoaPods, Carthage and the Example are unaffected | 3 | 3 | the nine jobs of `ci.yml` were green on `c546b74` |
+| D4 | SPM entries in the README and `docs/Usage-iOS.md`, honest about the missing tag | 3 | 3 | done in `99fbeda` |
+| D5 | This document: measured kept apart from untested, wrong claims corrected | 4 | 4 | this file and its corrections section |
+| D6 | A map of CYLTabBarController's rows to this repository | 3 | 3 | the next section |
+
+**Measuring C1 and C2:** a consumer package that depends on this repository by URL, a new `-clonedSourcePackagesDirPath`, the package
+cache switched off (`-disablePackageRepositoryCache`), no `Package.resolved`, then `du -sk` of this package's folders in `repositories/`
+and `checkouts/`. A score of 95 or more is needed, together with all gates below.
+
+## Acceptance gates (all must hold)
+
+1. A cold remote-URL consumer resolves and builds, in Swift and in Objective-C, and its tests pass on an own simulator. Until the tag
+   exists the consumer uses the final head SHA.
+2. This package's `repositories/` share is 10 MB or less, measured cold (row C1).
+3. `from: "1.4.0"` resolves.
+4. GitHub CI is green on the final head, including the consumer steps.
+5. Every dependent uses one URL and one current revision or tag.
+6. A CI guard prevents any image under `docs/`.
+
+## What CYLTabBarController's rubric needs from this repository
+
+| Its row | What it asks | Here, 2026-12-02 |
+|:--|:--|:--|
+| 3b | The CYLDeallocBlockExecutor share is 10 MB or less | **39.6 MB** (it measured 78.0 MB before the rewrite). Not met |
+| 4c | A remote URL consumer works cold | Works: resolve in 18 s on one network |
+| 4d | An Objective-C app builds in Xcode | The Objective-C **package** consumer builds; a real app project is plan step 7 |
+| 4e | One URL and one revision across the dependents; a 5.9-manifest consumer resolves | 5.9 resolves. The revision is not one yet (next section) |
+
+**Dependents.** CYLTabBarController pins `4276a6da` (its `Package.swift` and `Podfile`); CYLSearchViewController pins `eab21d10`. The history
+rewrite of this repository on 2026-12-02 changed both: `4276a6da` is now `1131f555`, `eab21d10` is now `d8d1470a`. The two pins were also
+three commits apart before. Until a tag exists they must at least use the same revision. Moving a pin belongs to each dependent's session.
+
+## Measured: a remote consumer, cold (2026-12-02)
+
+Conditions: Xcode 27.2 (Swift 6.4.2), a tools-version 5.9 package that depends on this repository by URL and `revision:
+fc8da8c399b64049a7e1b8ef2313bcc96c22c1ed`, a new `-clonedSourcePackagesDirPath`, `-disablePackageRepositoryCache`, no `Package.resolved`,
+the network of this Mac. One run, so the time is not a benchmark.
+
+```
+xcodebuild -resolvePackageDependencies -clonedSourcePackagesDirPath <new folder> -disablePackageRepositoryCache
+  -> exit 0 in 18 s: "Fetching from https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", "Checking out fc8da8c… of package"
+du -sk repositories/*   -> 39.6 MB   (git size-pack 39.42 MiB; 37 refs/heads, 41 refs/pull, 6 refs/tags)
+du -sk checkouts/*      -> 15.5 MB
+```
+
+For comparison, from the same repository on the same day: a plain clone of heads and tags, 25 MB; `git archive master Package.swift
+CYLDeallocBlockExecutor LICENSE`, **0.10 MB** (what SwiftPM needs to build the library). So the library is 0.10 MB of a 15.5 MB checkout.
+SwiftPM clones with `git clone --mirror`, so the 41 `refs/pull` references count (see the slimming document of CYLTabBarController).
+
+## Measured: a version cannot depend on a revision (2026-12-02)
+
+Three local git repositories, Swift 6.4.2: `C` (tagged `1.0.0`); `B` (tagged `1.0.0`) depends on `C` by `revision:`; `A` depends on `B` with
+`from: "1.0.0"`. `swift package resolve` in `A`:
+
+```
+error: Dependencies could not be resolved because root depends on 'b' 1.0.0..<2.0.0.
+'b' >= 1.0.0 cannot be used because no versions of 'b' match the requirement 1.0.1..<2.0.0 and package 'b' is required using a
+stable-version but 'b' depends on an unstable-version package 'c'.
+```
+
+So as long as CYLTabBarController (or its source mirror) requires this library by `revision:`, a project that requires CYLTabBarController by
+version cannot resolve. A project that requires it by `branch:` can. This is why row B1 carries the most points.
+
+## Measured earlier today (kept for the record)
+
+- Before the history rewrite a peer measured 78 MB for the mirror clone of this repository (76 MB pack, 84 references).
+- A Swift package consumer and an Objective-C package consumer (`@import CYLDeallocBlockExecutor`) built for the iOS Simulator by path, and a
+  Swift consumer by URL and commit passed 2 tests on an iOS 27.2 simulator (before the rewrite; the commit has a new ID now).
+
+## Not tested
+
+- A real Objective-C **app** project with the package added in Xcode (row A5).
+- A Swift 6 language-mode consumer and strict concurrency (row A6).
+- The same configuration through CocoaPods (row C4).
+- Whether `from:` resolves for this package alone: it needs a tag, which only the owner can create. Until then the README says to use
+  `branch:` or `revision:`.
+
+## Plan
+
+**Code steps for a Sonnet session**, static code first, then one test batch, then one push (CI is the scarce resource):
+
+| Step | Rows | What to do | Done when |
+|:--|:--|:--|:--|
+| 1 | A4, D2 | A CI job `spm-remote-consumer`, **push events only**: a consumer package by `url:` and `revision: $GITHUB_SHA`, cold cache paths, builds for the iOS Simulator and runs a test | The job is green on a pushed head and fails on a head that breaks the package |
+| 2 | A6 | A consumer fixture compiled with `-swift-version 6`. If the public API gives errors, **stop and report them**: changing a published API is the owner's call | Builds, or the error list is in this document |
+| 3 | B2 | `Tests/check-spm-podspec-parity.sh`: platform, Swift version and source folder of `Package.swift` equal the podspec's; a CI step; shellcheck clean | Fails when one side changes |
+| 4 | C3 | `Tests/check-no-docs-images.sh`: fails on any image under `docs/` in the checkout; a CI step | Fails on a test image |
+| 5 | A5 | An Objective-C app fixture (`.xcodeproj`) with a local package reference, built in CI. Lowest priority | `xcodebuild` builds it |
+
+**Owner items** (stated, not asked):
+
+- **B1, the largest row: the release tag.** A tag that contains `Package.swift` (1.4.0 is planned and unreleased) is needed before any
+  version requirement resolves, and CYLTabBarController must then require this library by version. Tags and releases are the owner's.
+- **C1, the share of 10 MB or less: a source-mirror repository.** It holds only `Package.swift`, `CYLDeallocBlockExecutor/` and `LICENSE`
+  (0.10 MB, against 39.6 MB) and is synced by a script, as `CYLTabBarController-Swift` is for CYLTabBarController (its
+  `scripts/sync-spm-mirror.sh`). The 41 `refs/pull` references cannot be removed by a push, and GitHub does not remove data that is not
+  sensitive, so a purge cannot be expected. A mirror has a cost: SwiftPM takes the package identity from the last part of the URL, so every
+  dependent changes its URL together; the product stays `CYLDeallocBlockExecutor`. Creating or releasing that repository is the owner's.
+  Until then a sync script and a README template can be prepared in this repository, but not used.
+- The slimming document of CYLTabBarController says "no history rewrite of … CYLDeallocBlockExecutor". The owner ordered this repository's
+  rewrite on 2026-12-02 and it was done, so that line is out of date.
+
+## Corrections
+
+- Earlier on 2026-12-02 the task log, the PR description and the notes sent to peers said that the old objects stay "until GitHub Support
+  purges them". The slimming document of CYLTabBarController cites GitHub's page: Support does not remove data that is not sensitive. Do
+  not expect a purge.
+- The same notes put the mirror clone at about 80 MB after the rewrite. A cold SwiftPM resolve at `fc8da8c` measured 39.6 MB. The reason
+  for the difference was not found (GitHub may have repacked); use the measured number and measure again before relying on either.

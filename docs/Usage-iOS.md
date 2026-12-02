@@ -24,7 +24,7 @@ pod 'CYLDeallocBlockExecutor'
 
 | 中文 | English |
 |:--|:--|
-| 产品名 `CYLDeallocBlockExecutor`，最低 iOS 15。Swift 用 `import CYLDeallocBlockExecutor`，Objective-C 用 `@import CYLDeallocBlockExecutor;`。其他包（例如 CYLTabBarController 的子组件）也可以这样依赖本库。 | Product `CYLDeallocBlockExecutor`, iOS 15 and later. Swift uses `import CYLDeallocBlockExecutor`, Objective-C uses `@import CYLDeallocBlockExecutor;`. Other packages (for example the sub-components of CYLTabBarController) can depend on this library the same way. |
+| 产品名 `CYLDeallocBlockExecutor`，最低 iOS 15。Swift 用 `import CYLDeallocBlockExecutor`，Objective-C 用 `@import CYLDeallocBlockExecutor;`。其他包（例如 CYLTabBarController 的子组件）也可以这样依赖本库。 | Product `CYLDeallocBlockExecutor`, iOS 15 and later. Swift uses `import CYLDeallocBlockExecutor`, Objective-C uses `@import CYLDeallocBlockExecutor;`. Other packages (for example the sub-components of CYLTabBarController) can depend on this library the same way. Assessment and plan: [SPM-Support.md](SPM-Support.md). |
 
 ## One line instead of dealloc / 一行代码代替 dealloc
 

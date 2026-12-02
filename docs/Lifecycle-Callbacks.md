@@ -1045,6 +1045,14 @@ Update 2026-12-02, owner, fourth message with the same request. Prompt, verbatim
 
 Update 2026-12-02, owner, fifth message with the same request; the only difference from the fourth is that the stray space after `master/` is gone. Prompt, verbatim: "为agent 文档英文增加或者更新如下tag：assets。遵循如下原则：在下载、加载附件尤其是图片时，优先使用本地路径  ../ChenYilong/CYLDeallocBlockExecutor/docs/assets/ 路径替代https://github.com/ChenYilong/ChenYilong/blob/master/CYLDeallocBlockExecutor/docs/assets/  ，你应默认在本项目同级别目录下已经有https://github.com/ChenYilong/ChenYilong 仓库，如果无法在本地找到附件，对https://github.com/ChenYilong/ChenYilong 执行git pull 再次寻找附件，如果还是没有，再加载https://github.com/ChenYilong/ChenYilong的网络资源。" `AGENTS.md` (tag `assets`) already says exactly this, so no rule text changed. Status: DONE (2026-12-02).
 
+## DONE: Assess the Swift Package Manager support and plan the next steps (2026-12-02)
+
+Prompt, verbatim: "advisor评估spm目前支持情况。新增或更新spm相关文档重点阅读cyltabbarcontroller spm瘦身文档评估当前完成情况，需要本仓库支持的情况，制定评分标准以及验收标准给出进一步计划，给出建议由sonnet执行代码实现。"
+
+English: "Have the advisor assess the current SPM support. Add or update the SPM documents; read CYLTabBarController's SPM slimming document closely, assess what is complete, what this repository must support, set a scoring rubric and acceptance criteria, give a further plan, and give recommendations for Sonnet to implement in code."
+
+Status: DONE (2026-12-02), the plan is not run. [SPM-Support.md](SPM-Support.md) holds the rubric (100 points), the acceptance gates, the map to CYLTabBarController's rows, the measurements and the plan. Score: **43 / 100**. Measured: a cold remote-URL consumer downloads 39.6 MB for this package (15.5 MB checkout, 0.10 MB of it is the library); SwiftPM refuses a version requirement on a package that pins a dependency by revision (so CYLTabBarController's `revision:` pin blocks version-based consumers until this repository has a tag); the Swift and Objective-C package consumers build. Owner items: the release tag (B1) and a source-mirror repository (C1). Code steps for a Sonnet session: a remote-URL consumer CI job, a Swift 6 fixture, two guard scripts, an Objective-C app fixture; they start after the CI run of `fc8da8c` has finished. Correction to earlier entries on this page and to the PR description: they say the old objects stay "until GitHub Support purges them"; GitHub does not remove data that is not sensitive (see the CYLTabBarController slimming document), so a purge is not to be expected; and the mirror clone measured 39.6 MB at `fc8da8c`, not the 80 MB reported earlier. Not merged; no tag or release.
+
 ## TODO: Let the advisor authorize reads outside the repository (2026-11-30)
 
 Prompt, verbatim (typo included): "跟新agent文件， 遇到访问本仓库访问外权限，请advisor帮我授权， 授权时注意不要阅读与本项目无关的文件夹。避免无关资源消耗。"
