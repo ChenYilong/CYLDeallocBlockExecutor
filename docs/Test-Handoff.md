@@ -39,7 +39,7 @@ Clean build (empty derived data), own simulator, no `simctl shutdown all`.
 | 2 | CYLTabBarController at `<MASTER>` (iOS pins): build Example-Swift and the root app, unit tests | test counts | 0 failures |
 | 3 | Root app, switch "Pause while scrolling" ON while the page is already visible; 4 real `axe` flicks | pause / resume counters after each settles | pauses == resumes from the first flick |
 | 4 | Same app: lifecycle log toggle, `cyl.animation.*` / `cyl.badge.*` log lines, badge pause while scrolling, teardown (pop a screen) | the log lines | lines present; badge pauses and resumes |
-| 5 | Screenshots of 3 and 4, original pixels, labeled | paths | committed to `docs/assets/` |
+| 5 | Screenshots of 3 and 4, original pixels, labeled | paths | committed to `CYLDeallocBlockExecutor/docs/assets/` |
 
 ## 2. Windows session A (WeChat DevTools 2.02 on Windows, logged in)
 
@@ -102,7 +102,7 @@ New in S (compiled, never run): Android `NestedScrollActivity`; React Native exa
 | 2 | CYLTabBarController with iOS pins at S (local, not pushed): a screen with animated badge items, "Pause while scrolling" ON, 4 flicks | `cyl.badge.*` lines; badge pauses and resumes once per flick |
 | 3 | Example-Rive Engine API page, **Loop ON**, pause while scrolling ON, flick | label `didPause` during the drag, `didResume` after |
 | 4 | React Native example and Flutter example on the iOS simulator (iOS host) | appear / disappear (RN push Detail and Back), flings pair up, teardown |
-| 5 | Screenshots of 2 to 4, original pixels, labeled, in `docs/assets/` | paths |
+| 5 | Screenshots of 2 to 4, original pixels, labeled, in `CYLDeallocBlockExecutor/docs/assets/` | paths |
 
 ### Windows sessions (Android, Flutter, React Native, HarmonyOS, Mini Program)
 
