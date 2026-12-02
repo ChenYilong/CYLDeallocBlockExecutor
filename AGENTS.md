@@ -76,6 +76,7 @@ Owner, 2026-12-01. **When a task needs CI results, use these in order. GitHub CI
 - When you add or change a job in `ci.yml`, add the same job to `Tests/run-local-ci.sh` in the same commit.
 - A failure found locally is fixed and pushed without waiting for GitHub to report the same failure.
 - **Watch for one hour and keep fixing (owner, 2026-12-02).** Every time you wait for CI, watch the GitHub run of the head commit for up to one hour (poll every 15 to 60 seconds in a background command). When a job fails, read its log (`gh run view <id> --log-failed`), fix the error, push, and watch the new run. Repeat until every job is green or the hour is over. If the hour ends first, report which jobs are still queued or running; do not stop watching only because a job is queued.
+- **Pull with HTTP/1.1 (owner, 2026-12-02; tag `git`).** Every git fetch, clone or pull in your own commands uses `git -c http.version=HTTP/1.1` first, before HTTP/2: the download of the large CYLTabBarController repository (the `example` and `remote` jobs, `pod install`, `swift package resolve`) fails with `HTTP/2 stream … was not closed cleanly: CANCEL` otherwise. Read the `git` tag file before running git. Scripts that run git (`Tests/run-local-ci.sh`, `scripts/release.sh`) get the option the next time they are changed.
 - Before the local `example` job, clear the CocoaPods cache (`pod cache clean --all`; also remove `~/Library/Caches/CocoaPods/Pods/External`), or the job passes on this machine where GitHub fails on a pin that no longer exists upstream.
 - Check that GitHub shows the checks of the head commit. A run of the same branch that is still queued holds the concurrency group, and a newer run waits "pending" with no checks. Cancel the runs of superseded commits (never a run of the head) so the head's run starts. Never add a skip marker to a commit message.
 
@@ -92,6 +93,13 @@ Limits added by agents:
 - A job that fails because of the code is a result. Fix the code; do not move it elsewhere until it passes. To tell whether the change caused it, run the same job on a clean `master`.
 - **A push that changes only documents needs no new CI run (owner, 2026-12-02).** Documents are any Markdown file (`README.md`, `AGENTS.md`, `CLAUDE.md`, `instructions.md`, every `SKILL.md`), everything under `docs/`, and `LICENSE`. The job `changes` of `ci.yml` runs `Tests/ci-docs-only.sh <before> <head>` and the other jobs are skipped when only documents changed. It is decided for a pull request from its whole change against the base branch (merge base to head: all documents means no CI run, whatever earlier runs of the branch did, because the code of the base branch has its own run on `master`; one code file anywhere in the pull request means the full run), and for a push to `master` from the commits of that push. For a push, CI still runs when the before commit is unknown, or when the CI run of the before commit did not succeed. In a pull request that has code changes, a later documents-only push is decided the same way (before commit rule), so a document commit on top of a red commit never makes the branch green. The way to skip is this job: never put a skip marker in a commit message. When you wait for CI after a documents-only push, there is nothing to watch: the checks show `skipped`.
 - This rule only says where results come from. Merging, tags, releases and publishing stay with the owner (see `ask-owner`). Never merge with `--admin`.
+
+## Git (tag: `git`)
+
+Owner, 2026-12-02. **Before any git operation, read [`.agents/skills/cyl-git/SKILL.md`](.agents/skills/cyl-git/SKILL.md) in full, then run git.**
+
+- **Git pulls over HTTP/1.1, which has priority over HTTP/2:** `git -c http.version=HTTP/1.1 fetch|clone|pull|push|ls-remote …`, or `git config http.version HTTP/1.1` in the repository. It avoids the cancelled HTTP/2 stream (`curl 92 … CANCEL`, `early EOF`) when a large repository such as the CYLTabBarController one is downloaded.
+- Scripts and CI steps that run git, or tools that run it for you (CocoaPods, SwiftPM), use the same option (see the skill).
 
 ## Resource images (tag: `resources`)
 
@@ -157,6 +165,7 @@ Owner, 2026-12-02. **Screenshots and other attachments are not committed to this
 | `file-scope` | The section above | Before reading any file |
 | `ask-owner` | The section above | Before ending a turn with a question for the owner |
 | `ci-cd` | The section above | Whenever a task needs CI results, while you wait for them, and before merging |
+| `git` | [`.agents/skills/cyl-git/SKILL.md`](.agents/skills/cyl-git/SKILL.md) | In full, before any git operation |
 | `example` | [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md) | Before adding or changing an example screen, its tag list, tab bar or background |
 | `resources` | [`.agents/skills/cyl-resources/SKILL.md`](.agents/skills/cyl-resources/SKILL.md) | Before adding or changing an image or icon, or adding a port or example |
 | `assets` | The section above | Before adding, loading or checking a screenshot or any other attachment |

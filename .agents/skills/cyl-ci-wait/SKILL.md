@@ -18,6 +18,7 @@ The rule is the `ci-cd` tag of `AGENTS.md` (section "While you wait"). When they
 7. Before the local `example` job, clear the CocoaPods cache (`pod cache clean --all`, remove `~/Library/Caches/CocoaPods/Pods/External`): an upstream history rewrite removes pinned commits, and the cache hides it.
 8. A push that changes only documents (any Markdown file, `docs/`, `LICENSE`) needs no CI run: the job `changes` decides with `Tests/ci-docs-only.sh` (for a pull request: merge base to head, so a pull request that changes only documents never starts the full run; for a push: before to head) and the other jobs show `skipped`. A documents-only push on top of a red or cancelled run still runs CI. Do not wait for a run that was skipped by this rule.
 9. Never skip CI: no skip marker in a commit message, no job disabled to get a green check.
+10. Git pulls over HTTP/1.1 (tag `git`; read `.agents/skills/cyl-git/SKILL.md` in full before running git): `git -c http.version=HTTP/1.1 …`. HTTP/2 cancels the stream when the large CYLTabBarController repository is downloaded (`pod install`, `swift package resolve`, the `example` and `remote` jobs).
 
 ## Jobs and where they run
 

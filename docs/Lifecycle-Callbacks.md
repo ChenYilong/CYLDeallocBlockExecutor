@@ -1327,7 +1327,7 @@ Status: TODO.
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
 
-**2026-12-01, for 2.0.0:** the public constant types of the animation and badge event names (`CYLAnimationEvent` / `CYLBadgeEvent`, `AnimationEvents` / `BadgeEvents` on the ports) are removed; the name strings do not change. The advisor reviewed the removal: no deprecation shims, because tag 1.3.0 does not contain them. Later text below that mentions them describes the earlier design.
+**2026-12-01 (planned for 2.0.0; released in 1.4.0 on 2026-12-02, so this is a breaking change inside 1.4.0):** the public constant types of the animation and badge event names (`CYLAnimationEvent` / `CYLBadgeEvent`, `AnimationEvents` / `BadgeEvents` on the ports) are removed; the name strings do not change. The advisor reviewed the removal: no deprecation shims, because tag 1.3.0 does not contain them. Later text below that mentions them describes the earlier design.
 
 ### Timing
 
@@ -1526,6 +1526,12 @@ Score = 100 × (rows of both tables whose last column is not `TODO`) / (all rows
 
 **Fix (2026-11-24, from CYLTabBarController PR #823).** A scroll view already on screen when a global scroll observer was added (an app switches "pause while scrolling" on later) was not observed until the next `viewDidAppear`: real flicks gave 0 / 0. Now `CYLLifecycleCenter.addCallback(for: .scrollWillBeginDragging / .scrollDidEndDragging / .scrollDidEndScrolling)` attaches to the content scroll view of every loaded view controller that is in a window (walks the scenes' windows, children and presented controllers; `UIApplication` is reached by name so app extensions still compile, where it does nothing). Test: "a global scroll observer added later attaches to the scroll view already on screen" (85 / 85, Debug and Release, iOS 17 simulator). Scroll views that are not a view controller's content scroll view (for example inside a cell) still need `cylObserveScrolling(of:)`, or a block on the view.
 
+## Task log: git pulls over HTTP/1.1 (2026-12-02)
+
+**DONE.** Prompt (verbatim, translated parts kept in the owner's words): "Find this project's instructions files … confirm the classification first. If an agent/Claude file goes over the 200-line limit per file, put it in a suitable file of `docs/instructions` first … and the skills files; if none exist, add files so the write succeeds; write everything in English, and run the instruction below once in this task: Before any git operation, read the git tag file in full, then run git. Update the ci-cd tag in English with this experience, and with the git tag: pull git over HTTP/1.1, with priority over HTTP/2, to avoid the HTTP/2 stream being cancelled when the large CYLTabBarController repository is downloaded."
+
+Classification: a rule for every git command is a new tag `git` in `AGENTS.md` (171 lines, under the 200-line limit, so no `docs/instructions` file is needed); the full text is the new skill `.agents/skills/cyl-git/SKILL.md` (the "git tag file"); the `ci-cd` tag and `cyl-ci-wait` got one line each; `instructions.md` points to the skill. Run once: this commit was fetched, committed and pushed with `git -c http.version=HTTP/1.1` after reading the skill in full.
+
 ## Task log: images lost on master (2026-12-02)
 
 **DONE.** Prompt (verbatim): "阅读agent assets新规则修复master main分支图片丢失的问题" (English: read the new agent `assets` rule and fix the lost images on the master / main branch).
@@ -1539,3 +1545,5 @@ Verdict of the images task (checked by blob id, 2026-12-02): master before the h
 **DONE.** Prompt (verbatim): "修复 ci流程 修复仅仅更新文档 不修改代码还是全量检查ci的bug https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/48" (English: fix the CI flow: fix the bug that a change that only updates documents and no code still runs the full CI; PR #48).
 
 Cause: the job `changes` decided only from `before` to `head` of the push, and ran the full CI when the before commit had no successful run. A new branch has no before commit, and the earlier runs of a branch are often still queued or were cancelled, so every push of a documents-only pull request ran the full CI (PR #48: the first push, the second push, the merge of `master`). Fix: for a `pull_request` event the job first compares the merge base with the base branch against the head; when the whole pull request changes only documents, the other jobs are skipped. A push to `master` and a pull request with code changes keep the before-commit rule. Checked by running `Tests/ci-docs-only.sh` on the real branches: PR #48 gives `docs_only=true`, `fix/flaky-lifecycle-tests` (a test change) gives `docs_only=false`. Because this change edits `ci.yml`, its own pull request runs the full CI once.
+
+Owner, 2026-12-02, after the documents-only CI fix: prompt (verbatim) "把pr 50合并到我刚发给的有问题的pr，解决仅仅更新文档还全量检查ci的问题" (English: merge PR 50 into the problematic PR I just gave you, to fix the problem that a documents-only update still runs the full CI). Done by merging the branch `ci/docs-only-pr-base` (PR #50) into `docs/git-http11-rule` (PR #48). The `changes` job of this branch now has the pull-request rule. Because #48 now also contains `ci.yml`, its change against `master` is not documents only, so its next run is a full CI run once; a later documents-only push to #48 skips the jobs when the run of its before commit succeeded.
