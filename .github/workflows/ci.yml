@@ -40,6 +40,10 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+      # The no-images guard also runs here, because a pull request that adds only docs/assets/x.png counts as "documents only" and
+      # would otherwise skip it with the other jobs.
+      - name: No images under docs/
+        run: bash Tests/check-no-docs-images.sh
       - id: decide
         env:
           GH_TOKEN: ${{ github.token }}
@@ -59,7 +63,7 @@ jobs:
             if [ "${OK:-0}" -gt 0 ]; then CODE=false; fi
           fi
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
-          echo "Run the CI jobs: $CODE (before: ${BEFORE:-none}, head: $HEAD_SHA)"
+          echo "Run the CI jobs: $CODE (before: ${BEFORE:-none}, base: ${BASE_SHA:-none}, merge base: $([ -n "$BASE_SHA" ] && git merge-base "$BASE_SHA" "$HEAD_SHA" || echo none), head: $HEAD_SHA)"
 
   shellcheck:
     name: shellcheck
