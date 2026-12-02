@@ -29,6 +29,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: shellcheck Tests/*.sh
+      # Guards: no image or video under docs/ (they belong to the image repository, AGENTS.md tag `assets`), and
+      # Package.swift and the podspec describe the same library.
+      - name: No images under docs/
+        run: bash Tests/check-no-docs-images.sh
+      - name: Package.swift and the podspec agree
+        run: bash Tests/check-spm-podspec-parity.sh
 
   build:
     name: SPM + Example build
@@ -47,9 +53,9 @@ jobs:
           cd "$PKG"
           xcodebuild build -scheme CYLDeallocBlockExecutor -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/dd-spm" SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
-      # Two packages that depend on this one by path, in Swift and in Objective-C (`@import`), as the sub-components of
-      # CYLTabBarController will.
-      - name: Swift Package consumers (Swift and Objective-C)
+      # Three packages that depend on this one by path: Swift, Objective-C (`@import`) and Swift 6 (strict concurrency), as the
+      # sub-components of CYLTabBarController will.
+      - name: Swift Package consumers (Swift, Objective-C, Swift 6)
         run: bash Tests/check-spm-consumers.sh
       # The Example uses CYLTabBarController and CollectionViewClassifyMenu (Podfile, pinned by commit), with this
       # library as the one local pod. The app scheme is CYLDeallocBlockExecutor-Example: the Pods project has a
@@ -61,6 +67,21 @@ jobs:
           xcodebuild build -workspace CYLDeallocBlockExecutor.xcworkspace -scheme CYLDeallocBlockExecutor-Example \
             -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO \
             -derivedDataPath "$RUNNER_TEMP/dd-example"
+
+  # A cold consumer of this repository by URL and revision, as a project that adds the package. It needs a revision that
+  # exists on GitHub, so it runs for pushes (to master) only; a pull request has no commit a URL can fetch.
+  spm-remote-consumer:
+    name: SPM remote consumer (cold, by revision)
+    if: github.event_name == 'push'
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Cold consumer by URL and revision
+        run: |
+          UDID="$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')"
+          echo "Simulator: $UDID"
+          bash Tests/check-spm-remote-consumer.sh "$GITHUB_SHA" "$UDID"
 
   carthage:
     name: Carthage

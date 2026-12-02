@@ -1,11 +1,11 @@
 #!/bin/bash
-# Builds two small packages that depend on this package by path, one in Swift and one in Objective-C (`@import`),
-# for the iOS Simulator. It checks that the package works as a Swift Package Manager dependency of other packages,
+# Builds three small packages that depend on this package by path, in Swift (language mode 5), in Objective-C
+# (`@import`) and in Swift 6 (language mode 6, strict concurrency), for the iOS Simulator. It checks that the package works as a Swift Package Manager dependency of other packages,
 # such as the sub-components of CYLTabBarController. Run it from any folder: ./Tests/check-spm-consumers.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DD="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/dd-spm-consumers"
-for consumer in Swift ObjC; do
+for consumer in Swift ObjC Swift6; do
   echo "== $consumer consumer"
   # A copy of the consumer next to a copy of the package, so that no .build or Xcode folder lands in the repository.
   WORK="$(mktemp -d)"
