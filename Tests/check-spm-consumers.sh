@@ -17,4 +17,14 @@ for consumer in Swift ObjC Swift6; do
       -derivedDataPath "$DD-$consumer" SWIFT_TREAT_WARNINGS_AS_ERRORS=NO)
   rm -rf "$WORK"
 done
+# An Objective-C app project (not a package) that adds this package as a local package reference and uses `@import`.
+echo "== ObjCApp (Xcode project)"
+WORK="$(mktemp -d)"
+mkdir -p "$WORK/Tests"
+cp -R "$ROOT/Package.swift" "$ROOT/CYLDeallocBlockExecutor" "$WORK/"
+cp -R "$ROOT/Tests/SPMConsumers" "$WORK/Tests/"
+(cd "$WORK/Tests/SPMConsumers/ObjCApp" &&
+  xcodebuild build -project ObjCApp.xcodeproj -scheme ObjCApp -destination 'generic/platform=iOS Simulator' \
+    -derivedDataPath "$DD-ObjCApp" CODE_SIGNING_ALLOWED=NO)
+rm -rf "$WORK"
 echo "SPM consumers: OK"
