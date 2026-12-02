@@ -3,6 +3,8 @@
 #   1. The tag must equal `s.version` in CYLDeallocBlockExecutor.podspec (`scripts/release.sh check-tag`).
 #   2. `pod lib lint`, then `pod trunk push` with the repository secret COCOAPODS_TRUNK_TOKEN.
 #   3. A GitHub Release with generated notes, and the Carthage XCFramework attached to it.
+#   4. The SwiftPM source mirror CYLDeallocBlockExecutor-Swift gets the same tag (scripts/sync-swift-mirror.sh), with the
+#      repository secret SWIFT_MIRROR_TOKEN (a token that can push to that repository; the job token cannot).
 # `workflow_dispatch` publishes a tag that already exists (for example when the secret was set after the tag was pushed).
 name: Release
 
@@ -58,3 +60,12 @@ jobs:
           brew list carthage >/dev/null 2>&1 || brew install carthage
           sh scripts/release.sh xcframework
           gh release upload "$TAG" build/CYLDeallocBlockExecutor.xcframework.zip --clobber
+      - name: SwiftPM source mirror
+        env:
+          GH_TOKEN: ${{ secrets.SWIFT_MIRROR_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The repository secret SWIFT_MIRROR_TOKEN is not set. Run: bash scripts/release.sh mirror $TAG"
+            exit 1
+          fi
+          bash scripts/sync-swift-mirror.sh "$TAG"

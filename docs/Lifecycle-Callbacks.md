@@ -1551,6 +1551,11 @@ Tests/SPMConsumers/Swift6/Package.swift:8:    dependencies: [.package(name: "CYL
 ```
 
 Reading: the only `:tag` is the podspec's own source tag; the library declares no dependency; the Example and the TestDemo list pods unversioned; the SwiftPM consumers under `Tests/SPMConsumers` depend on this repository by `path`, and the remote-consumer CI job pins this repository's own head by `revision:` on purpose (not in these files).
+## Task log: SwiftPM source mirror CYLDeallocBlockExecutor-Swift (2026-12-03)
+
+**DONE (mirror created, tagged 1.4.0, cold resolve 120 KB and iOS Simulator build verified; PR open).** Prompts (verbatim): "advisor评估本仓库是否有必要为了cyltabbar的spm瘦身而模仿cvcm仓库Create the empty repo ChenYilong/CollectionViewClassifyMenu-Swift.请advisor给出建议，sonnet执行"; "并为 CYLDeallocBlockExecutor 以及 CYLDeallocBlockExecutor-Swift(打标签、模仿cyltabbar 发布脚本 发布 ，完成cyltabbar spm瘦身通知所有集成方更新tag 版本号依赖 master为准".
+
+Decision: the mirror is for this repository (it is most of the tab bar's cold download); library files of master equal tag 1.4.0, so no new version is needed. `scripts/sync-swift-mirror.sh <tag>` (modelled on CYLTabBarController's `sync-spm-mirror.sh`) and `scripts/release.sh mirror <tag>` keep it in sync.
 
 ## Task log: git pulls over HTTP/1.1 (2026-12-02)
 
