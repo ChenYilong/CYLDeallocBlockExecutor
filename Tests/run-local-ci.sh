@@ -3,6 +3,7 @@
 # Use it while GitHub CI is queued or running. It prints one line per job; the logs are in $BASE/logs.
 #   ./Tests/run-local-ci.sh [commit, default HEAD]
 # The commit of the job `remote` must be pushed (it is fetched from GitHub). Use an APFS volume for TMPDIR, not exFAT.
+# The Android job needs JDK 17: CYL_JAVA_HOME (default ~/develop/jdk/jdk-17.0.21+9/Contents/Home) replaces JAVA_HOME, which may point to an older JDK.
 # Own simulators are named cyl-cdbe-* and are deleted at the end; never shut down other simulators.
 # shellcheck disable=SC2016  # the single-quoted job bodies expand $0 in the child shell on purpose
 set -uo pipefail
@@ -47,7 +48,7 @@ if U=$(new_sim cyl-cdbe-lifecycle); then
   drop_sim "$U"
 else echo "lifecycle: simulator create failed"; fi
 if [ -d "$HOME/Library/Android/sdk" ]; then
-  job android env JAVA_HOME="${JAVA_HOME:-$HOME/develop/jdk/jdk-17.0.21+9/Contents/Home}" ANDROID_HOME="$HOME/Library/Android/sdk" bash -c 'cd Android && ./gradlew :core:test :binding:testDebugUnitTest --console=plain'
+  job android env JAVA_HOME="${CYL_JAVA_HOME:-$HOME/develop/jdk/jdk-17.0.21+9/Contents/Home}" ANDROID_HOME="$HOME/Library/Android/sdk" bash -c 'cd Android && ./gradlew :core:test :binding:testDebugUnitTest --console=plain'
 else echo "android: no SDK at the default place"; fi
 FLUTTER="${FLUTTER:-$HOME/develop/flutter/bin/flutter}"
 if [ -x "$FLUTTER" ]; then job flutter bash -c 'set -e; cd Flutter; "$0" pub get; "$0" analyze; "$0" test' "$FLUTTER"; else echo "flutter: not found"; fi
