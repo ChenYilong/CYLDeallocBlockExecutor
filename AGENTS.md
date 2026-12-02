@@ -112,7 +112,7 @@ Added 2026-12-01, WeChat Mini Program examples (owner):
 - **Missing file.** Do not search other folders for an AppID; ask the owner.
 - **Who does the work.** Mini Program development and WeChat DevTools runs belong to a Windows session. **A macOS session forwards the task to a session whose name begins with `win`** (ignore upper and lower case, as in `ci-cd`), with the branch and commit SHA, and checks that the message arrived.
 
-## Screenshots and attachments (tag: `attachments`)
+## Screenshots and attachments (tag: `assets`)
 
 Owner, 2026-12-02. **Screenshots and other attachments are not committed to this repository.** They live in the image repository, <https://github.com/ChenYilong/ChenYilong>.
 
@@ -120,8 +120,14 @@ Owner, 2026-12-02. **Screenshots and other attachments are not committed to this
 - **For this repository** the folder is `CYLDeallocBlockExecutor/docs/assets` on the `master` branch of `ChenYilong/ChenYilong`. The owner's example URL is the folder path, not a page that opens. Two working forms:
   - Browse: `https://github.com/ChenYilong/ChenYilong/tree/master/CYLDeallocBlockExecutor/docs/assets`
   - Embed in Markdown: `https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/<file name>`
-- **How to add one.** Push the file to that folder first (a normal push to `master` of the image repository, after `git pull --rebase`), check that the embed URL returns the file, then use the embed URL in the Markdown of this repository. Never commit an image under `docs/` here. App icons, launch pictures and the example resource images of the ports stay in this repository (the `resources` rule).
+- **How to add one.** Put the file in that folder of the local clone (`../ChenYilong`, or any clone of the image repository), commit and push it first (a normal push to `master` of the image repository, after `git pull --rebase`), check that the embed URL returns the file, then use the embed URL in the Markdown of this repository. Never commit an image under `docs/` here. App icons, launch pictures and the example resource images of the ports stay in this repository (the `resources` rule).
 - **The image repository is public,** so the privacy rules of the `memory` section apply to every image: no local paths, user names, e-mail addresses or credentials on screen.
+- **Loading an attachment, especially an image (owner, 2026-12-02). Use the first source that has the file:**
+  1. **The local clone.** The image repository is expected as a sibling of this repository, so the folder is `../ChenYilong/CYLDeallocBlockExecutor/docs/assets/` (the owner wrote the local path as `../CYLDeallocBlockExecutor/docs/assets/`, standing for the image repository's folder of this name). Assume the clone exists; do not create it, and do not search other folders for it.
+  2. **Pull, then look again.** If the file is not there, run `git -C ../ChenYilong pull --rebase` and look once more.
+  3. **The network.** Only if it is still missing, load it from the GitHub URLs above (the embed URL for the file itself).
+  - Markdown in this repository keeps the embed URL, because a reader on GitHub has no local clone. The local path is only for how an agent loads or checks a file.
+  - **File-scope:** reading files in that one folder for this repository's task is authorized by this rule; it is not an outside read that needs the advisor. Reading other files of the image repository, or any other folder outside this repository, still follows `file-scope`. Writing there is only the push described next. The `file-scope` hook is not changed by this rule, so it may still ask about a read; that prompt belongs to the owner.
 - **History.** The screenshots were moved out and the history was rewritten on 2026-12-02 (owner's instruction); see the task log in `docs/Lifecycle-Callbacks.md`. A branch that still has the old history must be rebased onto the new one (`git rebase --onto`), never merged: merging would bring the images back.
 
 ## References
@@ -135,4 +141,4 @@ Owner, 2026-12-02. **Screenshots and other attachments are not committed to this
 | `ci-cd` | The section above | Whenever a task needs CI results, and before merging |
 | `example` | [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md) | Before adding or changing an example screen, its tag list, tab bar or background |
 | `resources` | [`.agents/skills/cyl-resources/SKILL.md`](.agents/skills/cyl-resources/SKILL.md) | Before adding or changing an image or icon, or adding a port or example |
-| `attachments` | The section above | Before adding a screenshot or any other attachment |
+| `assets` | The section above | Before adding, loading or checking a screenshot or any other attachment |
