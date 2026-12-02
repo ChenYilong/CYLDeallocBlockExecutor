@@ -1071,6 +1071,14 @@ English: "Continue the SPM tasks and follow the advisor's recommendations."
 
 Status: steps 1 to 5 of [SPM-Support.md](SPM-Support.md) are done and tested locally (see the status table there). Owner-only items stay open: the 1.4.0 tag and the source-mirror repository.
 
+## DONE: one pull request instead of three, CI re-run (2026-12-02)
+
+Prompt, verbatim: "将所有pr合并为一个pr 保留所有ci yaml检查 重跑ci 并修复https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/46798318642/job/143177912684"
+
+English: "Merge all pull requests into one pull request, keep all the CI YAML checks, re-run CI and fix https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/46798318642/job/143177912684".
+
+Status: PR #39 now holds the branches of #44 and #45 (merge commits, including their Podfile re-pin commits `77c42a3` and `a84ead1`); #44 and #45 are closed with a pointer to #39. `.github/workflows/ci.yml` is kept whole: 10 jobs (the 9 of `master` plus `spm-remote-consumer`); neither #44 nor #45 changed any workflow file. The failed job `143177912684` (Android, core and binding) did not fail on code: Maven Central answered `429 Too Many Requests` for `nativeruntime-dist-compat-1.0.16.jar`. A new push re-runs every job; a job that fails only on a 429 is re-run with `gh run rerun <id> --failed`.
+
 ## TODO: Let the advisor authorize reads outside the repository (2026-11-30)
 
 Prompt, verbatim (typo included): "跟新agent文件， 遇到访问本仓库访问外权限，请advisor帮我授权， 授权时注意不要阅读与本项目无关的文件夹。避免无关资源消耗。"
