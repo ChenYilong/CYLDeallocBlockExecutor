@@ -23,7 +23,8 @@ concurrency:
 
 jobs:
   # A push that changed only documents (any Markdown file, docs/, LICENSE) needs no new CI run: the other jobs are skipped.
-  # The decision is Tests/ci-docs-only.sh on the commits of this push (`before` to the head). It is `false`, so CI runs, when
+  # The decision is Tests/ci-docs-only.sh: for a pull request on the whole change against its base branch (merge base to head), for a
+  # push on the commits of this push (`before` to the head). For a push it is `false`, so CI runs, when
   # there is no known before commit, or when the run of the before commit did not succeed (so a document commit on top of a
   # red commit never turns the branch green). Never use a skip marker in a commit message.
   changes:
@@ -39,20 +40,30 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+      # The no-images guard also runs here, because a pull request that adds only docs/assets/x.png counts as "documents only" and
+      # would otherwise skip it with the other jobs.
+      - name: No images under docs/
+        run: bash Tests/check-no-docs-images.sh
       - id: decide
         env:
           GH_TOKEN: ${{ github.token }}
           BEFORE: ${{ github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           CODE=true
-          if [ -n "$BEFORE" ] && [ "$(bash Tests/ci-docs-only.sh "$BEFORE" "$HEAD_SHA")" = "docs_only=true" ]; then
+          # A pull request whose whole change against its base branch is documents needs no CI run: the code of the base branch
+          # has its own run on `master`. This is decided first, because a new branch has no before commit and its earlier runs may
+          # still be queued, which used to start a full CI run for a documents-only pull request.
+          if [ -n "$BASE_SHA" ] && [ "$(bash Tests/ci-docs-only.sh "$(git merge-base "$BASE_SHA" "$HEAD_SHA")" "$HEAD_SHA")" = "docs_only=true" ]; then
+            CODE=false
+          elif [ -n "$BEFORE" ] && [ "$(bash Tests/ci-docs-only.sh "$BEFORE" "$HEAD_SHA")" = "docs_only=true" ]; then
             OK="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$BEFORE&status=completed" \
               --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')"
             if [ "${OK:-0}" -gt 0 ]; then CODE=false; fi
           fi
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
-          echo "Run the CI jobs: $CODE (before: ${BEFORE:-none}, head: $HEAD_SHA)"
+          echo "Run the CI jobs: $CODE (before: ${BEFORE:-none}, base: ${BASE_SHA:-none}, merge base: $([ -n "$BASE_SHA" ] && git merge-base "$BASE_SHA" "$HEAD_SHA" || echo none), head: $HEAD_SHA)"
 
   shellcheck:
     name: shellcheck
