@@ -1,0 +1,127 @@
+#!/bin/sh
+# Release script of CYLDeallocBlockExecutor, adapted from scripts/pod-lint.sh of CYLTabBarController.
+# Usage:
+#   scripts/release.sh lib                  # pod lib lint
+#   scripts/release.sh version              # print s.version
+#   scripts/release.sh check-tag <tag>      # exit 1 unless <tag> equals s.version and exists on origin
+#   scripts/release.sh bump <x.y.z>         # set s.version and the SPM `from:` versions in README.md and docs/*.md
+#   scripts/release.sh push                 # pod trunk push (the tag must already be pushed)
+#   scripts/release.sh github-release <tag> # GitHub Release with generated notes (once per tag)
+#   RELEASE_REF=<tag> scripts/release.sh xcframework  # (RELEASE_REF defaults to HEAD) build build/CYLDeallocBlockExecutor.xcframework.zip (Carthage binary, optional)
+#   scripts/release.sh publish <tag>        # check-tag, lib, push, github-release (what the Release workflow runs)
+#
+# Release flow: `bump` on a branch from master -> pull request, CI -> merge -> tag the merge commit with the same
+# version (annotated tag, push only that tag) -> the Release workflow (or `publish <tag>` by hand) runs.
+# Carthage and Swift Package Manager have no registry: the git tag is the release. Carthage builds this repository
+# from source (`carthage build --no-skip-current`, job `carthage` of ci.yml), so no binary spec is needed.
+# Nothing here merges, tags or rewrites history; the owner decides those.
+set -e
+cd "$(dirname "$0")/.."
+
+PODSPEC=CYLDeallocBlockExecutor.podspec
+SPM_URL='https://github.com/ChenYilong/CYLDeallocBlockExecutor.git'
+ASSET=CYLDeallocBlockExecutor.xcframework.zip
+REPOSITORY=ChenYilong/CYLDeallocBlockExecutor
+
+pod_version() {
+  sed -n 's/^[[:space:]]*s\.version[[:space:]]*=[[:space:]]*["'\'']\([^"'\'']*\)["'\''].*/\1/p' "$PODSPEC" | head -n 1
+}
+
+release_version() {
+  version=$(pod_version)
+  if [ -z "$version" ]; then
+    echo "error: no s.version found in $PODSPEC" >&2
+    exit 1
+  fi
+}
+
+check_tag() {
+  tag="$1"
+  release_version
+  if [ "$tag" != "$version" ]; then
+    echo "error: the tag '$tag' does not match s.version $version in $PODSPEC. Bump it first (scripts/release.sh bump $tag), merge, then tag that commit." >&2
+    exit 1
+  fi
+  if ! git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+    echo "error: the tag '$tag' is not on origin: push it first (git push origin refs/tags/$tag)" >&2
+    exit 1
+  fi
+  echo "Tag $tag matches s.version in $PODSPEC and exists on origin"
+}
+
+bump_version() {
+  new_version="$1"
+  if ! printf '%s' "$new_version" | grep -E -q '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+    echo "usage: $0 bump <x.y.z>   (e.g. $0 bump 1.4.1)" >&2
+    exit 1
+  fi
+  release_version
+  sed "1,/^[[:space:]]*s\.version[[:space:]]*=/s|^\([[:space:]]*s\.version[[:space:]]*=[[:space:]]*[\"']\)[^\"']*\([\"']\)|\1$new_version\2|" "$PODSPEC" > "$PODSPEC.tmp"
+  mv "$PODSPEC.tmp" "$PODSPEC"
+  if [ "$(pod_version)" != "$new_version" ]; then
+    echo "error: could not set s.version in $PODSPEC" >&2
+    exit 1
+  fi
+  echo "Podspec: s.version $version -> $new_version"
+  update_spm
+  echo "Commit this change, merge it, then tag the merged commit $new_version."
+}
+
+# `from: "x.y.z"` after this repository's URL in README.md and docs/*.md follows s.version.
+update_spm() {
+  release_version
+  url_pattern=$(printf '%s' "$SPM_URL" | sed 's/[.]/\\./g')
+  changed=0
+  for file in README.md docs/*.md; do
+    [ -f "$file" ] || continue
+    grep -q "$url_pattern\", from: \"" "$file" || continue
+    sed "s|\($url_pattern\", from: \"\)[^\"]*\"|\1$version\"|g" "$file" > "$file.tmp"
+    if cmp -s "$file" "$file.tmp"; then
+      rm -f "$file.tmp"
+    else
+      mv "$file.tmp" "$file"
+      changed=1
+      echo "SPM: $file now uses from: \"$version\""
+    fi
+  done
+  [ "$changed" = 1 ] || echo "SPM: every .package(url: \"$SPM_URL\", from: ...) already uses $version"
+}
+
+build_xcframework() {
+  command -v carthage >/dev/null 2>&1 || { echo "error: carthage is not installed (brew install carthage)" >&2; exit 1; }
+  root=$PWD
+  work=$(mktemp -d "${TMPDIR:-/tmp}/cyl-xcframework.XXXXXX")
+  git archive "${RELEASE_REF:-HEAD}" | tar -x -C "$work"
+  (cd "$work" && carthage build --no-skip-current --use-xcframeworks --platform iOS)
+  mkdir -p "$root/build"
+  rm -f "$root/build/$ASSET"
+  (cd "$work/Carthage/Build" && zip -qry "$root/build/$ASSET" CYLDeallocBlockExecutor.xcframework)
+  rm -rf "$work"
+  echo "Carthage: build/$ASSET"
+}
+
+github_release() {
+  tag="${1:?usage: $0 github-release <tag>}"
+  if gh release view "$tag" --repo "$REPOSITORY" >/dev/null 2>&1; then
+    echo "Release $tag already exists."
+  else
+    gh release create "$tag" --repo "$REPOSITORY" --verify-tag --generate-notes --title "$tag"
+  fi
+}
+
+case "$1" in
+  version)        release_version; echo "$version" ;;
+  check-tag)      check_tag "${2:?usage: $0 check-tag <tag>}" ;;
+  bump)           bump_version "${2:-}" ;;
+  push)           shift; pod trunk push "$PODSPEC" --allow-warnings "$@" ;;
+  github-release) github_release "${2:-}" ;;
+  xcframework)    build_xcframework ;;
+  publish)        tag="${2:?usage: $0 publish <tag>}"
+                  check_tag "$tag"
+                  pod lib lint "$PODSPEC" --allow-warnings
+                  pod trunk push "$PODSPEC" --allow-warnings
+                  github_release "$tag" ;;
+  lib|"")         [ "$1" = lib ] && shift
+                  pod lib lint "$PODSPEC" --allow-warnings "$@" ;;
+  *)              echo "usage: $0 {lib|version|check-tag <tag>|bump <x.y.z>|push|github-release <tag>|xcframework|publish <tag>}" >&2; exit 1 ;;
+esac
