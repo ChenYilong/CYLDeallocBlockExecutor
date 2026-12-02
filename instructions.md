@@ -18,7 +18,7 @@ Read this file before reading or writing files in this repository. It inherits t
 
 - Write repository instructions, skills, docs, code comments and commit messages in English.
 - Log every task in `docs/` before starting it (TODO, then DONE), with the user's prompt verbatim.
-- Screenshots and other attachments go to the image repository, not to this repository: `CYLDeallocBlockExecutor/docs/assets` in <https://github.com/ChenYilong/ChenYilong> (the `assets` tag of `AGENTS.md`). Load them from the local clone `../ChenYilong/CYLDeallocBlockExecutor/docs/assets/` first, then after `git pull` there, then from the network. Never commit an image under `docs/` here.
+- Screenshots and other attachments go to the image repository, not to this repository: `CYLDeallocBlockExecutor/docs/assets` in <https://github.com/ChenYilong/ChenYilong> (the `assets` tag of `AGENTS.md`). Load them from `../CYLDeallocBlockExecutor/docs/assets/` first (or `../ChenYilong/CYLDeallocBlockExecutor/docs/assets/`), then after `git pull` in the image repository's clone, then from the network. Never commit an image under `docs/` here.
 - Commits: Commitizen style, English only, body line `By  @ChenYilong <luohanchenyilong@163.com>`. Never commit `._*` files.
 - Tests: `bash Tests/run-lifecycle-tests.sh <simulator UDID>` (Debug) and with `CYL_TEST_CONFIGURATION=release`; `pod lib lint`; CI is `.github/workflows/ci.yml`.
 
