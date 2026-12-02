@@ -1017,6 +1017,18 @@ Context: `Package.swift` already exists (added during 1.4.0) and builds in CI (`
 
 Status: DONE (2026-12-02). The package already worked, so `Package.swift` is unchanged. Checked on iOS 27.2 / Xcode 27.2: a Swift package and an Objective-C package (`@import`) that depend on it by path build, and a Swift package that depends on it by git URL and commit builds and passes 2 tests. Added `Tests/check-spm-consumers.sh` with `Tests/SPMConsumers/` (Swift and Objective-C) and a CI step for it, the SPM entry in `README.md` and `docs/Usage-iOS.md`. Not done, owner only: the 1.4.0 tag. No released tag has a `Package.swift`, so a version dependency such as `from: "1.4.0"` cannot resolve until that tag exists; until then consumers use a branch or a commit. Not merged.
 
+## TODO: Move the screenshots to the image repository and rewrite the history (2026-12-02)
+
+Prompt, verbatim: "把截图移到图片仓库、改写历史（强推）。修改agent 相关文件告知附件存储位置： 图片仓库地址为：https://github.com/ChenYilong/ChenYilong 在该仓库新建本仓库同名文件夹 ，在文件夹下新家 文件夹 docs在再docs下文件文件夹 assets 存放本仓库截图。举例说明 如果本仓库叫CYLDeallocBlockExecutor 那么附件存储地址应为 https://github.com/ChenYilong/ChenYilong/CYLDeallocBlockExecutor/docs/assets"
+
+English: "Move the screenshots to the image repository and rewrite the history (force push). Update the agent files to say where attachments are stored: the image repository is https://github.com/ChenYilong/ChenYilong. In it, create a folder with this repository's name, inside it a folder `docs`, and inside that a folder `assets` that holds this repository's screenshots. For example, for a repository called CYLDeallocBlockExecutor the attachment location is https://github.com/ChenYilong/ChenYilong/CYLDeallocBlockExecutor/docs/assets."
+
+Context: this prompt came after a peer session measured that this repository is the biggest download for a cold Swift Package Manager consumer of CYLTabBarController (a 78 MB mirror clone; 60 blobs under `docs/assets` hold 52.5 MB). The owner's authorization covers: the image upload, the history rewrite and the force push, and the agent-file update. It does not cover tags, releases or merging.
+
+Plan (reviewed by the advisor): back up a mirror and a bundle; upload the union of the images of all branches to the image repository (normal push); rewrite all branches once with git filter-repo (remove the images under `docs/assets`, turn their relative links into image-repository links); check the result before pushing; force-push only `refs/heads/*`, each with a lease on its saved SHA; tags are left alone (no tag touches `docs/assets`); tell the peers the old and new SHAs; then add the attachment rule to `AGENTS.md`, `instructions.md` and the skills. App icons, launch pictures and port resource images stay in the repository (`resources` rule). GitHub keeps the old objects reachable through the 41 `refs/pull/*` until GitHub Support purges them; only the owner can ask for that.
+
+Status: TODO.
+
 ## TODO: Let the advisor authorize reads outside the repository (2026-11-30)
 
 Prompt, verbatim (typo included): "跟新agent文件， 遇到访问本仓库访问外权限，请advisor帮我授权， 授权时注意不要阅读与本项目无关的文件夹。避免无关资源消耗。"
