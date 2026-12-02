@@ -1547,3 +1547,22 @@ Verdict of the images task (checked by blob id, 2026-12-02): master before the h
 Cause: the job `changes` decided only from `before` to `head` of the push, and ran the full CI when the before commit had no successful run. A new branch has no before commit, and the earlier runs of a branch are often still queued or were cancelled, so every push of a documents-only pull request ran the full CI (PR #48: the first push, the second push, the merge of `master`). Fix: for a `pull_request` event the job first compares the merge base with the base branch against the head; when the whole pull request changes only documents, the other jobs are skipped. A push to `master` and a pull request with code changes keep the before-commit rule. Checked by running `Tests/ci-docs-only.sh` on the real branches: PR #48 gives `docs_only=true`, `fix/flaky-lifecycle-tests` (a test change) gives `docs_only=false`. Because this change edits `ci.yml`, its own pull request runs the full CI once.
 
 Owner, 2026-12-02, after the documents-only CI fix: prompt (verbatim) "把pr 50合并到我刚发给的有问题的pr，解决仅仅更新文档还全量检查ci的问题" (English: merge PR 50 into the problematic PR I just gave you, to fix the problem that a documents-only update still runs the full CI). Done by merging the branch `ci/docs-only-pr-base` (PR #50) into `docs/git-http11-rule` (PR #48). The `changes` job of this branch now has the pull-request rule. Because #48 now also contains `ci.yml`, its change against `master` is not documents only, so its next run is a full CI run once; a later documents-only push to #48 skips the jobs when the run of its before commit succeeded.
+
+## Task log: CollectionViewClassifyMenu's documents-only CI rule (2026-12-03)
+
+**DONE (GitHub run pending).** Prompt (verbatim): "，我需要让仓库也遵循以下的ci检查流程，重点修改仅仅文档更新无须全量检查ci流程。包括更新agent 中cicd tag   学习资料：  git pull 同级文件夹下的 cvcm 找到 feat/harmony 分支下的 docs/prompts/ci-documengs-only.md文档 reference：https://github.com/ChenYilong/CollectionViewClassifyMenu/pull/32/changes/4078de4d18296c4c4cfcd89b16fe85fdabc6e667". The file is `docs/prompts/ci-documents-only.md` (the prompt wrote "documengs"), read from branch `feat/harmony` of the sibling clone `CYL CollectionView Classify Menu` after a fetch; with it `scripts/ci-changes.sh`, `scripts/ci-docs-only.sh` and the job `changes` of `ios.yml`.
+
+Changes: `Tests/ci-changes.sh` (new, copied from the reference, English only); `Tests/ci-docs-only.sh` (`--no-renames`, no change gives false); `ci.yml` (the job `changes` calls the script first, the no-images guard comes after it; the workflow-level `concurrency` is gone and every macOS job has its own, a skipped job a group of its own run; the matrix job `Lifecycle tests` is two jobs with the same check names); the full rule in `docs/instructions/ci-cd.md`; the `ci-cd` tag of `AGENTS.md` is now the short form (150 lines); `instructions.md` and the skill `cyl-ci-wait` point to it.
+
+Decision table, run locally with a stub of `gh` that lists the green commits, on real commits of this repository (`ci.yml` run succeeded on the reference):
+
+| Case | Result |
+| :-- | :-- |
+| Documents on top of a green run (`2cda589`, reference `1223006`) | `code=false` |
+| The same documents commit, no green run | `code=true` |
+| Code change (`ba1f779`, the workflow edit of PR #50, on `2cda589`) | `code=true` |
+| A pull request's first run, only documents, base green | `code=false` |
+| A script renamed into `docs/` | `code=true` |
+| `workflow_dispatch` | `code=true` |
+
+shellcheck of both scripts and YAML parsing of `ci.yml` pass. Not yet shown: the GitHub runs (a code run, then a documents-only push on top of it with `changes` passed and every other job `skipped`). Required checks: the job names are unchanged; which checks the branch rules require is the owner's decision (the job names are `changes (documents only?)`, `shellcheck`, `SPM + Example build`, `SPM remote consumer (cold, by revision)`, `Carthage`, `pod lib lint`, `Lifecycle tests (debug)`, `Lifecycle tests (release)`, `Node suites (React Native, HarmonyOS, Mini Program)`, `Android (core and binding)`, `Flutter (analyze and test)`).
