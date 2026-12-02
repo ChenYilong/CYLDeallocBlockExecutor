@@ -8,7 +8,8 @@
 #   scripts/release.sh push                 # pod trunk push (the tag must already be pushed)
 #   scripts/release.sh github-release <tag> # GitHub Release with generated notes (once per tag)
 #   RELEASE_REF=<tag> scripts/release.sh xcframework  # (RELEASE_REF defaults to HEAD) build build/CYLDeallocBlockExecutor.xcframework.zip (Carthage binary, optional)
-#   scripts/release.sh publish <tag>        # check-tag, lib, push, github-release (what the Release workflow runs)
+#   scripts/release.sh mirror <tag>         # sync the SwiftPM source mirror CYLDeallocBlockExecutor-Swift and tag it
+#   scripts/release.sh publish <tag>        # check-tag, lib, push, github-release, mirror (what the Release workflow runs)
 #
 # Release flow: `bump` on a branch from master -> pull request, CI -> merge -> tag the merge commit with the same
 # version (annotated tag, push only that tag) -> the Release workflow (or `publish <tag>` by hand) runs.
@@ -116,12 +117,14 @@ case "$1" in
   push)           shift; pod trunk push "$PODSPEC" --allow-warnings "$@" ;;
   github-release) github_release "${2:-}" ;;
   xcframework)    build_xcframework ;;
+  mirror)         bash scripts/sync-swift-mirror.sh "${2:?usage: $0 mirror <tag>}" ;;
   publish)        tag="${2:?usage: $0 publish <tag>}"
                   check_tag "$tag"
                   pod lib lint "$PODSPEC" --allow-warnings
                   pod trunk push "$PODSPEC" --allow-warnings
-                  github_release "$tag" ;;
+                  github_release "$tag"
+                  bash scripts/sync-swift-mirror.sh "$tag" ;;
   lib|"")         [ "$1" = lib ] && shift
                   pod lib lint "$PODSPEC" --allow-warnings "$@" ;;
-  *)              echo "usage: $0 {lib|version|check-tag <tag>|bump <x.y.z>|push|github-release <tag>|xcframework|publish <tag>}" >&2; exit 1 ;;
+  *)              echo "usage: $0 {lib|version|check-tag <tag>|bump <x.y.z>|push|github-release <tag>|xcframework|mirror <tag>|publish <tag>}" >&2; exit 1 ;;
 esac

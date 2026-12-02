@@ -1,0 +1,56 @@
+#!/bin/bash
+# Usage: scripts/sync-swift-mirror.sh <tag>      e.g. scripts/sync-swift-mirror.sh 1.4.0
+#
+# Copies Package.swift, CYLDeallocBlockExecutor/ and LICENSE of a PUSHED tag of this repository into the source mirror
+# ChenYilong/CYLDeallocBlockExecutor-Swift (docs/SPM-Support.md, row C1) and tags the mirror commit with the same tag. A project
+# that depends on the mirror clones well under 1 MB, not this whole repository with its pull-request refs. Never forces a push; the
+# tag must already be on origin, so the mirror never holds a release that the source does not. Everything in the mirror is replaced
+# by the archive and its README.md is written from scripts/swift-mirror-README.md. Modelled on CYLTabBarController's
+# scripts/sync-spm-mirror.sh. Git talks to GitHub over HTTP/1.1 (tag `git` of AGENTS.md).
+set -euo pipefail
+
+TAG="${1:?usage: $0 <tag>}"
+MIRROR_URL="${CYL_SWIFT_MIRROR_URL:-https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git}"
+cd "$(dirname "$0")/.."
+SRC="$PWD"
+GIT=(git -c http.version=HTTP/1.1)
+if command -v gh > /dev/null 2>&1; then
+  GIT+=(-c credential.helper= -c "credential.helper=!gh auth git-credential")
+fi
+
+"${GIT[@]}" fetch -q origin "refs/tags/$TAG:refs/tags/$TAG" 2> /dev/null || true
+if ! "${GIT[@]}" ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null 2>&1; then
+  echo "error: tag $TAG is not on origin" >&2
+  exit 1
+fi
+SHA="$(git rev-parse "$TAG^{commit}")"
+
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/cyl-swift-mirror.XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+mkdir "$WORK/archive" "$WORK/mirror"
+git archive "$SHA" Package.swift CYLDeallocBlockExecutor LICENSE | tar -x -C "$WORK/archive"
+
+if "${GIT[@]}" ls-remote --exit-code --heads "$MIRROR_URL" master > /dev/null 2>&1; then
+  "${GIT[@]}" clone -q --branch master "$MIRROR_URL" "$WORK/mirror"
+else
+  git -C "$WORK/mirror" init -q -b master
+fi
+if "${GIT[@]}" -C "$WORK/mirror" ls-remote --exit-code --tags "$MIRROR_URL" "refs/tags/$TAG" > /dev/null 2>&1; then
+  echo "Mirror tag $TAG already exists; nothing to do."
+  exit 0
+fi
+rsync -a --delete --exclude '.git' "$WORK/archive/" "$WORK/mirror/"
+sed -e "s|@TAG@|$TAG|g" -e "s|@SHA@|$SHA|g" "$SRC/scripts/swift-mirror-README.md" > "$WORK/mirror/README.md"
+cd "$WORK/mirror"
+git add -A
+if ! git diff --cached --quiet; then
+  git commit -q -m "Sync from ChenYilong/CYLDeallocBlockExecutor@$SHA (tag $TAG)"
+fi
+git remote get-url origin > /dev/null 2>&1 || git remote add origin "$MIRROR_URL"
+git tag -a "$TAG" -m "Mirror of CYLDeallocBlockExecutor $TAG ($SHA)"
+"${GIT[@]}" push -q origin "HEAD:refs/heads/master" "refs/tags/$TAG"
+if command -v gh > /dev/null 2>&1 && ! gh release view "$TAG" --repo "${MIRROR_URL%.git}" > /dev/null 2>&1; then
+  gh release create "$TAG" --repo "${MIRROR_URL%.git}" --verify-tag --title "$TAG" \
+    --notes "Source mirror of CYLDeallocBlockExecutor $TAG ($SHA). Notes: https://github.com/ChenYilong/CYLDeallocBlockExecutor/releases/tag/$TAG"
+fi
+echo "Mirror master is at $(git rev-parse --short HEAD) with tag $TAG (source $SHA)."

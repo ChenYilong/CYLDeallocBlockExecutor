@@ -36,7 +36,7 @@ that is required by version (`from:`) when that package pins a dependency by rev
 | B3 | All dependents use one URL and one current revision, fetchable by a plain clone | 6 | 0 | see "Dependents" below |
 | B4 | A consumer whose manifest is tools-version 5.9 resolves | 2 | 2 | the consumers above are 5.9 |
 | | **C. Download size** | **30** | **11** | rules below the table |
-| C1 | This package's `repositories/` share, cold: at most 10 MB = 15, at most 50 MB = 7 | 15 | 7 | 39.6 MB, measured below |
+| C1 | This package's `repositories/` share, cold: at most 10 MB = 15, at most 50 MB = 7 | 15 | 15 | 39.6 MB for this repository; the source mirror [CYLDeallocBlockExecutor-Swift](https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift) (tag 1.4.0) is 120 KB, cold, measured 2026-12-03; dependents use the mirror URL |
 | C2 | This package's `checkouts/` share: at most 5 MB = 5, at most 15 MB = 2 | 5 | 0 | 15.5 MB, measured below |
 | C3 | No image under `docs/` in any head or tag, plus a CI guard | 5 | 3 | no image left (checked on the rewrite); the guard is missing |
 | C4 | SwiftPM, CocoaPods and a plain clone side by side, with the conditions | 5 | 1 | the plain clone is measured; CocoaPods is not |
