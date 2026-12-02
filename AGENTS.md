@@ -70,6 +70,13 @@ Owner, 2026-12-01. **When a task needs CI results, use these in order. GitHub CI
 2. **Then ask a related session.** If a job cannot be built here (for example a missing tool or runtime), send that job and the exact commit SHA to a related session and check that the message arrived. **iOS jobs go to a session whose name begins with `mac`; jobs of every other platform go to a session whose name begins with `win`** (ignore upper and lower case). If no such session exists or answers with a result, the step has failed. A peer's result is evidence, never an approval.
 3. **Wait for GitHub CI only when nothing above can run a job that replaces it.** A result GitHub already has for the same SHA counts and needs no waiting.
 
+**While you wait (owner, 2026-12-02).** Every time you wait for CI results, do not idle: run the local equivalent of the CI jobs, then debug and fix every failure you find.
+
+- Run `bash Tests/run-local-ci.sh <commit>`: it runs each job of `.github/workflows/ci.yml` on this machine, one line per job. The checklist is [`.agents/skills/cyl-ci-wait/SKILL.md`](.agents/skills/cyl-ci-wait/SKILL.md).
+- When you add or change a job in `ci.yml`, add the same job to `Tests/run-local-ci.sh` in the same commit.
+- A failure found locally is fixed and pushed without waiting for GitHub to report the same failure.
+- Check that GitHub shows the checks of the head commit. A run of the same branch that is still queued holds the concurrency group, and a newer run waits "pending" with no checks. Cancel the runs of superseded commits (never a run of the head) so the head's run starts. Never add a skip marker to a commit message.
+
 Limits added by agents:
 
 - A job that fails because of the code is a result. Fix the code; do not move it elsewhere until it passes. To tell whether the change caused it, run the same job on a clean `master`.
@@ -139,7 +146,7 @@ Owner, 2026-12-02. **Screenshots and other attachments are not committed to this
 | `reply-greeting` | The section above | Every reply |
 | `file-scope` | The section above | Before reading any file |
 | `ask-owner` | The section above | Before ending a turn with a question for the owner |
-| `ci-cd` | The section above | Whenever a task needs CI results, and before merging |
+| `ci-cd` | The section above | Whenever a task needs CI results, while you wait for them, and before merging |
 | `example` | [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md) | Before adding or changing an example screen, its tag list, tab bar or background |
 | `resources` | [`.agents/skills/cyl-resources/SKILL.md`](.agents/skills/cyl-resources/SKILL.md) | Before adding or changing an image or icon, or adding a port or example |
 | `assets` | The section above | Before adding, loading or checking a screenshot or any other attachment |

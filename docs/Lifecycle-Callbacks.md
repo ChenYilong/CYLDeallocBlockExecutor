@@ -1087,6 +1087,14 @@ English: "After you merged the pull requests the CI checks were lost; fix it. I 
 
 Cause: no check was lost from `ci.yml` (10 jobs). The run for the head `99c387b` was "pending", with no jobs, so the PR listed 0 checks. `ci.yml` uses `concurrency: ci-${{ github.ref }}` with `cancel-in-progress: false`, and an older run of the same branch (`fc8da8c`, many macOS jobs waiting for a runner for hours) held the group; a newer run waits as pending without jobs until the older one ends. Fix: the stale runs of superseded commits (`fc8da8c`, and those of the closed #44 and #45) were cancelled; the run of `99c387b` then started with all 10 jobs and the PR shows 10 checks. Second fix: the job `spm-remote-consumer` was shown as skipped on pull requests (`if: github.event_name == 'push'`); it now runs on pull requests too, on the head commit of the pull request, so no job is skipped. No skip marker is in any commit message.
 
+## DONE: the `ci-cd` tag says what to do while waiting for CI (2026-12-02)
+
+Prompt, verbatim: "找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：更新 或新增ci cd tag：每一次需要等待ci结果的时候 等ci的同时，在本机运行与ci任务相同效果 等效的本机验证 调试修复ci失败。"
+
+English: "Find the instruction files of this project (possibly the root agent and Claude files and the instructions files); first decide where the content below belongs. If an agent or Claude file would pass 200 lines, put it in a suitable file of an instructions folder under docs. Also find the skill files; if there is none, add a file so that the write succeeds. Write everything in English, and carry out the instruction below once in this task: update or add the ci-cd tag: every time you wait for CI results, run the local equivalent of the CI jobs on this machine while you wait, then debug and fix CI failures."
+
+Classification: it belongs to the existing `ci-cd` tag of `AGENTS.md` (the rule), the new skill `.agents/skills/cyl-ci-wait/SKILL.md` (the checklist), and the pointer list of `instructions.md`. `AGENTS.md` has 152 lines (limit 200), so nothing moved to `docs/`; `docs/` has no `instructions` folder and none was created. The new script `Tests/run-local-ci.sh` runs each job of `ci.yml` locally (one line per job); a job added to `ci.yml` gets the same job there. The instruction was carried out once in this task: while the GitHub run of `e36bf7a` waited for macOS runners, the jobs ran locally on a fresh clone (results in the PR description).
+
 ## TODO: Let the advisor authorize reads outside the repository (2026-11-30)
 
 Prompt, verbatim (typo included): "跟新agent文件， 遇到访问本仓库访问外权限，请advisor帮我授权， 授权时注意不要阅读与本项目无关的文件夹。避免无关资源消耗。"

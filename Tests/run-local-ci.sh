@@ -1,0 +1,55 @@
+#!/bin/bash
+# Runs the jobs of .github/workflows/ci.yml on this machine, on one commit, in a fresh clone (the `ci-cd` tag of AGENTS.md).
+# Use it while GitHub CI is queued or running. It prints one line per job; the logs are in $BASE/logs.
+#   ./Tests/run-local-ci.sh [commit, default HEAD]
+# The commit of the job `remote` must be pushed (it is fetched from GitHub). Use an APFS volume for TMPDIR, not exFAT.
+# Own simulators are named cyl-cdbe-* and are deleted at the end; never shut down other simulators.
+# shellcheck disable=SC2016  # the single-quoted job bodies expand $0 in the child shell on purpose
+set -uo pipefail
+SRC="$(cd "$(dirname "$0")/.." && pwd)"
+SHA="$(git -C "$SRC" rev-parse "${1:-HEAD}")"
+BASE="$(mktemp -d "${TMPDIR:-/tmp}/cylci.XXXXXX")"
+LOG="$BASE/logs"
+mkdir -p "$LOG"
+echo "base $BASE, commit $SHA"
+git clone -q --no-hardlinks "$SRC" "$BASE/repo" && git -C "$BASE/repo" checkout -q "$SHA" || exit 1
+cd "$BASE/repo" || exit 1
+{ sw_vers; xcodebuild -version; pod --version; carthage version; node --version; } > "$LOG/versions.log" 2>&1
+job() { # name, command...
+  local name=$1 start rc
+  shift
+  start=$(date +%s)
+  ( "$@" ) > "$LOG/$name.log" 2>&1
+  rc=$?
+  echo "$name exit=$rc $(( $(date +%s) - start ))s $(date +%H:%M:%S)"
+}
+new_sim() { # name -> UDID, booted
+  local udid
+  udid=$(xcrun simctl create "$1" com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro com.apple.CoreSimulator.SimRuntime.iOS-27-2) || return 1
+  xcrun simctl boot "$udid"
+  xcrun simctl bootstatus "$udid" -b > /dev/null 2>&1
+  echo "$udid"
+}
+drop_sim() { xcrun simctl shutdown "$1" > /dev/null 2>&1; xcrun simctl delete "$1" > /dev/null 2>&1; }
+
+job shellcheck bash -c 'shellcheck Tests/*.sh'
+job node bash -c 'set -e; node Tests/check-no-dependencies.mjs; (cd ReactNative && node --test "test/*.test.ts"); (cd HarmonyOS && node --import ./test/register.mjs --test "test/*.test.ts"); (cd MiniProgram && node --test "test/*.test.js")'
+job guards bash -c 'set -e; bash Tests/check-no-docs-images.sh; bash Tests/check-spm-podspec-parity.sh'
+job consumers bash Tests/check-spm-consumers.sh
+job spm bash -c 'set -e; P="$0/package"; mkdir -p "$P"; cp -R Package.swift CYLDeallocBlockExecutor "$P/"; cd "$P"; xcodebuild build -scheme CYLDeallocBlockExecutor -destination "generic/platform=iOS Simulator" -derivedDataPath "$0/dd-spm" SWIFT_TREAT_WARNINGS_AS_ERRORS=YES' "$BASE"
+if U=$(new_sim cyl-cdbe-remote); then job remote bash Tests/check-spm-remote-consumer.sh "$SHA" "$U"; drop_sim "$U"; else echo "remote: simulator create failed"; fi
+job carthage bash -c 'set -e; carthage build --no-skip-current --use-xcframeworks --platform iOS; ls Carthage/Build/CYLDeallocBlockExecutor.xcframework'
+rm -rf "$BASE/repo/Carthage"
+job example bash -c 'set -e; pod install; xcodebuild build -workspace CYLDeallocBlockExecutor.xcworkspace -scheme CYLDeallocBlockExecutor-Example -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO -derivedDataPath "$0/dd-example"' "$BASE"
+job lint pod lib lint
+if U=$(new_sim cyl-cdbe-lifecycle); then
+  for c in debug release; do job "lifecycle-$c" env CYL_TEST_CONFIGURATION=$c bash Tests/run-lifecycle-tests.sh "$U"; done
+  drop_sim "$U"
+else echo "lifecycle: simulator create failed"; fi
+if [ -d "$HOME/Library/Android/sdk" ]; then
+  job android env JAVA_HOME="${JAVA_HOME:-$HOME/develop/jdk/jdk-17.0.21+9/Contents/Home}" ANDROID_HOME="$HOME/Library/Android/sdk" bash -c 'cd Android && ./gradlew :core:test :binding:testDebugUnitTest --console=plain'
+else echo "android: no SDK at the default place"; fi
+FLUTTER="${FLUTTER:-$HOME/develop/flutter/bin/flutter}"
+if [ -x "$FLUTTER" ]; then job flutter bash -c 'set -e; cd Flutter; "$0" pub get; "$0" analyze; "$0" test' "$FLUTTER"; else echo "flutter: not found"; fi
+echo "own simulators left: $(xcrun simctl list devices | grep -c cyl-cdbe-)"
+echo ALL DONE
