@@ -1079,6 +1079,14 @@ English: "Merge all pull requests into one pull request, keep all the CI YAML ch
 
 Status: PR #39 now holds the branches of #44 and #45 (merge commits, including their Podfile re-pin commits `77c42a3` and `a84ead1`); #44 and #45 are closed with a pointer to #39. `.github/workflows/ci.yml` is kept whole: 10 jobs (the 9 of `master` plus `spm-remote-consumer`); neither #44 nor #45 changed any workflow file. The failed job `143177912684` (Android, core and binding) did not fail on code: Maven Central answered `429 Too Many Requests` for `nativeruntime-dist-compat-1.0.16.jar`. A new push re-runs every job; a job that fails only on a 429 is re-run with `gh run rerun <id> --failed`.
 
+## DONE: PR #39 showed no CI checks; no check may be skipped (2026-12-02)
+
+Prompt, verbatim: "你合并pr后丢失了 ci检查 修复 我需要GitHub ci检查不要skip ci 我需要完整ci 修复为什么pr#39 没有ci检查"
+
+English: "After you merged the pull requests the CI checks were lost; fix it. I need the GitHub CI checks. Do not skip CI, I need the full CI. Fix why PR #39 has no CI checks."
+
+Cause: no check was lost from `ci.yml` (10 jobs). The run for the head `99c387b` was "pending", with no jobs, so the PR listed 0 checks. `ci.yml` uses `concurrency: ci-${{ github.ref }}` with `cancel-in-progress: false`, and an older run of the same branch (`fc8da8c`, many macOS jobs waiting for a runner for hours) held the group; a newer run waits as pending without jobs until the older one ends. Fix: the stale runs of superseded commits (`fc8da8c`, and those of the closed #44 and #45) were cancelled; the run of `99c387b` then started with all 10 jobs and the PR shows 10 checks. Second fix: the job `spm-remote-consumer` was shown as skipped on pull requests (`if: github.event_name == 'push'`); it now runs on pull requests too, on the head commit of the pull request, so no job is skipped. No skip marker is in any commit message.
+
 ## TODO: Let the advisor authorize reads outside the repository (2026-11-30)
 
 Prompt, verbatim (typo included): "跟新agent文件， 遇到访问本仓库访问外权限，请advisor帮我授权， 授权时注意不要阅读与本项目无关的文件夹。避免无关资源消耗。"

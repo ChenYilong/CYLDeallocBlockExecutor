@@ -68,20 +68,21 @@ jobs:
             -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO \
             -derivedDataPath "$RUNNER_TEMP/dd-example"
 
-  # A cold consumer of this repository by URL and revision, as a project that adds the package. It needs a revision that
-  # exists on GitHub, so it runs for pushes (to master) only; a pull request has no commit a URL can fetch.
+  # A cold consumer of this repository by URL and revision, as a project that adds the package. It runs for pull requests
+  # (on the head commit of the pull request, which exists on GitHub) and for pushes, so no check is skipped.
   spm-remote-consumer:
     name: SPM remote consumer (cold, by revision)
-    if: github.event_name == 'push'
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - name: Cold consumer by URL and revision
+        env:
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           UDID="$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')"
-          echo "Simulator: $UDID"
-          bash Tests/check-spm-remote-consumer.sh "$GITHUB_SHA" "$UDID"
+          echo "Simulator: $UDID, revision: $REVISION"
+          bash Tests/check-spm-remote-consumer.sh "$REVISION" "$UDID"
 
   carthage:
     name: Carthage
