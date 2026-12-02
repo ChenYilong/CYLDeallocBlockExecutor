@@ -19,8 +19,10 @@ project 'CYLDeallocBlockExecutor.xcodeproj'
 # Owner decision 2026-11-30: pin both unmerged commits. Once they merge, move to the merged commits.
 # Owner, 2026-12-02: the CYLTabBarController pin moves to the newest commit of that branch (09e923ae). The branch was
 # rewritten upstream, so the earlier pin (e7bb672e) is no longer on it.
+# Owner, 2026-12-02 (CI): CollectionViewClassifyMenu was rewritten upstream too, so 317247e1 could no longer be checked out
+# (`unable to read tree`). b2e6449e is the same commit on the rewritten feat/harmony (same message, parent rewritten).
 CYL_CLASSIFY_MENU = { :git => 'https://github.com/ChenYilong/CollectionViewClassifyMenu.git',
-                      :commit => '317247e17162a9130b54d68c02c0bb1b2d688cc7' }
+                      :commit => 'b2e6449ef3e3c884931d675f2cbed504721c999d' }
 CYL_TAB_BAR = { :git => 'https://github.com/ChenYilong/CYLTabBarController.git',
                 :commit => '09e923ae40b684ad41b21622d07c9f3ace01a705' }
 

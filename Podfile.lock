@@ -38,7 +38,7 @@ PODS:
   - lottie-ios (4.6.1)
 
 DEPENDENCIES:
-  - CollectionViewClassifyMenu (from `https://github.com/ChenYilong/CollectionViewClassifyMenu.git`, commit `317247e17162a9130b54d68c02c0bb1b2d688cc7`)
+  - CollectionViewClassifyMenu (from `https://github.com/ChenYilong/CollectionViewClassifyMenu.git`, commit `b2e6449ef3e3c884931d675f2cbed504721c999d`)
   - CYLAnimatedItem (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `09e923ae40b684ad41b21622d07c9f3ace01a705`)
   - CYLBadge (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `09e923ae40b684ad41b21622d07c9f3ace01a705`)
   - CYLDeallocBlockExecutor (from `.`)
@@ -52,7 +52,7 @@ SPEC REPOS:
 
 EXTERNAL SOURCES:
   CollectionViewClassifyMenu:
-    :commit: 317247e17162a9130b54d68c02c0bb1b2d688cc7
+    :commit: b2e6449ef3e3c884931d675f2cbed504721c999d
     :git: https://github.com/ChenYilong/CollectionViewClassifyMenu.git
   CYLAnimatedItem:
     :commit: 09e923ae40b684ad41b21622d07c9f3ace01a705
@@ -71,7 +71,7 @@ EXTERNAL SOURCES:
 
 CHECKOUT OPTIONS:
   CollectionViewClassifyMenu:
-    :commit: 317247e17162a9130b54d68c02c0bb1b2d688cc7
+    :commit: b2e6449ef3e3c884931d675f2cbed504721c999d
     :git: https://github.com/ChenYilong/CollectionViewClassifyMenu.git
   CYLAnimatedItem:
     :commit: 09e923ae40b684ad41b21622d07c9f3ace01a705
@@ -95,6 +95,6 @@ SPEC CHECKSUMS:
   CYLUtils: 43fed9d95cc73e312183a76dd4513baf0872a11d
   lottie-ios: 6467ca7035120c5b0e0acee58bb679cf15875686
 
-PODFILE CHECKSUM: f5b7c3ca85b00b092f240ddc052479472533c5af
+PODFILE CHECKSUM: 1b3a015fbe2c0c073ec5f06362428e61c746d5fd
 
 COCOAPODS: 1.17.0

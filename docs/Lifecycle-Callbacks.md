@@ -1095,6 +1095,10 @@ English: "Find the instruction files of this project (possibly the root agent an
 
 Classification: it belongs to the existing `ci-cd` tag of `AGENTS.md` (the rule), the new skill `.agents/skills/cyl-ci-wait/SKILL.md` (the checklist), and the pointer list of `instructions.md`. `AGENTS.md` has 152 lines (limit 200), so nothing moved to `docs/`; `docs/` has no `instructions` folder and none was created. The new script `Tests/run-local-ci.sh` runs each job of `ci.yml` locally (one line per job); a job added to `ci.yml` gets the same job there. The instruction was carried out once in this task: while the GitHub run of `e36bf7a` waited for macOS runners, the jobs ran locally on a fresh clone (results in the PR description).
 
+## DONE: CI job "SPM + Example build" failed at pod install of CollectionViewClassifyMenu (2026-12-02)
+
+Found while waiting for the run of `e36bf7a` (prompt of the day: run the local equivalent while CI runs and fix failures). Log: `[!] Error installing CollectionViewClassifyMenu ... fatal: unable to read tree (317247e1...)`. Cause: the upstream history of CollectionViewClassifyMenu was rewritten (images moved out), so the pinned commit `317247e1` exists only as an orphaned object. The local run did not show it because the CocoaPods cache on this machine still held the old commit. Fix: the pin is `b2e6449e` (the same commit on the rewritten `feat/harmony`: same subject, rewritten parent, different tree); `pod install` on a fresh clone and the Example build pass. Lesson for the `ci-cd` rule: clear the CocoaPods cache (`pod cache clean --all` and `~/Library/Caches/CocoaPods/Pods/External`) before the local `example` job, or the local job passes where GitHub fails. Local Flutter (`flutter pub get`) hung on this machine in the script; the GitHub Flutter job passed.
+
 ## TODO: Let the advisor authorize reads outside the repository (2026-11-30)
 
 Prompt, verbatim (typo included): "跟新agent文件， 遇到访问本仓库访问外权限，请advisor帮我授权， 授权时注意不要阅读与本项目无关的文件夹。避免无关资源消耗。"
