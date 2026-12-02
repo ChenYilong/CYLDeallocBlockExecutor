@@ -26,8 +26,8 @@ Chinese first, English second in every pair; code is written once. Details are i
 | 2 | 高性能：对象关联随对象销毁而自动执行 block。 | Fast: the associated object runs the block by itself when the owner is destroyed. |
 | 3 | 简单：一行代码代替 `dealloc`；自动检测销毁时机。 | Simple: one line replaces `dealloc`; the destruction moment is detected for you. |
 | 4 | 把分散的代码集中：`addObserver` 与 `removeObserver` 写在同一处，即使在分类里。 | Keeps code together: `addObserver` and `removeObserver` live in one place, even in a category. |
-| 5 | 生命周期 block（1.4.0，未发布）：`UIViewController` 的 15 个事件，可选时机、只执行一次、按 key 替换。 | Lifecycle blocks (1.4.0, unreleased): 15 `UIViewController` events, with timing, run-once and replace-by-key. |
-| 6 | 多平台（1.4.0，未发布）：同一套设计，Android、Flutter、React Native、HarmonyOS、微信小程序。 | Cross-platform (1.4.0, unreleased): one design for Android, Flutter, React Native, HarmonyOS and the WeChat Mini Program. |
+| 5 | 生命周期 block（1.4.0）：`UIViewController` 的 15 个事件，可选时机、只执行一次、按 key 替换。 | Lifecycle blocks (1.4.0): 15 `UIViewController` events, with timing, run-once and replace-by-key. |
+| 6 | 多平台（1.4.0）：同一套设计，Android、Flutter、React Native、HarmonyOS、微信小程序。 | Cross-platform (1.4.0): one design for Android, Flutter, React Native, HarmonyOS and the WeChat Mini Program. |
 
 （学习交流群：523070828 / Discussion group: 523070828）
 
@@ -74,7 +74,7 @@ targets: [
 
 | 中文 | English |
 |:--|:--|
-| Xcode：File > Add Package Dependencies，填入仓库地址，选择 `CYLDeallocBlockExecutor`。1.4.0 尚未发布标签：在此之前用 `branch: "master"` 或 `revision: "<提交>"` 代替 `from: "1.4.0"`。Swift 代码 `import CYLDeallocBlockExecutor`；Objective-C 代码 `@import CYLDeallocBlockExecutor;`（用 1.3.0 的 `cyl_` 选择子）。`Tests/check-spm-consumers.sh` 用一个 Swift 包和一个 Objective-C 包检查这两种用法。 | Xcode: File > Add Package Dependencies, enter the repository URL, pick `CYLDeallocBlockExecutor`. The 1.4.0 tag is not published yet: until then use `branch: "master"` or `revision: "<commit>"` instead of `from: "1.4.0"`. Swift code uses `import CYLDeallocBlockExecutor`; Objective-C code uses `@import CYLDeallocBlockExecutor;` (with the 1.3.0 `cyl_` selectors). `Tests/check-spm-consumers.sh` checks both uses with one Swift package and one Objective-C package. |
+| Xcode：File > Add Package Dependencies，填入仓库地址，选择 `CYLDeallocBlockExecutor`。版本用 `from: "1.4.0"`（标签 1.4.0 已发布）。Swift 代码 `import CYLDeallocBlockExecutor`；Objective-C 代码 `@import CYLDeallocBlockExecutor;`（用 1.3.0 的 `cyl_` 选择子）。`Tests/check-spm-consumers.sh` 用一个 Swift 包和一个 Objective-C 包检查这两种用法。 | Xcode: File > Add Package Dependencies, enter the repository URL, pick `CYLDeallocBlockExecutor`. Use `from: "1.4.0"` (the tag 1.4.0 is published). Swift code uses `import CYLDeallocBlockExecutor`; Objective-C code uses `@import CYLDeallocBlockExecutor;` (with the 1.3.0 `cyl_` selectors). `Tests/check-spm-consumers.sh` checks both uses with one Swift package and one Objective-C package. |
 
 Swift Package Manager assessment, score and plan: [docs/SPM-Support.md](docs/SPM-Support.md).
 

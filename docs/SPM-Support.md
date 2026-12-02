@@ -166,3 +166,14 @@ Sonnet steps 1 to 5 are implemented and were run locally on commit `0b88d5d`/`ae
 | 5. Objective-C app project (`Tests/SPMConsumers/ObjCApp`) | Builds for the iOS Simulator. |
 
 The score is not re-computed here: gate "GitHub CI green on the final head" and the owner items (1.4.0 tag, source mirror) are still open.
+
+## Update after the release (2026-12-02, later)
+
+The owner ordered the tag and the publication, so row B1 and gate 3 are met; the rows above are kept as written.
+
+| Item | Result |
+| :-- | :-- |
+| B1, release tag with `Package.swift` | Done: annotated tag `1.4.0` (object `35cdc5b6`) on the master merge commit `7c636dde`; the release script and the Release workflow are in PR #46 |
+| Gate 3, `from: "1.4.0"` resolves | Done: a cold package resolved "Checking out 1.4.0" and built for the iOS Simulator |
+| CocoaPods | Done: trunk lists 1.4.0; GitHub Release `1.4.0` has the Carthage XCFramework |
+| Still open | Gate 5 (every dependent on one tag: CYLTabBarController and CYLSearchViewController switch to `from: "1.4.0"`), the guard against images under `docs/` is in CI (done), the source mirror (owner item C1), the secret `COCOAPODS_TRUNK_TOKEN` for the Release workflow |

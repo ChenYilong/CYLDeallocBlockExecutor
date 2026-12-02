@@ -16,7 +16,7 @@ pod 'CYLDeallocBlockExecutor'
 ```
 
 ```swift
-// Swift Package Manager, in Package.swift (until the 1.4.0 tag exists use branch: "master" or revision:)
+// Swift Package Manager, in Package.swift
 .package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.4.0")
 // and in the target
 .product(name: "CYLDeallocBlockExecutor", package: "CYLDeallocBlockExecutor")
@@ -44,7 +44,7 @@ foo.cylWillDealloc { owner, identifier in
 | 中文 | English |
 |:--|:--|
 | `cylWillDealloc` 返回任务标识（`UInt`），取消时传入它。真的取消了才返回 `true`。标识从 `1` 开始递增，dealloc 时 block 按标识从小到大执行；`0`（`cylDeallocCallbackIllegalIdentifier`）永远不是有效标识。对象开始销毁后已不能再取消。 | `cylWillDealloc` returns the identifier (`UInt`); pass it to cancel. It returns `true` only when a block was cancelled. Identifiers start at `1` and increase; at dealloc the blocks run in ascending identifier order; `0` (`cylDeallocCallbackIllegalIdentifier`) is never valid. Once destruction has started a block can no longer be cancelled. |
-| 带 key 的 block（`cylWillDealloc(key:callback:)`、`cylCancelDeallocCallback(key:)`）是 1.4.0 新增、尚未发布的功能，不需要保存标识。 | Keyed blocks (`cylWillDealloc(key:callback:)`, `cylCancelDeallocCallback(key:)`) are new in 1.4.0 and not released yet; no identifier needs saving. |
+| 带 key 的 block（`cylWillDealloc(key:callback:)`、`cylCancelDeallocCallback(key:)`）是 1.4.0 新增的功能，不需要保存标识。 | Keyed blocks (`cylWillDealloc(key:callback:)`, `cylCancelDeallocCallback(key:)`) are new in 1.4.0; no identifier needs saving. |
 
 ```swift
 let id = foo.cylWillDealloc { owner, identifier in /* ... */ }
