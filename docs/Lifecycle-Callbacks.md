@@ -1327,7 +1327,7 @@ Status: TODO.
 
 Every public interface below was designed with the advisor; any new public API goes back to the advisor first.
 
-**2026-12-01, for 2.0.0:** the public constant types of the animation and badge event names (`CYLAnimationEvent` / `CYLBadgeEvent`, `AnimationEvents` / `BadgeEvents` on the ports) are removed; the name strings do not change. The advisor reviewed the removal: no deprecation shims, because tag 1.3.0 does not contain them. Later text below that mentions them describes the earlier design.
+**2026-12-01 (planned for 2.0.0; released in 1.4.0 on 2026-12-02, so this is a breaking change inside 1.4.0):** the public constant types of the animation and badge event names (`CYLAnimationEvent` / `CYLBadgeEvent`, `AnimationEvents` / `BadgeEvents` on the ports) are removed; the name strings do not change. The advisor reviewed the removal: no deprecation shims, because tag 1.3.0 does not contain them. Later text below that mentions them describes the earlier design.
 
 ### Timing
 
