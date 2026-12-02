@@ -12,19 +12,9 @@ project 'CYLDeallocBlockExecutor.xcodeproj'
 # below resolves it to this checkout (version 1.4.0). The Example target therefore does not compile the library
 # sources itself; it imports the pod's module.
 #
-# CYLTabBarController is read-only here (another repository): consumed by commit. CYLAnimatedItem is its sibling pod in
-# the same repository, as are CYLBadge and CYLUtils, so all four take that commit. It is the one the owner's cylbadge
-# rule names (branch feat/harmony-animated-item-engines, CYLTabBarController PR #824, not merged on 2026-11-30). CollectionViewClassifyMenu comes from feat/harmony (not on its master
-# on 2026-11-30; the earlier pin does not compile with that CYLTabBarController commit), pinned by commit.
-# Owner decision 2026-11-30: pin both unmerged commits. Once they merge, move to the merged commits.
-# Owner, 2026-12-02: the CYLTabBarController pin moves to the newest commit of that branch (09e923ae). The branch was
-# rewritten upstream, so the earlier pin (e7bb672e) is no longer on it.
-# Owner, 2026-12-02 (CI): CollectionViewClassifyMenu was rewritten upstream too, so 317247e1 could no longer be checked out
-# (`unable to read tree`). b2e6449e is the same commit on the rewritten feat/harmony (same message, parent rewritten).
-CYL_CLASSIFY_MENU = { :git => 'https://github.com/ChenYilong/CollectionViewClassifyMenu.git',
-                      :commit => 'b2e6449ef3e3c884931d675f2cbed504721c999d' }
-CYL_TAB_BAR = { :git => 'https://github.com/ChenYilong/CYLTabBarController.git',
-                :commit => '09e923ae40b684ad41b21622d07c9f3ace01a705' }
+# Owner, 2026-12-03: the Example's pods are NOT referenced by commit, tag or branch. Every dependency below is unversioned, so
+# CocoaPods takes the newest published version; the owner's default is that all of them are published. CYLTabBarController is
+# read-only here (another repository). The library itself (podspec, Package.swift) has no dependencies at all.
 
 target 'CYLDeallocBlockExecutor' do
   # With static libraries the pods at the pins above fail to build: the Clang modules of CYLBadge and CYLAnimatedItem
@@ -34,11 +24,11 @@ target 'CYLDeallocBlockExecutor' do
   # CYLFlatDesignTabBar is the flat tab bar of the Example's style switch ("example" rule of instructions.md). Without
   # this subspec, `.flatDesign` falls back to the default style, which iOS 26 and later draw as Liquid Glass. It brings
   # in Lottie.
-  pod 'CYLTabBarController', CYL_TAB_BAR.merge(:subspecs => ['Core', 'CYLFlatDesignTabBar'])
-  pod 'CYLAnimatedItem', CYL_TAB_BAR
-  pod 'CYLBadge', CYL_TAB_BAR
-  pod 'CYLUtils', CYL_TAB_BAR
-  pod 'CollectionViewClassifyMenu', CYL_CLASSIFY_MENU
+  pod 'CYLTabBarController', :subspecs => ['Core', 'CYLFlatDesignTabBar']
+  pod 'CYLAnimatedItem'
+  pod 'CYLBadge'
+  pod 'CYLUtils'
+  pod 'CollectionViewClassifyMenu'
 end
 
 post_install do |installer|

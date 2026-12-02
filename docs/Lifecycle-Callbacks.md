@@ -1526,6 +1526,31 @@ Score = 100 × (rows of both tables whose last column is not `TODO`) / (all rows
 
 **Fix (2026-11-24, from CYLTabBarController PR #823).** A scroll view already on screen when a global scroll observer was added (an app switches "pause while scrolling" on later) was not observed until the next `viewDidAppear`: real flicks gave 0 / 0. Now `CYLLifecycleCenter.addCallback(for: .scrollWillBeginDragging / .scrollDidEndDragging / .scrollDidEndScrolling)` attaches to the content scroll view of every loaded view controller that is in a window (walks the scenes' windows, children and presented controllers; `UIApplication` is reached by name so app extensions still compile, where it does nothing). Test: "a global scroll observer added later attaches to the scroll view already on screen" (85 / 85, Debug and Release, iOS 17 simulator). Scroll views that are not a view controller's content scroll view (for example inside a cell) still need `cylObserveScrolling(of:)`, or a block on the view.
 
+## Task log: Example pods without commit pins (2026-12-03)
+
+**TODO until the dependencies are on trunk.** Prompt (verbatim): "检查你的iOS core 所依赖的子仓库 避免使用commit引用 总是使用最新版依赖，也就是不指定版本方式依赖。我们默认你所依赖的库都已发布。重点检查spec文件和spm文件".
+
+Checked: `CYLDeallocBlockExecutor.podspec` and `Package.swift` declare no dependency at all (the dependency runs the other way: CYLTabBarController depends on this library), so there is nothing to change there. Only the Example's `Podfile` pinned commits (CYLTabBarController, CYLAnimatedItem, CYLBadge, CYLUtils, CollectionViewClassifyMenu); it now lists them unversioned. Fact on 2026-12-03: `pod trunk info` shows CYLTabBarController up to 1.99.9 (2026-04-19) and no entry for CYLAnimatedItem, CYLBadge, CYLUtils or CollectionViewClassifyMenu, so `pod install` of the Example cannot resolve until they are published. `Podfile.lock` still holds the old checkouts and is not regenerated.
+
+Dependency references on this branch (`git grep -n -E 'dependency|\.package\(|pod .CYL|pod .Collection|:commit|revision:|:branch|branch:|exact:|:tag' -- '*.podspec' '*Package.swift' '*Podfile' '*pubspec.yaml'`, 2026-12-03):
+
+```
+CYLDeallocBlockExecutor.podspec:10:  s.source       = { :git => "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", :tag => s.version.to_s }
+CYLTabBarControllerTestDemo/Podfile:10:  pod 'CYLTabBarController'
+Podfile:9:# round (CYLTabBarController depends on CYLDeallocBlockExecutor ~> 1.4), so a dependency in the library would be a cycle.
+Podfile:15:# Owner, 2026-12-03: the Example's pods are NOT referenced by commit, tag or branch. Every dependency below is unversioned, so
+Podfile:23:  pod 'CYLDeallocBlockExecutor', :path => '.'
+Podfile:27:  pod 'CYLTabBarController', :subspecs => ['Core', 'CYLFlatDesignTabBar']
+Podfile:28:  pod 'CYLAnimatedItem'
+Podfile:29:  pod 'CYLBadge'
+Podfile:30:  pod 'CYLUtils'
+Podfile:31:  pod 'CollectionViewClassifyMenu'
+Tests/SPMConsumers/ObjC/Package.swift:7:    dependencies: [.package(name: "CYLDeallocBlockExecutor", path: "../../..")],
+Tests/SPMConsumers/Swift/Package.swift:7:    dependencies: [.package(name: "CYLDeallocBlockExecutor", path: "../../..")],
+Tests/SPMConsumers/Swift6/Package.swift:8:    dependencies: [.package(name: "CYLDeallocBlockExecutor", path: "../../..")],
+```
+
+Reading: the only `:tag` is the podspec's own source tag; the library declares no dependency; the Example and the TestDemo list pods unversioned; the SwiftPM consumers under `Tests/SPMConsumers` depend on this repository by `path`, and the remote-consumer CI job pins this repository's own head by `revision:` on purpose (not in these files).
 ## Task log: SwiftPM source mirror CYLDeallocBlockExecutor-Swift (2026-12-03)
 
 **DONE (mirror created, tagged 1.4.0, cold resolve 120 KB and iOS Simulator build verified; PR open).** Prompts (verbatim): "advisor评估本仓库是否有必要为了cyltabbar的spm瘦身而模仿cvcm仓库Create the empty repo ChenYilong/CollectionViewClassifyMenu-Swift.请advisor给出建议，sonnet执行"; "并为 CYLDeallocBlockExecutor 以及 CYLDeallocBlockExecutor-Swift(打标签、模仿cyltabbar 发布脚本 发布 ，完成cyltabbar spm瘦身通知所有集成方更新tag 版本号依赖 master为准".
