@@ -75,6 +75,8 @@ Owner, 2026-12-01. **When a task needs CI results, use these in order. GitHub CI
 - Run `bash Tests/run-local-ci.sh <commit>`: it runs each job of `.github/workflows/ci.yml` on this machine, one line per job. The checklist is [`.agents/skills/cyl-ci-wait/SKILL.md`](.agents/skills/cyl-ci-wait/SKILL.md).
 - When you add or change a job in `ci.yml`, add the same job to `Tests/run-local-ci.sh` in the same commit.
 - A failure found locally is fixed and pushed without waiting for GitHub to report the same failure.
+- **Watch for one hour and keep fixing (owner, 2026-12-02).** Every time you wait for CI, watch the GitHub run of the head commit for up to one hour (poll every 15 to 60 seconds in a background command). When a job fails, read its log (`gh run view <id> --log-failed`), fix the error, push, and watch the new run. Repeat until every job is green or the hour is over. If the hour ends first, report which jobs are still queued or running; do not stop watching only because a job is queued.
+- Before the local `example` job, clear the CocoaPods cache (`pod cache clean --all`; also remove `~/Library/Caches/CocoaPods/Pods/External`), or the job passes on this machine where GitHub fails on a pin that no longer exists upstream.
 - Check that GitHub shows the checks of the head commit. A run of the same branch that is still queued holds the concurrency group, and a newer run waits "pending" with no checks. Cancel the runs of superseded commits (never a run of the head) so the head's run starts. Never add a skip marker to a commit message.
 
 Limits added by agents:

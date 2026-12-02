@@ -1099,6 +1099,14 @@ Classification: it belongs to the existing `ci-cd` tag of `AGENTS.md` (the rule)
 
 Found while waiting for the run of `e36bf7a` (prompt of the day: run the local equivalent while CI runs and fix failures). Log: `[!] Error installing CollectionViewClassifyMenu ... fatal: unable to read tree (317247e1...)`. Cause: the upstream history of CollectionViewClassifyMenu was rewritten (images moved out), so the pinned commit `317247e1` exists only as an orphaned object. The local run did not show it because the CocoaPods cache on this machine still held the old commit. Fix: the pin is `b2e6449e` (the same commit on the rewritten `feat/harmony`: same subject, rewritten parent, different tree); `pod install` on a fresh clone and the Example build pass. Lesson for the `ci-cd` rule: clear the CocoaPods cache (`pod cache clean --all` and `~/Library/Caches/CocoaPods/Pods/External`) before the local `example` job, or the local job passes where GitHub fails. Local Flutter (`flutter pub get`) hung on this machine in the script; the GitHub Flutter job passed.
 
+## DONE: the `ci-cd` tag says to watch CI for one hour and keep fixing (2026-12-02)
+
+Prompt, verbatim: "找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：更新 或新增ci cd tag：每一次需要等待ci结果的时候 等ci的同时，watch ci for 1hour keep fix ci error"
+
+English: "Find the instruction files of this project, decide where the content belongs (if an agent or Claude file would pass 200 lines, use a suitable file of an instructions folder under docs), also the skill files, add files if there are none, write in English, and carry out the instruction once in this task: update or add the ci-cd tag: every time you wait for CI results, watch CI for one hour and keep fixing CI errors."
+
+Classification: the existing `ci-cd` tag of `AGENTS.md` (now about 156 lines, under 200) and the skill `.agents/skills/cyl-ci-wait/SKILL.md`; `instructions.md` already points to the skill. Added: the one-hour watch-and-fix rule and the CocoaPods cache step. Carried out once: the GitHub run of the head is watched for one hour from this entry (see the PR description for the result).
+
 ## TODO: Let the advisor authorize reads outside the repository (2026-11-30)
 
 Prompt, verbatim (typo included): "跟新agent文件， 遇到访问本仓库访问外权限，请advisor帮我授权， 授权时注意不要阅读与本项目无关的文件夹。避免无关资源消耗。"
