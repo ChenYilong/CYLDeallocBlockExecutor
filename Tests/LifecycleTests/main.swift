@@ -291,12 +291,12 @@ func runTests(window: UIWindow) {
     log = []
     var previous: UITraitCollection?
     appear(appearing, in: window)
-    appearing.cylAddLifecycleCallback(for: .traitCollectionDidChange) { owner, _, info in
+    let traitIdentifier = appearing.cylAddLifecycleCallback(for: .traitCollectionDidChange) { owner, _, info in
         previous = info.previousTraitCollection
         log.append("trait:\(owner.traitCollection.userInterfaceStyle.rawValue)")
     }
-    appearing.cylAddLifecycleCallback(for: .viewSafeAreaInsetsDidChange) { _, _, _ in log.append("safeArea") }
-    appearing.cylAddLifecycleCallback(for: .viewLayoutMarginsDidChange) { _, _, _ in log.append("margins") }
+    let safeAreaIdentifier = appearing.cylAddLifecycleCallback(for: .viewSafeAreaInsetsDidChange) { _, _, _ in log.append("safeArea") }
+    let marginsIdentifier = appearing.cylAddLifecycleCallback(for: .viewLayoutMarginsDidChange) { _, _, _ in log.append("margins") }
     window.overrideUserInterfaceStyle = .dark
     window.layoutIfNeeded(); appearing.view.layoutIfNeeded()
     RunLoop.main.run(until: Date().addingTimeInterval(0.3))
@@ -307,6 +307,8 @@ func runTests(window: UIWindow) {
     appearing.view.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 3, leading: 33, bottom: 3, trailing: 33)
     appearing.view.layoutIfNeeded()
     check(log.contains("margins"), "viewLayoutMarginsDidChange", "\(log)")
+    // Cancel the three: left registered, a late layout pass of the scene (the rotation of step 13) writes into the log of a later test.
+    for identifier in [traitIdentifier, safeAreaIdentifier, marginsIdentifier] { appearing.cylCancelLifecycleCallback(identifier: identifier) }
 
     // 11. Parent moves.
     log = []
@@ -500,12 +502,28 @@ func runTests(window: UIWindow) {
     appearing.cylAddLifecycleCallback(for: .viewWillTransition, timing: .beforeSuper) { _, _, info in
         if let size = info.size { sizes.append(size) }
     }
+    let rotationRequestedAt = Date()
+    let orientationBefore = window.windowScene?.interfaceOrientation
+    print("INFO scene orientation before the rotation request: \(orientationBefore?.rawValue ?? -1)")
     if #available(iOS 16.0, *) {
-        window.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { error in
+        // A request for the orientation the scene already has makes no transition: ask for portrait then.
+        let target: UIInterfaceOrientationMask = orientationBefore == .landscapeRight ? .portrait : .landscapeRight
+        window.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: target)) { error in
             print("INFO geometry update error: \(error)")
         }
     }
-    DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+    // The rotation is asynchronous and slow on a loaded runner (CI once showed it later than 2 s): wait for it, at most 20 s,
+    // then let the rest of its layout pass land here, so none of it falls into a later test.
+    func waitForRotation(_ then: @escaping () -> Void) {
+        let waited = Date().timeIntervalSince(rotationRequestedAt)
+        if sizes.isEmpty && waited < 20 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { waitForRotation(then) }
+            return
+        }
+        print("INFO scene rotation seen: \(!sizes.isEmpty), after \(String(format: "%.1f", waited)) s, orientation now \(window.windowScene?.interfaceOrientation.rawValue ?? -1)")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { then() }
+    }
+    waitForRotation {
         check(!sizes.isEmpty, "viewWillTransition with size (scene rotation)", "\(sizes)")
         runObservableTests(window: window)
         for (name, passed) in CYLRunObjCCompatChecks().sorted(by: { $0.key < $1.key }) {
