@@ -152,3 +152,17 @@ version cannot resolve. A project that requires it by `branch:` can. This is why
   not expect a purge.
 - The same notes put the mirror clone at about 80 MB after the rewrite. A cold SwiftPM resolve at `fc8da8c` measured 39.6 MB. The reason
   for the difference was not found (GitHub may have repacked); use the measured number and measure again before relying on either.
+
+## Status of the plan (2026-12-02, later)
+
+Sonnet steps 1 to 5 are implemented and were run locally on commit `0b88d5d`/`ae92c48`:
+
+| Step | Result |
+| :-- | :-- |
+| 1. Cold remote consumer by URL and revision (`Tests/check-spm-remote-consumer.sh`, CI job `spm-remote-consumer`, push only) | Passed locally at `fc8da8c` on an iOS 27.2 simulator: resolved cold in 65 s, `repositories/` 40 MB, `checkouts/` 15 MB, 2 consumer tests, 0 failures. The CI job itself has not run yet (it needs a push to `master`). |
+| 2. Swift 6 consumer (`Tests/SPMConsumers/Swift6`) | Builds, no change to the public API needed. |
+| 3. `Tests/check-spm-podspec-parity.sh` | Passes; fails when the iOS target or source folder differ (checked). |
+| 4. `Tests/check-no-docs-images.sh` | Passes; fails on any image or video under `docs/` (checked). |
+| 5. Objective-C app project (`Tests/SPMConsumers/ObjCApp`) | Builds for the iOS Simulator. |
+
+The score is not re-computed here: gate "GitHub CI green on the final head" and the owner items (1.4.0 tag, source mirror) are still open.

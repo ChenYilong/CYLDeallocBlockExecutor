@@ -1055,6 +1055,22 @@ Status: DONE (2026-12-02), the plan is not run. [SPM-Support.md](SPM-Support.md)
 
 Update 2026-12-02, owner, after the SPM assessment. Prompt, verbatim: "为修复 规则内容和你要求的顺序一致：先用本地路径 ../ChenYilong/CYLDeallocBlockExecutor/docs/assets/，找不到就在 ../ChenYilong 里 git pull，仍没有再用网络地址。  找到合适路径 git clone git@github.com:ChenYilong/ChenYilong.git" English: "To fix this: the rule is the same as the order you asked for: first the local path `../ChenYilong/CYLDeallocBlockExecutor/docs/assets/`; if the file is not found, `git pull` in `../ChenYilong`; if it is still missing, use the network address. Find a suitable path and run `git clone git@github.com:ChenYilong/ChenYilong.git`." The order in `AGENTS.md` (tag `assets`) already matched. Two changes: the rule no longer says "do not create the clone": if `../ChenYilong` is missing, clone it once with the owner's command in the parent folder of this repository (the same folder that holds this repository, so the path `../ChenYilong` from here); and the image repository was cloned there on this machine by that command. Status: see the end of this entry.
 
+## DONE: Merge all open pull requests into the branch of this pull request (2026-12-02)
+
+Prompt, verbatim: "合并merge所有open pr到当前pr所在分支。"
+
+English: "Merge all open pull requests into the branch of the current pull request."
+
+Status: DONE (2026-12-02), except the CI results of the merged head (see the PR description). The open pull requests were #44 (`win/launch-picture-nonios`: the 2016 launch picture on the Android, Flutter, React Native and HarmonyOS examples) and #45 (`win/free-ram-scripts`: Windows free-RAM scripts). Their branches (after the history rewrite) are merged into `feat/example-liquid-glass` with merge commits. One conflict, in this file: both entries are kept, and no line of either side is missing from the result. The merges change only example resources, PowerShell scripts and documents: no library source, test or CI file. The two pull requests stay open (merging their branches here does not close them; closing them is not part of this request). Not merged into `master`; no tag or release.
+
+## DONE: carry out the SPM plan of the advisor (2026-12-02)
+
+Prompt, verbatim: "继续完成spm相关任务 按照advisor建议执行"
+
+English: "Continue the SPM tasks and follow the advisor's recommendations."
+
+Status: steps 1 to 5 of [SPM-Support.md](SPM-Support.md) are done and tested locally (see the status table there). Owner-only items stay open: the 1.4.0 tag and the source-mirror repository.
+
 ## TODO: Let the advisor authorize reads outside the repository (2026-11-30)
 
 Prompt, verbatim (typo included): "跟新agent文件， 遇到访问本仓库访问外权限，请advisor帮我授权， 授权时注意不要阅读与本项目无关的文件夹。避免无关资源消耗。"
