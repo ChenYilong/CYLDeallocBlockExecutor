@@ -1,7 +1,7 @@
 //
 //  CYLDemoMenuViewController.swift
 //  The Home tab of the Example: a sectioned menu built with CollectionViewClassifyMenu's tag list, as the
-//  "Example demo" rule of instructions.md asks (sections with titled headers, a More / Less fold at 3 rows, tap, a
+//  "Example demo" rule of instructions.md asks (sections with titled headers, three rows and then the default tail fold control, tap, a
 //  long-press subtitle popover with an arrow, wrapping titles, adaptive tag width).
 //
 
@@ -25,7 +25,7 @@ struct CYLDemoMenuSection {
 
 final class CYLDemoMenuViewController: UIViewController {
 
-    /// The most rows a section shows before its More / Less control appears (the Example's maximum).
+    /// The rows a collapsed section shows; the rest fold behind the tail control (the Example's maximum).
     static let maximumRows = 3
 
     static let sections: [CYLDemoMenuSection] = [
@@ -43,7 +43,7 @@ final class CYLDemoMenuViewController: UIViewController {
             CYLDemoMenuItem(title: "Cancel one or all", subtitle: "cylCancelDeallocCallback(identifier:) and cylCancelAllDeallocCallbacks().", symbol: "xmark.circle")
         ]),
         CYLDemoMenuSection(title: "Theme", symbol: "paintpalette", items: [
-            CYLDemoMenuItem(title: "Random background", subtitle: "Tapping toggles between the setter and the notification that apply a random background color.", symbol: "dice"),
+            CYLDemoMenuItem(title: "Random background", subtitle: "Tapping toggles between the setter and the notification that apply a random color to the title capsule of the Log screen.", symbol: "dice"),
             CYLDemoMenuItem(title: "Observer removed on dealloc", subtitle: "The theme observer is removed by a keyed dealloc block, so it never leaks.", symbol: "link.badge.plus")
         ])
     ]
@@ -55,6 +55,7 @@ final class CYLDemoMenuViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         navigationItem.title = "Home"
+        navigationItem.rightBarButtonItem = UIBarButtonItem(customView: makeStyleSwitch())
         edgesForExtendedLayout = .all
         extendedLayoutIncludesOpaqueBars = true
         // A transparent bar lets the glass backdrop run up under the title.
@@ -66,7 +67,7 @@ final class CYLDemoMenuViewController: UIViewController {
         view.backgroundColor = .systemBackground
         view.themeMap = ["BackgroundColor": "randomColor"]
         // Liquid Glass needs something behind it to refract: a colorful backdrop under the clear tag list.
-        let backdrop = CYLDemoGlassBackdropView()
+        let backdrop = CYLDemoWaveBackdropView()
         backdrop.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(backdrop)
         NSLayoutConstraint.activate([
@@ -80,16 +81,14 @@ final class CYLDemoMenuViewController: UIViewController {
         tagList.menuDataSource = self
         tagList.menuDelegate = self
         tagList.showsSectionHeaders = true
-        // At most three rows per section; the fold control (More / Less with its built-in icon) shows past that.
+        // A collapsed section shows three rows; past that, the library's default tail control (the chevron circle after
+        // the tags) expands and collapses it.
         tagList.defaultVisibleRows = CYLDemoMenuViewController.maximumRows
-        let fold = CYLMenuFoldControl(position: .headerTrailing, content: .iconAndTitle)
-        fold.title = "More"
-        fold.collapseTitle = "Less"
-        tagList.foldControl = fold
+        tagList.foldControl = CYLMenuFoldControl(position: .tail)
         // Titles wrap to as many lines as they need; the tag width follows the title, so a row holds as many tags as fit.
         let style = CYLMenuStyle()
         style.titleWraps = true
-        CYLDemoMenuViewController.applyLiquidGlass(to: style)
+        CYLDemoMenuViewController.applyStyle(to: style, liquidGlass: CYLDemoStyle.usesLiquidGlass)
         tagList.style = style
         view.addSubview(tagList)
         NSLayoutConstraint.activate([
@@ -101,28 +100,62 @@ final class CYLDemoMenuViewController: UIViewController {
         tagList.reloadMenuData()
     }
 
-    /// The Liquid Glass look of the "Example demo" rule, through the public style API: a clear list, translucent
-    /// tags with a light edge and a capsule-like corner radius, readable header and fold colors.
-    static func applyLiquidGlass(to style: CYLMenuStyle) {
+    /// The two looks of the "example" rule, through the public style API: Liquid Glass tags (CYLTagBackgroundStyle) or
+    /// flat opaque tags. Every color follows the appearance: dark text on the light gradient, light text on the dark one.
+    static func applyStyle(to style: CYLMenuStyle, liquidGlass: Bool) {
+        let adaptive = CYLDemoStyle.adaptive
+        let white = { (alpha: CGFloat) in UIColor(white: 1, alpha: alpha) }
+        style.backgroundStyle = liquidGlass ? .liquidGlass : .flat
         style.backgroundColor = .clear
-        style.headerTextColor = .label
-        style.foldControlColor = .label
-        style.moreButtonColor = .label
-        let glassFill = UIColor { trait in
-            trait.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.14) : UIColor(white: 1, alpha: 0.42)
-        }
-        let glassEdge = UIColor { trait in
-            trait.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.30) : UIColor(white: 1, alpha: 0.75)
-        }
+        // The section cards let the gradient through (the default card is opaque): glass in the glass look, a
+        // translucent panel in the flat one.
+        style.sectionBackgroundStyle = liquidGlass ? .liquidGlass : .flat
+        style.sectionBackgroundColor = adaptive(white(liquidGlass ? 0.35 : 0.55), white(liquidGlass ? 0.04 : 0.08))
+        style.headerTextColor = CYLDemoStyle.text
+        style.foldControlColor = CYLDemoStyle.text
+        style.moreButtonColor = CYLDemoStyle.text
+        let navy = CYLDemoStyle.rgb(0x00033F)
+        let fill = adaptive(white(liquidGlass ? 0.45 : 1), navy.withAlphaComponent(liquidGlass ? 0.35 : 1))
+        // A thin edge: faint on glass and in light mode, the bright accent on a flat tag in dark mode.
+        let edge = liquidGlass
+            ? adaptive(UIColor(white: 0, alpha: 0.12), white(0.35))
+            : adaptive(UIColor(white: 0, alpha: 0.12), CYLDemoStyle.rgb(0x00FFBC))
         for appearance in [style.normalAppearance, style.selectedAppearance, style.disabledAppearance] {
-            appearance.backgroundColor = glassFill
-            appearance.textColor = .label
-            appearance.iconColor = .label
-            appearance.borderColor = glassEdge
+            appearance.backgroundColor = fill
+            appearance.textColor = CYLDemoStyle.text
+            appearance.iconColor = CYLDemoStyle.text
+            appearance.borderColor = edge
             appearance.borderWidth = 1
-            appearance.cornerRadius = 16
+            appearance.cornerRadius = liquidGlass ? 16 : 6
         }
-        style.elevation = 2
+        style.elevation = liquidGlass ? 2 : 0
+    }
+
+    /// The labeled switch in the navigation bar: on is Liquid Glass (the default), off is flat.
+    private func makeStyleSwitch() -> UIView {
+        let label = UILabel()
+        label.text = "Liquid Glass"
+        label.font = .preferredFont(forTextStyle: .footnote)
+        label.textColor = CYLDemoStyle.text
+        label.isAccessibilityElement = false
+        let toggle = UISwitch()
+        toggle.isOn = CYLDemoStyle.usesLiquidGlass
+        toggle.onTintColor = .systemTeal
+        toggle.accessibilityLabel = "Liquid Glass"
+        toggle.addTarget(self, action: #selector(styleSwitchChanged(_:)), for: .valueChanged)
+        let stack = UIStackView(arrangedSubviews: [label, toggle])
+        stack.spacing = 8
+        stack.alignment = .center
+        return stack
+    }
+
+    /// The tab bar style is fixed at creation, so a change builds a new root with the new style.
+    @objc private func styleSwitchChanged(_ sender: UISwitch) {
+        CYLDemoStyle.usesLiquidGlass = sender.isOn
+        // A short delay lets the switch finish its animation before its screen is replaced.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            self?.view.window?.rootViewController = CYLDemoTabBarFactory.makeTabBarController()
+        }
     }
 
     /// Tapping a tag does what tapping the old log cell did: toggle the theme, then show the log (the Log tab).
@@ -247,22 +280,62 @@ final class CYLDemoSubtitleViewController: UIViewController, UIPopoverPresentati
     }
 }
 
-/// A soft multi-color gradient: the backdrop that the glass tags sit on.
-final class CYLDemoGlassBackdropView: UIView {
+/// The backdrop of the "example" rule: a two-color gradient that follows light and dark mode, with waves moving
+/// across its lower part. The upper part stays still, so the contrast of the text above does not change.
+/// With Reduce Motion on, the waves stay still.
+final class CYLDemoWaveBackdropView: UIView {
+
+    private struct Wave {
+        /// The middle line of the wave, as a share of the height.
+        let baseline: CGFloat
+        let amplitude: CGFloat
+        /// The wavelength, as a share of the width.
+        let length: CGFloat
+        /// The seconds the wave takes to travel one wavelength.
+        let period: CFTimeInterval
+        let phase: CGFloat
+        let alpha: CGFloat
+    }
+
+    private static let waves = [
+        Wave(baseline: 0.68, amplitude: 18, length: 1.2, period: 9, phase: 0, alpha: 0.08),
+        Wave(baseline: 0.75, amplitude: 24, length: 0.9, period: 6, phase: .pi * 0.7, alpha: 0.09),
+        Wave(baseline: 0.83, amplitude: 16, length: 0.7, period: 4.5, phase: .pi * 1.4, alpha: 0.10)
+    ]
+    private static let animationKey = "cylDemoWave"
+
+    private let waveLayers = CYLDemoWaveBackdropView.waves.map { _ in CAShapeLayer() }
 
     override class var layerClass: AnyClass { CAGradientLayer.self }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
+        clipsToBounds = true
+        waveLayers.forEach(layer.addSublayer)
         updateColors()
-        guard let gradient = layer as? CAGradientLayer else { return }
-        gradient.startPoint = CGPoint(x: 0, y: 0)
-        gradient.endPoint = CGPoint(x: 1, y: 1)
+        // Core Animation drops animations in the background, so they start again on the way back.
+        NotificationCenter.default.addObserver(self, selector: #selector(restartWaves),
+                                               name: UIApplication.willEnterForegroundNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(restartWaves),
+                                               name: UIAccessibility.reduceMotionStatusDidChangeNotification,
+                                               object: nil)
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        restartWaves()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil else { return }
+        updateColors()
+        restartWaves()
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -270,11 +343,54 @@ final class CYLDemoGlassBackdropView: UIView {
         updateColors()
     }
 
+    /// Layers take CGColor, which does not follow the appearance: resolve the colors again when it changes. Both
+    /// appearances run diagonally, as in the reference image.
     private func updateColors() {
-        let dark = traitCollection.userInterfaceStyle == .dark
-        let colors: [UIColor] = dark
-            ? [UIColor(red: 0.10, green: 0.12, blue: 0.35, alpha: 1), UIColor(red: 0.35, green: 0.10, blue: 0.40, alpha: 1), UIColor(red: 0.05, green: 0.30, blue: 0.35, alpha: 1)]
-            : [UIColor(red: 0.55, green: 0.75, blue: 1.00, alpha: 1), UIColor(red: 0.95, green: 0.70, blue: 0.90, alpha: 1), UIColor(red: 1.00, green: 0.85, blue: 0.60, alpha: 1)]
-        (layer as? CAGradientLayer)?.colors = colors.map { $0.resolvedColor(with: traitCollection).cgColor }
+        guard let gradient = layer as? CAGradientLayer else { return }
+        let resolve = { (color: UIColor) in color.resolvedColor(with: self.traitCollection) }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let isDark = traitCollection.userInterfaceStyle == .dark
+        gradient.locations = [0, 1]
+        gradient.startPoint = .zero
+        gradient.endPoint = CGPoint(x: 1, y: 1)
+        // Slightly stronger in light mode so the white waves show; more would wash out the reference colors.
+        let waveStrength: CGFloat = isDark ? 1 : 1.2
+        gradient.colors = [resolve(CYLDemoStyle.gradientTop).cgColor, resolve(CYLDemoStyle.gradientBottom).cgColor]
+        for (shape, wave) in zip(waveLayers, CYLDemoWaveBackdropView.waves) {
+            shape.fillColor = resolve(CYLDemoStyle.wave).withAlphaComponent(wave.alpha * waveStrength).cgColor
+        }
+        CATransaction.commit()
+    }
+
+    /// Draws each wave one wavelength wider than the view and slides it by one wavelength, so the loop has no seam.
+    @objc private func restartWaves() {
+        guard bounds.width > 0, bounds.height > 0 else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for (shape, wave) in zip(waveLayers, CYLDemoWaveBackdropView.waves) {
+            let length = bounds.width * wave.length
+            let middle = bounds.height * wave.baseline
+            let path = UIBezierPath()
+            path.move(to: CGPoint(x: 0, y: bounds.height))
+            for x in stride(from: 0, through: bounds.width + length + 4, by: 4) {
+                let y = middle + wave.amplitude * sin(2 * .pi * x / length + wave.phase)
+                path.addLine(to: CGPoint(x: x, y: y))
+            }
+            path.addLine(to: CGPoint(x: bounds.width + length + 4, y: bounds.height))
+            path.close()
+            shape.frame = bounds
+            shape.path = path.cgPath
+            shape.removeAnimation(forKey: CYLDemoWaveBackdropView.animationKey)
+            guard !UIAccessibility.isReduceMotionEnabled else { continue }
+            let slide = CABasicAnimation(keyPath: "transform.translation.x")
+            slide.fromValue = 0
+            slide.toValue = -length
+            slide.duration = wave.period
+            slide.repeatCount = .infinity
+            slide.isRemovedOnCompletion = false
+            shape.add(slide, forKey: CYLDemoWaveBackdropView.animationKey)
+        }
+        CATransaction.commit()
     }
 }

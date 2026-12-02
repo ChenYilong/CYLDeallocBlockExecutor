@@ -12,12 +12,14 @@ Read this file before reading or writing files in this repository. It inherits t
 - `.agents/skills/cyl-example-demo/SKILL.md`: how a demo example shows sectioned lists (the "Example demo" rule below, as a skill).
 - `.agents/skills/cyl-simulator-run/SKILL.md`: the checklist of the "Simulator rules" below.
 - `.agents/skills/cyl-resources/SKILL.md`: how resource images stay identical on every platform (the `resources` tag of `AGENTS.md`).
+- `.agents/skills/cyl-ci-wait/SKILL.md`: what to do while you wait for CI: run `Tests/run-local-ci.sh`, fix failures (the `ci-cd` tag of `AGENTS.md`).
 - `docs/Lifecycle-Callbacks.md`: the task log, the API design and the score.
 
 ## Working rules
 
 - Write repository instructions, skills, docs, code comments and commit messages in English.
 - Log every task in `docs/` before starting it (TODO, then DONE), with the user's prompt verbatim.
+- Screenshots and other attachments go to the image repository, not to this repository: `CYLDeallocBlockExecutor/docs/assets` in <https://github.com/ChenYilong/ChenYilong> (the `assets` tag of `AGENTS.md`). Load them from `../ChenYilong/CYLDeallocBlockExecutor/docs/assets/` first, then after `git -C ../ChenYilong pull` there, then from the network. If `../ChenYilong` is missing, clone it first (`git clone git@github.com:ChenYilong/ChenYilong.git` in the parent folder). Never commit an image under `docs/` here.
 - Commits: Commitizen style, English only, body line `By  @ChenYilong <luohanchenyilong@163.com>`. Never commit `._*` files.
 - Tests: `bash Tests/run-lifecycle-tests.sh <simulator UDID>` (Debug) and with `CYL_TEST_CONFIGURATION=release`; `pod lib lint`; CI is `.github/workflows/ci.yml`.
 
@@ -60,6 +62,7 @@ Category: example demos (every example layer of this repository). This file has 
 - **When:** a demo screen needs a table-view style with sections (grouped rows). Do not build a grouped table; use the tag list of CollectionViewClassifyMenu (`CYLTagListView`), one tag per row, the row's main title and icon as the tag's title and image.
 - **Sections:** use the tag list's section style. Every section header has a title; an empty title is a bug.
 - **Fold:** a section with more rows than the maximum shows a fold button, "More" or "Less" with the built-in icon (the tag list's fold control, `defaultVisibleRows`). In this repository's example the maximum is 3 rows.
+- **Fold control (2026-11-30, replaces the "More" / "Less" words above):** the tag list uses the library's default tail control, `CYLMenuFoldControl(position: .tail)` (default content: the icon alone, a circle after the last visible tag), with `defaultVisibleRows = 3`: a section shows three rows and folds the rest.
 - **Tap:** tapping a tag does exactly what tapping the old cell did (same navigation, same logs).
 - **Long press:** a long press on a tag shows the row's subtitle in a small floating box with an arrow, through the tag list's long-press API (`tagLongPressHandler`). On iPhone the popover must stay a popover (`adaptivePresentationStyle` returns `.none`), not a sheet.
 - **Wrapping and width:** tag titles may wrap to more lines (the style's title-wrap API, `CYLMenuStyle.titleWraps`); never a one-line limit. Tag width is adaptive, so one row holds as many tags as fit.
@@ -67,6 +70,40 @@ Category: example demos (every example layer of this repository). This file has 
 - **Dependency:** the Example app only (a Podfile or a project-level package reference); never in this library's `podspec` or `Package.swift`. CollectionViewClassifyMenu reaches this library through CYLTabBarController, so the Example must resolve exactly one copy of this library (the one in this repository, `:path`).
 - **Style:** Liquid Glass (2026-11-25). The tag list of every example demo screen uses a Liquid Glass look: a colorful backdrop behind the list (glass needs something to refract), translucent tags with a thin light border and a large corner radius, a clear list background, text readable in light and dark. Use the public `CYLMenuStyle` / `CYLTagAppearance` API; true system glass (`UIGlassEffect`, iOS 26+) per tag is added to CollectionViewClassifyMenu first, then adopted here.
 - **Scope:** lists that exist to test scrolling (the fling rows of the Android, Flutter, React Native, HarmonyOS and Mini Program examples) stay as they are.
+
+### Example tag: Liquid Glass first, a flat switch, a two-color gradient (2026-11-30)
+
+Tag: `example` in `AGENTS.md`. Applies to every example layer that has a tag list or a CYLTabBar. In this repository that is the iOS Example only (2026-11-30); the other platforms' examples have neither.
+
+- **Tag list:** Liquid Glass first, through `CYLMenuStyle.backgroundStyle = .liquidGlass` and `sectionBackgroundStyle = .liquidGlass`. This adopts the per-tag system glass that the "Style" line above waited for: the pinned CollectionViewClassifyMenu has it. Section cards stay translucent, so the gradient shows through.
+- **CYLTabBar:** the liquid style first (`styleType: .liquidGlass`).
+- **Switch:** the example has a labeled switch that changes both to flat (`.flat` tags, `styleType: .flatDesign`) and back. Every launch starts with glass. The tab bar style is fixed at creation, so the switch builds a new controller. `.flatDesign` needs the `CYLTabBarController/CYLFlatDesignTabBar` subspec (without it the default style is used, which iOS 26 and later draw as glass); declare it with `:subspecs` in one `pod` line.
+- **Gradient:** the background of the tab bar's screens uses two colors, the main custom colors (background and foreground) of the iTerm2 profile in use by the running iTerm2 on the development Mac. Values read on 2026-11-30, sRGB: `#00033F` (top) and `#00FFBC` (bottom). Text on the gradient stays light and readable in light and dark mode. A screen whose background is itself the thing being demonstrated keeps it (the Log tab's random theme background).
+- **Who reads the colors:** a macOS session. A Windows session sends the task to a macOS session through a cross-session message and uses the values it gets back.
+
+### Example tag: light and dark backgrounds, moving waves (2026-11-30)
+
+Tag: `example`. Replaces the "Gradient" line above, including "Text on the gradient stays light and readable in light and dark mode".
+
+- **Principle:** light mode shows a light base with dark text, dark mode a dark base with light text. The two must be clearly different; otherwise the components cannot be tested over both. No screen of the example forces an appearance (`overrideUserInterfaceStyle`), and every text, icon, fill and border over the gradient is a dynamic color.
+- **Dark:** `#00033F` (top) to `#005769` (bottom), waves `#00FFBC`. These are the terminal profile colors; the bottom is one third `#00FFBC` over `#00033F`, because the unmixed color is not a dark base.
+- **Light:** the two largest color areas of the app icon (`AppIcon.appiconset`, `Icon-60@3x.png`, opaque pixels grouped by hue: pale yellow `#FDD394` 33%, orange `#F69448` 31%, gray and white 27%), each mixed 60% toward white so the base is light: `#FEEDD4` (top) to `#FBD4B6` (bottom), waves `#F69448`. Clustering the same pixels by RGB distance ranks the areas differently; the hue groups match the two sun-ray colors seen in the icon.
+- **Automatic switch:** the background changes with the appearance while the app runs. Layer colors are `CGColor`, so resolve them again in `traitCollectionDidChange`.
+- **Waves:** three sine-shaped layers slide sideways over the lower part; the gradient and the area behind the upper content stay still. Start them again when the view enters a window and when the app returns to the foreground. With Reduce Motion on, they stay still.
+- **Contrast:** text against the background is at least 4.5:1, also where all waves overlap. Computed from the colors (not from screen pixels, and without the cards and tags on top): light 11.0:1 at the lowest, dark 4.8:1.
+
+### Example tag: light colors from the owner's reference image (2026-11-30)
+
+Tag: `example`. Replaces the "Light" line above (app icon colors). The principle above is unchanged.
+
+- **Light:** `#A6FFE8` (top leading) to `#B8BACA` (bottom trailing), a diagonal linear gradient, sampled from the owner's reference image (a screenshot of light and dark example screens; it is not in this repository). The endpoints are extrapolated from the samples. The first is `#00FFBC` mixed 65% toward white; the second is close to `#00033F` mixed 72% toward white.
+- **Dark:** unchanged, including its top-to-bottom direction. The reference's dark screens run diagonally between colors close to `#00033F` and `#005769`.
+- **Dark direction (2026-11-30, later; replaces the line above where they differ):** diagonal like light, from the top leading to the bottom trailing corner, because the first request said the wanted result is the reference image. The colors are unchanged. Decided by the advisor for the owner.
+- **Log tab (2026-12-01):** it shows the same moving gradient, behind clear cells. The "Random background" demo colors the capsule behind the Log title, not the whole screen, so both stay visible.
+- **Waves in light mode:** white, 1.2 times the dark opacity. They make the lower part lighter than the reference, by about 20 color steps near the bottom corners; stronger waves washed the colors out more.
+- **Flat tags in light mode:** a faint grey edge (the orange edge is gone).
+- Text `#1C1C1E` contrast, computed from the endpoint colors: 14.7:1 and 8.8:1.
+- "The area behind the content stays still" above holds while sections are folded; expanded rows can reach the waves.
 
 ## Simulator rules (2026-11-25)
 

@@ -13,6 +13,36 @@ enum CYLDemoTabs {
     static let logIndex = 1
 }
 
+/// The look of the Example ("example" rule of instructions.md): Liquid Glass first, flat on the switch.
+enum CYLDemoStyle {
+    /// Whether the tag list and the tab bar show Liquid Glass. True at every launch; the Home switch changes it.
+    static var usesLiquidGlass = true
+
+    /// The page gradient, top and bottom, with a light base in light mode and a dark base in dark mode ("example" rule).
+    /// Dark: the custom background (#00033F) and foreground (#00FFBC) colors of the terminal profile in use on the
+    /// development Mac; the bottom is one third #00FFBC over #00033F (#005769), so the base stays dark.
+    /// Light: the pale mint (#A6FFE8) to grey lavender (#B8BACA) of the owner's reference image, from the top leading
+    /// to the bottom trailing corner. The cyl-example-demo skill has the details.
+    static let gradientTop = adaptive(light: rgb(0xA6FFE8), dark: rgb(0x00033F))
+    static let gradientBottom = adaptive(light: rgb(0xB8BACA), dark: rgb(0x005769))
+
+    /// The moving waves over the lower part of the gradient: white in light mode, the bright accent in dark mode.
+    static let wave = adaptive(light: .white, dark: rgb(0x00FFBC))
+
+    /// Text and icons on the gradient.
+    static let text = adaptive(light: rgb(0x1C1C1E), dark: .white)
+
+    /// A color that follows the light or dark appearance.
+    static func adaptive(light: UIColor, dark: UIColor) -> UIColor {
+        UIColor { $0.userInterfaceStyle == .dark ? dark : light }
+    }
+
+    static func rgb(_ value: Int) -> UIColor {
+        UIColor(red: CGFloat((value >> 16) & 0xFF) / 255, green: CGFloat((value >> 8) & 0xFF) / 255,
+                blue: CGFloat(value & 0xFF) / 255, alpha: 1)
+    }
+}
+
 enum CYLDemoTabBarFactory {
 
     static func makeTabBarController() -> CYLTabBarController {
@@ -27,6 +57,8 @@ enum CYLDemoTabBarFactory {
              cylTabBarItemImage: UIImage(systemName: "list.bullet.rectangle") as Any,
              cylTabBarItemSelectedImage: UIImage(systemName: "list.bullet.rectangle.fill") as Any]
         ]
-        return CYLTabBarController(viewControllers: [home, log], tabBarItemsAttributes: attributes)
+        // The style is fixed when the controller is created: the switch builds a new controller.
+        return CYLTabBarController(viewControllers: [home, log], tabBarItemsAttributes: attributes,
+                                   styleType: CYLDemoStyle.usesLiquidGlass ? .liquidGlass : .flatDesign, context: nil)
     }
 }

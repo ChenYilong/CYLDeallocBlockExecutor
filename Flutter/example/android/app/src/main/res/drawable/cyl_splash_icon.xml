@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ clips the splash icon to a circle and draws this layer list enlarged. The size is chosen
+     so that the whole 9:16 picture stays inside the circle (checked on an API 37 emulator). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="240dp"
+        android:height="240dp">
+        <shape>
+            <solid android:color="@android:color/transparent" />
+        </shape>
+    </item>
+    <item
+        android:width="50dp"
+        android:height="89dp"
+        android:gravity="center">
+        <bitmap
+            android:gravity="fill"
+            android:src="@drawable/cyl_launch_picture" />
+    </item>
+</layer-list>

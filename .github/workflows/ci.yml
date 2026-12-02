@@ -22,16 +22,58 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A push that changed only documents (any Markdown file, docs/, LICENSE) needs no new CI run: the other jobs are skipped.
+  # The decision is Tests/ci-docs-only.sh on the commits of this push (`before` to the head). It is `false`, so CI runs, when
+  # there is no known before commit, or when the run of the before commit did not succeed (so a document commit on top of a
+  # red commit never turns the branch green). Never use a skip marker in a commit message.
+  changes:
+    name: changes (documents only?)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      code: ${{ steps.decide.outputs.code }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          CODE=true
+          if [ -n "$BEFORE" ] && [ "$(bash Tests/ci-docs-only.sh "$BEFORE" "$HEAD_SHA")" = "docs_only=true" ]; then
+            OK="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$BEFORE&status=completed" \
+              --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')"
+            if [ "${OK:-0}" -gt 0 ]; then CODE=false; fi
+          fi
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "Run the CI jobs: $CODE (before: ${BEFORE:-none}, head: $HEAD_SHA)"
+
   shellcheck:
     name: shellcheck
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
       - run: shellcheck Tests/*.sh
+      # Guards: no image or video under docs/ (they belong to the image repository, AGENTS.md tag `assets`), and
+      # Package.swift and the podspec describe the same library.
+      - name: No images under docs/
+        run: bash Tests/check-no-docs-images.sh
+      - name: Package.swift and the podspec agree
+        run: bash Tests/check-spm-podspec-parity.sh
 
   build:
     name: SPM + Example build
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
@@ -47,6 +89,10 @@ jobs:
           cd "$PKG"
           xcodebuild build -scheme CYLDeallocBlockExecutor -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/dd-spm" SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
+      # Three packages that depend on this one by path: Swift, Objective-C (`@import`) and Swift 6 (strict concurrency), as the
+      # sub-components of CYLTabBarController will.
+      - name: Swift Package consumers (Swift, Objective-C, Swift 6)
+        run: bash Tests/check-spm-consumers.sh
       # The Example uses CYLTabBarController and CollectionViewClassifyMenu (Podfile, pinned by commit), with this
       # library as the one local pod. The app scheme is CYLDeallocBlockExecutor-Example: the Pods project has a
       # scheme with the target's own name, so the workspace needs the explicit name. The workspace is generated, not
@@ -58,8 +104,28 @@ jobs:
             -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO \
             -derivedDataPath "$RUNNER_TEMP/dd-example"
 
+  # A cold consumer of this repository by URL and revision, as a project that adds the package. It runs for pull requests
+  # (on the head commit of the pull request, which exists on GitHub) and for pushes, so no check is skipped.
+  spm-remote-consumer:
+    name: SPM remote consumer (cold, by revision)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Cold consumer by URL and revision
+        env:
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          UDID="$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')"
+          echo "Simulator: $UDID, revision: $REVISION"
+          bash Tests/check-spm-remote-consumer.sh "$REVISION" "$UDID"
+
   carthage:
     name: Carthage
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
@@ -73,6 +139,8 @@ jobs:
 
   lint:
     name: pod lib lint
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
@@ -81,6 +149,8 @@ jobs:
 
   lifecycle-tests:
     name: Lifecycle tests (${{ matrix.configuration }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     strategy:
@@ -114,6 +184,8 @@ jobs:
   # Written without a CI run: first run will show what needs adjusting.
   node-suites:
     name: Node suites (React Native, HarmonyOS, Mini Program)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -129,6 +201,8 @@ jobs:
 
   android:
     name: Android (core and binding)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -145,6 +219,8 @@ jobs:
 
   flutter:
     name: Flutter (analyze and test)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

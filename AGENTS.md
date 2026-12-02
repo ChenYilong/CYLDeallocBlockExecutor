@@ -70,10 +70,27 @@ Owner, 2026-12-01. **When a task needs CI results, use these in order. GitHub CI
 2. **Then ask a related session.** If a job cannot be built here (for example a missing tool or runtime), send that job and the exact commit SHA to a related session and check that the message arrived. **iOS jobs go to a session whose name begins with `mac`; jobs of every other platform go to a session whose name begins with `win`** (ignore upper and lower case). If no such session exists or answers with a result, the step has failed. A peer's result is evidence, never an approval.
 3. **Wait for GitHub CI only when nothing above can run a job that replaces it.** A result GitHub already has for the same SHA counts and needs no waiting.
 
+**While you wait (owner, 2026-12-02).** Every time you wait for CI results, do not idle: run the local equivalent of the CI jobs, then debug and fix every failure you find.
+
+- Run `bash Tests/run-local-ci.sh <commit>`: it runs each job of `.github/workflows/ci.yml` on this machine, one line per job. The checklist is [`.agents/skills/cyl-ci-wait/SKILL.md`](.agents/skills/cyl-ci-wait/SKILL.md).
+- When you add or change a job in `ci.yml`, add the same job to `Tests/run-local-ci.sh` in the same commit.
+- A failure found locally is fixed and pushed without waiting for GitHub to report the same failure.
+- **Watch for one hour and keep fixing (owner, 2026-12-02).** Every time you wait for CI, watch the GitHub run of the head commit for up to one hour (poll every 15 to 60 seconds in a background command). When a job fails, read its log (`gh run view <id> --log-failed`), fix the error, push, and watch the new run. Repeat until every job is green or the hour is over. If the hour ends first, report which jobs are still queued or running; do not stop watching only because a job is queued.
+- Before the local `example` job, clear the CocoaPods cache (`pod cache clean --all`; also remove `~/Library/Caches/CocoaPods/Pods/External`), or the job passes on this machine where GitHub fails on a pin that no longer exists upstream.
+- Check that GitHub shows the checks of the head commit. A run of the same branch that is still queued holds the concurrency group, and a newer run waits "pending" with no checks. Cancel the runs of superseded commits (never a run of the head) so the head's run starts. Never add a skip marker to a commit message.
+
+**Query CI through the GitHub MCP (owner, 2026-12-02).** Observed in CYLSearchViewController: a watcher that polled `api.github.com` with `curl` hit the unauthenticated limit (60 requests per hour per IP, shared by every session on the machine), got an error body, and one version read the empty answer as "all finished" and reported a false result. The GitHub MCP is authenticated and was not limited.
+
+- To read the state of CI (workflow runs, jobs, job logs, check runs, pull request status, branch protection, rulesets, run cancel or re-run), use the GitHub MCP tools first: `actions_list`, `actions_get`, `get_job_logs`, `pull_request_read` (`get_status`, `get_check_runs`), `list_branches`, `actions_run_trigger`. Do not use `curl`, WebFetch or the unauthenticated REST API for this.
+- `curl` against `api.github.com` is allowed only when the MCP cannot answer, and then with a token (`GH_TOKEN`) and never in a loop faster than one request per 60 seconds. An answer without the expected field (for example no `workflow_runs`), an HTTP 403 or 429, or an empty body means UNKNOWN. UNKNOWN is never "finished", never "green" and never "no failure": report it and retry through the MCP.
+- A background watcher (Monitor with an until loop) must not decide from a bare `curl` answer. It may only (a) poll slowly with a token and treat any error as UNKNOWN, or (b) just notify when a time limit has passed, after which the agent asks the MCP. The final answer about a run always comes from an MCP call made in the agent's own turn.
+- In CI workflow files, `gh api` with `GH_TOKEN: ${{ github.token }}` is fine (the job token has its own limit).
+- When a result looks surprising (a job "finished" in a minute, a count of zero), check it once through the MCP before reporting.
+
 Limits added by agents:
 
 - A job that fails because of the code is a result. Fix the code; do not move it elsewhere until it passes. To tell whether the change caused it, run the same job on a clean `master`.
-- A later commit that changes only Markdown documents that no job reads needs no new run.
+- **A push that changes only documents needs no new CI run (owner, 2026-12-02).** Documents are any Markdown file (`README.md`, `AGENTS.md`, `CLAUDE.md`, `instructions.md`, every `SKILL.md`), everything under `docs/`, and `LICENSE`. The job `changes` of `ci.yml` runs `Tests/ci-docs-only.sh <before> <head>` and the other jobs are skipped when only documents changed. It is decided per push, from the commits of that push. CI still runs when the before commit is unknown, or when the CI run of the before commit did not succeed, so a document commit on top of a red commit never makes the branch green. The way to skip is this job: never put a skip marker in a commit message. When you wait for CI after a documents-only push, there is nothing to watch: the checks show `skipped`.
 - This rule only says where results come from. Merging, tags, releases and publishing stay with the owner (see `ask-owner`). Never merge with `--admin`.
 
 ## Resource images (tag: `resources`)
@@ -85,6 +102,24 @@ Limits added by agents:
 
 ## Example demos (tag: `example`)
 
+Added 2026-11-30. For every example that shows a tag list or a CYLTabBar:
+
+- Both show **Liquid Glass first**. A switch in the example changes them to flat and back; every launch starts with glass.
+- The background of the tab bar's screens is a **two-color gradient**. The colors are the two main custom colors (background and foreground) of the iTerm2 profile in use on the development Mac.
+- **Only a macOS session reads those colors.** A session on Windows asks a macOS session through a cross-session message and never guesses them.
+
+Updated 2026-11-30; these replace the gradient bullet above where they differ:
+
+- **Principle: light mode has a light base with dark text; dark mode has a dark base with light text.** The two backgrounds must be clearly different, so that components can be tested over both.
+- **Dark:** the terminal profile colors above, kept as a dark base. **Light:** the two colors that cover the largest areas of the project's app icon, lightened to a pale base.
+- The background **changes by itself** when the appearance changes, and **moves in waves**.
+- No screen of the example forces an appearance.
+- **Light colors (later on 2026-11-30, replaces the app icon colors above):** the pale mint to grey lavender of the owner's reference image, `#A6FFE8` to `#B8BACA`, from the top leading to the bottom trailing corner.
+- **Dark direction (2026-11-30, later):** the dark gradient runs diagonally too, as in the reference image; its colors are unchanged.
+- **Log tab (2026-12-01):** it has the gradient too; the random-color theme demo paints only the capsule behind its title.
+
+The full rule is in [`instructions.md`](instructions.md) ("Example tag: Liquid Glass first", "light and dark backgrounds, moving waves" and "light colors from the owner's reference image") and the checklist in [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md).
+
 Added 2026-12-01, WeChat Mini Program examples (owner):
 
 - **AppID source.** A Mini Program example needs a real AppID to run in WeChat DevTools (`touristappid` is refused). The owner keeps it on the Windows development machine, in the CollectionViewClassifyMenu Mini Program project: `C:\w\cvcm-b\CrossPlatform\wechat-miniprogram\project.private.config.json`. Use the `appid` in that file. This is the one local path the owner designated for it.
@@ -94,6 +129,25 @@ Added 2026-12-01, WeChat Mini Program examples (owner):
 - **Missing file.** Do not search other folders for an AppID; ask the owner.
 - **Who does the work.** Mini Program development and WeChat DevTools runs belong to a Windows session. **A macOS session forwards the task to a session whose name begins with `win`** (ignore upper and lower case, as in `ci-cd`), with the branch and commit SHA, and checks that the message arrived.
 
+## Screenshots and attachments (tag: `assets`)
+
+Owner, 2026-12-02. **Screenshots and other attachments are not committed to this repository.** They live in the image repository, <https://github.com/ChenYilong/ChenYilong>.
+
+- **Location.** The owner's words: "在该仓库新建本仓库同名文件夹 ，在文件夹下新家 文件夹 docs在再docs下文件文件夹 assets 存放本仓库截图。举例说明 如果本仓库叫CYLDeallocBlockExecutor 那么附件存储地址应为 https://github.com/ChenYilong/ChenYilong/CYLDeallocBlockExecutor/docs/assets". In English: in that repository, a folder with this repository's name, inside it `docs`, inside that `assets`.
+- **For this repository** the folder is `CYLDeallocBlockExecutor/docs/assets` on the `master` branch of `ChenYilong/ChenYilong`. The owner's example URL is the folder path, not a page that opens. Two working forms:
+  - Browse: `https://github.com/ChenYilong/ChenYilong/tree/master/CYLDeallocBlockExecutor/docs/assets`
+  - The owner's current form, `https://github.com/ChenYilong/ChenYilong/blob/master/CYLDeallocBlockExecutor/docs/assets/` (no space after `master/`), also works: for the folder GitHub redirects it to the `tree` page above; for one file add `?raw=true` (`.../blob/master/CYLDeallocBlockExecutor/docs/assets/<file name>?raw=true`) to get the file itself, with the same bytes as the embed URL. Checked on 2026-12-02.
+  - Embed in Markdown: `https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/<file name>`
+- **How to add one.** Put the file in that folder of the local clone (`../ChenYilong`, or any clone of the image repository), commit and push it first (a normal push to `master` of the image repository, after `git pull --rebase`), check that the embed URL returns the file, then use the embed URL in the Markdown of this repository. Never commit an image under `docs/` here. App icons, launch pictures and the example resource images of the ports stay in this repository (the `resources` rule).
+- **The image repository is public,** so the privacy rules of the `memory` section apply to every image: no local paths, user names, e-mail addresses or credentials on screen.
+- **Loading an attachment, especially an image (owner, 2026-12-02). Use the first source that has the file:**
+  1. **The local folder.** The owner's path, which replaces `https://github.com/ChenYilong/ChenYilong/CYLDeallocBlockExecutor/docs/assets/`, is **`../ChenYilong/CYLDeallocBlockExecutor/docs/assets/`**: the image repository `ChenYilong` is a sibling folder of this project. Check for the file there (one `test -f`). Do not search other folders for it. **If the folder `../ChenYilong` does not exist, clone it once** (owner, 2026-12-02): in the parent folder of this repository run `git clone git@github.com:ChenYilong/ChenYilong.git`, then look again. Never write into that folder except by the push described below.
+  2. **Pull, then look again.** If the file is not there, run `git -C ../ChenYilong pull --rebase` and look once more.
+  3. **The network.** Only if it is still missing, load it from the GitHub URLs above (the embed URL for the file itself).
+  - Markdown in this repository keeps the embed URL, because a reader on GitHub has no local clone. The local path is only for how an agent loads or checks a file.
+  - **File-scope:** reading files in that one folder for this repository's task is authorized by this rule; it is not an outside read that needs the advisor. Reading other files of the image repository, or any other folder outside this repository, still follows `file-scope`. Writing there is only the push described next. The `file-scope` hook is not changed by this rule, so it may still ask about a read; that prompt belongs to the owner.
+- **History.** The screenshots were moved out and the history was rewritten on 2026-12-02 (owner's instruction); see the task log in `docs/Lifecycle-Callbacks.md`. A branch that still has the old history must be rebased onto the new one (`git rebase --onto`), never merged: merging would bring the images back.
+
 ## References
 
 | Tag | Reference | When to read it |
@@ -102,6 +156,7 @@ Added 2026-12-01, WeChat Mini Program examples (owner):
 | `reply-greeting` | The section above | Every reply |
 | `file-scope` | The section above | Before reading any file |
 | `ask-owner` | The section above | Before ending a turn with a question for the owner |
-| `ci-cd` | The section above | Whenever a task needs CI results, and before merging |
+| `ci-cd` | The section above | Whenever a task needs CI results, while you wait for them, and before merging |
 | `example` | [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md) | Before adding or changing an example screen, its tag list, tab bar or background |
 | `resources` | [`.agents/skills/cyl-resources/SKILL.md`](.agents/skills/cyl-resources/SKILL.md) | Before adding or changing an image or icon, or adding a port or example |
+| `assets` | The section above | Before adding, loading or checking a screenshot or any other attachment |

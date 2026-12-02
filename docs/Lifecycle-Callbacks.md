@@ -852,6 +852,277 @@ Scope: "authorized" answers the report that listed merges as waiting for consent
 
 Status: #38 merged as `d6f4fa9` (merge commit, source branch kept), after a check that it was clean with 9 of 9 passing on `73b7d4e` and based on the current `master` (`6cee091`). This branch then merged `master`; the only conflict was in this file, and both sides were kept. #40 is merged only when all checks pass on its new head; that result is a comment on PR #40, because a further commit would create a new head. The merge score stays 95 / 100.
 
+## TODO: Example tag: Liquid Glass first, a flat switch, and an iTerm2-colored gradient (2026-11-30)
+
+Prompt, verbatim: "找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令： 更新或新增example tag : taglist优先使用液态玻璃样式。cyltabbar优先使用液态样式。允许example点击开关切换扁平与液态，优先展示液态。cyltabbar 对应的视图背景色使用渐变色，渐变色 颜色取 iterm2里的配置，也就是macos正在运行的进程的item2所使用的配置文件中的自定义颜色，主要为两个颜色。请macos获取windows系统转发任务给macos session完成背景色颜色获取。"
+
+English: Find this project's instruction files (the root agent and Claude files, `instructions.md`) and skills. First classify the rule below; if the agent or Claude files would pass 200 lines each, prefer a suitable file under `docs/instructions/`. Add files if none fits, make sure the rule is written, all in English, and apply it once in this task: add or update the `example` tag: the tag list prefers the Liquid Glass style; CYLTabBar prefers its liquid style; the example has a switch between flat and liquid, showing liquid first; the background of the CYLTabBar views is a gradient whose colors come from the iTerm2 configuration, namely the two main custom colors of the profile that the running iTerm2 on macOS uses. macOS reads the colors; a Windows session forwards that task to a macOS session.
+
+Classification: a rule for example demos. `AGENTS.md` (44 lines), `CLAUDE.md` (1) and `instructions.md` (77) are far under 200 lines, so no `docs/instructions/` file is needed.
+
+Status: DONE (2026-11-30). Rule: the `example` tag in `AGENTS.md`, a section in `instructions.md`, checklist items in `cyl-example-demo`. Applied to the iOS Example, the only example with a tag list and a CYLTabBar. The Podfile adds the `CYLFlatDesignTabBar` subspec, which brings in `lottie-ios` 4.6.1; the four pins are unchanged. Checked on an iPhone 18 Pro simulator (iOS 27.2, Xcode 27.2), built from a fresh clone: glass at launch in light and dark, flat after the switch, glass after switching back, and a tag tap in flat mode opens the Log tab. The Log tab keeps its random theme background and has no gradient. In the checkout that already had `Pods/`, `pod install` failed looking for a `1.100.0` tag; the fresh clone installed. Long press and More / Less were not rechecked. The gradient colors were sent to the Windows session; whether it read the message is not known.
+
+Update 2026-11-30: superseded. The header More / Less control was replaced by the tail fold, and the fold and the long press were checked in the later "tail fold" and "moving wave gradient" entries.
+
+Screenshots (iOS 27.2, iPhone 18 Pro simulator, 2026-11-30, simulator clock 18:11; Example sources of the commit that adds this entry; original pixels):
+
+| Liquid Glass, light | Liquid Glass, dark | Flat |
+|:--|:--|:--|
+| ![liquid light](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-style-liquid-light-iphone18pro-ios27.2.png) | ![liquid dark](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-style-liquid-dark-iphone18pro-ios27.2.png) | ![flat](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-style-flat-light-iphone18pro-ios27.2.png) |
+
+## TODO: Tag list: the default tail fold control, three rows (2026-11-30)
+
+Prompt, verbatim: "taglist使用默认tail control样式 默认显示三行 多出后折叠" (sent first as "taglist使用默认tail control样式")
+
+English: The tag list uses the default tail fold control; it shows three rows by default and folds the rest.
+
+Status: DONE (2026-11-30). The Example uses `CYLMenuFoldControl(position: .tail)` with `defaultVisibleRows = 3`; the header "More" / "Less" control is gone. Rule appended to `instructions.md` and `cyl-example-demo`. Checked on an iPhone 18 Pro simulator (iOS 27.2, Xcode 27.2, clean derived data), glass and flat: folded to three rows with the chevron circle, expanded with all six tags, folded again; in flat, a tap on an unfolded tag opens the Log tab. Only "Lifecycle events" has more than three rows. Long press was not rechecked after this change. Build the app with the `CYLDeallocBlockExecutor-Example` scheme: the `CYLDeallocBlockExecutor` scheme succeeds without rebuilding the app.
+
+Screenshots (iOS 27.2, iPhone 18 Pro simulator, 2026-11-30, simulator clock 18:59-19:01; Example sources of the commit that adds this entry; original pixels):
+
+| Glass, folded | Glass, expanded | Flat, folded | Flat, expanded |
+|:--|:--|:--|:--|
+| ![glass folded](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-tail-fold-glass-folded-iphone18pro-ios27.2.png) | ![glass expanded](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-tail-fold-glass-expanded-iphone18pro-ios27.2.png) | ![flat folded](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-tail-fold-flat-folded-iphone18pro-ios27.2.png) | ![flat expanded](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-tail-fold-flat-expanded-iphone18pro-ios27.2.png) |
+
+## TODO: Example tag: a moving wave gradient, distinct light and dark backgrounds (2026-11-30)
+
+Three prompts, verbatim and in order:
+
+1. "更新example tag ，文档，并 让渐变背景动起来，实现波动效果"
+2. "更新example tag 文档，将目前的配色作为暗黑模式的背景色，白天模式使用本项目icon图片中两个占比最大的色块，在example切换白天黑夜模式时自动更换背景颜色。"
+3. "更新example tag： 需要暗黑模式与白天模式的背景保持区别，否则无法测试白天模式与暗黑模式的背景色与我们组件叠加后的效果。 白天要浅色低，暗黑要深色底。这个是原则，最终想实现的效果参考本图：。<a reference image given by its local path>" (the path is left out here: this repository is public)
+
+English:
+
+1. Update the `example` tag and the docs, and make the gradient background move with a wave effect.
+2. Update the `example` tag docs: the current colors become the dark mode background; light mode uses the two colors that cover the largest areas of this project's icon; the background changes by itself when the example switches between light and dark.
+3. Update the `example` tag: the dark and light backgrounds must stay different, otherwise the components cannot be tested over both. The principle: a light base in light mode and a dark base in dark mode. The target effect is the reference image.
+
+Status: DONE (2026-11-30). Rule: dated additions to the `example` tag in `AGENTS.md`, `instructions.md` and `cyl-example-demo` (colors, how they were measured, contrast). Applied to the iOS Example's Home screen: the forced dark mode is gone, colors over the gradient are dynamic, and `CYLDemoWaveBackdropView` draws the gradient with three moving waves. The Log tab is unchanged (its random theme background is the theme demo).
+
+Checked on an iPhone 18 Pro simulator (iOS 27.2, Xcode 27.2, clean derived data, `-Example` scheme):
+
+- Light to dark while running: same process before and after.
+- Screenshot pairs a few seconds apart: 29-35% of sampled pixels changed at 70-86% of the height, at most 0.2% at 15-60%; the same after a tab switch, after a trip to the background, and in light mode (the first four cases in dark and light glass, then flat light).
+- Reduce Motion on (set with `defaults write`, app relaunched): 0.0% changed.
+- Glass and flat, light and dark: screenshots below.
+
+Not rechecked after this change: More / expand, long press and tag taps. Not checked on a device or on an older iOS.
+
+Screenshots (iOS 27.2, iPhone 18 Pro simulator, 2026-11-30, simulator clock 19:26-19:27; Example sources of the commit that adds this entry; original pixels):
+
+| Glass, light | Glass, dark | Flat, light | Flat, dark |
+|:--|:--|:--|:--|
+| ![glass light](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-wave-glass-light-iphone18pro-ios27.2.png) | ![glass dark](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-wave-glass-dark-iphone18pro-ios27.2.png) | ![flat light](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-wave-flat-light-iphone18pro-ios27.2.png) | ![flat dark](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-wave-flat-dark-iphone18pro-ios27.2.png) |
+
+## TODO: Light mode background from the reference image (2026-11-30)
+
+Prompt, verbatim: "更换你白天模式背景色以下面截图的颜色为准：更新example tag： 需要暗黑模式与白天模式的背景保持区别，否则无法测试白天模式与暗黑模式的背景色与我们组件叠加后的效果。 白天要浅色低，暗黑要深色底。这个是原则，最终想实现的效果参考本图：。<the same reference image, given by its local path>" (the path is left out: this repository is public)
+
+English: Change the light mode background to the colors of the reference image, and update the `example` tag. Same principle: a light base in light mode, a dark base in dark mode.
+
+Status: DONE (2026-11-30). Light mode now uses the reference colors `#A6FFE8` to `#B8BACA`, diagonal; the app icon colors are no longer used. Dark mode is unchanged. White waves in light mode; faint grey edge on flat tags. Rule appended to the `example` tag, `instructions.md` and `cyl-example-demo`.
+
+Checked on an iPhone 18 Pro simulator (iOS 27.2, Xcode 27.2, clean derived data):
+
+- Pixels against the reference: `#A6FEE8` vs `#A6FEE7` at the top leading corner; within 14 steps at the other points above the waves; about 20 to 27 steps lighter near the bottom corners, under the waves.
+- Light waves move (19.1% of sampled pixels changed in the wave area, 0.0% at 15-60% of the height).
+- In flat light mode, on a build that differed only in wave opacity: expand and collapse, the long press popover, and a tag tap opening the Log tab.
+
+Not checked on a device or an older iOS. Reduce Motion was not rechecked (that code did not change).
+
+Screenshots (iOS 27.2, iPhone 18 Pro simulator, 2026-11-30, simulator clock about 20:20-20:21; Example sources of the commit that adds this entry; original pixels):
+
+| Glass, light | Glass, dark | Flat, light | Flat, dark |
+|:--|:--|:--|:--|
+| ![glass light](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-reference-light-glass-light-iphone18pro-ios27.2.png) | ![glass dark](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-reference-light-glass-dark-iphone18pro-ios27.2.png) | ![flat light](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-reference-light-flat-light-iphone18pro-ios27.2.png) | ![flat dark](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/example-reference-light-flat-dark-iphone18pro-ios27.2.png) |
+
+## TODO: Close the merge readiness gaps of PR #39 (2026-11-30)
+
+Prompt, verbatim: "继续完成本pr合并master评分标准中的missing point为合并到master做准备"
+
+English: Keep completing the missing points of this PR's merge-to-master scoring standard, to prepare for the merge into master.
+
+Scope: PR #39, the current branch. It had no scoring document yet (the one for PR #36 is finished), so one is added with the same standard, then its gaps are closed. Merging and releasing are not part of this task.
+
+Status: DONE (2026-11-30) except what needs the owner or CI. [Merge-Readiness-PR39.md](Merge-Readiness-PR39.md): 68 / 100, 98 / 100 once CI passes on the head; the last 2 points are two owner decisions. Repaired: a wrong Podfile comment, the conflict with master after PR #38, runs on iOS 17.5 and iPad, two stale doc lines. Not merged.
+
+Update 2026-12-01: 69 / 100, 99 / 100 once CI passes. Questions were reviewed with the advisor first, as the owner asked ("请advisor帮我做决定，如果advisor还是无法决定，再发问题"; the rule itself is in PR #41). Decided by the advisor, basis: simulator-only evidence accepted (the owner's decision for PR #36, section 9.1 of its score document; no motion code changed since `0299b59`); the dark gradient is now diagonal (the request naming the reference image as the wanted result). Left to the owner: whether the Log tab gets the gradient, which would hide the random-background demo; and the merge.
+
+Update 2026-12-01: the owner authorized Bash `PreToolUse` operations without asking (the prompt is quoted in PR #41's task log). This branch's `.claude/settings.json` now has the identical matcher line as #41, without `Bash`; the rule text and the hook script change with #41.
+
+## TODO: Relax the file access scope rule and its hook (2026-11-30)
+
+Prompts, verbatim, in order. The first:
+
+```
+再次更新agent文档， 关于访问仓库外文件权限设置， 要求放宽权限设置，
+    如果仅仅访问单个文件， 无需授权， 超过2个及以上才需要授权。
+    超过两个及以上文件， 授权前先询问advisor是否有必要访问，
+    如果有必要直接访问。直接访问经由advisor同意即可访问，
+    如果advisor无法决定再由我授权。
+```
+
+then "现在执行" with the same text, then:
+
+```
+改hook执行
+   关于访问仓库外文件权限设置， 要求放宽权限设置，
+    如果仅仅访问单个文件， 无需授权， 超过2个及以上才需要授权。
+    超过两个及以上文件， 授权前先询问advisor是否有必要访问，
+    如果有必要直接访问。直接访问经由advisor同意即可访问，
+    如果advisor无法决定再由我授权。
+```
+
+English: Update the agent docs and change the hook, to relax the rule for reading files outside the repository. A single file needs no authorization; two or more need it. For two or more, first ask the advisor whether the access is necessary; if it is, access them, the advisor's consent being enough. Only if the advisor cannot decide does the owner authorize.
+
+Status: DONE (2026-11-30) for this repository. `AGENTS.md` has a dated update, the hook follows it, and [File-Scope-Hook.md](File-Scope-Hook.md) has the table and limits. Choices made while applying it: the count is per task in the rule and per call in the hook; the advisor's consent is recorded in an ignored approvals file; changes outside the repository are not relaxed. 17 of 17 hook input cases passed. The copy of the hook registered in the parent folder was not changed.
+
+Update 2026-11-30: this repeats PR #41 (`docs/file-scope-advisor`), which another session opened first for the same request. So that one rule is not written twice, commit `e5ca6ff` is reverted on this branch (it stays in the history and can be cherry-picked). One difference matters: this version let the hook pass reads that the advisor had approved, by way of an ignored approvals file; the hook in #41 does not know about advisor approvals and still prompts. The owner decides in #41.
+
+## TODO: Fix the remaining missing points of PR #39 (2026-12-01)
+
+Prompt, verbatim: "continue fix TODO (missing points) for merge this pr to master"
+
+Scope: PR #39. Left: CI on the final head; O2 (the Log tab has no gradient); and one unchecked item, flat style after the diagonal change. Plan for O2, so that both the gradient rule and the demo hold: the Log screen gets the gradient, and the "Random background" demo colors a small view of its own there instead of the whole screen. The instruction to fix the missing points is the basis; the advisor was rate limited and did not review this plan. Merging is not part of this task.
+
+Status: DONE (2026-12-01) except the CI results for the head. The Log tab has the gradient and the theme demo colors the capsule behind its title; flat style is checked after the diagonal change. Score 70 / 100, 100 / 100 with CI. Not merged.
+
+Two more owner instructions arrived during this task:
+
+- "更新或者新建 agent ci cd 的 tag， 如果需要ci 结果， 优先在本机构建，如果本机构建不成， 再转发给相关session， 如果该流程都失败， 再等待github ci流程， github ci为最差选择。并立即执行该指令。iOS 任务 由 带有mac开头的session执行，其他平台任务由带win开头的session执行。如果以上都无法执行能替代ci的任务，再等待github ci结果。" (When CI results are needed: build on this machine first, then forward to a related session (iOS to sessions whose name starts with "mac", other platforms to "win"), and wait for GitHub CI only when neither works.) Another session wrote the `ci-cd` rule on PR #41, so it is not written twice here; this task follows it for the head of PR #39.
+- "why you ask me when you only read one file , i told you no need to ask me if you read less thant 2 files". The file-scope hook of the owner's notes vault, outside this repository, asked for every second distinct file of a task. It now lets any call that reads one non-sensitive file pass; 6 of 6 input cases behaved as expected. The repository's copy of the hook belongs to PR #41.
+
+Update 2026-12-01, after PR #41 was merged: `master` is merged into this branch (`f0b7810`) and the `ci-cd` order is applied. All 10 jobs of `ci.yml` passed locally on `f0b7810` (Android after switching from the default Java 11 to JDK 17); nothing was forwarded. Details are at the top of [Merge-Readiness-PR39.md](Merge-Readiness-PR39.md). The score is 100 / 100. Not merged.
+
+Update 2026-12-01, owner: "修复ci错误" (fix the CI error), then "修复合并冲突" (fix the merge conflict). The CI error was a macOS runner that GitHub never assigned. The conflict came from PR #43; `master` is merged in (`2943de0`), both sides of `AGENTS.md` are kept, and all 10 jobs passed locally on `2943de0`. Status: DONE. Not merged.
+
+## TODO: Re-pin CYLTabBarController to the newest commit of its branch (2026-12-02)
+
+Prompt, verbatim: "repin cyltabbarcontroller 对应分支feat/harmony-animated-item-engines最新commit修复本pr的ci错误"
+
+English: "Re-pin CYLTabBarController to the newest commit of its branch feat/harmony-animated-item-engines, to fix the CI error of this PR."
+
+Context: PR #39 passed all 9 jobs on `c546b74`. The Example pins CYLTabBarController (and its sibling pods CYLAnimatedItem, CYLBadge, CYLUtils) by commit in the `Podfile`, at `e7bb672e`. The upstream branch has since been rewritten (it diverges from that commit) and its newest commit is `09e923ae`. Plan: move the pin, regenerate `Podfile.lock`, run the Example job and the Example app locally (the `ci-cd` order), then push.
+
+Status: DONE (2026-12-02). `Podfile` and `Podfile.lock` now pin all four pods at `09e923ae`; the only other change in the lock file is that CYLUtils now asks for `CYLDeallocBlockExecutor` `>= 1.4, < 3.0` instead of `~> 1.4` (still resolved to this checkout, 1.4.0). On a fresh clone (macOS 27.3, Xcode 27.2, CocoaPods 1.17.0): `pod install` and the Example build pass, and the Example launches on an own iOS 27.2 simulator and shows the Home screen (Log tab not tapped). Not merged.
+
+## TODO: Swift Package Manager support for the iOS core, for CYLTabBarController's sub-components (2026-12-02)
+
+Prompt, verbatim: "为\ncyltababrcontroller想实现spm支持子组件依赖 cyltababrcontroller core所依赖的子组件能兼容spm依赖吗。需要子组件iOS平台core代码也支持spm方式依赖 请为本仓库iOS core 核心代码支持spm依赖 并更新readme增加spm导入本库core接入方式"
+
+English: "CYLTabBarController wants to support sub-component dependencies through SPM. Can the sub-components that CYLTabBarController Core depends on be consumed through SPM? The iOS core code of the sub-components must also be usable as an SPM dependency: make this repository's iOS core code support SPM, and update the README with how to import this library's core through SPM."
+
+Context: `Package.swift` already exists (added during 1.4.0) and builds in CI (`SPM + Example build`), but the README names only CocoaPods, no released tag contains a `Package.swift` (the newest tag is 1.3.0), and nothing checks that an Objective-C target can use the package. Plan: check Swift and Objective-C consumers, fix what fails, add the SPM entry to the README and `docs/Usage-iOS.md`. Tags and releases stay with the owner.
+
+Status: DONE (2026-12-02). The package already worked, so `Package.swift` is unchanged. Checked on iOS 27.2 / Xcode 27.2: a Swift package and an Objective-C package (`@import`) that depend on it by path build, and a Swift package that depends on it by git URL and commit builds and passes 2 tests. Added `Tests/check-spm-consumers.sh` with `Tests/SPMConsumers/` (Swift and Objective-C) and a CI step for it, the SPM entry in `README.md` and `docs/Usage-iOS.md`. Not done, owner only: the 1.4.0 tag. No released tag has a `Package.swift`, so a version dependency such as `from: "1.4.0"` cannot resolve until that tag exists; until then consumers use a branch or a commit. Not merged.
+
+## TODO: Move the screenshots to the image repository and rewrite the history (2026-12-02)
+
+Prompt, verbatim: "把截图移到图片仓库、改写历史（强推）。修改agent 相关文件告知附件存储位置： 图片仓库地址为：https://github.com/ChenYilong/ChenYilong 在该仓库新建本仓库同名文件夹 ，在文件夹下新家 文件夹 docs在再docs下文件文件夹 assets 存放本仓库截图。举例说明 如果本仓库叫CYLDeallocBlockExecutor 那么附件存储地址应为 https://github.com/ChenYilong/ChenYilong/CYLDeallocBlockExecutor/docs/assets"
+
+English: "Move the screenshots to the image repository and rewrite the history (force push). Update the agent files to say where attachments are stored: the image repository is https://github.com/ChenYilong/ChenYilong. In it, create a folder with this repository's name, inside it a folder `docs`, and inside that a folder `assets` that holds this repository's screenshots. For example, for a repository called CYLDeallocBlockExecutor the attachment location is https://github.com/ChenYilong/ChenYilong/CYLDeallocBlockExecutor/docs/assets."
+
+Context: this prompt came after a peer session measured that this repository is the biggest download for a cold Swift Package Manager consumer of CYLTabBarController (a 78 MB mirror clone; 60 blobs under `docs/assets` hold 52.5 MB). The owner's authorization covers: the image upload, the history rewrite and the force push, and the agent-file update. It does not cover tags, releases or merging.
+
+Plan (reviewed by the advisor): back up a mirror and a bundle; upload the union of the images of all branches to the image repository (normal push); rewrite all branches once with git filter-repo (remove the images under `docs/assets`, turn their relative links into image-repository links); check the result before pushing; force-push only `refs/heads/*`, each with a lease on its saved SHA; tags are left alone (no tag touches `docs/assets`); tell the peers the old and new SHAs; then add the attachment rule to `AGENTS.md`, `instructions.md` and the skills. App icons, launch pictures and port resource images stay in the repository (`resources` rule). GitHub keeps the old objects reachable through the 41 `refs/pull/*` until GitHub Support purges them; only the owner can ask for that.
+
+Status: DONE (2026-12-02), except the purge of the old objects on GitHub, which only the owner can ask for. Result: the 60 images of `docs/assets` (52.5 MB) are in the image repository folder `CYLDeallocBlockExecutor/docs/assets` (byte-identical, checked by hash; raw URLs return 200 with the same size). The history of all 37 branches was rewritten once with git filter-repo (images under `docs/assets` removed; relative image links in four Markdown files now use the image repository's raw URLs) and force-pushed with a lease on each branch's saved SHA (37 of 37 accepted). Checked before the push: no image left under `docs/` in any ref, tag SHAs identical (no tag touches `docs/assets`), and on every branch the only differences from the old tree are the removed images and the rewritten Markdown links (no code changed, so the code-level CI results still apply). A normal clone (heads and tags) went from about 76 MB to 25 MB. A mirror clone still shows about 80 MB: GitHub keeps the old objects reachable through the 41 `refs/pull/*` until GitHub Support purges them. A full backup (mirror bundle) and the old-to-new commit map were kept on the machine that ran it. The peers with a pin or open branches (the CYLTabBarController session, the Windows session of this repository; PRs #44 and #45) were told the new SHAs and how to rebase. The attachment rule is in `AGENTS.md` (tag `attachments`), `instructions.md` and the `cyl-simulator-run` skill. Not merged; no tag or release.
+
+## DONE: Tag `assets`: load attachments from the local clone first (2026-12-02)
+
+Prompt, verbatim: "为agent 文档英文增加或者更新如下tag：assets。遵循如下原则：在下载、加载附件尤其是图片时，优先使用本地路径  ../CYLDeallocBlockExecutor/docs/assets/ 路径替代https://github.com/ChenYilong/ChenYilong CYLDeallocBlockExecutor/docs/assets/  ，你应默认在本项目同级别目录下已经有https://github.com/ChenYilong/ChenYilong 仓库，如果无法在本地找到附件，对https://github.com/ChenYilong/ChenYilong 执行git pull 再次寻找附件，如果还是没有，再加载https://github.com/ChenYilong/ChenYilong的网络资源。"
+
+English: "Add or update the tag `assets` in the agent documents, in English, with this principle: when downloading or loading attachments, especially images, prefer the local path `../CYLDeallocBlockExecutor/docs/assets/` instead of `https://github.com/ChenYilong/ChenYilong` `CYLDeallocBlockExecutor/docs/assets/`. Assume that the repository https://github.com/ChenYilong/ChenYilong already exists next to this project. If the attachment cannot be found locally, run git pull on that repository and look again; if it is still missing, load the network resource of https://github.com/ChenYilong/ChenYilong."
+
+Status: DONE (2026-12-02). The section added earlier the same day under the tag `attachments` is now the tag `assets` (heading, references table row, `instructions.md`, `cyl-simulator-run` skill). It now states the loading order: the local clone, then `git pull --rebase` there and a second look, then the network. One reading by the agent: the local path is `../ChenYilong/CYLDeallocBlockExecutor/docs/assets/`, the folder of this repository's name inside the sibling clone of the image repository (the prompt's `../CYLDeallocBlockExecutor/docs/assets/` would be this repository's own folder, which no longer holds images). The rule also says that reading that one folder is authorized for this repository's task, and that the `file-scope` hook is unchanged. No sibling clone of the image repository exists on the macOS machine that made this change; the rule says to assume it and not to create it. The earlier entry above still says tag `attachments`: that was its name when written.
+
+Update 2026-12-02, owner, second message with the same request and a corrected address. Prompt, verbatim: "为agent 文档英文增加或者更新如下tag：assets。遵循如下原则：在下载、加载附件尤其是图片时，优先使用本地路径  ../CYLDeallocBlockExecutor/docs/assets/ 路径替代https://github.com/ChenYilong/ChenYilong/CYLDeallocBlockExecutor/docs/assets/  ，你应默认在本项目同级别目录下已经有https://github.com/ChenYilong/ChenYilong 仓库，如果无法在本地找到附件，对https://github.com/ChenYilong/ChenYilong 执行git pull 再次寻找附件，如果还是没有，再加载https://github.com/ChenYilong/ChenYilong的网络资源。" The corrected address shows that the leading `https://github.com/ChenYilong/ChenYilong/` stands for `../`, so the owner's path `../CYLDeallocBlockExecutor/docs/assets/` is now the first place to look; the sibling-clone folder `../ChenYilong/CYLDeallocBlockExecutor/docs/assets/` (the earlier reading) is the second. Both are plain existence checks. The pull step names the local clone of the image repository. Status: DONE (2026-12-02). On the macOS machine that made this change neither folder exists (no sibling clone, and this repository has no `docs/assets`), so the rule falls through to the network; the clone is assumed, not created.
+
+Update 2026-12-02, owner, third message with the same request. Prompt, verbatim: "为agent 文档英文增加或者更新如下tag：assets。遵循如下原则：在下载、加载附件尤其是图片时，优先使用本地路径  ../ChenYilong/CYLDeallocBlockExecutor/docs/assets/ 路径替代https://github.com/ChenYilong/ChenYilong/CYLDeallocBlockExecutor/docs/assets/  ，你应默认在本项目同级别目录下已经有https://github.com/ChenYilong/ChenYilong 仓库，如果无法在本地找到附件，对https://github.com/ChenYilong/ChenYilong 执行git pull 再次寻找附件，如果还是没有，再加载https://github.com/ChenYilong/ChenYilong的网络资源。" The local path is now explicit: `../ChenYilong/CYLDeallocBlockExecutor/docs/assets/`, in the sibling clone of the image repository. This replaces the two-place check of the previous update: the path `../CYLDeallocBlockExecutor/docs/assets/` is no longer looked at. Order: that folder, then `git -C ../ChenYilong pull --rebase` and a second look, then the network. Status: DONE (2026-12-02).
+
+Update 2026-12-02, owner, fourth message with the same request. Prompt, verbatim: "为agent 文档英文增加或者更新如下tag：assets。遵循如下原则：在下载、加载附件尤其是图片时，优先使用本地路径  ../ChenYilong/CYLDeallocBlockExecutor/docs/assets/ 路径替代https://github.com/ChenYilong/ChenYilong/blob/master/ CYLDeallocBlockExecutor/docs/assets/  ，你应默认在本项目同级别目录下已经有https://github.com/ChenYilong/ChenYilong 仓库，如果无法在本地找到附件，对https://github.com/ChenYilong/ChenYilong 执行git pull 再次寻找附件，如果还是没有，再加载https://github.com/ChenYilong/ChenYilong的网络资源。" The local path and the order (local folder, `git pull`, network) are unchanged from the third message. Only the network address changed to the `blob/master` form (the prompt has a stray space after `master/`; the rule leaves it out). `AGENTS.md` now lists that form beside the `tree` and raw forms: the folder URL redirects to the `tree` page, and a file URL with `?raw=true` returns the file (764,422 bytes for the sample checked, the same as the raw URL). Status: DONE (2026-12-02).
+
+Update 2026-12-02, owner, fifth message with the same request; the only difference from the fourth is that the stray space after `master/` is gone. Prompt, verbatim: "为agent 文档英文增加或者更新如下tag：assets。遵循如下原则：在下载、加载附件尤其是图片时，优先使用本地路径  ../ChenYilong/CYLDeallocBlockExecutor/docs/assets/ 路径替代https://github.com/ChenYilong/ChenYilong/blob/master/CYLDeallocBlockExecutor/docs/assets/  ，你应默认在本项目同级别目录下已经有https://github.com/ChenYilong/ChenYilong 仓库，如果无法在本地找到附件，对https://github.com/ChenYilong/ChenYilong 执行git pull 再次寻找附件，如果还是没有，再加载https://github.com/ChenYilong/ChenYilong的网络资源。" `AGENTS.md` (tag `assets`) already says exactly this, so no rule text changed. Status: DONE (2026-12-02).
+
+## DONE: Assess the Swift Package Manager support and plan the next steps (2026-12-02)
+
+Prompt, verbatim: "advisor评估spm目前支持情况。新增或更新spm相关文档重点阅读cyltabbarcontroller spm瘦身文档评估当前完成情况，需要本仓库支持的情况，制定评分标准以及验收标准给出进一步计划，给出建议由sonnet执行代码实现。"
+
+English: "Have the advisor assess the current SPM support. Add or update the SPM documents; read CYLTabBarController's SPM slimming document closely, assess what is complete, what this repository must support, set a scoring rubric and acceptance criteria, give a further plan, and give recommendations for Sonnet to implement in code."
+
+Status: DONE (2026-12-02), the plan is not run. [SPM-Support.md](SPM-Support.md) holds the rubric (100 points), the acceptance gates, the map to CYLTabBarController's rows, the measurements and the plan. Score: **43 / 100**. Measured: a cold remote-URL consumer downloads 39.6 MB for this package (15.5 MB checkout, 0.10 MB of it is the library); SwiftPM refuses a version requirement on a package that pins a dependency by revision (so CYLTabBarController's `revision:` pin blocks version-based consumers until this repository has a tag); the Swift and Objective-C package consumers build. Owner items: the release tag (B1) and a source-mirror repository (C1). Code steps for a Sonnet session: a remote-URL consumer CI job, a Swift 6 fixture, two guard scripts, an Objective-C app fixture; they start after the CI run of `fc8da8c` has finished. Correction to earlier entries on this page and to the PR description: they say the old objects stay "until GitHub Support purges them"; GitHub does not remove data that is not sensitive (see the CYLTabBarController slimming document), so a purge is not to be expected; and the mirror clone measured 39.6 MB at `fc8da8c`, not the 80 MB reported earlier. Not merged; no tag or release.
+
+Update 2026-12-02, owner, after the SPM assessment. Prompt, verbatim: "为修复 规则内容和你要求的顺序一致：先用本地路径 ../ChenYilong/CYLDeallocBlockExecutor/docs/assets/，找不到就在 ../ChenYilong 里 git pull，仍没有再用网络地址。  找到合适路径 git clone git@github.com:ChenYilong/ChenYilong.git" English: "To fix this: the rule is the same as the order you asked for: first the local path `../ChenYilong/CYLDeallocBlockExecutor/docs/assets/`; if the file is not found, `git pull` in `../ChenYilong`; if it is still missing, use the network address. Find a suitable path and run `git clone git@github.com:ChenYilong/ChenYilong.git`." The order in `AGENTS.md` (tag `assets`) already matched. Two changes: the rule no longer says "do not create the clone": if `../ChenYilong` is missing, clone it once with the owner's command in the parent folder of this repository (the same folder that holds this repository, so the path `../ChenYilong` from here); and the image repository was cloned there on this machine by that command. Status: see the end of this entry.
+
+## DONE: Merge all open pull requests into the branch of this pull request (2026-12-02)
+
+Prompt, verbatim: "合并merge所有open pr到当前pr所在分支。"
+
+English: "Merge all open pull requests into the branch of the current pull request."
+
+Status: DONE (2026-12-02), except the CI results of the merged head (see the PR description). The open pull requests were #44 (`win/launch-picture-nonios`: the 2016 launch picture on the Android, Flutter, React Native and HarmonyOS examples) and #45 (`win/free-ram-scripts`: Windows free-RAM scripts). Their branches (after the history rewrite) are merged into `feat/example-liquid-glass` with merge commits. One conflict, in this file: both entries are kept, and no line of either side is missing from the result. The merges change only example resources, PowerShell scripts and documents: no library source, test or CI file. The two pull requests stay open (merging their branches here does not close them; closing them is not part of this request). Not merged into `master`; no tag or release.
+
+## DONE: carry out the SPM plan of the advisor (2026-12-02)
+
+Prompt, verbatim: "继续完成spm相关任务 按照advisor建议执行"
+
+English: "Continue the SPM tasks and follow the advisor's recommendations."
+
+Status: steps 1 to 5 of [SPM-Support.md](SPM-Support.md) are done and tested locally (see the status table there). Owner-only items stay open: the 1.4.0 tag and the source-mirror repository.
+
+## DONE: one pull request instead of three, CI re-run (2026-12-02)
+
+Prompt, verbatim: "将所有pr合并为一个pr 保留所有ci yaml检查 重跑ci 并修复https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/46798318642/job/143177912684"
+
+English: "Merge all pull requests into one pull request, keep all the CI YAML checks, re-run CI and fix https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/46798318642/job/143177912684".
+
+Status: PR #39 now holds the branches of #44 and #45 (merge commits, including their Podfile re-pin commits `77c42a3` and `a84ead1`); #44 and #45 are closed with a pointer to #39. `.github/workflows/ci.yml` is kept whole: 10 jobs (the 9 of `master` plus `spm-remote-consumer`); neither #44 nor #45 changed any workflow file. The failed job `143177912684` (Android, core and binding) did not fail on code: Maven Central answered `429 Too Many Requests` for `nativeruntime-dist-compat-1.0.16.jar`. A new push re-runs every job; a job that fails only on a 429 is re-run with `gh run rerun <id> --failed`.
+
+## DONE: PR #39 showed no CI checks; no check may be skipped (2026-12-02)
+
+Prompt, verbatim: "你合并pr后丢失了 ci检查 修复 我需要GitHub ci检查不要skip ci 我需要完整ci 修复为什么pr#39 没有ci检查"
+
+English: "After you merged the pull requests the CI checks were lost; fix it. I need the GitHub CI checks. Do not skip CI, I need the full CI. Fix why PR #39 has no CI checks."
+
+Cause: no check was lost from `ci.yml` (10 jobs). The run for the head `99c387b` was "pending", with no jobs, so the PR listed 0 checks. `ci.yml` uses `concurrency: ci-${{ github.ref }}` with `cancel-in-progress: false`, and an older run of the same branch (`fc8da8c`, many macOS jobs waiting for a runner for hours) held the group; a newer run waits as pending without jobs until the older one ends. Fix: the stale runs of superseded commits (`fc8da8c`, and those of the closed #44 and #45) were cancelled; the run of `99c387b` then started with all 10 jobs and the PR shows 10 checks. Second fix: the job `spm-remote-consumer` was shown as skipped on pull requests (`if: github.event_name == 'push'`); it now runs on pull requests too, on the head commit of the pull request, so no job is skipped. No skip marker is in any commit message.
+
+## DONE: the `ci-cd` tag says what to do while waiting for CI (2026-12-02)
+
+Prompt, verbatim: "找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：更新 或新增ci cd tag：每一次需要等待ci结果的时候 等ci的同时，在本机运行与ci任务相同效果 等效的本机验证 调试修复ci失败。"
+
+English: "Find the instruction files of this project (possibly the root agent and Claude files and the instructions files); first decide where the content below belongs. If an agent or Claude file would pass 200 lines, put it in a suitable file of an instructions folder under docs. Also find the skill files; if there is none, add a file so that the write succeeds. Write everything in English, and carry out the instruction below once in this task: update or add the ci-cd tag: every time you wait for CI results, run the local equivalent of the CI jobs on this machine while you wait, then debug and fix CI failures."
+
+Classification: it belongs to the existing `ci-cd` tag of `AGENTS.md` (the rule), the new skill `.agents/skills/cyl-ci-wait/SKILL.md` (the checklist), and the pointer list of `instructions.md`. `AGENTS.md` has 152 lines (limit 200), so nothing moved to `docs/`; `docs/` has no `instructions` folder and none was created. The new script `Tests/run-local-ci.sh` runs each job of `ci.yml` locally (one line per job); a job added to `ci.yml` gets the same job there. The instruction was carried out once in this task: while the GitHub run of `e36bf7a` waited for macOS runners, the jobs ran locally on a fresh clone (results in the PR description).
+
+## DONE: CI job "SPM + Example build" failed at pod install of CollectionViewClassifyMenu (2026-12-02)
+
+Found while waiting for the run of `e36bf7a` (prompt of the day: run the local equivalent while CI runs and fix failures). Log: `[!] Error installing CollectionViewClassifyMenu ... fatal: unable to read tree (317247e1...)`. Cause: the upstream history of CollectionViewClassifyMenu was rewritten (images moved out), so the pinned commit `317247e1` exists only as an orphaned object. The local run did not show it because the CocoaPods cache on this machine still held the old commit. Fix: the pin is `b2e6449e` (the same commit on the rewritten `feat/harmony`: same subject, rewritten parent, different tree); `pod install` on a fresh clone and the Example build pass. Lesson for the `ci-cd` rule: clear the CocoaPods cache (`pod cache clean --all` and `~/Library/Caches/CocoaPods/Pods/External`) before the local `example` job, or the local job passes where GitHub fails. Local Flutter (`flutter pub get`) hung on this machine in the script; the GitHub Flutter job passed.
+
+## DONE: the `ci-cd` tag says to watch CI for one hour and keep fixing (2026-12-02)
+
+Prompt, verbatim: "找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：更新 或新增ci cd tag：每一次需要等待ci结果的时候 等ci的同时，watch ci for 1hour keep fix ci error"
+
+English: "Find the instruction files of this project, decide where the content belongs (if an agent or Claude file would pass 200 lines, use a suitable file of an instructions folder under docs), also the skill files, add files if there are none, write in English, and carry out the instruction once in this task: update or add the ci-cd tag: every time you wait for CI results, watch CI for one hour and keep fixing CI errors."
+
+Classification: the existing `ci-cd` tag of `AGENTS.md` (now about 156 lines, under 200) and the skill `.agents/skills/cyl-ci-wait/SKILL.md`; `instructions.md` already points to the skill. Added: the one-hour watch-and-fix rule and the CocoaPods cache step. Carried out once: the GitHub run of the head is watched for one hour from this entry (see the PR description for the result).
+
+## DONE: documents-only pushes skip the CI jobs (2026-12-02)
+
+Prompt, verbatim: "我想让让文档更新commit跳过ci检查 包含instructions相关文件 readme以及docs下的文档。按照文件夹或者按照更新的文件类型：单纯提交markdown文档更新无须重新进行ci流程。"
+
+English: "I want documentation-update commits to skip the CI checks: the instructions files, the README and the documents under docs. By folder or by file type: a commit that only updates Markdown documents needs no new CI run."
+
+This replaces the earlier "do not skip CI" only for documents; every code change still runs the full CI. Design: a `changes` job in `.github/workflows/ci.yml` (ubuntu, cheap) runs `Tests/ci-docs-only.sh <before> <head>`: documents are any `*.md` file, `docs/**` and `LICENSE`. The other 9 jobs `need` it and run only when it reports code changes. Decided per push, not per pull request (GitHub `paths-ignore` compares the whole pull request, so a documents commit on a code pull request would still run CI). Safety: CI runs when the before commit is unknown (first push, force push, manual run) or when no run of `ci.yml` for the before commit succeeded, so a documents commit on a red or cancelled commit never turns the branch green. No skip marker in any commit message (the old rule stays). Tested: `e815133` vs `93d719c` is documents only; `93d719c` vs `e36bf7a` (Podfile) is code; empty, unknown and equal before commits are code. Merge note: before merging a pull request, check that a run with the full jobs succeeded on the last code commit.
+
+## DONE: CI queries go through the GitHub MCP first (2026-12-02)
+
+Prompt, verbatim (a task prompt relayed to this repository):
+
+"Task: update this repository's agent rules so that every CI query prefers the GitHub MCP over curl or the unauthenticated GitHub REST API. Why (observed 2026-12-02 in CYLSearchViewController): a background watcher that polled https://api.github.com/... with curl hit the unauthenticated rate limit (60 requests per hour per IP, shared by every session on the machine). It returned an error body, and one earlier watcher version read the empty answer as "all finished" and reported a false result. The GitHub MCP is authenticated and was not limited. The same limit also broke a branch-protection lookup. Steps: 1. Find the repository's agent rule files [...] Classify the rule under the existing ci-cd tag [...] 2. Add these rules to the ci-cd rule file and to the CI skill [...] 3. In the CI skill description, add the words "query CI through the GitHub MCP, never an unauthenticated curl". 4. Check the line count of every root agent file you touched (at most 200 lines each) [...] 5. Log this prompt verbatim [...] commit [...] push, and then follow the ci-cd rule: while CI runs, run the equivalent checks locally."
+
+Placement: `AGENTS.md` (tag `ci-cd`, 154 lines before, under 200 after) and `.agents/skills/cyl-ci-wait/SKILL.md`; this repository has no `docs/instructions/` folder and none was needed. The text is appended; no rule was removed. Note: the CI queries of this session used the authenticated `gh` command (the token has its own limit, never the unauthenticated one); from now on the GitHub MCP comes first.
+
 ## TODO: Let the advisor authorize reads outside the repository (2026-11-30)
 
 Prompt, verbatim (typo included): "跟新agent文件， 遇到访问本仓库访问外权限，请advisor帮我授权， 授权时注意不要阅读与本项目无关的文件夹。避免无关资源消耗。"
@@ -969,6 +1240,52 @@ English: "Write it into the agent file under the example tag, adding the tag if 
 
 Status: DONE (2026-12-01). `master` had no `example` tag, so `AGENTS.md` gets one, under the same heading as the unmerged #39 adds; whichever pull request merges second keeps both texts under that heading. The path is the one the owner designated and gave in the prompt. The file was not read, and no AppID is written anywhere. Documents only; no tests ran.
 
+
+## DONE: use the 2016 launch picture on the Android and HarmonyOS examples (2026-12-01)
+
+Prompts (verbatim):
+
+> 启动图保持统一，不能是空白页，模仿cyltabbarcontroller项目中iOS某一个example中使用2016年那张图片局中显示
+
+> 在本session构建完成现在做不了构建，也不能推送。后台任务拿到锁后我会接着做：1. 构建本库 Android 示例、Flutter、React Native 和 HarmonyOS。2. 在模拟器上冷启动，查看启动画面。
+
+> continue
+
+English: keep the launch screen the same everywhere, not blank, using the 2016 picture of a CYLTabBarController iOS example; build the Android, Flutter, React Native and HarmonyOS examples and look at the launch screen after a cold start on an emulator. The later decision for iOS (fill the screen, right-aligned) is followed where a platform allows a full-screen picture. The picture files are byte copies of blobs `20713d45` and `37424d63` from this repository (added in `c6e0a77`).
+
+Status: DONE for what the available emulators can show; see "Not seen" below.
+
+Builds (2026-12-01, base `eaac4a3` plus this change): the Android library example, the Flutter example (android-x64, debug), the React Native example (x86_64, debug) and the HarmonyOS entry HAP (unsigned) build.
+
+Cold starts recorded on AVD `CYL_Second_API_37` (API 37, 1080×2400, 420dpi):
+
+- First recording of the library example: the splash drew the picture much larger than the declared 78dp and the circular mask cut off its top and bottom. `cyl_splash_icon.xml` now declares 50×89dp.
+- Second recording, all three: the splash shows the whole picture, about 89×158dp, centred on `#FDC46A`. The "@" cut at the right edge is part of the original picture.
+- After the splash, the library and Flutter examples show their first page. The React Native debug build showed a white page and then the system's nearby-devices permission dialog; Metro was not running, so its first page was not checked.
+
+![Cold-start splash of the three Android examples](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/launch-splash-android-examples-api37.png)
+
+Cold start on the HarmonyOS emulator `Mate 70 Pro` (6.0.0.112, API 21), unsigned HAP: the launch window shows the whole picture, centred on `#FDC46A` (captured during the opening animation), and then the first page appears.
+
+![HarmonyOS launch window and first page](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/launch-splash-harmonyos-mate70pro.png)
+
+Not seen: the right-aligned layout used below Android 12 (no emulator image of API 30 or lower is available on this machine).
+
+## DONE: Windows free-RAM scripts and document (2026-11-30)
+
+Prompt (verbatim):
+
+> 全英文处理本任务：在docs文档中找到或者新建文件，名字为全英文释放RAM文档。区分windows和macos章节，如果该文件已经存在切windows和macos章节已经存在切含有内容则直接阅读文档执行匹配本机的章节。如果章节内容缺失则将你以下执行的脚本相关放进根目录的脚本文件，名字为全英文释放RAM。要求脚本放根目录，文档是一个给开发者开的如何手动调用刚刚那个提到的脚本。如果一个脚本不够用可以在脚本文件夹创建多个脚本，文档采用相对文件路径链接的方式指出脚本位置：开发者会按照该文档找到脚本手动运行。写完后你自己调试一边脚本运行，重点测试的是在模拟器被占用的情况下依然能强制该模拟器重启。
+>
+> 你记录到该文档的任务是：
+>
+> 我确定没有模拟器在调试，关闭以下进程，完成后向所有windows 和macos上的session发送消息 模拟器已经重启，如果在等待模拟器来调试可以重新开始模拟器调试：关闭微信小程序和 关闭鸿蒙模拟器 关闭，关闭ReactNative watchman，关闭graddle 关闭obsidian  关闭android studio 关闭android模拟器，关闭Chrome 关闭所有finder 窗口。包含baidu关键词的app， 关闭oneDeive， 关闭包含 Coplit关键词的app。 关闭jetbrains关键词的app，关闭不活跃的模拟器，不活跃的意思是没有session正在使用模拟器调试。 不活跃的模拟器让他休眠或者关掉。关闭bionic 关闭opencode ，关闭minimax code。关闭textExpander 。调低所有显示器显示亮度接近为全黑。重置模拟器锁。关闭
+> llama-server。
+>  本次插入的是windows章节  关闭obsidian 关闭android studio，，关闭Chrome edge浏览器，重启文件浏览 关闭所有文件浏览 窗口,关闭不活跃的模拟器，不活跃的意思是没有session正在使用模拟器调试。重启本任务需要的模拟器
+
+English: handle the task in English. Find or create the free-RAM document in `docs`, with separate Windows and macOS sections; if the section for this machine has content, follow it, otherwise write the scripts into the root scripts folder and document how a developer runs them by hand, with relative links. Test the scripts, above all that a busy emulator can still be forced to restart. The recorded task is in [Free-RAM.md](Free-RAM.md).
+
+Status: DONE. The entry point is [`Free-RAM.ps1`](../Free-RAM.ps1) with three scripts in [`scripts/free-ram/`](../scripts/free-ram/); the macOS section already existed and is unchanged. A busy, a hung and a stale-locked Android emulator and a busy HarmonyOS emulator were each force-restarted. The cleanup run found a log-file bug that made its Android restart fail; after the fix, two Android restarts passed, the second with `adb shell` attached. Details: [test record](Free-RAM.md#test-record-2026-11-30-windows-11).
 
 ## Design (reviewed by the advisor, 2026-11-22)
 
