@@ -112,6 +112,18 @@ Added 2026-12-01, WeChat Mini Program examples (owner):
 - **Missing file.** Do not search other folders for an AppID; ask the owner.
 - **Who does the work.** Mini Program development and WeChat DevTools runs belong to a Windows session. **A macOS session forwards the task to a session whose name begins with `win`** (ignore upper and lower case, as in `ci-cd`), with the branch and commit SHA, and checks that the message arrived.
 
+## Screenshots and attachments (tag: `attachments`)
+
+Owner, 2026-12-02. **Screenshots and other attachments are not committed to this repository.** They live in the image repository, <https://github.com/ChenYilong/ChenYilong>.
+
+- **Location.** The owner's words: "在该仓库新建本仓库同名文件夹 ，在文件夹下新家 文件夹 docs在再docs下文件文件夹 assets 存放本仓库截图。举例说明 如果本仓库叫CYLDeallocBlockExecutor 那么附件存储地址应为 https://github.com/ChenYilong/ChenYilong/CYLDeallocBlockExecutor/docs/assets". In English: in that repository, a folder with this repository's name, inside it `docs`, inside that `assets`.
+- **For this repository** the folder is `CYLDeallocBlockExecutor/docs/assets` on the `master` branch of `ChenYilong/ChenYilong`. The owner's example URL is the folder path, not a page that opens. Two working forms:
+  - Browse: `https://github.com/ChenYilong/ChenYilong/tree/master/CYLDeallocBlockExecutor/docs/assets`
+  - Embed in Markdown: `https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/<file name>`
+- **How to add one.** Push the file to that folder first (a normal push to `master` of the image repository, after `git pull --rebase`), check that the embed URL returns the file, then use the embed URL in the Markdown of this repository. Never commit an image under `docs/` here. App icons, launch pictures and the example resource images of the ports stay in this repository (the `resources` rule).
+- **The image repository is public,** so the privacy rules of the `memory` section apply to every image: no local paths, user names, e-mail addresses or credentials on screen.
+- **History.** The screenshots were moved out and the history was rewritten on 2026-12-02 (owner's instruction); see the task log in `docs/Lifecycle-Callbacks.md`. A branch that still has the old history must be rebased onto the new one (`git rebase --onto`), never merged: merging would bring the images back.
+
 ## References
 
 | Tag | Reference | When to read it |
@@ -123,3 +135,4 @@ Added 2026-12-01, WeChat Mini Program examples (owner):
 | `ci-cd` | The section above | Whenever a task needs CI results, and before merging |
 | `example` | [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md) | Before adding or changing an example screen, its tag list, tab bar or background |
 | `resources` | [`.agents/skills/cyl-resources/SKILL.md`](.agents/skills/cyl-resources/SKILL.md) | Before adding or changing an image or icon, or adding a port or example |
+| `attachments` | The section above | Before adding a screenshot or any other attachment |
