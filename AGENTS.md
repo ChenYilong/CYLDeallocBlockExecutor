@@ -82,7 +82,7 @@ Owner, 2026-12-01. **When a task needs CI results, use these in order. GitHub CI
 Limits added by agents:
 
 - A job that fails because of the code is a result. Fix the code; do not move it elsewhere until it passes. To tell whether the change caused it, run the same job on a clean `master`.
-- A later commit that changes only Markdown documents that no job reads needs no new run.
+- **A push that changes only documents needs no new CI run (owner, 2026-12-02).** Documents are any Markdown file (`README.md`, `AGENTS.md`, `CLAUDE.md`, `instructions.md`, every `SKILL.md`), everything under `docs/`, and `LICENSE`. The job `changes` of `ci.yml` runs `Tests/ci-docs-only.sh <before> <head>` and the other jobs are skipped when only documents changed. It is decided per push, from the commits of that push. CI still runs when the before commit is unknown, or when the CI run of the before commit did not succeed, so a document commit on top of a red commit never makes the branch green. The way to skip is this job: never put a skip marker in a commit message. When you wait for CI after a documents-only push, there is nothing to watch: the checks show `skipped`.
 - This rule only says where results come from. Merging, tags, releases and publishing stay with the owner (see `ask-owner`). Never merge with `--admin`.
 
 ## Resource images (tag: `resources`)

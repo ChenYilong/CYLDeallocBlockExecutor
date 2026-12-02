@@ -1107,6 +1107,14 @@ English: "Find the instruction files of this project, decide where the content b
 
 Classification: the existing `ci-cd` tag of `AGENTS.md` (now about 156 lines, under 200) and the skill `.agents/skills/cyl-ci-wait/SKILL.md`; `instructions.md` already points to the skill. Added: the one-hour watch-and-fix rule and the CocoaPods cache step. Carried out once: the GitHub run of the head is watched for one hour from this entry (see the PR description for the result).
 
+## DONE: documents-only pushes skip the CI jobs (2026-12-02)
+
+Prompt, verbatim: "我想让让文档更新commit跳过ci检查 包含instructions相关文件 readme以及docs下的文档。按照文件夹或者按照更新的文件类型：单纯提交markdown文档更新无须重新进行ci流程。"
+
+English: "I want documentation-update commits to skip the CI checks: the instructions files, the README and the documents under docs. By folder or by file type: a commit that only updates Markdown documents needs no new CI run."
+
+This replaces the earlier "do not skip CI" only for documents; every code change still runs the full CI. Design: a `changes` job in `.github/workflows/ci.yml` (ubuntu, cheap) runs `Tests/ci-docs-only.sh <before> <head>`: documents are any `*.md` file, `docs/**` and `LICENSE`. The other 9 jobs `need` it and run only when it reports code changes. Decided per push, not per pull request (GitHub `paths-ignore` compares the whole pull request, so a documents commit on a code pull request would still run CI). Safety: CI runs when the before commit is unknown (first push, force push, manual run) or when no run of `ci.yml` for the before commit succeeded, so a documents commit on a red or cancelled commit never turns the branch green. No skip marker in any commit message (the old rule stays). Tested: `e815133` vs `93d719c` is documents only; `93d719c` vs `e36bf7a` (Podfile) is code; empty, unknown and equal before commits are code. Merge note: before merging a pull request, check that a run with the full jobs succeeded on the last code commit.
+
 ## TODO: Let the advisor authorize reads outside the repository (2026-11-30)
 
 Prompt, verbatim (typo included): "跟新agent文件， 遇到访问本仓库访问外权限，请advisor帮我授权， 授权时注意不要阅读与本项目无关的文件夹。避免无关资源消耗。"

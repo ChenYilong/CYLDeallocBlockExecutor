@@ -16,7 +16,8 @@ The rule is the `ci-cd` tag of `AGENTS.md` (section "While you wait"). When they
 5. A job that failed only because of the network (for example Maven Central `429`, or a runner that was not acquired) is run again with `gh run rerun <id> --failed`. A failure caused by the code is fixed first.
 6. Watch the GitHub run of the head for up to one hour, in a background command that polls every 15 to 60 seconds, and keep fixing: read each failed job (`gh run view <id> --log-failed`), fix, push, watch the new run. Stop when every job is green or the hour is over; then report the jobs still queued or running.
 7. Before the local `example` job, clear the CocoaPods cache (`pod cache clean --all`, remove `~/Library/Caches/CocoaPods/Pods/External`): an upstream history rewrite removes pinned commits, and the cache hides it.
-8. Never skip CI: no skip marker in a commit message, no job disabled to get a green check.
+8. A push that changes only documents (any Markdown file, `docs/`, `LICENSE`) needs no CI run: the job `changes` decides with `Tests/ci-docs-only.sh <before> <head>` and the other jobs show `skipped`. A documents-only push on top of a red or cancelled run still runs CI. Do not wait for a run that was skipped by this rule.
+9. Never skip CI: no skip marker in a commit message, no job disabled to get a green check.
 
 ## Jobs and where they run
 

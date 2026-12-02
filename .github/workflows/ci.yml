@@ -22,8 +22,42 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A push that changed only documents (any Markdown file, docs/, LICENSE) needs no new CI run: the other jobs are skipped.
+  # The decision is Tests/ci-docs-only.sh on the commits of this push (`before` to the head). It is `false`, so CI runs, when
+  # there is no known before commit, or when the run of the before commit did not succeed (so a document commit on top of a
+  # red commit never turns the branch green). Never use a skip marker in a commit message.
+  changes:
+    name: changes (documents only?)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      code: ${{ steps.decide.outputs.code }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          CODE=true
+          if [ -n "$BEFORE" ] && [ "$(bash Tests/ci-docs-only.sh "$BEFORE" "$HEAD_SHA")" = "docs_only=true" ]; then
+            OK="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$BEFORE&status=completed" \
+              --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')"
+            if [ "${OK:-0}" -gt 0 ]; then CODE=false; fi
+          fi
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "Run the CI jobs: $CODE (before: ${BEFORE:-none}, head: $HEAD_SHA)"
+
   shellcheck:
     name: shellcheck
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -38,6 +72,8 @@ jobs:
 
   build:
     name: SPM + Example build
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
@@ -72,6 +108,8 @@ jobs:
   # (on the head commit of the pull request, which exists on GitHub) and for pushes, so no check is skipped.
   spm-remote-consumer:
     name: SPM remote consumer (cold, by revision)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
@@ -86,6 +124,8 @@ jobs:
 
   carthage:
     name: Carthage
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
@@ -99,6 +139,8 @@ jobs:
 
   lint:
     name: pod lib lint
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
@@ -107,6 +149,8 @@ jobs:
 
   lifecycle-tests:
     name: Lifecycle tests (${{ matrix.configuration }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     strategy:
@@ -140,6 +184,8 @@ jobs:
   # Written without a CI run: first run will show what needs adjusting.
   node-suites:
     name: Node suites (React Native, HarmonyOS, Mini Program)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -155,6 +201,8 @@ jobs:
 
   android:
     name: Android (core and binding)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -171,6 +219,8 @@ jobs:
 
   flutter:
     name: Flutter (analyze and test)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
