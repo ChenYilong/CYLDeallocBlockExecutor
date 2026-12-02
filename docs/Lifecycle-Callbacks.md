@@ -1566,3 +1566,9 @@ Decision table, run locally with a stub of `gh` that lists the green commits, on
 | `workflow_dispatch` | `code=true` |
 
 shellcheck of both scripts and YAML parsing of `ci.yml` pass. Not yet shown: the GitHub runs (a code run, then a documents-only push on top of it with `changes` passed and every other job `skipped`). Required checks: the job names are unchanged; which checks the branch rules require is the owner's decision (the job names are `changes (documents only?)`, `shellcheck`, `SPM + Example build`, `SPM remote consumer (cold, by revision)`, `Carthage`, `pod lib lint`, `Lifecycle tests (debug)`, `Lifecycle tests (release)`, `Node suites (React Native, HarmonyOS, Mini Program)`, `Android (core and binding)`, `Flutter (analyze and test)`).
+
+## Task log: SwiftPM source mirror CYLDeallocBlockExecutor-Swift (2026-12-03)
+
+**DONE (mirror created, tagged 1.4.0, cold resolve 120 KB and iOS Simulator build verified; PR open).** Prompts (verbatim): "advisor评估本仓库是否有必要为了cyltabbar的spm瘦身而模仿cvcm仓库Create the empty repo ChenYilong/CollectionViewClassifyMenu-Swift.请advisor给出建议，sonnet执行"; "并为 CYLDeallocBlockExecutor 以及 CYLDeallocBlockExecutor-Swift(打标签、模仿cyltabbar 发布脚本 发布 ，完成cyltabbar spm瘦身通知所有集成方更新tag 版本号依赖 master为准".
+
+Decision: the mirror is for this repository (it is most of the tab bar's cold download); library files of master equal tag 1.4.0, so no new version is needed. `scripts/sync-swift-mirror.sh <tag>` (modelled on CYLTabBarController's `sync-spm-mirror.sh`) and `scripts/release.sh mirror <tag>` keep it in sync.

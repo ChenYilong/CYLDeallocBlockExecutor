@@ -18,6 +18,8 @@ Owner-ordered 2026-12-02. The script is [`scripts/release.sh`](../scripts/releas
 | 3. CocoaPods | `pod trunk push --allow-warnings` | no trunk session (`pod trunk me`) or the version already exists |
 | 4. GitHub Release | `gh release create <tag> --verify-tag --generate-notes` | the tag is missing; an existing release is kept |
 
+The SwiftPM source mirror (owner, 2026-12-03): `bash scripts/release.sh mirror <tag>` (also the last step of `publish <tag>`) copies `Package.swift`, `CYLDeallocBlockExecutor/` and `LICENSE` of the pushed tag into [CYLDeallocBlockExecutor-Swift](https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift) and tags the mirror with the same tag, over HTTP/1.1, never forced; run it locally, because the workflow token cannot push to another repository. Dependents use `.package(url: ".../CYLDeallocBlockExecutor-Swift.git", from: "<tag>")`, and never both URLs in one graph.
+
 The Carthage XCFramework (`scripts/release.sh xcframework`, then `gh release upload <tag> build/CYLDeallocBlockExecutor.xcframework.zip`) is optional: Carthage builds this repository from source, and the job `carthage` of `ci.yml` checks that.
 
 ## Swift Package Manager
