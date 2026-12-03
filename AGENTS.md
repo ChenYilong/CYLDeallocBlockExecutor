@@ -89,7 +89,7 @@ Owner, 2026-12-02. **Before any git operation, read [`.agents/skills/cyl-git/SKI
 
 ## Example demos (tag: `example`)
 
-**Dependencies (owner, 2026-12-04):** The iOS Example and CI take dependencies through Swift Package Manager with versions (`from:`), never CocoaPods, and the README shows no CocoaPods demo. Details: the skill `cyl-example-demo`, "Dependencies".
+**Dependencies (owner, 2026-12-04):** The iOS Example and CI take dependencies through Swift Package Manager with versions (`from:`), never CocoaPods, and the README shows no CocoaPods demo. Details: the skill `cyl-example-demo`, "Dependencies". Flutter's iOS example opts in to Flutter's Swift Package Manager support (`enable-swift-package-manager: true`); React Native stays as it is, on CocoaPods (no SwiftPM path yet).
 
 Added 2026-11-30. For every example that shows a tag list or a CYLTabBar:
 

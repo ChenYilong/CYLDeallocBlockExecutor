@@ -1526,6 +1526,14 @@ Score = 100 × (rows of both tables whose last column is not `TODO`) / (all rows
 
 **Fix (2026-11-24, from CYLTabBarController PR #823).** A scroll view already on screen when a global scroll observer was added (an app switches "pause while scrolling" on later) was not observed until the next `viewDidAppear`: real flicks gave 0 / 0. Now `CYLLifecycleCenter.addCallback(for: .scrollWillBeginDragging / .scrollDidEndDragging / .scrollDidEndScrolling)` attaches to the content scroll view of every loaded view controller that is in a window (walks the scenes' windows, children and presented controllers; `UIApplication` is reached by name so app extensions still compile, where it does nothing). Test: "a global scroll observer added later attaches to the scroll view already on screen" (85 / 85, Debug and Release, iOS 17 simulator). Scroll views that are not a view controller's content scroll view (for example inside a cell) still need `cylObserveScrolling(of:)`, or a block on the view.
 
+## Task log: Flutter example opts in to SwiftPM (2026-12-04)
+
+**DONE.** Prompt (verbatim): "example tag 再追加Try Flutter's Swift Package Manager support and leave
+React Native as is (RN has no
+SwiftPM path yet)."
+
+Result (Flutter 3.47.9, scratch clone): `flutter build ios --simulator --debug` succeeds with the option on; the Xcode project does not change and no package is generated, because the example has no native iOS plugin. React Native is unchanged.
+
 ## Task log: iOS Example and CI use SwiftPM instead of CocoaPods (2026-12-04)
 
 **DONE (not verified on GitHub, not run on a simulator).** Cold build of the Example in a fresh clone succeeded. `Podfile`, `Podfile.lock` and the CI job `pod lib lint` are removed; lint stays in `scripts/release.sh`. Prompt (verbatim): "找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：
