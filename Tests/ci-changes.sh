@@ -1,63 +1,33 @@
 #!/bin/bash
-# Usage (in a workflow's `changes` job): Tests/ci-changes.sh <workflow file>
-#   env: GH_TOKEN, GITHUB_REPOSITORY, HEAD_SHA (pull_request.head.sha || sha), BEFORE (github.event.before, optional),
-#        BASE_SHA (github.event.pull_request.base.sha, empty on push)
+# Usage (in the workflow's `changes` job): Tests/ci-changes.sh
+#   env: GITHUB_EVENT_NAME, HEAD_SHA (pull_request.head.sha || sha), BASE_SHA (pull_request.base.sha), BEFORE (push: event.before)
 # Prints `code=true` or `code=false` (append it to $GITHUB_OUTPUT).
 #
-# Decides whether the CI jobs run (copied from CollectionViewClassifyMenu, docs/prompts/ci-documents-only.md; docs/instructions/ci-cd.md,
-#      "Documents-only pushes skip the CI jobs"): `code=false` only when every file changed since a reference commit is a
-#      document (Tests/ci-docs-only.sh) and that reference has a successful completed run of the same workflow, so a
-#      documents commit never turns a red or unknown state green. The reference is the nearest commit before the head, in
-#      its first-parent history (the previous push `before` and a pull request's base included), whose run of this workflow
-#      succeeded: here several sessions push within minutes and superseded runs are cancelled, so the immediate `before`
-#      rarely has a finished run. No such commit within the last REFERENCE_DEPTH commits, or code changed since it: CI runs.
+# Documents-only changes skip the CI jobs (docs/instructions/ci-cd.md). The decision looks only at the files of the change itself:
+# a pull request's files since its merge base, or a push's files since `before`. It does not ask for an earlier successful run:
+# that condition (until 2026-12-04) could never be met while one job stayed red or macOS runs stayed queued, so every
+# documents-only change ran the full CI. Anything unknown, and a manual run, means `code=true`.
 set -uo pipefail
 
-WORKFLOW="${1:?usage: Tests/ci-changes.sh <workflow file>}"
-REFERENCE_DEPTH="${REFERENCE_DEPTH:-50}"
 cd "$(dirname "$0")/.." || exit 1
-# A manual run (workflow_dispatch) always runs the CI: someone asked for it.
-if [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; then
-    echo "Run the CI jobs: true (manual run)" >&2
-    echo "code=true"
-    exit 0
-fi
-HEAD_SHA="$(git rev-parse "${HEAD_SHA:-HEAD}^{commit}" 2> /dev/null)" || { echo "Run the CI jobs: true (head not found)" >&2; echo "code=true"; exit 0; }
+decide() { echo "Run the CI jobs: $1 ($2)" >&2; echo "code=$1"; exit 0; }
 
-# Commits with a successful completed run of this workflow (the newest 100 such runs).
-GREEN="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW/runs?status=success&per_page=100" \
-    --jq '.workflow_runs[].head_sha' 2> /dev/null | sort -u)"
+[ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ] && decide true "manual run"
+HEAD_SHA="$(git rev-parse "${HEAD_SHA:-HEAD}^{commit}" 2> /dev/null)" || decide true "head not found"
 
-# Candidates, nearest first: `before`, the pull request's base, then the head's first-parent history.
-CANDIDATES="$( { for c in "${BEFORE:-}" "${BASE_SHA:-}"; do
-        [ -n "$c" ] && git cat-file -e "$c^{commit}" 2> /dev/null && git merge-base --is-ancestor "$c" "$HEAD_SHA" 2> /dev/null && echo "$c"
-    done
-    git rev-list --first-parent --max-count="$REFERENCE_DEPTH" "$HEAD_SHA^" 2> /dev/null; } | awk '!seen[$0]++')"
-if [ -n "${BASE_SHA:-}" ] && git cat-file -e "$BASE_SHA^{commit}" 2> /dev/null && ! git merge-base --is-ancestor "$BASE_SHA" "$HEAD_SHA" 2> /dev/null; then
-    # The base moved on since the branch started: compare from the merge base, but require the base's own run to be green.
-    #
-    MERGE_BASE="$(git merge-base "$BASE_SHA" "$HEAD_SHA" 2> /dev/null || true)"
-else
-    MERGE_BASE=""
-fi
+case "${GITHUB_EVENT_NAME:-}" in
+  pull_request)
+    REF="$(git merge-base "${BASE_SHA:-}" "$HEAD_SHA" 2> /dev/null)" || decide true "no merge base with '${BASE_SHA:-}'"
+    KIND="merge base" ;;
+  push)
+    # An empty, all-zero or unknown `before`, or one that is not an ancestor of the head (a force push), runs the CI.
+    REF="${BEFORE:-}"
+    git merge-base --is-ancestor "$REF" "$HEAD_SHA" 2> /dev/null || decide true "'$REF' is not an earlier commit of $HEAD_SHA"
+    KIND="before" ;;
+  *) decide true "unknown event '${GITHUB_EVENT_NAME:-}'" ;;
+esac
 
-REF=""
-if [ -n "$MERGE_BASE" ] && printf '%s\n' "$GREEN" | grep -qx "$BASE_SHA"; then
-    REF="$MERGE_BASE"; RUN_SHA="$BASE_SHA"
-else
-    for c in $CANDIDATES; do
-        if printf '%s\n' "$GREEN" | grep -qx "$c"; then REF="$c"; RUN_SHA="$c"; break; fi
-    done
+if [ "$(bash Tests/ci-docs-only.sh "$REF" "$HEAD_SHA")" = "docs_only=true" ]; then
+  decide false "documents only since $REF, the $KIND; head $HEAD_SHA"
 fi
-
-CODE=true
-if [ -z "$REF" ]; then
-    REASON="no commit with a successful $WORKFLOW run among the last $REFERENCE_DEPTH"
-elif [ "$(bash Tests/ci-docs-only.sh "$REF" "$HEAD_SHA")" = "docs_only=true" ]; then
-    CODE=false
-    REASON="documents only since $REF, whose $WORKFLOW run (on $RUN_SHA) succeeded"
-else
-    REASON="code changed since $REF, the nearest commit with a successful $WORKFLOW run"
-fi
-echo "Run the CI jobs: $CODE ($REASON; head $HEAD_SHA)" >&2
-echo "code=$CODE"
+decide true "code changed since $REF, the $KIND; head $HEAD_SHA"

@@ -1590,6 +1590,24 @@ Cause: the job `changes` decided only from `before` to `head` of the push, and r
 
 Owner, 2026-12-02, after the documents-only CI fix: prompt (verbatim) "把pr 50合并到我刚发给的有问题的pr，解决仅仅更新文档还全量检查ci的问题" (English: merge PR 50 into the problematic PR I just gave you, to fix the problem that a documents-only update still runs the full CI). Done by merging the branch `ci/docs-only-pr-base` (PR #50) into `docs/git-http11-rule` (PR #48). The `changes` job of this branch now has the pull-request rule. Because #48 now also contains `ci.yml`, its change against `master` is not documents only, so its next run is a full CI run once; a later documents-only push to #48 skips the jobs when the run of its before commit succeeded.
 
+## Task log: documents-only changes still ran the full CI (2026-12-04)
+
+**DONE (GitHub proof after the merge).** Prompt (verbatim): "经过观察，目前ci yaml文件依然存在缺陷，之前修复的结果并未生效。造成了仅仅修改文档，依然需要全量ci检测。请advisor检查相关commit记录，查看逻辑漏洞，修复该问题。".
+
+Cause: `Tests/ci-changes.sh` skipped only when an earlier commit had a **successful whole run** on the first-parent history. No run can succeed while the `example` job is red (unpinned, unpublished pods), master runs waited hours or were cancelled, and green pull-request heads are second parents. The local table of 2026-12-03 passed only because its stub of `gh` always returned green commits. Fix: decide from the change's own files; no API call.
+
+Real commits, no stub:
+
+| Case | Event | Result |
+| :-- | :-- | :-- |
+| Pull request 54, documents only (`1191563`..`2f713c7`) | `pull_request` | `code=false` |
+| Pull request 55, release (`1191563`..`882fef1`) | `pull_request` | `code=true` |
+| Documents commit `dd1d8a5` | `push` | `code=false` |
+| Merge of pull request 53 (`bdc915c`..`1191563`) | `push` | `code=true` |
+| All-zero `before` | `push` | `code=true` |
+| Manual run | `workflow_dispatch` | `code=true` |
+| A script renamed into `docs/` | `pull_request` | `code=true` |
+
 ## Task log: CollectionViewClassifyMenu's documents-only CI rule (2026-12-03)
 
 **DONE (GitHub run pending).** Prompt (verbatim): "，我需要让仓库也遵循以下的ci检查流程，重点修改仅仅文档更新无须全量检查ci流程。包括更新agent 中cicd tag   学习资料：  git pull 同级文件夹下的 cvcm 找到 feat/harmony 分支下的 docs/prompts/ci-documengs-only.md文档 reference：https://github.com/ChenYilong/CollectionViewClassifyMenu/pull/32/changes/4078de4d18296c4c4cfcd89b16fe85fdabc6e667". The file is `docs/prompts/ci-documents-only.md` (the prompt wrote "documengs"), read from branch `feat/harmony` of the sibling clone `CYL CollectionView Classify Menu` after a fetch; with it `scripts/ci-changes.sh`, `scripts/ci-docs-only.sh` and the job `changes` of `ios.yml`.
