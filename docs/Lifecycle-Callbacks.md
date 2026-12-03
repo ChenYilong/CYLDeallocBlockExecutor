@@ -1597,3 +1597,9 @@ Decision table, run locally with a stub of `gh` that lists the green commits, on
 | `workflow_dispatch` | `code=true` |
 
 shellcheck of both scripts and YAML parsing of `ci.yml` pass. Not yet shown: the GitHub runs (a code run, then a documents-only push on top of it with `changes` passed and every other job `skipped`). Required checks: the job names are unchanged; which checks the branch rules require is the owner's decision (the job names are `changes (documents only?)`, `shellcheck`, `SPM + Example build`, `SPM remote consumer (cold, by revision)`, `Carthage`, `pod lib lint`, `Lifecycle tests (debug)`, `Lifecycle tests (release)`, `Node suites (React Native, HarmonyOS, Mini Program)`, `Android (core and binding)`, `Flutter (analyze and test)`).
+## Task log: release 1.4.1 to test the release script (2026-12-04)
+
+**TODO (waits for the merge, then the tag).** Prompt (verbatim): "我已经添加SWIFT_MIRROR_TOKEN 请发布一个小版本，对镜像的库-Swift版本也发布一个对应版本，测试本仓库发布脚本的可行性。".
+
+1.4.1 has no library change; it tests the release path. Flutter, React Native and HarmonyOS stay at 1.4.0 (iOS release). Found before tagging: `COCOAPODS_TRUNK_TOKEN` is not set, so the Release workflow would stop at CocoaPods and never reach the mirror step (that step now runs whenever the tag check passed); the mirror script set no git identity (now set in its temporary clone). Tested: the script's commit, tag and push path against a local bare repository (tag 1.4.0 pushed, author ChenYilong).
+

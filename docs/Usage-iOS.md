@@ -17,7 +17,7 @@ pod 'CYLDeallocBlockExecutor'
 
 ```swift
 // Swift Package Manager, in Package.swift
-.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.4.0")
+.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.4.1")
 // and in the target
 .product(name: "CYLDeallocBlockExecutor", package: "CYLDeallocBlockExecutor")
 ```
