@@ -1594,9 +1594,53 @@ Owner, 2026-12-02, after the documents-only CI fix: prompt (verbatim) "把pr 50�
 
 **DONE (not verified on GitHub).** Prompt (verbatim, the owner's message):
 
-> 请排查本仓库的 CI“纯文档推送跳过”判定逻辑。来源：CYLSearchViewController 发现的缺陷，表现为只改文档，却跑了全量 CI（含 macOS 任务）。【范围】只处理你自己负责的仓库。找出所有判断“本次是否需要跑 CI”的脚本和 workflow，所有调用方都要查。【逐项检查 4 个缺陷】1. 只沿第一父提交找参照。2. 遇到第一个绿色提交就停止。3. HEAD 和某个绿色提交文件完全相同时被判成有代码改动。4. 发布类 workflow 只在源仓库 git config，临时 clone 里 commit/tag。【先复现，再修改】场景 a（合并提交与绿色 PR 头相同→跳过）、b（第二父提交绿色再叠文档→跳过）、c（基线多了代码→运行），并重放真实历史。【修复要求】遍历所有父提交（上限如 50）；逐个尝试绿色提交；空 diff 判断写在判定脚本里；从没被绿色运行测过的代码不能因文档提交而跳过。【参考】CYLSearchViewController PR #24（4c781d8a、d3c4f7db）。【约束】合并、打 tag、发布、改密钥需所有者确认；“找不到任何绿色运行时纯文档 PR 是否跳过”按本仓库现有规则。【回复格式】逐项 1–4：有/没有/不适用、复现证据、修复提交号、未验证部分。
+````text
+请排查本仓库的 CI“纯文档推送跳过”判定逻辑。来源：CYLSearchViewController 发现的缺陷，表现为只改文档，却跑了全量 CI（含 macOS 任务）。
 
-(Condensed from the full message; the requirements are unchanged.)
+【范围】
+只处理你自己负责的仓库。找出所有判断“本次是否需要跑 CI”的脚本和 workflow（常见：scripts/ci-changes.sh、scripts/ci-docs-only.sh，以及 workflow 里的 changes 任务），所有调用方都要查。如果仓库没有这类判定，直接回复“没有”。
+
+【背景】
+这类判定一般是：找一个历史上 CI 成功的提交作参照，参照到 HEAD 之间只有文档变化就跳过。
+
+【逐项检查 4 个缺陷】
+1. 只沿第一父提交找参照（git rev-list --first-parent）。
+   后果：合并提交自己的运行没通过时，看不到 PR 头上那次绿色运行（在第二父提交上），只能和更早的提交比，差异里带代码，于是全量跑。
+2. 遇到第一个绿色提交就停止（break），即使它和 HEAD 有代码差异，而更早的绿色提交代码和 HEAD 相同。
+3. HEAD 和某个绿色提交的文件完全相同（空 diff）时，被判成“有代码改动”。常见于合并提交的文件树和绿色 PR 头一样。
+4. 发布类 workflow 里只在源仓库执行 git config user.name/email，但后续在临时目录的新 clone 里 commit 或 tag（只有做镜像发布的仓库需要查这项）。
+   后果：runner 上报“no email was given”。
+
+【先复现，再修改】
+改代码之前，先为下面场景写测试用例，对现有脚本跑一遍，记录哪些失败：
+a. 合并提交与绿色 PR 头文件相同 → 期望跳过
+b. 合并提交自身没有绿色运行，第二父提交是绿色，再叠一个纯文档提交 → 期望跳过
+c. 合并后的基线分支多了代码 → 期望运行 CI
+再用真实历史重放：找一次“只改文档却全量跑”的运行，读它 changes 任务日志里写的参照提交，本地用相同输入复现。
+
+【修复要求】
+- 遍历所有父提交（保留深度上限，如 50）。
+- 按顺序尝试每个绿色提交，接受第一个“只差文档或完全相同”的。
+- 空 diff 的判断写在判定脚本里，不要改文档检测脚本原有的语义。
+- 保持安全底线：从没被任何绿色运行测过的代码，不能因为一个文档提交而跳过。
+
+【参考实现】
+ChenYilong/CYLSearchViewController PR #24：
+- 提交 4c781d8a：scripts/ci-changes.sh、scripts/test-ci-docs-only.sh（修缺陷 1–3 和测试用例）
+- 提交 d3c4f7db：.github/workflows/release.yml（修缺陷 4）
+本地 25 个用例通过；线上验证还没完成，请不要当成已在真实运行中证实。
+
+【已知限制】
+PR 跑绿之后，基线分支又进了代码，再给该 PR 推纯文档会跳过；合并后基线分支的运行会补测。请在你的文档里写明。
+
+【约束】
+- 按本仓库自己的规则提交、记任务日志。
+- 合并、打 tag、发布、改密钥，需要仓库所有者本人确认。
+- “找不到任何绿色运行时，纯文档 PR 是否跳过”按本仓库现有规则，不要擅自改。
+
+【回复格式】
+逐项写 1–4：有 / 没有 / 不适用；复现证据；修复提交号；还没验证的部分。
+````
 
 Callers: `.github/workflows/ci.yml` (job `changes`) is the only one; the documents of the rule are `docs/instructions/ci-cd.md`, `AGENTS.md`, the skill `cyl-ci-wait`. Cases of `Tests/test-ci-changes.sh` that fail: master `a b a2 d g`; `87a37ba` (the earlier fix of this pull request) `a a2 e f g`; now none. Defect 4: master's `sync-swift-mirror.sh` fails with "Author identity unknown" in a clean `HOME`; `882fef1` (pull request 55) passes. Real replay: run 47200077708 logged "no commit with a successful ci.yml run among the last 50; head 2f713c7"; the fixed script on the same head says `code=true`, "code changed since every commit with a successful ci.yml run, the nearest is e62c779". That is correct: no green run covers the code of pull request 53, and none can while the `example` job waits for the unpublished pods.
 

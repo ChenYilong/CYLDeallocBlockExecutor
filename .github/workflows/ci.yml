@@ -42,9 +42,7 @@ jobs:
         name: Documents only?
         env:
           GH_TOKEN: ${{ github.token }}
-          BEFORE: ${{ github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           bash Tests/ci-changes.sh ci.yml >> "$GITHUB_OUTPUT"
       # After the decision: the no-images guard also runs here, because a pull request that adds only docs/assets/x.png counts as "documents only" and
