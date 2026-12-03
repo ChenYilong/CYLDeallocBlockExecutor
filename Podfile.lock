@@ -1,5 +1,5 @@
 PODS:
-  - CollectionViewClassifyMenu (0.1.0):
+  - CollectionViewClassifyMenu (1.0.1):
     - CYLAnimatedItem
   - CYLAnimatedItem (1.100.0):
     - CYLAnimatedItem/Core (= 1.100.0)
@@ -12,7 +12,7 @@ PODS:
     - lottie-ios (>= 4.5.1)
   - CYLBadge (1.100.0):
     - CYLUtils (= 1.100.0)
-  - CYLDeallocBlockExecutor (1.4.0)
+  - CYLDeallocBlockExecutor (1.4.1)
   - CYLTabBarController/Core (1.100.0):
     - CYLTabBarController/CYLAnimatedItem
     - CYLTabBarController/CYLBadgeView
@@ -38,13 +38,13 @@ PODS:
   - lottie-ios (4.6.1)
 
 DEPENDENCIES:
-  - CollectionViewClassifyMenu (from `https://github.com/ChenYilong/CollectionViewClassifyMenu.git`, commit `b2e6449ef3e3c884931d675f2cbed504721c999d`)
-  - CYLAnimatedItem (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `09e923ae40b684ad41b21622d07c9f3ace01a705`)
-  - CYLBadge (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `09e923ae40b684ad41b21622d07c9f3ace01a705`)
+  - CollectionViewClassifyMenu (from `https://github.com/ChenYilong/CollectionViewClassifyMenu.git`, tag `1.0.1`)
+  - CYLAnimatedItem (from `https://github.com/ChenYilong/CYLTabBarController.git`, tag `1.100.0`)
+  - CYLBadge (from `https://github.com/ChenYilong/CYLTabBarController.git`, tag `1.100.0`)
   - CYLDeallocBlockExecutor (from `.`)
-  - CYLTabBarController/Core (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `09e923ae40b684ad41b21622d07c9f3ace01a705`)
-  - CYLTabBarController/CYLFlatDesignTabBar (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `09e923ae40b684ad41b21622d07c9f3ace01a705`)
-  - CYLUtils (from `https://github.com/ChenYilong/CYLTabBarController.git`, commit `09e923ae40b684ad41b21622d07c9f3ace01a705`)
+  - CYLTabBarController/Core (from `https://github.com/ChenYilong/CYLTabBarController.git`, tag `1.100.0`)
+  - CYLTabBarController/CYLFlatDesignTabBar (from `https://github.com/ChenYilong/CYLTabBarController.git`, tag `1.100.0`)
+  - CYLUtils (from `https://github.com/ChenYilong/CYLTabBarController.git`, tag `1.100.0`)
 
 SPEC REPOS:
   trunk:
@@ -52,49 +52,49 @@ SPEC REPOS:
 
 EXTERNAL SOURCES:
   CollectionViewClassifyMenu:
-    :commit: b2e6449ef3e3c884931d675f2cbed504721c999d
     :git: https://github.com/ChenYilong/CollectionViewClassifyMenu.git
+    :tag: 1.0.1
   CYLAnimatedItem:
-    :commit: 09e923ae40b684ad41b21622d07c9f3ace01a705
     :git: https://github.com/ChenYilong/CYLTabBarController.git
+    :tag: 1.100.0
   CYLBadge:
-    :commit: 09e923ae40b684ad41b21622d07c9f3ace01a705
     :git: https://github.com/ChenYilong/CYLTabBarController.git
+    :tag: 1.100.0
   CYLDeallocBlockExecutor:
     :path: "."
   CYLTabBarController:
-    :commit: 09e923ae40b684ad41b21622d07c9f3ace01a705
     :git: https://github.com/ChenYilong/CYLTabBarController.git
+    :tag: 1.100.0
   CYLUtils:
-    :commit: 09e923ae40b684ad41b21622d07c9f3ace01a705
     :git: https://github.com/ChenYilong/CYLTabBarController.git
+    :tag: 1.100.0
 
 CHECKOUT OPTIONS:
   CollectionViewClassifyMenu:
-    :commit: b2e6449ef3e3c884931d675f2cbed504721c999d
     :git: https://github.com/ChenYilong/CollectionViewClassifyMenu.git
+    :tag: 1.0.1
   CYLAnimatedItem:
-    :commit: 09e923ae40b684ad41b21622d07c9f3ace01a705
     :git: https://github.com/ChenYilong/CYLTabBarController.git
+    :tag: 1.100.0
   CYLBadge:
-    :commit: 09e923ae40b684ad41b21622d07c9f3ace01a705
     :git: https://github.com/ChenYilong/CYLTabBarController.git
+    :tag: 1.100.0
   CYLTabBarController:
-    :commit: 09e923ae40b684ad41b21622d07c9f3ace01a705
     :git: https://github.com/ChenYilong/CYLTabBarController.git
+    :tag: 1.100.0
   CYLUtils:
-    :commit: 09e923ae40b684ad41b21622d07c9f3ace01a705
     :git: https://github.com/ChenYilong/CYLTabBarController.git
+    :tag: 1.100.0
 
 SPEC CHECKSUMS:
-  CollectionViewClassifyMenu: 2aa32904aa0d56ebae163aa6f510f98557059655
+  CollectionViewClassifyMenu: 3d4b5294736dce7c606b929c4e368c1c05b676f7
   CYLAnimatedItem: c08b34a55ea7ab3fb062c2b30b67960087e40376
   CYLBadge: de5053affcc29847c87cc81897f3e4589753e0b5
-  CYLDeallocBlockExecutor: f596e5de54c18a2245d87994137f7f47874a0eaa
+  CYLDeallocBlockExecutor: a193801cf439c9002f7542e9720e513a537f1c50
   CYLTabBarController: 9fc416a9124e0f58e7645fd70341bbfe1e8eef73
   CYLUtils: 43fed9d95cc73e312183a76dd4513baf0872a11d
   lottie-ios: 6467ca7035120c5b0e0acee58bb679cf15875686
 
-PODFILE CHECKSUM: 1b3a015fbe2c0c073ec5f06362428e61c746d5fd
+PODFILE CHECKSUM: d5a809ab83c05064f91090d134f1e99b102a247e
 
 COCOAPODS: 1.17.0

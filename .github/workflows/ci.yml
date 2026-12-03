@@ -95,7 +95,7 @@ jobs:
       # sub-components of CYLTabBarController will.
       - name: Swift Package consumers (Swift, Objective-C, Swift 6)
         run: bash Tests/check-spm-consumers.sh
-      # The Example uses CYLTabBarController and CollectionViewClassifyMenu (Podfile, pinned by commit), with this
+      # The Example uses CYLTabBarController and CollectionViewClassifyMenu (Podfile, by git release tag), with this
       # library as the one local pod. The app scheme is CYLDeallocBlockExecutor-Example: the Pods project has a
       # scheme with the target's own name, so the workspace needs the explicit name. The workspace is generated, not
       # committed, so the Carthage job below never sees it.

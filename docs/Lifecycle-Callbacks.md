@@ -1603,3 +1603,17 @@ shellcheck of both scripts and YAML parsing of `ci.yml` pass. Not yet shown: the
 
 1.4.1 has no library change; it tests the release path. Flutter, React Native and HarmonyOS stay at 1.4.0 (iOS release). Found before tagging: `COCOAPODS_TRUNK_TOKEN` is not set, so the Release workflow would stop at CocoaPods and never reach the mirror step (that step now runs whenever the tag check passed); the mirror script set no git identity (now set in its temporary clone). Tested: the script's commit, tag and push path against a local bare repository (tag 1.4.0 pushed, author ChenYilong).
 
+
+## Task log: `pod install` cannot find `CYLAnimatedItem` (2026-12-04)
+
+Status: **DONE locally**, GitHub run pending.
+
+Prompt (verbatim, owner): "fix ci error [!] Unable to find a specification for `CYLAnimatedItem`
+https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/47213313451/job/144636254481#step:6:1"
+
+Cause: pull request 53 removed the pins of the Example's pods, so CocoaPods asked trunk for them. Trunk is read-only since 2026-12-02 and
+will never list CYLUtils, CYLBadge, CYLAnimatedItem 1.100.0 or CollectionViewClassifyMenu. Fix: the root `Podfile` takes the four tab bar
+pods from the git tag `1.100.0` and CollectionViewClassifyMenu from the tag `1.0.1`; `Podfile.lock` regenerated. This corrects the "no commit,
+tag or branch" note of 2026-12-03, whose condition (all pods published) cannot be met; the owner can overrule.
+
+Verified on this Mac (Xcode 27.2): `pod install` exit 0 (7 pods), then the `example` job's `xcodebuild` command: `** BUILD SUCCEEDED **`.
