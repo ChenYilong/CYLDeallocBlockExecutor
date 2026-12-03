@@ -1526,6 +1526,12 @@ Score = 100 × (rows of both tables whose last column is not `TODO`) / (all rows
 
 **Fix (2026-11-24, from CYLTabBarController PR #823).** A scroll view already on screen when a global scroll observer was added (an app switches "pause while scrolling" on later) was not observed until the next `viewDidAppear`: real flicks gave 0 / 0. Now `CYLLifecycleCenter.addCallback(for: .scrollWillBeginDragging / .scrollDidEndDragging / .scrollDidEndScrolling)` attaches to the content scroll view of every loaded view controller that is in a window (walks the scenes' windows, children and presented controllers; `UIApplication` is reached by name so app extensions still compile, where it does nothing). Test: "a global scroll observer added later attaches to the scroll view already on screen" (85 / 85, Debug and Release, iOS 17 simulator). Scroll views that are not a view controller's content scroll view (for example inside a cell) still need `cylObserveScrolling(of:)`, or a block on the view.
 
+## Task log: dependency problems during the SwiftPM migration (2026-12-04)
+
+**TODO.** Prompt (verbatim): "在做cocoapods迁移过程中如果有任何依赖问题，询问advisor建议后如有必要可以新建仓库支持spm。比如：SVGA 演示在 SPM 下不会动，因为镜像缺 SVGAPlayer 依赖，找不到支持spm的版本，就新建仓库支持spm SVGAPlayer版本。"
+
+This repository has no SVGA use. To check here: Carthage from a plain checkout, and the flat tab bar under SwiftPM.
+
 ## Task log: Flutter example opts in to SwiftPM (2026-12-04)
 
 **DONE.** Prompt (verbatim): "example tag 再追加Try Flutter's Swift Package Manager support and leave
