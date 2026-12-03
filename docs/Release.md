@@ -25,3 +25,7 @@ The Carthage XCFramework (`scripts/release.sh xcframework`, then `gh release upl
 ## Swift Package Manager
 
 The tag is the release: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.4.1")`. Do not move or delete a published tag.
+
+## CocoaPods trunk is read-only (2026-12-04)
+
+Trunk accepts no new versions since 2026-12-02, so `publish` and the Release workflow only lint the podspec; this replaces the `pod trunk push` and `COCOAPODS_TRUNK_TOKEN` lines above. Trunk stays at 1.4.0; CocoaPods users take later versions by git tag (`:git`, `:tag`).

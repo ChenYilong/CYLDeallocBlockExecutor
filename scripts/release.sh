@@ -121,7 +121,7 @@ case "$1" in
   publish)        tag="${2:?usage: $0 publish <tag>}"
                   check_tag "$tag"
                   pod lib lint "$PODSPEC" --allow-warnings
-                  pod trunk push "$PODSPEC" --allow-warnings
+                  echo "CocoaPods trunk is read-only since 2026-12-02: skipping pod trunk push; this version ships by git tag."
                   github_release "$tag"
                   bash scripts/sync-swift-mirror.sh "$tag" ;;
   lib|"")         [ "$1" = lib ] && shift
