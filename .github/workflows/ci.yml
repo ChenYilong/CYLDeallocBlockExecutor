@@ -21,15 +21,17 @@ permissions:
 # run, so it never waits behind another run.
 
 jobs:
-  # A push or pull request that changed only documents (any Markdown file, docs/, LICENSE) needs no CI run: the other jobs are
-  # skipped at job level (no runner, reported as passed). Tests/ci-changes.sh decides from the files of the change itself
-  # (docs/instructions/ci-cd.md); no earlier green run is needed. Never use a skip marker in a commit message.
+  # A push or pull request that changed only documents (any Markdown file, docs/, LICENSE) needs no new CI run: the other jobs are
+  # skipped at job level (no runner, reported as passed). Tests/ci-changes.sh (docs/instructions/ci-cd.md) says `code=false` only when
+  # some commit of the head's history (any parent) has a successful run of this workflow and the head differs from it in documents only
+  # or not at all, so untested code is never skipped. Never use a skip marker in a commit message.
   changes:
     name: changes (documents only?)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
     outputs:
       code: ${{ steps.decide.outputs.code }}
     steps:
@@ -39,11 +41,12 @@ jobs:
       - id: decide
         name: Documents only?
         env:
+          GH_TOKEN: ${{ github.token }}
           BEFORE: ${{ github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          bash Tests/ci-changes.sh >> "$GITHUB_OUTPUT"
+          bash Tests/ci-changes.sh ci.yml >> "$GITHUB_OUTPUT"
       # After the decision: the no-images guard also runs here, because a pull request that adds only docs/assets/x.png counts as "documents only" and
       # would otherwise skip it with the other jobs.
       - name: No images under docs/
