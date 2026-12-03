@@ -1526,6 +1526,17 @@ Score = 100 × (rows of both tables whose last column is not `TODO`) / (all rows
 
 **Fix (2026-11-24, from CYLTabBarController PR #823).** A scroll view already on screen when a global scroll observer was added (an app switches "pause while scrolling" on later) was not observed until the next `viewDidAppear`: real flicks gave 0 / 0. Now `CYLLifecycleCenter.addCallback(for: .scrollWillBeginDragging / .scrollDidEndDragging / .scrollDidEndScrolling)` attaches to the content scroll view of every loaded view controller that is in a window (walks the scenes' windows, children and presented controllers; `UIApplication` is reached by name so app extensions still compile, where it does nothing). Test: "a global scroll observer added later attaches to the scroll view already on screen" (85 / 85, Debug and Release, iOS 17 simulator). Scroll views that are not a view controller's content scroll view (for example inside a cell) still need `cylObserveScrolling(of:)`, or a block on the view.
 
+## Task log: SwiftPM slimming of CYLTabBarController verified (2026-12-04)
+
+**DONE.** Prompt (verbatim): "继续完成cyltabbar的spm瘦身支持". CYLTabBarController-Swift tags 1.100.1 and 1.100.2 exist; the `Package.swift` of 1.100.2 depends on `CYLDeallocBlockExecutor-Swift.git` `from: "1.4.0"`. Cold consumer (new folder, new `-clonedSourcePackagesDirPath`, `from: "1.100.2"`, `traits: []`, HTTP/1.1, product `CYLTabBarController`, generic iOS Simulator): BUILD SUCCEEDED, resolved CYLDeallocBlockExecutor 1.4.0 from the mirror.
+
+| Package | `repositories/` KB | `checkouts/` KB |
+| :-- | --: | --: |
+| CYLTabBarController-Swift 1.100.2 | 2728 | 5892 |
+| CYLDeallocBlockExecutor-Swift 1.4.0 | 124 | 228 |
+
+The tab bar session had measured 42.9 MB for a cold `traits: []` resolve before the switch (about 40 MB of it this library); it is now 2.9 MB of `repositories/`. A consumer with the default trait also downloads lottie-spm, which this measurement leaves out.
+
 ## Task log: Example pods without commit pins (2026-12-03)
 
 **TODO until the dependencies are on trunk.** Prompt (verbatim): "检查你的iOS core 所依赖的子仓库 避免使用commit引用 总是使用最新版依赖，也就是不指定版本方式依赖。我们默认你所依赖的库都已发布。重点检查spec文件和spm文件".
