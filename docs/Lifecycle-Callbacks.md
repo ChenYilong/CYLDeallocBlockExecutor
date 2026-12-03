@@ -1526,6 +1526,12 @@ Score = 100 × (rows of both tables whose last column is not `TODO`) / (all rows
 
 **Fix (2026-11-24, from CYLTabBarController PR #823).** A scroll view already on screen when a global scroll observer was added (an app switches "pause while scrolling" on later) was not observed until the next `viewDidAppear`: real flicks gave 0 / 0. Now `CYLLifecycleCenter.addCallback(for: .scrollWillBeginDragging / .scrollDidEndDragging / .scrollDidEndScrolling)` attaches to the content scroll view of every loaded view controller that is in a window (walks the scenes' windows, children and presented controllers; `UIApplication` is reached by name so app extensions still compile, where it does nothing). Test: "a global scroll observer added later attaches to the scroll view already on screen" (85 / 85, Debug and Release, iOS 17 simulator). Scroll views that are not a view controller's content scroll view (for example inside a cell) still need `cylObserveScrolling(of:)`, or a block on the view.
 
+## Task log: CI error, no specification for CYLAnimatedItem (2026-12-04)
+
+**TODO.** Prompt (verbatim): "fix ci error [!] Unable to find a specification for `CYLAnimatedItem` https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/47213313451/job/144636254481#step:6:1"
+
+Context: CocoaPods trunk is read-only since 2026-12-02, so CYLAnimatedItem, CYLBadge and CYLUtils cannot be published there; the unversioned `pod` lines of pull request 53 cannot resolve. Requirement: the Example's `pod install` and build pass, without commit references. Earlier notes here that wait for these pods on trunk are wrong.
+
 ## Task log: SwiftPM slimming of CYLTabBarController verified (2026-12-04)
 
 **DONE.** Prompt (verbatim): "继续完成cyltabbar的spm瘦身支持". CYLTabBarController-Swift tags 1.100.1 and 1.100.2 exist; the `Package.swift` of 1.100.2 depends on `CYLDeallocBlockExecutor-Swift.git` `from: "1.4.0"`. Cold consumer (new folder, new `-clonedSourcePackagesDirPath`, `from: "1.100.2"`, `traits: []`, HTTP/1.1, product `CYLTabBarController`, generic iOS Simulator): BUILD SUCCEEDED, resolved CYLDeallocBlockExecutor 1.4.0 from the mirror.
