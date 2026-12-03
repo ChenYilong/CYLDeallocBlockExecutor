@@ -54,10 +54,6 @@ Chinese first, English second in every pair; code is written once. Details are i
 
 ### iOS (Swift)
 
-```ruby
-pod 'CYLDeallocBlockExecutor'
-```
-
 Swift Package Manager (the core, `iOS 15+`; also for another package's `Package.swift`, such as the sub-components of CYLTabBarController):
 
 ```swift
@@ -71,6 +67,8 @@ targets: [
     ]),
 ]
 ```
+
+Example app: run `sh scripts/example-packages.sh`, then open `CYLDeallocBlockExecutor.xcodeproj` and run the scheme `CYLDeallocBlockExecutor-Example`.
 
 | 中文 | English |
 |:--|:--|

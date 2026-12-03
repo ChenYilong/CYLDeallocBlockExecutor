@@ -40,3 +40,10 @@ The full rule is in `instructions.md` ("Example tag: Liquid Glass first"). When 
 24. (2026-11-30, replaces the light colors of item 20) Light: `#A6FFE8` at the top leading corner to `#B8BACA` at the bottom trailing corner, diagonal; waves white at 1.2 times the dark opacity; flat tag edge faint grey. Dark is unchanged. Compare screenshot pixels with the reference after any change to the colors or waves: above the waves they should be close, and the waves must not wash out the lower part.
 25. (2026-11-30, replaces "Dark is unchanged" of item 24) The dark gradient is diagonal like light, top leading to bottom trailing; dark colors are unchanged.
 26. (2026-12-01) Every tab shows the gradient. A demo that repaints a background gets a small view of its own (on Log: the title capsule), never the whole screen. Table screens use the backdrop as `backgroundView` with clear cells.
+
+## Dependencies: SwiftPM, never CocoaPods (`example` tag, owner, 2026-12-04)
+
+- The iOS Example and CI take dependencies through Swift Package Manager with versions (`from:`), never CocoaPods, and the README shows no CocoaPods demo. No `Podfile` for the iOS Example, no `pod install` or `pod lib lint` in CI. This replaces every earlier line about the Example's pods (`pod` lines, `:path`, subspecs, `pod install`).
+- Remote packages are declared in `CYLDeallocBlockExecutor.xcodeproj` with "up to next major" version requirements. No commit or branch references. Tab bar: `CYLTabBarController-Swift` from 1.100.2 (the flat tab bar needs its default trait `Lottie`). Menu: `CollectionViewClassifyMenu` from 1.0.1.
+- This library comes from the checkout: run `sh scripts/example-packages.sh` once. It links the repository root as `.example-packages/CYLDeallocBlockExecutor-Swift`, so that SwiftPM replaces the tab bar's dependency on the mirror with the local code (one copy).
+- The library's podspec stays: publishing and consumers of CocoaPods are outside this rule.

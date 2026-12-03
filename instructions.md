@@ -114,3 +114,10 @@ Category: testing. Read this before every simulator run.
 - After a simulator run and its test screenshots, immediately terminate the app and shut down the simulator process. Start them again when you need them. Never leave the app or the simulator running after the task is done.
 - Use your own simulator, by UDID: `xcrun simctl terminate <UDID> <bundle id>`, then `xcrun simctl shutdown <UDID>`. Never `xcrun simctl shutdown all`; it stops other sessions' simulators.
 - Verify with `xcrun simctl list devices | grep Booted`: none of yours may remain.
+
+## Dependencies: SwiftPM, never CocoaPods (`example` tag, owner, 2026-12-04)
+
+- The iOS Example and CI take dependencies through Swift Package Manager with versions (`from:`), never CocoaPods, and the README shows no CocoaPods demo. No `Podfile` for the iOS Example, no `pod install` or `pod lib lint` in CI. This replaces every earlier line about the Example's pods (`pod` lines, `:path`, subspecs, `pod install`).
+- Remote packages are declared in `CYLDeallocBlockExecutor.xcodeproj` with "up to next major" version requirements. No commit or branch references. Tab bar: `CYLTabBarController-Swift` from 1.100.2 (the flat tab bar needs its default trait `Lottie`). Menu: `CollectionViewClassifyMenu` from 1.0.1.
+- This library comes from the checkout: run `sh scripts/example-packages.sh` once. It links the repository root as `.example-packages/CYLDeallocBlockExecutor-Swift`, so that SwiftPM replaces the tab bar's dependency on the mirror with the local code (one copy).
+- The library's podspec stays: publishing and consumers of CocoaPods are outside this rule.

@@ -1526,6 +1526,14 @@ Score = 100 × (rows of both tables whose last column is not `TODO`) / (all rows
 
 **Fix (2026-11-24, from CYLTabBarController PR #823).** A scroll view already on screen when a global scroll observer was added (an app switches "pause while scrolling" on later) was not observed until the next `viewDidAppear`: real flicks gave 0 / 0. Now `CYLLifecycleCenter.addCallback(for: .scrollWillBeginDragging / .scrollDidEndDragging / .scrollDidEndScrolling)` attaches to the content scroll view of every loaded view controller that is in a window (walks the scenes' windows, children and presented controllers; `UIApplication` is reached by name so app extensions still compile, where it does nothing). Test: "a global scroll observer added later attaches to the scroll view already on screen" (85 / 85, Debug and Release, iOS 17 simulator). Scroll views that are not a view controller's content scroll view (for example inside a cell) still need `cylObserveScrolling(of:)`, or a block on the view.
 
+## Task log: iOS Example and CI use SwiftPM instead of CocoaPods (2026-12-04)
+
+**DONE (not verified on GitHub, not run on a simulator).** Cold build of the Example in a fresh clone succeeded. `Podfile`, `Podfile.lock` and the CI job `pod lib lint` are removed; lint stays in `scripts/release.sh`. Prompt (verbatim): "找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：
+
+更新或新增example 的tag，要求iOS example 以及CI 使用SPM 替换cocoa pods 防止进行版本管理。CI和example 以及readme 需要移除cocoa pods 演示。改用spm"
+
+Classification: the `example` tag of `AGENTS.md` (150 lines, under the limit of 200), its skill `cyl-example-demo` and `instructions.md`. The same instruction arrived earlier through another session.
+
 ## Task log: CI error, no specification for CYLAnimatedItem (2026-12-04)
 
 **DONE elsewhere.** Another session fixed it on pull request 55 (commit 226c050f, git release tags); this branch carries no Podfile change, to avoid two fixes of one file. The `example` job of this pull request stays red until 55 is merged. Prompt (verbatim): "fix ci error [!] Unable to find a specification for `CYLAnimatedItem` https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/47213313451/job/144636254481#step:6:1"

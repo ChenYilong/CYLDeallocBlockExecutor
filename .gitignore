@@ -19,3 +19,6 @@ Pods/
 
 # Local-only handoff memory (never push)
 docs/todo/**/memory/
+
+# SwiftPM link of the Example (scripts/example-packages.sh)
+.example-packages/
