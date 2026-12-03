@@ -1528,7 +1528,7 @@ Score = 100 × (rows of both tables whose last column is not `TODO`) / (all rows
 
 ## Task log: CI error, no specification for CYLAnimatedItem (2026-12-04)
 
-**TODO.** Prompt (verbatim): "fix ci error [!] Unable to find a specification for `CYLAnimatedItem` https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/47213313451/job/144636254481#step:6:1"
+**DONE elsewhere.** Another session fixed it on pull request 55 (commit 226c050f, git release tags); this branch carries no Podfile change, to avoid two fixes of one file. The `example` job of this pull request stays red until 55 is merged. Prompt (verbatim): "fix ci error [!] Unable to find a specification for `CYLAnimatedItem` https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/47213313451/job/144636254481#step:6:1"
 
 Context: CocoaPods trunk is read-only since 2026-12-02, so CYLAnimatedItem, CYLBadge and CYLUtils cannot be published there; the unversioned `pod` lines of pull request 53 cannot resolve. Requirement: the Example's `pod install` and build pass, without commit references. Earlier notes here that wait for these pods on trunk are wrong.
 
