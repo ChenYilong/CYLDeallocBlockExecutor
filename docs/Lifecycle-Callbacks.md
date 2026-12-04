@@ -1526,6 +1526,12 @@ Score = 100 × (rows of both tables whose last column is not `TODO`) / (all rows
 
 **Fix (2026-11-24, from CYLTabBarController PR #823).** A scroll view already on screen when a global scroll observer was added (an app switches "pause while scrolling" on later) was not observed until the next `viewDidAppear`: real flicks gave 0 / 0. Now `CYLLifecycleCenter.addCallback(for: .scrollWillBeginDragging / .scrollDidEndDragging / .scrollDidEndScrolling)` attaches to the content scroll view of every loaded view controller that is in a window (walks the scenes' windows, children and presented controllers; `UIApplication` is reached by name so app extensions still compile, where it does nothing). Test: "a global scroll observer added later attaches to the scroll view already on screen" (85 / 85, Debug and Release, iOS 17 simulator). Scroll views that are not a view controller's content scroll view (for example inside a cell) still need `cylObserveScrolling(of:)`, or a block on the view.
 
+## Task log: SonarCloud static analysis, as in CYLTabBarController (2026-12-04)
+
+**TODO.** Prompt (verbatim): "模仿cyltabbar项目给本项目加SonarCloud 静态分析"
+
+CYLTabBarController uses SonarCloud Automatic Analysis: only `.sonarcloud.properties`, no workflow step. Added the same file here. Open: the owner adds the project on sonarcloud.io; then check for the "SonarCloud Code Analysis" check run. The deprecated `cyl_` shims are expected naming issues (accept them).
+
 ## Task log: CI error "Multiple commands produce" in the Example build (2026-12-04)
 
 **TODO.** Prompt (verbatim): "修复ci错误error: Multiple commands produce '/Users/runner/work/_temp/dd-example/Build/Intermediates.noindex/CYLDeallocBlockExecutor.build/Debug-iphonesimulator/CYLDeallocBlockExecutor.build/Objects-normal/arm64/CYLDeallocBlockExecutor.SwiftFileList' https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/47245784395/job/144748721001#step:6:1"
