@@ -1526,6 +1526,12 @@ Score = 100 × (rows of both tables whose last column is not `TODO`) / (all rows
 
 **Fix (2026-11-24, from CYLTabBarController PR #823).** A scroll view already on screen when a global scroll observer was added (an app switches "pause while scrolling" on later) was not observed until the next `viewDidAppear`: real flicks gave 0 / 0. Now `CYLLifecycleCenter.addCallback(for: .scrollWillBeginDragging / .scrollDidEndDragging / .scrollDidEndScrolling)` attaches to the content scroll view of every loaded view controller that is in a window (walks the scenes' windows, children and presented controllers; `UIApplication` is reached by name so app extensions still compile, where it does nothing). Test: "a global scroll observer added later attaches to the scroll view already on screen" (85 / 85, Debug and Release, iOS 17 simulator). Scroll views that are not a view controller's content scroll view (for example inside a cell) still need `cylObserveScrolling(of:)`, or a block on the view.
 
+## Task log: fix the SonarCloud shell code smells (2026-12-04)
+
+**DONE** locally (SonarCloud result on the pushed head to be read). Prompt (verbatim): "修 sonar"
+
+18 issues in `Tests/`: shell:S7679 (positional parameters now go into local variables) and shell:S7688 (`[[` instead of `[`).
+
 ## Task log: SonarCloud static analysis, as in CYLTabBarController (2026-12-04)
 
 **DONE.** Prompt (verbatim): "模仿cyltabbar项目给本项目加SonarCloud 静态分析"

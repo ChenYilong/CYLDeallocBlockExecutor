@@ -23,9 +23,10 @@ new_repo() {
 commit() { mkdir -p "$(dirname "$1")"; echo "$2" >> "$1"; git add "$1"; git commit -q -m "$1 $2"; git rev-parse HEAD; }
 # check <name> <expected code> <event> <head> <base> <before> <green commits>
 check() {
-  got="$(env PATH="$WORK/bin:$PATH" GITHUB_REPOSITORY=o/r GITHUB_EVENT_NAME="$3" HEAD_SHA="$4" BASE_SHA="$5" BEFORE="$6" GREEN="$7" \
+  local name="$1" expected="$2" event="$3" head="$4" base="$5" before="$6" green="$7" got
+  got="$(env PATH="$WORK/bin:$PATH" GITHUB_REPOSITORY=o/r GITHUB_EVENT_NAME="$event" HEAD_SHA="$head" BASE_SHA="$base" BEFORE="$before" GREEN="$green" \
     bash Tests/ci-changes.sh ci.yml 2> /dev/null)"
-  if [ "$got" = "code=$2" ]; then echo "ok   $1"; else echo "FAIL $1 (expected code=$2, got $got)"; FAILED=1; fi
+  if [[ "$got" == "code=$expected" ]]; then echo "ok   $name"; else echo "FAIL $name (expected code=$expected, got $got)"; FAILED=1; fi
 }
 
 # a: a merge commit with the same files as its green pull request head (second parent)

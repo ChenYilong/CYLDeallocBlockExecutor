@@ -16,7 +16,7 @@ REFERENCE_DEPTH="${REFERENCE_DEPTH:-50}"
 cd "$(dirname "$0")/.." || exit 1
 decide() { echo "Run the CI jobs: $1 ($2)" >&2; echo "code=$1"; exit 0; }
 
-[ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ] && decide true "manual run"
+[[ "${GITHUB_EVENT_NAME:-}" == "workflow_dispatch" ]] && decide true "manual run"
 HEAD_SHA="$(git rev-parse "${HEAD_SHA:-HEAD}^{commit}" 2> /dev/null)" || decide true "head not found"
 
 # Commits with a successful completed run of this workflow (the newest 100 such runs).
@@ -26,12 +26,12 @@ GREEN="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW/runs?statu
 NEAREST=""
 for c in $(git rev-list --date-order --max-count="$REFERENCE_DEPTH" "$HEAD_SHA" 2> /dev/null); do
   printf '%s\n' "$GREEN" | grep -qx "$c" || continue
-  [ -n "$NEAREST" ] || NEAREST="$c"
-  if git diff --no-renames --quiet "$c" "$HEAD_SHA" 2> /dev/null || [ "$(bash Tests/ci-docs-only.sh "$c" "$HEAD_SHA")" = "docs_only=true" ]; then
+  [[ -n "$NEAREST" ]] || NEAREST="$c"
+  if git diff --no-renames --quiet "$c" "$HEAD_SHA" 2> /dev/null || [[ "$(bash Tests/ci-docs-only.sh "$c" "$HEAD_SHA")" == "docs_only=true" ]]; then
     decide false "documents only or same files since $c, whose $WORKFLOW run succeeded; head $HEAD_SHA"
   fi
 done
-if [ -n "$NEAREST" ]; then
+if [[ -n "$NEAREST" ]]; then
   decide true "code changed since every commit with a successful $WORKFLOW run, the nearest is $NEAREST; head $HEAD_SHA"
 fi
 decide true "no commit with a successful $WORKFLOW run among the last $REFERENCE_DEPTH; head $HEAD_SHA"
