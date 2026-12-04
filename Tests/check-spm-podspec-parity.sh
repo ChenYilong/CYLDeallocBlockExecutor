@@ -19,4 +19,10 @@ tools_major="$(sed -n 's#^// swift-tools-version: *\([0-9]*\)\..*#\1#p' "$PKG" |
 spec_swift_major="$(sed -n "s/.*s\.swift_version *= *'\([0-9]*\)\(\.[0-9]*\)*'.*/\1/p" "$SPEC" | head -1)"
 check "Swift language mode (major)" "$tools_major" "$spec_swift_major"
 [ -d "$ROOT/$pkg_path" ] || { echo "FAIL source folder '$pkg_path' does not exist" >&2; fail=1; }
+# The podspec's own fields, read as text (no CocoaPods needed).
+field() { sed -n "s/^ *s\.$1 *= *[\"']\([^\"']*\)[\"'].*/\1/p" "$SPEC" | head -1; }
+check "name" "$(sed -n 's/^ *name: *"\([^"]*\)".*/\1/p' "$PKG" | head -1)" "$(field name)"
+check "source URL" "$(sed -n "s/^SPM_URL='\(.*\)'/\1/p" "$ROOT/scripts/release.sh")" "$(sed -n 's/.*:git *=> *"\([^"]*\)".*/\1/p' "$SPEC" | head -1)"
+check "version" "$(sh "$ROOT/scripts/release.sh" version)" "$(field version)"
+[ -f "$ROOT/LICENSE" ] && grep -q ":file => 'LICENSE'" "$SPEC" || { echo "FAIL license file" >&2; fail=1; }
 exit "$fail"

@@ -177,3 +177,60 @@ The owner ordered the tag and the publication, so row B1 and gate 3 are met; the
 | Gate 3, `from: "1.4.0"` resolves | Done: a cold package resolved "Checking out 1.4.0" and built for the iOS Simulator |
 | CocoaPods | Done: trunk lists 1.4.0; GitHub Release `1.4.0` has the Carthage XCFramework |
 | Still open | Gate 5 (every dependent on one tag: CYLTabBarController and CYLSearchViewController switch to `from: "1.4.0"`), the guard against images under `docs/` is in CI (done), the source mirror (owner item C1), the secret `COCOAPODS_TRUNK_TOKEN` for the Release workflow |
+
+## Feature completeness after the CocoaPods to SwiftPM migration (2026-12-04)
+
+Owner-ordered; the rubric and plan are the advisor's. Rows of the earlier rubric about CocoaPods or CI describe the state of 2026-12-02. The repository has one podspec, `CYLDeallocBlockExecutor.podspec`.
+
+**Scoring rule:** a capability the owner removed (CocoaPods commands in CI, `pod` snippets in the README) or one lost to the read-only trunk is not deducted. Only what SwiftPM is meant to keep is scored.
+
+### T1. `Package.swift` and the podspec (38 / 40)
+
+| Item | `Package.swift` | Podspec | Points | Score |
+| :-- | :-- | :-- | :-- | :-- |
+| Sources (8 Swift files, no other file) | `path: CYLDeallocBlockExecutor` | `CYLDeallocBlockExecutor/**/*.swift` | 8 | 8 |
+| Platform | iOS 15 | iOS 15.0 | 4 | 4 |
+| Swift language mode | tools 5.9 (Swift 5) | 5.0 | 4 | 4 |
+| Module name | `CYLDeallocBlockExecutor` | same | 4 | 4 |
+| Dependencies | none | none | 4 | 4 |
+| Resources | none | none | 4 | 4 |
+| Version | git tag | `s.version`, tied to the tag by `check-tag` | 4 | 4 |
+| Metadata (summary, license, author) | no such field; `LICENSE` is in the repository and the mirror | yes | 4 | 2 |
+| Objective-C consumers (`Tests/check-spm-consumers.sh`: package and Xcode app) | builds | framework | 4 | 4 |
+
+### T2. The Example's former pods (15 / 25)
+
+| Former pod | Now | Points | Score |
+| :-- | :-- | :-- | :-- |
+| `CYLTabBarController/Core` | `CYLTabBarController-Swift` 1.100.2 | 4 | 4 |
+| `CYLFlatDesignTabBar` subspec (Lottie) | in the mirror's `CYLTabBarController` target, trait `Lottie`; compiles, not run | 5 | 2 |
+| `CYLAnimatedItem`, `CYLBadge`, `CYLUtils` | through the tab bar product | 3 | 3 |
+| `CollectionViewClassifyMenu` | `CollectionViewClassifyMenu-Swift` 1.0.1 | 3 | 3 |
+| This library by `:path` | committed link `.example-packages/` | 3 | 3 |
+| Run time: glass, flat, glass; tag fold; long press | not run | 7 | 0 |
+
+### T3. Tooling and consumers (21 / 35)
+
+| Item | Evidence | Points | Score |
+| :-- | :-- | :-- | :-- |
+| Check before release | `release.sh spm`: manifest, Debug and Release, simulator and device | 8 | 8 |
+| Podspec validity | the parity guard reads 3 fields | 4 | 1 |
+| GitHub CI green on the head of pull request 55 | no result (Actions incident) | 8 | 0 |
+| SwiftPM consumers by tag | `verify-spm 1.4.0`, both URLs | 5 | 5 |
+| Carthage from a plain checkout | builds; now also downloads the Example's packages, 111 MB (`SourcePackages`, 2026-12-04; before: none) | 5 | 3 |
+| CocoaPods users of 1.4.1 | `:git` with `:tag`, untested; library sources equal 1.4.0 | 5 | 4 |
+
+**Total: 74 / 100.** About 98 is the most possible (SwiftPM has no metadata fields).
+
+**Complete** means at least 95, and: GitHub CI green on the head; the Example run on a simulator with labeled screenshots; no live document tells anyone to run `pod` for the Example or CI.
+
+### Plan
+
+| Order | Step | Points |
+| :-- | :-- | :-- |
+| 1 | GitHub CI result on the head; trigger `ci.yml` by hand if no run appears after the incident | +8 |
+| 2 | Run the Example on an own simulator: style switch, tag fold, long press, light and dark | +10 |
+| 3 | Podspec text checks in the parity guard (name, source URL, license file, version) | +3 |
+| 4 | Move the Example into its own Xcode project, so Carthage downloads nothing; verify before adopting | +2 |
+
+**Rescore 2026-12-04:** step 3 done (the guard now also compares name, source URL, version and license file): podspec validity 4 / 4, **total 77 / 100.**
