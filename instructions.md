@@ -23,7 +23,7 @@ Read this file before reading or writing files in this repository. It inherits t
 - Log every task in `docs/` before starting it (TODO, then DONE), with the user's prompt verbatim.
 - Screenshots and other attachments go to the image repository, not to this repository: `CYLDeallocBlockExecutor/docs/assets` in <https://github.com/ChenYilong/ChenYilong> (the `assets` tag of `AGENTS.md`). Load them from `../ChenYilong/CYLDeallocBlockExecutor/docs/assets/` first, then after `git -C ../ChenYilong pull` there, then from the network. If `../ChenYilong` is missing, clone it first (`git clone git@github.com:ChenYilong/ChenYilong.git` in the parent folder). Never commit an image under `docs/` here.
 - Commits: Commitizen style, English only, body line `By  @ChenYilong <luohanchenyilong@163.com>`. Never commit `._*` files.
-- Tests: `bash Tests/run-lifecycle-tests.sh <simulator UDID>` (Debug) and with `CYL_TEST_CONFIGURATION=release`; `pod lib lint`; CI is `.github/workflows/ci.yml`.
+- Tests: `bash Tests/run-lifecycle-tests.sh <simulator UDID>` (Debug) and with `CYL_TEST_CONFIGURATION=release`; `sh scripts/release.sh spm HEAD`; CI is `.github/workflows/ci.yml`.
 
 ## Naming: prefixes after the static analysis (2026-11-22)
 

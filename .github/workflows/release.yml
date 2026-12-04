@@ -1,7 +1,7 @@
 # Release on a version tag (for example 1.4.1), on a GitHub-hosted macOS runner (`macos-26`, or the repository variable
 # MACOS_RUNNER). Adapted from CYLTabBarController's release.yml.
 #   1. The tag must equal `s.version` in CYLDeallocBlockExecutor.podspec (`scripts/release.sh check-tag`).
-#   2. `pod lib lint` only: CocoaPods trunk is read-only since 2026-12-02, versions ship by git tag.
+#   2. The Swift package of the tag builds (`scripts/release.sh spm`). Versions ship by git tag; nothing goes to CocoaPods.
 #   3. A GitHub Release with generated notes, and the Carthage XCFramework attached to it.
 #   4. The SwiftPM source mirror CYLDeallocBlockExecutor-Swift gets the same tag (scripts/sync-swift-mirror.sh), with the
 #      repository secret SWIFT_MIRROR_TOKEN (a token that can push to that repository; the job token cannot).
@@ -32,6 +32,9 @@ jobs:
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
       GH_TOKEN: ${{ github.token }}
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: http.version
+      GIT_CONFIG_VALUE_0: HTTP/1.1
     steps:
       - uses: actions/checkout@v5
         with:
@@ -40,14 +43,13 @@ jobs:
       - name: Versions
         run: |
           xcodebuild -version
-          pod --version
+          swift --version
       - name: Tag matches the podspec version
         id: check
         run: sh scripts/release.sh check-tag "$TAG"
-      - name: Lint the podspec (no trunk push)
-        run: |
-          pod lib lint CYLDeallocBlockExecutor.podspec --allow-warnings
-          echo "CocoaPods trunk is read-only since 2026-12-02: skipping pod trunk push; this version ships by git tag."
+      - name: The Swift package builds
+        id: spm
+        run: sh scripts/release.sh spm "$TAG"
       - name: GitHub Release
         run: sh scripts/release.sh github-release "$TAG"
       - name: Carthage XCFramework on the release
@@ -56,8 +58,9 @@ jobs:
           sh scripts/release.sh xcframework
           gh release upload "$TAG" build/CYLDeallocBlockExecutor.xcframework.zip --clobber
       - name: SwiftPM source mirror
+        id: mirror
         # Runs even when an earlier step failed: the tag is what the mirror copies.
-        if: ${{ !cancelled() && steps.check.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.check.outcome == 'success' && steps.spm.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ secrets.SWIFT_MIRROR_TOKEN }}
         run: |
@@ -66,3 +69,6 @@ jobs:
             exit 1
           fi
           bash scripts/sync-swift-mirror.sh "$TAG"
+      - name: A cold SwiftPM consumer builds with this version
+        if: ${{ !cancelled() && steps.mirror.outcome == 'success' }}
+        run: sh scripts/release.sh verify-spm "$TAG"
