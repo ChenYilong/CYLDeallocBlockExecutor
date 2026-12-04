@@ -99,7 +99,6 @@ jobs:
           GIT_CONFIG_KEY_0: http.version
           GIT_CONFIG_VALUE_0: HTTP/1.1
         run: |
-          sh scripts/example-packages.sh
           xcodebuild build -project CYLDeallocBlockExecutor.xcodeproj -scheme CYLDeallocBlockExecutor-Example \
             -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO \
             -derivedDataPath "$RUNNER_TEMP/dd-example"

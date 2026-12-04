@@ -41,7 +41,7 @@ job spm bash -c 'set -e; P="$0/package"; mkdir -p "$P"; cp -R Package.swift CYLD
 if U=$(new_sim cyl-cdbe-remote); then job remote bash Tests/check-spm-remote-consumer.sh "$SHA" "$U"; drop_sim "$U"; else echo "remote: simulator create failed"; fi
 job carthage bash -c 'set -e; carthage build --no-skip-current --use-xcframeworks --platform iOS; ls Carthage/Build/CYLDeallocBlockExecutor.xcframework'
 rm -rf "$BASE/repo/Carthage"
-job example bash -c 'set -e; sh scripts/example-packages.sh; xcodebuild build -project CYLDeallocBlockExecutor.xcodeproj -scheme CYLDeallocBlockExecutor-Example -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO -derivedDataPath "$0/dd-example"' "$BASE"
+job example bash -c 'set -e; xcodebuild build -project CYLDeallocBlockExecutor.xcodeproj -scheme CYLDeallocBlockExecutor-Example -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO -derivedDataPath "$0/dd-example"' "$BASE"
 if U=$(new_sim cyl-cdbe-lifecycle); then
   for c in debug release; do job "lifecycle-$c" env CYL_TEST_CONFIGURATION=$c bash Tests/run-lifecycle-tests.sh "$U"; done
   drop_sim "$U"

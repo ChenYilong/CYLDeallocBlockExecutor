@@ -1528,7 +1528,7 @@ Score = 100 × (rows of both tables whose last column is not `TODO`) / (all rows
 
 ## Task log: dependency problems during the SwiftPM migration (2026-12-04)
 
-**TODO.** Prompt (verbatim): "在做cocoapods迁移过程中如果有任何依赖问题，询问advisor建议后如有必要可以新建仓库支持spm。比如：SVGA 演示在 SPM 下不会动，因为镜像缺 SVGAPlayer 依赖，找不到支持spm的版本，就新建仓库支持spm SVGAPlayer版本。"
+**DONE.** Carthage from a plain clone of 2bf82a8 failed (the ignored link did not exist); the link is now committed and the script removed. Flat tab bar sources are in the mirror's `CYLTabBarController` target (checked in the manifest, not on a simulator). No new repository. Prompt (verbatim): "在做cocoapods迁移过程中如果有任何依赖问题，询问advisor建议后如有必要可以新建仓库支持spm。比如：SVGA 演示在 SPM 下不会动，因为镜像缺 SVGAPlayer 依赖，找不到支持spm的版本，就新建仓库支持spm SVGAPlayer版本。"
 
 This repository has no SVGA use. To check here: Carthage from a plain checkout, and the flat tab bar under SwiftPM.
 
