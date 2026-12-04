@@ -51,3 +51,13 @@ Goal: a push or pull request that changes only documents does not run the full C
 10. **Required checks.** The job names are unchanged. Which checks the branch rules require, and whether only `changes (documents only?)` should stay required, is the owner's decision.
 
 Check list (run before you report): `bash Tests/test-ci-changes.sh` (all cases pass), `shellcheck` the scripts, parse every workflow as YAML, and replay a real run with the commits its `changes` log names.
+
+## Stale runs: check at every commit (owner, 2026-12-04)
+
+- **When:** after every push (a commit affects no run until it is pushed), and when a pull request is closed or merged.
+- **What to check:** the queued, pending and running runs, the same pull request first, then every other open pull request, then branches of closed ones.
+- **Stale:** a `ci.yml` run on a superseded commit, or on the branch of a closed or merged pull request. It holds the per-ref concurrency group, so the head's macOS jobs wait behind it.
+- **Never cancel:** the head run of an open pull request or of `master`, any `release.yml` run, a documents-only run, a manual run the owner started.
+- **Who:** cancel superseded runs of your own pull request yourself. For anything else, give the owner one line, `! gh run cancel <id>; gh run cancel <id>`, with the branch and commit of each. A run id that returns 404 belongs to another repository: pass it back unchanged.
+- **Unknown state** (an API error such as HTTP 502): cancel nothing, say so, retry.
+
