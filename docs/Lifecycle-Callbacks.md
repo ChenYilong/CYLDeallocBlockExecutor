@@ -1528,9 +1528,11 @@ Score = 100 × (rows of both tables whose last column is not `TODO`) / (all rows
 
 ## Task log: SonarCloud static analysis, as in CYLTabBarController (2026-12-04)
 
-**TODO.** Prompt (verbatim): "模仿cyltabbar项目给本项目加SonarCloud 静态分析"
+**DONE.** Prompt (verbatim): "模仿cyltabbar项目给本项目加SonarCloud 静态分析"
 
 CYLTabBarController uses SonarCloud Automatic Analysis: only `.sonarcloud.properties`, no workflow step. Added the same file here. Open: the owner adds the project on sonarcloud.io; then check for the "SonarCloud Code Analysis" check run. The deprecated `cyl_` shims are expected naming issues (accept them).
+
+Result: the project already existed on sonarcloud.io. On `898c8ce` the gate failed on one vulnerability (githubactions:S7637, unpinned action); `53774cc` pins it and the check passes. Left open: 18 shell code smells in `Tests/` (shell:S7679 12, shell:S7688 6).
 
 ## Task log: CI error "Multiple commands produce" in the Example build (2026-12-04)
 
