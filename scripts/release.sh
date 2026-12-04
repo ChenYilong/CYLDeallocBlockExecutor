@@ -1,7 +1,7 @@
 #!/bin/sh
 # Release script of CYLDeallocBlockExecutor, adapted from scripts/pod-lint.sh of CYLTabBarController.
 # Usage:
-#   scripts/release.sh spm <tag>            # build the Swift package of <tag> for the iOS Simulator
+#   scripts/release.sh spm <tag>            # the SwiftPM check of <tag>: manifest, then Debug and Release for simulator and device
 #   scripts/release.sh verify-spm <tag>     # cold consumers with `exact: <tag>`, main repository and mirror
 #   scripts/release.sh version              # print s.version
 #   scripts/release.sh check-tag <tag>      # exit 1 unless <tag> equals s.version and exists on origin
@@ -108,7 +108,14 @@ build_package() {
   ref="${1:?usage: $0 spm <tag>}"
   work=$(mktemp -d "${TMPDIR:-/tmp}/cyl-spm.XXXXXX")
   git archive "$ref" Package.swift CYLDeallocBlockExecutor | tar -x -C "$work"
-  (cd "$work" && xcodebuild build -scheme CYLDeallocBlockExecutor -destination 'generic/platform=iOS Simulator' -derivedDataPath "$work/dd" -quiet)
+  (cd "$work" && swift package describe >/dev/null)
+  for configuration in Debug Release; do
+    for destination in 'generic/platform=iOS Simulator' 'generic/platform=iOS'; do
+      (cd "$work" && xcodebuild build -scheme CYLDeallocBlockExecutor -configuration "$configuration" -destination "$destination" \
+        -derivedDataPath "$work/dd" CODE_SIGNING_ALLOWED=NO -quiet)
+      echo "SwiftPM: $configuration, $destination: OK"
+    done
+  done
   rm -rf "$work"
   echo "SwiftPM: the package of $ref builds"
 }

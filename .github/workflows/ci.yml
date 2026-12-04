@@ -168,7 +168,6 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-      - run: swift package describe > /dev/null
       - run: sh scripts/release.sh spm HEAD
 
   lifecycle-debug:

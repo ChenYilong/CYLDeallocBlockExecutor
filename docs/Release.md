@@ -14,7 +14,7 @@ Owner-ordered 2026-12-02. The script is [`scripts/release.sh`](../scripts/releas
 | Step | Command | Fails when |
 | :-- | :-- | :-- |
 | 1. Check | `check-tag <tag>` | the tag is not `s.version`, or is not on `origin` |
-| 2. Package | `spm <tag>` | the Swift package of the tag does not build |
+| 2. Package (replaces `pod lib lint`) | `spm <tag>` | the manifest does not load, or Debug or Release does not build for simulator or device |
 | 3. GitHub Release | `gh release create <tag> --verify-tag --generate-notes` | the tag is missing; an existing release is kept |
 | 4. Carthage binary | `xcframework`, `gh release upload` | Carthage cannot build the tag |
 | 5. Mirror | `mirror <tag>` | no push access to the mirror |
