@@ -1818,3 +1818,22 @@ Status: **TODO, not started.** Blockers found:
 - Screenshots go to the image repository (`assets` rule), which a cloud session cannot push to.
 
 Steps once unblocked: (1) folders per repository plus `merged`; (2) Kotlin translation; (3) merge with one example, one CYLTabBarController tab item per example, CYLTabBarController through a commit reference or a local path; (4) API table in `docs/` with the iOS column first; (5) align and score each new API, TODO in unaligned cells; (6) port the iOS Example, screenshots, README Android chapter.
+
+## Task log: SPM to-dos from a Linux session (2026-12-04)
+
+Status: **TODO** (Carthage split under test); the first three items are DONE.
+
+Prompts (verbatim, owner, in order):
+
+> 修复ci error https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/47257684189/job/144789092576#step:6:1
+
+> 授权你修改所有分支代码 继续完成spm相关 todo
+
+> 给 Linux 上装 Swift 工具链：SwiftPM 的 manifest 解析和依赖解析在 Linux 上可用，能验证 Package.swift，虽然编译不了 UIKit。继续完成spm相关todo
+
+> 使用刚刚下载的 spm相关工具 继续完成spm相关todo
+
+- DONE: the failing run was pull request 56 (old `pod install` step); `release/1.4.1` was merged into `win/launch-picture-nonios` (`283d7f0`). The only conflict was two appended task logs.
+- DONE: Swift 6.0.3 on Linux; manifest, parity, `from:` resolve checks recorded in `docs/SPM-Support.md`.
+- Environment note: the session environment `cyldeallocblockexecutor-swift` allows only `download.swift.org` (plus package registries).
+- TODO: split the Example out of `CYLDeallocBlockExecutor.xcodeproj` so Carthage downloads nothing. It cannot be built on Linux; GitHub's macOS CI is the only check, on a separate branch. If Carthage still downloads the packages after the split, the split is not adopted and the row stays 3 / 5.
