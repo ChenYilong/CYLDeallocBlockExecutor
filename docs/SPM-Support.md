@@ -217,7 +217,7 @@ Owner-ordered; the rubric and plan are the advisor's. Rows of the earlier rubric
 | Podspec validity | the parity guard reads 3 fields | 4 | 1 |
 | GitHub CI green on the head of pull request 55 | no result (Actions incident) | 8 | 0 |
 | SwiftPM consumers by tag | `verify-spm 1.4.0`, both URLs | 5 | 5 |
-| Carthage from a plain checkout | builds; now also downloads the Example's packages, 111 MB (`SourcePackages`, 2026-12-04; before: none) | 5 | 3 |
+| Carthage from a plain checkout | builds; 111 MB of the Example's packages were downloaded before the split (2026-12-04); after it none (see the check below) | 5 | 5 |
 | CocoaPods users of 1.4.1 | `:git` with `:tag`, untested; library sources equal 1.4.0 | 5 | 4 |
 
 **Total: 74 / 100.** About 98 is the most possible (SwiftPM has no metadata fields).
@@ -254,3 +254,5 @@ Owner-ordered; the rubric and plan are the advisor's. Rows of the earlier rubric
 | Not possible here | Building the library (UIKit), the Example, Carthage, CocoaPods |
 
 The environment `cyldeallocblockexecutor-swift` (host `download.swift.org`) was created for this check.
+
+**Example split, GitHub run 47269143294 (2026-12-04, branch `feat/spm-split-example`, every job green).** The Example now has its own project `CYLDeallocBlockExecutor-Example.xcodeproj`; `CYLDeallocBlockExecutor.xcodeproj` keeps only the framework target. The `Carthage` job built the scheme `CYLDeallocBlockExecutor-Framework` and its new step found **no `SourcePackages` folder** in Carthage's DerivedData; `SPM + Example build` built the Example from the new project. Carthage row 5 / 5, **total 96 / 100.** Open: metadata (2, not possible in SwiftPM), the CocoaPods `:tag` consumer (1), folding a section again (1). Merging the branch is the owner's; it was built on a CI runner only, not opened in Xcode by a person.
