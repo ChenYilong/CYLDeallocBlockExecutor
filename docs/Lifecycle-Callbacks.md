@@ -1791,3 +1791,30 @@ pods from the git tag `1.100.0` and CollectionViewClassifyMenu from the tag `1.0
 tag or branch" note of 2026-12-03, whose condition (all pods published) cannot be met; the owner can overrule.
 
 Verified on this Mac (Xcode 27.2): `pod install` exit 0 (7 pods), then the `example` job's `xcodebuild` command: `** BUILD SUCCEEDED **`.
+
+## Task log: continue the TODOs of the handoff (2026-12-04)
+
+Status: **DONE in source, not run**; one task below is **TODO and blocked**.
+
+Prompt (verbatim, owner): "根据交接文档继续完成todo"
+
+Done on a Linux session (no Flutter SDK, no device, no macOS), from `docs/todo/20261201/Next-Get-CI-Green-Release-1.4.1-Fix-Open-iOS-And-Flutter-Bugs.md` section 5:
+
+- **Android M3:** `Android/scripts/gradle.sh` now runs the project's wrapper (Gradle 8.14.3) and keeps `JAVA_HOME` if set, else looks for a JDK 17. Only `bash -n` was run; the wrapper was not downloaded here.
+- **Flutter M2:** `_willDisappear` clears the pending appear, so a pop before the push ends no longer sends `viewDidAppear` after `viewDidDisappear`.
+- **Flutter M1:** `didPush` waits for the first frame before it reads the route animation, so under `MaterialApp` `viewDidAppear` waits for the end of the transition. Not run: `flutter test` was not available. TODO a macOS or Windows session runs `flutter test` in `Flutter/` and adds a test that pushes a 300 ms route under `MaterialApp` and pops at 50 ms (the probe of the 2026-11-29 notes).
+
+Left to others (owner, macOS or a device): CI of PR #55, merge, tag, F8, F14, F17, the teardown mid-scroll fix, real devices.
+
+### TODO (blocked): merge five Android search libraries into one Kotlin project
+
+Prompt (verbatim, owner, abridged to the task steps): "注意本任务仅仅修改android代码，不要改iOS代码。在本项目中新建文件夹命名为 android ，下面的代码 每一个仓库 创建一个文件夹，并创建第四个文件夹命名为merged https://github.com/lapism/search https://github.com/MiguelCatalan/MaterialSearchView https://github.com/yechaoa/MaterialDesign https://github.com/android-cjj/MaterialSearchView https://github.com/iammert/MultiSearchView 第二步骤：…全部翻译为kotlin语言。第三步骤：…合并为一个项目，保留所有api接口，并将example合并为一个。使用CYLTabBarController 的android端tabbar 作为展示的功能划分…一个example一个tabbaritem区分。第四步骤：在docs…列出iOS端所有的公开api，第二列，列出…merged文件夹下所有的公开api的对应项。第五步，将缺失…API对齐。在该表格未对齐的地方标注TODO…第六步骤：将iOS端的example全部移植到merged文件夹…并截图更新文档，readme 在android章节。"
+
+Status: **TODO, not started.** Blockers found:
+
+- The five source repositories are outside the GitHub scope of the sessions that work here (only this repository is reachable), so they cannot be cloned or read.
+- `Android/` already exists with a capital A; the requested lower-case `android` folder would collide with it on case-insensitive disks (the same reason `feat/lifecycle-callbacks-android` must never be merged). The owner decides the folder name.
+- The five libraries carry their own licences (copying and translating them into this repository needs the owner's approval), and the iOS side of this repository has no search API to put in the "iOS public API" column; the owner decides which iOS library is meant (CYLSearchViewController?).
+- Screenshots go to the image repository (`assets` rule), which a cloud session cannot push to.
+
+Steps once unblocked: (1) folders per repository plus `merged`; (2) Kotlin translation; (3) merge with one example, one CYLTabBarController tab item per example, CYLTabBarController through a commit reference or a local path; (4) API table in `docs/` with the iOS column first; (5) align and score each new API, TODO in unaligned cells; (6) port the iOS Example, screenshots, README Android chapter.

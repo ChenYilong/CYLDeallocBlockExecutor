@@ -188,6 +188,9 @@ mixin CYLLifecycleMixin<W extends StatefulWidget> on State<W> {
   }
 
   void _willDisappear() {
+    // M2: a pop before the push ends cancels the appear; no viewDidAppear may
+    // follow viewDidDisappear.
+    _appearPending = false;
     _disappearPending = true;
     _fireEvent(LifecycleEvent.viewWillDisappear);
   }
@@ -334,8 +337,13 @@ class _RouteListener with RouteAware {
   @override
   void didPush() {
     _state._willAppear();
-    _state._await(_state._route?.animation, AnimationStatus.completed,
-        _state._didAppear);
+    // M1: under MaterialApp the route is offstage for its first frame and
+    // reports a completed animation; read the status after that frame.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (_state._disposed || !_state._appearPending) return;
+      _state._await(_state._route?.animation, AnimationStatus.completed,
+          _state._didAppear);
+    });
   }
 
   @override

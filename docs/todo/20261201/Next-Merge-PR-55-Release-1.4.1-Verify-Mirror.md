@@ -209,3 +209,8 @@ Owner: commit everything uncommitted, put it in the pull request with this hando
 - [x] Pull request [#55](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/55) carries this document and a TODO list.
 - [ ] Previous Mac only: some local branches still hold the commits from before the history rewrite of 2026-12-02. **Do not push them** (that would bring the removed images back). By commit subject, one commit has no counterpart on the remote: "docs: add the macOS learn-codebase notes of f935876". Copy its files by hand if they are wanted.
 
+
+## Update 2026-12-04 (later): Linux session
+
+- Android M3 (`Android/scripts/gradle.sh`) and Flutter M1 / M2 are fixed in source, not run; see the task log in `docs/Lifecycle-Callbacks.md`. TODO run `flutter test` in `Flutter/` and add the M1 / M2 test.
+- TODO (blocked): the five-library Android Kotlin merge task; blockers are in the same task log.
