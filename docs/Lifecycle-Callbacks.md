@@ -1837,3 +1837,22 @@ Prompts (verbatim, owner, in order):
 - DONE: Swift 6.0.3 on Linux; manifest, parity, `from:` resolve checks recorded in `docs/SPM-Support.md`.
 - Environment note: the session environment `cyldeallocblockexecutor-swift` allows only `download.swift.org` (plus package registries).
 - TODO: split the Example out of `CYLDeallocBlockExecutor.xcodeproj` so Carthage downloads nothing. It cannot be built on Linux; GitHub's macOS CI is the only check, on a separate branch. If Carthage still downloads the packages after the split, the split is not adopted and the row stays 3 / 5.
+
+## Task log: SPM macOS checks on the Example split (2026-12-05)
+
+Status: **TODO**.
+
+Context: the owner pasted a cloud session's report of the task it forwarded to a macOS session of this repository. Branch `feat/spm-split-example`.
+
+Requirements: the four steps below; append results to `docs/SPM-Support.md`; commit on the branch; reply to the cloud session. No merge, tag or release; pull request 55 is not touched.
+
+Prompt (verbatim, the task steps of the pasted report):
+
+> **第一条(给 Mac 上这个仓库的会话)要求它做:**
+> 1. 在 Xcode 里打开新的 `CYLDeallocBlockExecutor-Example.xcodeproj`,确认没有缺少引用的提示,用自己的模拟器构建并运行;再确认原工程的 Framework 目标能构建。
+> 2. 在 Example 里把展开的分组再折叠一次,Liquid Glass 和 flat 各一次,截图放到图片仓库。
+> 3. 做一个 CocoaPods 使用者(`:git` 加 `:tag => '1.4.0'`),记录结果。
+> 4. 如果装了 Xcode 26.x,做一次干净的 SwiftPM 解析,记录 `xcrun swift --version`、`du -sk repositories artifacts`,以及有没有下载 lottie-spm 和 rive-ios。
+> - 它把结果追加到 `docs/SPM-Support.md`,提交到 `feat/spm-split-example`,再回消息给我。我在消息里写明了不合并、不打 tag、不发布、不动 #55。
+
+English: (1) open the new Example project in Xcode, check there are no missing references, build and run on your own simulator; check that the framework target of the original project builds. (2) Fold an expanded section again, once in Liquid Glass and once in flat; screenshots go to the image repository. (3) Make a CocoaPods consumer (`:git` with `:tag => '1.4.0'`) and record the result. (4) If Xcode 26.x is installed, do a clean SwiftPM resolution and record `xcrun swift --version`, `du -sk repositories artifacts`, and whether lottie-spm and rive-ios were downloaded.
