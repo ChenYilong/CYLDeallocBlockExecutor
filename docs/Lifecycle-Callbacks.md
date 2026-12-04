@@ -1791,3 +1791,17 @@ pods from the git tag `1.100.0` and CollectionViewClassifyMenu from the tag `1.0
 tag or branch" note of 2026-12-03, whose condition (all pods published) cannot be met; the owner can overrule.
 
 Verified on this Mac (Xcode 27.2): `pod install` exit 0 (7 pods), then the `example` job's `xcodebuild` command: `** BUILD SUCCEEDED **`.
+
+## Task log: screen-focus events on the five other platforms, static (2026-12-05)
+
+Status: **TODO**.
+
+Prompt (verbatim, owner):
+
+> 静态编写代码，等符合测试条件时一次性测试。一次性交付合适session进行测试任务。无须等待ci结果，无须等待其他session处理。代码编写优先，测试 CI放最后统一处理。请advisor制定测试条件满足的标准，并请sonnet执行代码编写与测试任务。继续:能做的是把这些平台的代码也静态写出来,但是全是标记未验证 静态编写代码完成我手动验证
+
+English: write the code statically and test once, in one batch, when the test conditions are met; hand the batch to a suitable session; do not wait for CI or other sessions; the advisor sets the test-ready standard; Sonnet writes and tests. Continue: write these platforms' code statically too, all marked unverified; the owner verifies by hand.
+
+Scope (the advisor's reading, the prompt names no event): port `appDidBecomeActiveOnScreen` and `didTouchOutside` to Android, Flutter, React Native, HarmonyOS and Mini Program. This answers the handoff question "Port the two new events to the other five platforms?". iOS is not changed.
+
+Test-ready gate (set by the advisor): (1) code, example hook where events are listed, and one unit test per event per platform on all five; (2) the ten table cells say UNVERIFIED with the native source; (3) compile, type or lint checks that need no device pass, or are recorded "not run: tool missing"; (4) one SHA holds everything and is pushed; (5) a "Test hand-over, one batch" section names the SHA and the commands.

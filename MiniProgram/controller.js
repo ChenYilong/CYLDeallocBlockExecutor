@@ -1,5 +1,21 @@
 const { LifecycleRegistry } = require('./registry');
 
+/** The live controllers: the host's app-level calls reach all of them. */
+const live = new Set();
+
+/** How long an activation waits for the page's show handler (the order of app show and page show is not relied on). */
+const ACTIVATION_WAIT_MS = 500;
+
+/** Call once each time the app returns to the foreground. */
+function applicationDidBecomeActive() {
+  for (const controller of Array.from(live)) controller.appDidBecomeActive();
+}
+
+/** Call from the touch-start handler of the page's root: every live owner that did not see this touch hears `didTouchOutside`. */
+function dispatchTouchStart(event) {
+  for (const controller of Array.from(live)) controller.rootTouchStart(event);
+}
+
 /**
  * Fires the lifecycle events of a Mini Program Page or Component from the
  * callbacks the framework already calls (push model).
@@ -30,6 +46,10 @@ class LifecycleController {
     this.detached = false;
     this.lastTheme = undefined;
     this.onScreen = false;
+    this.covered = false;
+    this.touchInside = undefined;
+    this.activationTimer = undefined;
+    live.add(this);
     this.scrolling = false;
     this.scrollTimer = undefined;
     /** Milliseconds without a scroll event that end scrolling. */
@@ -59,6 +79,7 @@ class LifecycleController {
   onShow() {
     if (this.shown || this.detached) return;
     this.shown = true;
+    this.covered = false;
     this.around('viewWillAppear', { animated: false });
     this.around('viewIsAppearing');
     if (this.ready) {
@@ -79,6 +100,7 @@ class LifecycleController {
   onHide() {
     if (!this.shown) return;
     this.shown = false;
+    this.covered = true;
     this.around('viewWillDisappear', { animated: false });
     this.around('viewDidDisappear', { animated: false });
     this.screenVisible(false);
@@ -88,6 +110,8 @@ class LifecycleController {
     if (this.detached) return;
     this.onHide();
     this.detached = true;
+    live.delete(this);
+    this.clearActivation();
     if (this.scrollTimer !== undefined) clearTimeout(this.scrollTimer);
     this.around('willMoveToWindow', { window: null });
     this.around('didMoveToWindow', { window: null });
@@ -101,6 +125,10 @@ class LifecycleController {
     if (this.onScreen === visible || this.detached) return;
     this.onScreen = visible;
     this.around(visible ? 'didEnterScreen' : 'didLeaveScreen');
+    if (visible && this.activationTimer !== undefined) {
+      this.clearActivation();
+      this.around('appDidBecomeActiveOnScreen');
+    }
   }
 
   /**
@@ -131,6 +159,35 @@ class LifecycleController {
     this.scrolling = false;
     this.around('scrollDidEndDragging', { scrollView: event, willDecelerate: false });
     this.around('scrollDidEndScrolling', { scrollView: event });
+  }
+
+  /** The app returned to the foreground: fires `appDidBecomeActiveOnScreen` if the owner is, or is about to be, on screen. */
+  appDidBecomeActive() {
+    if (this.detached) return;
+    this.clearActivation();
+    if (this.onScreen) {
+      this.around('appDidBecomeActiveOnScreen');
+      return;
+    }
+    this.activationTimer = setTimeout(() => this.clearActivation(), ACTIVATION_WAIT_MS);
+  }
+
+  clearActivation() {
+    if (this.activationTimer !== undefined) clearTimeout(this.activationTimer);
+    this.activationTimer = undefined;
+  }
+
+  /** The touch-start handler of the owner's component: this touch is inside the owner. */
+  ownerTouchStart(event) {
+    this.touchInside = (event && (event.timestamp !== undefined ? event.timestamp : event.timeStamp));
+  }
+
+  /** Called by `dispatchTouchStart`. A hidden owner hears nothing. */
+  rootTouchStart(event) {
+    const inside = this.touchInside !== undefined && this.touchInside === (event && (event.timestamp !== undefined ? event.timestamp : event.timeStamp));
+    this.touchInside = undefined;
+    if (inside || this.covered || this.detached) return;
+    this.around('didTouchOutside', { touchedView: event && event.target });
   }
 
   onResize(size) {
@@ -182,4 +239,4 @@ function withLifecycle(options) {
   return out;
 }
 
-module.exports = { LifecycleController, withLifecycle };
+module.exports = { LifecycleController, withLifecycle, applicationDidBecomeActive, dispatchTouchStart };

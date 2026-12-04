@@ -14,8 +14,11 @@ type Sub = { remove(): void } | (() => void) | void;
  */
 export interface PlatformSources {
   platform?: 'ios' | 'android' | string;
-  /** `AppState`: only `memoryWarning` is used (iOS only). */
-  appState?: { addEventListener(type: 'memoryWarning', listener: () => void): Sub };
+  /** `AppState`: `memoryWarning` (iOS only) and `change` (`appDidBecomeActiveOnScreen`). */
+  appState?: {
+    currentState?: string | null;
+    addEventListener(type: 'memoryWarning' | 'change', listener: (state?: string) => void): Sub;
+  };
   /**
    * Host events (`DeviceEventEmitter`): on Android the host app forwards `onTrimMemory` as the device event
    * `MEMORY_WARNING_EVENT` (`cylMemoryWarning`); only subscribed when `platform` is not `ios`, so a warning is never
@@ -86,6 +89,27 @@ export interface ControllerOptions {
   navigation?: 'stack' | 'immediate';
 }
 
+/** A touch start as React Native passes it to `onTouchStart`. */
+export interface TouchStart {
+  nativeEvent?: { timestamp?: number; identifier?: number | string; target?: unknown };
+}
+
+const touchKey = (event?: TouchStart): unknown => {
+  const n = event?.nativeEvent;
+  return n?.timestamp !== undefined ? `${n.timestamp}:${n.identifier ?? ''}` : (n ?? event);
+};
+
+/** The mounted controllers: the ones a root touch can be outside of. */
+const mounted = new Set<{ rootTouchStart(event?: TouchStart): void }>();
+
+/**
+ * Call from `onTouchStart` of the root view. Every mounted owner that is not covered and whose own `onTouchStart` did not see this
+ * touch hears `didTouchOutside` (the owner's handler runs first: touch events bubble from the touched view to the root).
+ */
+export function dispatchTouchStart(event?: TouchStart): void {
+  for (const controller of [...mounted]) controller.rootTouchStart(event);
+}
+
 export class LifecycleController<T extends object> {
   readonly registry: LifecycleRegistry;
   private readonly owner: T;
@@ -104,6 +128,8 @@ export class LifecycleController<T extends object> {
   private onScreen = false;
   private dragging = false;
   private decelerating = false;
+  private lastAppState: string | null | undefined;
+  private touchInside: unknown;
 
   constructor(owner: T, sources: PlatformSources = {}, options: ControllerOptions = {}) {
     this.owner = owner;
@@ -124,6 +150,7 @@ export class LifecycleController<T extends object> {
   attach(): void {
     if (this.attached) return;
     this.attached = true;
+    mounted.add(this);
     this.around('willMoveToParent', { parentAttached: true });
     this.around('viewDidLoad');
     this.around('didMoveToParent', { parentAttached: true });
@@ -138,6 +165,7 @@ export class LifecycleController<T extends object> {
     // before the view controller goes away, so send them here, before the move events and the teardown blocks.
     if (this.appear === 'did') this.didDisappear();
     this.detached = true;
+    mounted.delete(this);
     this.around('willMoveToParent', { parentAttached: false });
     this.around('didMoveToParent', { parentAttached: false });
     for (const remove of this.removers.values()) remove();
@@ -181,6 +209,19 @@ export class LifecycleController<T extends object> {
       if (!this.dragging) this.around('scrollDidEndScrolling', { scrollView: event?.nativeEvent ?? event });
     },
   };
+
+  /** The `onTouchStart` handler of the owner's view: this touch is inside the owner. */
+  onTouchStart = (event?: TouchStart): void => {
+    this.touchInside = touchKey(event);
+  };
+
+  /** Called by `dispatchTouchStart`. An owner that disappeared hears nothing. */
+  rootTouchStart(event?: TouchStart): void {
+    const inside = this.touchInside !== undefined && this.touchInside === touchKey(event);
+    this.touchInside = undefined;
+    if (inside || this.disappear === 'did') return;
+    this.around('didTouchOutside', { touchedView: event?.nativeEvent?.target });
+  }
 
   /** The `onLayout` handler of the owner's view. */
   onLayout = (_event?: unknown): void => {
@@ -243,6 +284,7 @@ export class LifecycleController<T extends object> {
     viewWillTransition: 'dimensions',
     traitCollectionDidChange: 'appearance',
     didReceiveMemoryWarning: 'memory',
+    appDidBecomeActiveOnScreen: 'active',
   };
 
   private subscribeAll(): void {
@@ -256,6 +298,23 @@ export class LifecycleController<T extends object> {
     if (!name || !this.attached || this.detached || this.removers.has(name)) return;
     const s = this.sources;
     switch (name) {
+      case 'active':
+        if (s.appState) {
+          this.lastAppState = s.appState.currentState ?? 'active';
+          this.removers.set(
+            name,
+            toRemove(
+              s.appState.addEventListener('change', (state) => {
+                const was = this.lastAppState;
+                this.lastAppState = state;
+                if (state === 'active' && was !== 'active' && this.onScreen) this.around('appDidBecomeActiveOnScreen');
+              }),
+            ),
+          );
+          // "On screen" follows the appear events, so listen to the navigation too.
+          this.subscribeFor('viewDidAppear');
+        }
+        break;
       case 'navigation':
         if (s.navigation) this.subscribeNavigation(s.navigation);
         break;
