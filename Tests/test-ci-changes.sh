@@ -20,7 +20,7 @@ new_repo() {
   git config user.name t; git config user.email t@example.invalid
   cp "$SCRIPT" Tests/ci-changes.sh; cp "$HERE/ci-docs-only.sh" Tests/ci-docs-only.sh   # untracked: never in a diff
 }
-commit() { mkdir -p "$(dirname "$1")"; echo "$2" >> "$1"; git add "$1"; git commit -q -m "$1 $2"; git rev-parse HEAD; }
+commit() { local file="$1" text="$2"; mkdir -p "$(dirname "$file")"; echo "$text" >> "$file"; git add "$file"; git commit -q -m "$file $text"; git rev-parse HEAD; }
 # check <name> <expected code> <event> <head> <base> <before> <green commits>
 check() {
   local name="$1" expected="$2" event="$3" head="$4" base="$5" before="$6" green="$7" got
