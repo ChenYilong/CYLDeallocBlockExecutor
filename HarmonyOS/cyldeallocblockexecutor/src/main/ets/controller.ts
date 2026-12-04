@@ -71,7 +71,7 @@ export class LifecycleController<T extends object> {
   private onScreen = false;
   private covered = false;
   private touchInside: number | undefined;
-  private activationTimer: ReturnType<typeof setTimeout> | undefined;
+  private activationTimer: Object | undefined;
 
   constructor(owner: T) {
     this.owner = owner;
@@ -184,7 +184,7 @@ export class LifecycleController<T extends object> {
   }
 
   private clearActivation(): void {
-    if (this.activationTimer !== undefined) clearTimeout(this.activationTimer);
+    if (this.activationTimer !== undefined) clearTimeout(this.activationTimer as number);
     this.activationTimer = undefined;
   }
 

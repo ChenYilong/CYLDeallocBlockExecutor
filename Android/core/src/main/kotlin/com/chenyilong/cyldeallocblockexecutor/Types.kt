@@ -26,6 +26,9 @@ enum class LifecycleEvent {
     scrollWillBeginDragging,
     scrollDidEndDragging,
     scrollDidEndScrolling,
+    // Screen-focus events (UNVERIFIED on a device, 2026-12-05).
+    appDidBecomeActiveOnScreen,
+    didTouchOutside,
 }
 
 /**

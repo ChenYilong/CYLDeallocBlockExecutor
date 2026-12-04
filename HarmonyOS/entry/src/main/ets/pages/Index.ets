@@ -1,5 +1,5 @@
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { CYLLifecycleBridge, LifecycleEvent } from 'cyldeallocblockexecutor';
+import { CYLLifecycleBridge, LifecycleEvent, dispatchTouchStart } from 'cyldeallocblockexecutor';
 import EntryAbility from '../entryability/EntryAbility';
 import { AbilityConstant, ConfigurationConstant } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
@@ -24,7 +24,8 @@ struct Index {
     const names: string[] = ['willMoveToParent', 'viewDidLoad', 'didMoveToParent', 'viewWillAppear',
       'viewIsAppearing', 'viewDidAppear', 'viewWillDisappear', 'viewDidDisappear', 'viewDidLayoutSubviews',
       'viewWillTransition', 'viewSafeAreaInsetsDidChange', 'traitCollectionDidChange', 'didReceiveMemoryWarning',
-      'willMoveToWindow', 'didMoveToWindow', 'scrollWillBeginDragging', 'scrollDidEndDragging', 'scrollDidEndScrolling'];
+      'willMoveToWindow', 'didMoveToWindow', 'scrollWillBeginDragging', 'scrollDidEndDragging', 'scrollDidEndScrolling',
+      'appDidBecomeActiveOnScreen', 'didTouchOutside'];
     for (const n of names) {
       this.bridge.controller.registry.addLifecycleCallback(n as LifecycleEvent, () => this.record(n));
     }
@@ -73,8 +74,15 @@ struct Index {
       .layoutWeight(1)
       .onScrollStart(() => this.bridge.controller.scrollStarted())
       .onScrollStop(() => this.bridge.controller.scrollStopped())
+      // The list is the owner's area: a touch elsewhere logs didTouchOutside.
+      .onTouch((e: TouchEvent) => {
+        if (e.type === TouchType.Down) this.bridge.controller.ownerTouchStart({ timestamp: e.timestamp });
+      })
     }
     .width('100%').height('100%')
+    .onTouch((e: TouchEvent) => {
+      if (e.type === TouchType.Down) dispatchTouchStart({ timestamp: e.timestamp });
+    })
     .onAreaChange((o: Area, n: Area) => {
       this.bridge.onAreaChange({ width: Number(n.width), height: Number(n.height) },
         { width: Number(n.width), height: Number(n.height) });
