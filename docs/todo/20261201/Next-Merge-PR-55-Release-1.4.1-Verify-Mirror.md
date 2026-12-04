@@ -132,7 +132,7 @@ Percentage = progress to "merged and verified". "review" = not measurable until 
 ### Hygiene
 
 - [ ] `CYLTabBarControllerTestDemo/` commits two users' `xcuserdata`; it was only resolved with SwiftPM, never built (sources reported missing). Remove or repair (owner decides).
-- [ ] `CYLDeallocBlockExecutor.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/` is untracked: commit or ignore.
+- [x] The Example's `Package.resolved` is committed (owner, 2026-12-04, see section 12).
 - [ ] Delete merged and superseded branches after the review in section 4 (owner).
 
 ### Old task-log entries
@@ -200,3 +200,12 @@ Merging into `master`, tags, releases, publishing, force pushes, deleting branch
 - Screenshots go to the image repository, not here.
 - Mini Program and Windows emulator runs belong to a Windows machine.
 - English only; log each task in `docs/` before starting it; Commitizen commits.
+
+## 12. Update 2026-12-04: all local work committed
+
+Owner: commit everything uncommitted, put it in the pull request with this handoff, and mark the TODOs.
+
+- [x] The only uncommitted file of this repository, the Example's `Package.resolved` (ClassifyMenu 1.0.1, tab bar mirror 1.100.2), is committed. This closes the `Package.resolved` question of sections 3, 6 and 8. The Example now builds the recorded versions until the file is updated.
+- [x] Pull request [#55](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/55) carries this document and a TODO list.
+- [ ] Previous Mac only: some local branches still hold the commits from before the history rewrite of 2026-12-02. **Do not push them** (that would bring the removed images back). By commit subject, one commit has no counterpart on the remote: "docs: add the macOS learn-codebase notes of f935876". Copy its files by hand if they are wanted.
+
