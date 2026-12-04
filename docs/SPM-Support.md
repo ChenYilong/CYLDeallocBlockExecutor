@@ -254,3 +254,9 @@ Owner-ordered; the rubric and plan are the advisor's. Rows of the earlier rubric
 | Not possible here | Building the library (UIKit), the Example, Carthage, CocoaPods |
 
 The environment `cyldeallocblockexecutor-swift` (host `download.swift.org`) was created for this check.
+
+**Note from the CYLTabBarController session, 2026-12-04 (not re-measured here).** The Example depends on `CYLTabBarController-Swift` 1.100.2, which declares `lottie-spm` and `rive-ios` as top-level dependencies and gates only its targets by trait. Reported by that session (resolve-only, on Linux): with `traits: []` Swift 6.1.2 still fetched lottie-spm (93 MB), rive-ios (26 MB) and the binaries Lottie (208 MB) and RiveRuntime (505 MB); Swift 6.2.3 fetched the lottie-spm repository (93 MB); Swift 6.3.1 about 2.8 MB; Xcode 27.2 clean. So the download of the Example's packages depends on the toolchain, and the GitHub runner `macos-26` ships Xcode 26.x. Consequences for this document:
+
+- The 111 MB that Carthage downloads (T3) may be this dependency, not the Example project layout; the Example split trial (`feat/spm-split-example`) measures that, because its Carthage job fails if any `SourcePackages` folder appears.
+- An Xcode 26.x error "binary target 'Lottie' could not be mapped" is not reproduced by that session; send them `xcrun swift --version`, the resolved lottie-spm version, `du -sk repositories artifacts` and the verbose resolve log if it shows up in our CI.
+- TODO (owner): the tag 1.100.2 is immutable; a structural fix (one package per engine, or an empty default trait) is the owner's decision for a later tag of CYLTabBarController-Swift.
