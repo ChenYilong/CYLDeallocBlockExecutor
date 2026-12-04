@@ -1,0 +1,524 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0237469B91BF18F11035A5CD /* CYLDemoMenuViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2FDC1173A69C2A037DD07BD /* CYLDemoMenuViewController.swift */; };
+		0626B1ECBCDCEAF342B42704 /* CYLLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC0FFEE1C3064BD00000002 /* CYLLifecycle.swift */; };
+		6D26A590498BE2C9828D3F7D /* CYLCallbackModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC0FFEE1C3064BD00000001 /* CYLCallbackModel.swift */; };
+		70227759AB9DAF0ACA057838 /* CYLDeallocBlockExecutor in Frameworks */ = {isa = PBXBuildFile; productRef = 1A727BA61B77B67E188BD9AC /* CYLDeallocBlockExecutor */; };
+		7A1CE0D50F2B4C8C00000121 /* CYLLifecycleCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC0FFEE1C3064BD00000101 /* CYLLifecycleCenter.swift */; };
+		7A1CE0D50F2B4C8C00000122 /* CYLLifecycleSources.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC0FFEE1C3064BD00000102 /* CYLLifecycleSources.swift */; };
+		7A1CE0D50F2B4C8C00000123 /* CYLLifecycleLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC0FFEE1C3064BD00000103 /* CYLLifecycleLog.swift */; };
+		9311ABBCB76F33D6AAE13EC9 /* CYLDemoTabBarFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F9CCDA5224D3E383E095CFC /* CYLDemoTabBarFactory.swift */; };
+		98F7414BB53642B4FEB36C49 /* CYLTabBarController in Frameworks */ = {isa = PBXBuildFile; productRef = 972540531D65D53368400263 /* CYLTabBarController */; };
+		9ACCE5581C30371B00D98916 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ACCE54D1C30371B00D98916 /* AppDelegate.swift */; };
+		9ACCE5591C30371B00D98916 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9ACCE54E1C30371B00D98916 /* Assets.xcassets */; };
+		9ACCE55A1C30371B00D98916 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 9ACCE54F1C30371B00D98916 /* LaunchScreen.storyboard */; };
+		9ACCE55E1C30371B00D98916 /* ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ACCE5561C30371B00D98916 /* ViewController.swift */; };
+		9ACCE5681C303E0000D98916 /* UIView+ThemeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ACCE5671C303E0000D98916 /* UIView+ThemeManager.swift */; };
+		BDC7CEFD249151D3AFEDF2BB /* NSObject+CYLDeallocBlockExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AE3DD3C1C3064BD003184AD /* NSObject+CYLDeallocBlockExecutor.swift */; };
+		D7643446A6DB6C5A0C173027 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3A27A5239C304AE727E78D25 /* Foundation.framework */; };
+		D90D2070028EDE69F8932A74 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D6707B62C0689C0ED36287D /* SceneDelegate.swift */; };
+		DB7003F29692FE9DFD9657A1 /* CYLDeallocExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AE3DD3A1C3064BD003184AD /* CYLDeallocExecutor.swift */; };
+		E56F2DCA93D8A0E5037DFC5C /* CollectionViewClassifyMenu in Frameworks */ = {isa = PBXBuildFile; productRef = 38E162070505789B760C1502 /* CollectionViewClassifyMenu */; };
+		F4EC65AC86A380ECDDD43785 /* UIViewController+CYLLifecycleHooks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC0FFEE1C3064BD00000003 /* UIViewController+CYLLifecycleHooks.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		1D6707B62C0689C0ED36287D /* SceneDelegate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		3A27A5239C304AE727E78D25 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		7F9CCDA5224D3E383E095CFC /* CYLDemoTabBarFactory.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CYLDemoTabBarFactory.swift; sourceTree = "<group>"; };
+		9AC0FFEE1C3064BD00000001 /* CYLCallbackModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CYLCallbackModel.swift; sourceTree = "<group>"; };
+		9AC0FFEE1C3064BD00000002 /* CYLLifecycle.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CYLLifecycle.swift; sourceTree = "<group>"; };
+		9AC0FFEE1C3064BD00000003 /* UIViewController+CYLLifecycleHooks.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "UIViewController+CYLLifecycleHooks.swift"; sourceTree = "<group>"; };
+		9AC0FFEE1C3064BD00000101 /* CYLLifecycleCenter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CYLLifecycleCenter.swift; sourceTree = "<group>"; };
+		9AC0FFEE1C3064BD00000102 /* CYLLifecycleSources.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CYLLifecycleSources.swift; sourceTree = "<group>"; };
+		9AC0FFEE1C3064BD00000103 /* CYLLifecycleLog.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CYLLifecycleLog.swift; sourceTree = "<group>"; };
+		9ACCE52F1C3034A900D98916 /* CYLDeallocBlockExecutor.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CYLDeallocBlockExecutor.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9ACCE54D1C30371B00D98916 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		9ACCE54E1C30371B00D98916 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		9ACCE5501C30371B00D98916 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
+		9ACCE5531C30371B00D98916 /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		9ACCE5561C30371B00D98916 /* ViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ViewController.swift; sourceTree = "<group>"; };
+		9ACCE5671C303E0000D98916 /* UIView+ThemeManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "UIView+ThemeManager.swift"; sourceTree = "<group>"; };
+		9AE3DD3A1C3064BD003184AD /* CYLDeallocExecutor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CYLDeallocExecutor.swift; sourceTree = "<group>"; };
+		9AE3DD3C1C3064BD003184AD /* NSObject+CYLDeallocBlockExecutor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "NSObject+CYLDeallocBlockExecutor.swift"; sourceTree = "<group>"; };
+		AA721609BE16E39B9A3C4E6D /* CYLDeallocBlockExecutor-Framework.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = "CYLDeallocBlockExecutor-Framework.framework"; sourceTree = BUILT_PRODUCTS_DIR; };
+		B2FDC1173A69C2A037DD07BD /* CYLDemoMenuViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CYLDemoMenuViewController.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		84A61BBD77BA7B5F7CA51893 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D7643446A6DB6C5A0C173027 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9ACCE52C1C3034A900D98916 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				70227759AB9DAF0ACA057838 /* CYLDeallocBlockExecutor in Frameworks */,
+				98F7414BB53642B4FEB36C49 /* CYLTabBarController in Frameworks */,
+				E56F2DCA93D8A0E5037DFC5C /* CollectionViewClassifyMenu in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		9ACCE5261C3034A900D98916 = {
+			isa = PBXGroup;
+			children = (
+				9AE3DD371C3064BD003184AD /* CYLDeallocBlockExecutor */,
+				9ACCE54B1C30371B00D98916 /* Example */,
+				9ACCE5301C3034A900D98916 /* Products */,
+				9C39253039FDBF939B168C77 /* Frameworks */,
+			);
+			sourceTree = "<group>";
+		};
+		9ACCE5301C3034A900D98916 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				9ACCE52F1C3034A900D98916 /* CYLDeallocBlockExecutor.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		9ACCE54B1C30371B00D98916 /* Example */ = {
+			isa = PBXGroup;
+			children = (
+				9ACCE54D1C30371B00D98916 /* AppDelegate.swift */,
+				9ACCE54E1C30371B00D98916 /* Assets.xcassets */,
+				9ACCE54F1C30371B00D98916 /* LaunchScreen.storyboard */,
+				9ACCE5531C30371B00D98916 /* Info.plist */,
+				9ACCE5561C30371B00D98916 /* ViewController.swift */,
+				9ACCE5671C303E0000D98916 /* UIView+ThemeManager.swift */,
+				1D6707B62C0689C0ED36287D /* SceneDelegate.swift */,
+				B2FDC1173A69C2A037DD07BD /* CYLDemoMenuViewController.swift */,
+				7F9CCDA5224D3E383E095CFC /* CYLDemoTabBarFactory.swift */,
+			);
+			path = Example;
+			sourceTree = "<group>";
+		};
+		9AE3DD371C3064BD003184AD /* CYLDeallocBlockExecutor */ = {
+			isa = PBXGroup;
+			children = (
+				9AE3DD3A1C3064BD003184AD /* CYLDeallocExecutor.swift */,
+				9AE3DD3C1C3064BD003184AD /* NSObject+CYLDeallocBlockExecutor.swift */,
+				9AC0FFEE1C3064BD00000003 /* UIViewController+CYLLifecycleHooks.swift */,
+				9AC0FFEE1C3064BD00000002 /* CYLLifecycle.swift */,
+				9AC0FFEE1C3064BD00000001 /* CYLCallbackModel.swift */,
+				9AC0FFEE1C3064BD00000101 /* CYLLifecycleCenter.swift */,
+				9AC0FFEE1C3064BD00000103 /* CYLLifecycleLog.swift */,
+				9AC0FFEE1C3064BD00000102 /* CYLLifecycleSources.swift */,
+			);
+			path = CYLDeallocBlockExecutor;
+			sourceTree = "<group>";
+		};
+		9C39253039FDBF939B168C77 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				CA229B3A7B5F74C52D40EF71 /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		CA229B3A7B5F74C52D40EF71 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				3A27A5239C304AE727E78D25 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXHeadersBuildPhase section */
+		ADFF9DD60415B916AB1F0C79 /* Headers */ = {
+			isa = PBXHeadersBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXHeadersBuildPhase section */
+
+/* Begin PBXNativeTarget section */
+		9ACCE52E1C3034A900D98916 /* CYLDeallocBlockExecutor-App */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9ACCE5461C3034A900D98916 /* Build configuration list for PBXNativeTarget "CYLDeallocBlockExecutor-App" */;
+			buildPhases = (
+				9ACCE52B1C3034A900D98916 /* Sources */,
+				9ACCE52C1C3034A900D98916 /* Frameworks */,
+				9ACCE52D1C3034A900D98916 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "CYLDeallocBlockExecutor-App";
+			packageProductDependencies = (
+				1A727BA61B77B67E188BD9AC /* CYLDeallocBlockExecutor */,
+				972540531D65D53368400263 /* CYLTabBarController */,
+				38E162070505789B760C1502 /* CollectionViewClassifyMenu */,
+			);
+			productName = CYLDeallocExecutor;
+			productReference = 9ACCE52F1C3034A900D98916 /* CYLDeallocBlockExecutor.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		9ACCE5271C3034A900D98916 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastUpgradeCheck = 0720;
+				ORGANIZATIONNAME = "https://github.com/ChenYilong";
+				TargetAttributes = {
+					9ACCE52E1C3034A900D98916 = {
+						CreatedOnToolsVersion = 7.2;
+					};
+				};
+			};
+			buildConfigurationList = 9ACCE52A1C3034A900D98916 /* Build configuration list for PBXProject "CYLDeallocBlockExecutor" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = English;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				English,
+				en,
+				Base,
+			);
+			mainGroup = 9ACCE5261C3034A900D98916;
+			packageReferences = (
+				764F3994740E44F86F8778D0 /* XCLocalSwiftPackageReference "CYLDeallocBlockExecutor-Swift" */,
+				4DCD4E6C7A116AAA13B78678 /* XCRemoteSwiftPackageReference "CYLTabBarController-Swift" */,
+				C0356573C0E79846CC80258A /* XCRemoteSwiftPackageReference "CollectionViewClassifyMenu" */,
+			);
+			productRefGroup = 9ACCE5301C3034A900D98916 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				9ACCE52E1C3034A900D98916 /* CYLDeallocBlockExecutor-App */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		436D95732359073AD9CC5E05 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9ACCE52D1C3034A900D98916 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9ACCE55A1C30371B00D98916 /* LaunchScreen.storyboard in Resources */,
+				9ACCE5591C30371B00D98916 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		9ACCE52B1C3034A900D98916 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9ACCE55E1C30371B00D98916 /* ViewController.swift in Sources */,
+				9ACCE5681C303E0000D98916 /* UIView+ThemeManager.swift in Sources */,
+				9ACCE5581C30371B00D98916 /* AppDelegate.swift in Sources */,
+				D90D2070028EDE69F8932A74 /* SceneDelegate.swift in Sources */,
+				0237469B91BF18F11035A5CD /* CYLDemoMenuViewController.swift in Sources */,
+				9311ABBCB76F33D6AAE13EC9 /* CYLDemoTabBarFactory.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B49E7B5F60DF0554ECFC44B5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DB7003F29692FE9DFD9657A1 /* CYLDeallocExecutor.swift in Sources */,
+				BDC7CEFD249151D3AFEDF2BB /* NSObject+CYLDeallocBlockExecutor.swift in Sources */,
+				F4EC65AC86A380ECDDD43785 /* UIViewController+CYLLifecycleHooks.swift in Sources */,
+				0626B1ECBCDCEAF342B42704 /* CYLLifecycle.swift in Sources */,
+				6D26A590498BE2C9828D3F7D /* CYLCallbackModel.swift in Sources */,
+				7A1CE0D50F2B4C8C00000121 /* CYLLifecycleCenter.swift in Sources */,
+				7A1CE0D50F2B4C8C00000123 /* CYLLifecycleLog.swift in Sources */,
+				7A1CE0D50F2B4C8C00000122 /* CYLLifecycleSources.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		9ACCE54F1C30371B00D98916 /* LaunchScreen.storyboard */ = {
+			isa = PBXVariantGroup;
+			children = (
+				9ACCE5501C30371B00D98916 /* Base */,
+			);
+			name = LaunchScreen.storyboard;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		4E1DD70CC7C8DFB830A9167A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUILD_LIBRARY_FOR_DISTRIBUTION = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				GENERATE_INFOPLIST_FILE = YES;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+				MARKETING_VERSION = 1.3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.chenyilong.CYLDeallocBlockExecutor;
+				PRODUCT_MODULE_NAME = CYLDeallocBlockExecutor;
+				PRODUCT_NAME = CYLDeallocBlockExecutor;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+				VERSIONING_SYSTEM = "apple-generic";
+				VERSION_INFO_PREFIX = "";
+			};
+			name = Release;
+		};
+		68D998B94BD133B91B7282B9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUILD_LIBRARY_FOR_DISTRIBUTION = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				GENERATE_INFOPLIST_FILE = YES;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+				MARKETING_VERSION = 1.3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.chenyilong.CYLDeallocBlockExecutor;
+				PRODUCT_MODULE_NAME = CYLDeallocBlockExecutor;
+				PRODUCT_NAME = CYLDeallocBlockExecutor;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VERSIONING_SYSTEM = "apple-generic";
+				VERSION_INFO_PREFIX = "";
+			};
+			name = Debug;
+		};
+		9ACCE5441C3034A900D98916 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu99;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		9ACCE5451C3034A900D98916 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu99;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		9ACCE5471C3034A900D98916 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;
+				INFOPLIST_FILE = "$(SRCROOT)/Example/Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = ChenYilong.CYLDeallocExecutor;
+				PRODUCT_MODULE_NAME = CYLDeallocExample;
+				PRODUCT_NAME = CYLDeallocBlockExecutor;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		9ACCE5481C3034A900D98916 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;
+				INFOPLIST_FILE = "$(SRCROOT)/Example/Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = ChenYilong.CYLDeallocExecutor;
+				PRODUCT_MODULE_NAME = CYLDeallocExample;
+				PRODUCT_NAME = CYLDeallocBlockExecutor;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		957E4A2F584ADECE804DE346 /* Build configuration list for PBXNativeTarget "CYLDeallocBlockExecutor-Framework" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4E1DD70CC7C8DFB830A9167A /* Release */,
+				68D998B94BD133B91B7282B9 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		9ACCE52A1C3034A900D98916 /* Build configuration list for PBXProject "CYLDeallocBlockExecutor" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9ACCE5441C3034A900D98916 /* Debug */,
+				9ACCE5451C3034A900D98916 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		9ACCE5461C3034A900D98916 /* Build configuration list for PBXNativeTarget "CYLDeallocBlockExecutor-App" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9ACCE5471C3034A900D98916 /* Debug */,
+				9ACCE5481C3034A900D98916 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		764F3994740E44F86F8778D0 /* XCLocalSwiftPackageReference "CYLDeallocBlockExecutor-Swift" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ".example-packages/CYLDeallocBlockExecutor-Swift";
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		4DCD4E6C7A116AAA13B78678 /* XCRemoteSwiftPackageReference "CYLTabBarController-Swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ChenYilong/CYLTabBarController-Swift.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.100.2;
+			};
+		};
+		C0356573C0E79846CC80258A /* XCRemoteSwiftPackageReference "CollectionViewClassifyMenu" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ChenYilong/CollectionViewClassifyMenu-Swift.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.0.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		1A727BA61B77B67E188BD9AC /* CYLDeallocBlockExecutor */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CYLDeallocBlockExecutor;
+		};
+		38E162070505789B760C1502 /* CollectionViewClassifyMenu */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0356573C0E79846CC80258A /* XCRemoteSwiftPackageReference "CollectionViewClassifyMenu" */;
+			productName = CollectionViewClassifyMenu;
+		};
+		972540531D65D53368400263 /* CYLTabBarController */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4DCD4E6C7A116AAA13B78678 /* XCRemoteSwiftPackageReference "CYLTabBarController-Swift" */;
+			productName = CYLTabBarController;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 9ACCE5271C3034A900D98916 /* Project object */;
+}
