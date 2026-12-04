@@ -256,3 +256,25 @@ Owner-ordered; the rubric and plan are the advisor's. Rows of the earlier rubric
 The environment `cyldeallocblockexecutor-swift` (host `download.swift.org`) was created for this check.
 
 **Example split, GitHub run 47269143294 (2026-12-04, branch `feat/spm-split-example`, every job green).** The Example now has its own project `CYLDeallocBlockExecutor-Example.xcodeproj`; `CYLDeallocBlockExecutor.xcodeproj` keeps only the framework target. The `Carthage` job built the scheme `CYLDeallocBlockExecutor-Framework` and its new step found **no `SourcePackages` folder** in Carthage's DerivedData; `SPM + Example build` built the Example from the new project. Carthage row 5 / 5, **total 96 / 100.** Open: metadata (2, not possible in SwiftPM), the CocoaPods `:tag` consumer (1), folding a section again (1). Merging the branch is the owner's; it was built on a CI runner only, not opened in Xcode by a person.
+
+## macOS checks on the Example split (2026-12-05)
+
+macOS 27.3, Xcode 27.2 (27B52), own iPhone 18 Pro simulator on iOS 27.2. Branch `feat/spm-split-example`; the code is that of `214cd46` (`0bd892e` adds only the task log).
+
+| Check | Result |
+| :-- | :-- |
+| Example project, clean derived data, scheme `CYLDeallocBlockExecutor-Example` | Build succeeded; installed and launched |
+| Example project file references | 18 checked. One does not exist on disk: `CYLDeallocBlockExecutor-Framework.framework`, a leftover product reference that no group or target lists. The build is not affected |
+| Opening the project in the Xcode window, to look for missing-reference marks | **Not done**: the session cannot open the Xcode window. A person still has to |
+| Framework project, scheme `CYLDeallocBlockExecutor-Framework`, iOS Simulator | Build succeeded |
+| Expand a section, then fold it again, Liquid Glass and flat | Both fold back to three rows (screenshot below; `More` and `Less` also checked in the UI tree) |
+| CocoaPods consumer, `:git` with `:tag => '1.4.0'`, CocoaPods 1.17.0, `use_frameworks!` | `pod install` and a simulator build of an app that imports the module and calls `cylWillDealloc(selfCallback:)` succeeded; not run. Between `1.4.0` and this branch the library sources are equal; the podspec differs in its version line only |
+| Clean SwiftPM resolution on Xcode 26.x (`swift --version`, `du -sk repositories artifacts`, lottie-spm and rive-ios downloads) | **Not run**: this Mac has Xcode 27.2 only |
+
+![Fold again, Liquid Glass and flat](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/spm-example-fold-iphone18pro-ios27.2-0bd892e.png)
+
+**Seen during the build:** the committed `Package.resolved` of the Example has no `lottie-spm` pin. Xcode 27.2 added it (4.6.1) and changed `originHash` while building. The file was left as committed.
+
+**Lottie and Rive downloads on Swift 6.2 and older:** no owner decision is known. The CYLTabBarController session reports that it has not verified one, so none is recorded here.
+
+**Rescore:** CocoaPods `:tag` consumer 5 / 5, run-time row 7 / 7: **total 98 / 100.** Open: metadata (2, not possible in SwiftPM). Not covered by the score: the Xcode window check and the Xcode 26.x measurement.

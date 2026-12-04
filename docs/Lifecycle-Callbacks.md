@@ -1840,7 +1840,7 @@ Prompts (verbatim, owner, in order):
 
 ## Task log: SPM macOS checks on the Example split (2026-12-05)
 
-Status: **TODO**.
+Status: **DONE** for what this Mac can run (results in `docs/SPM-Support.md`). Open: opening the project in the Xcode window (a person), and the Xcode 26.x resolution (no Xcode 26.x here).
 
 Context: the owner pasted a cloud session's report of the task it forwarded to a macOS session of this repository. Branch `feat/spm-split-example`.
 
