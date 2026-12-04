@@ -28,6 +28,7 @@ The rule is the `ci-cd` tag of `AGENTS.md` (section "While you wait"). When they
 | SPM + Example build | `consumers`, `spm`, `example` |
 | SPM remote consumer | `remote` |
 | Carthage | `carthage` |
+| SPM + Example build (Flutter iOS step) | `flutter-ios` |
 | Lifecycle tests (debug, release) | `lifecycle-debug`, `lifecycle-release` |
 | Node suites | `node` |
 | Android | `android` |

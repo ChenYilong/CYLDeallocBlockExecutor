@@ -23,7 +23,7 @@ Read this file before reading or writing files in this repository. It inherits t
 - Log every task in `docs/` before starting it (TODO, then DONE), with the user's prompt verbatim.
 - Screenshots and other attachments go to the image repository, not to this repository: `CYLDeallocBlockExecutor/docs/assets` in <https://github.com/ChenYilong/ChenYilong> (the `assets` tag of `AGENTS.md`). Load them from `../ChenYilong/CYLDeallocBlockExecutor/docs/assets/` first, then after `git -C ../ChenYilong pull` there, then from the network. If `../ChenYilong` is missing, clone it first (`git clone git@github.com:ChenYilong/ChenYilong.git` in the parent folder). Never commit an image under `docs/` here.
 - Commits: Commitizen style, English only, body line `By  @ChenYilong <luohanchenyilong@163.com>`. Never commit `._*` files.
-- Tests: `bash Tests/run-lifecycle-tests.sh <simulator UDID>` (Debug) and with `CYL_TEST_CONFIGURATION=release`; `pod lib lint`; CI is `.github/workflows/ci.yml`.
+- Tests: `bash Tests/run-lifecycle-tests.sh <simulator UDID>` (Debug) and with `CYL_TEST_CONFIGURATION=release`; `pod lib lint` at release only (`scripts/release.sh`); CI is `.github/workflows/ci.yml`.
 
 ## Naming: prefixes after the static analysis (2026-11-22)
 
@@ -69,7 +69,7 @@ Category: example demos (every example layer of this repository). This file has 
 - **Long press:** a long press on a tag shows the row's subtitle in a small floating box with an arrow, through the tag list's long-press API (`tagLongPressHandler`). On iPhone the popover must stay a popover (`adaptivePresentationStyle` returns `.none`), not a sheet.
 - **Wrapping and width:** tag titles may wrap to more lines (the style's title-wrap API, `CYLMenuStyle.titleWraps`); never a one-line limit. Tag width is adaptive, so one row holds as many tags as fit.
 - **Core first:** when the tag list lacks an API, add it in CollectionViewClassifyMenu (its own repository and session); never reach into the tag's views from the example.
-- **Dependency:** the Example app only (a Podfile or a project-level package reference); never in this library's `podspec` or `Package.swift`. CollectionViewClassifyMenu reaches this library through CYLTabBarController, so the Example must resolve exactly one copy of this library (the one in this repository, `:path`).
+- **Dependency:** the Example app only (a project-level package reference); never in this library's `podspec` or `Package.swift`. CollectionViewClassifyMenu reaches this library through CYLTabBarController, so the Example must resolve exactly one copy of this library (the one in this repository, `:path`).
 - **Style:** Liquid Glass (2026-11-25). The tag list of every example demo screen uses a Liquid Glass look: a colorful backdrop behind the list (glass needs something to refract), translucent tags with a thin light border and a large corner radius, a clear list background, text readable in light and dark. Use the public `CYLMenuStyle` / `CYLTagAppearance` API; true system glass (`UIGlassEffect`, iOS 26+) per tag is added to CollectionViewClassifyMenu first, then adopted here.
 - **Scope:** lists that exist to test scrolling (the fling rows of the Android, Flutter, React Native, HarmonyOS and Mini Program examples) stay as they are.
 
@@ -118,7 +118,7 @@ Category: testing. Read this before every simulator run.
 ## Dependencies: SwiftPM, never CocoaPods (`example` tag, owner, 2026-12-04)
 
 - The iOS Example and CI take dependencies through Swift Package Manager with versions (`from:`), never CocoaPods, and the README shows no CocoaPods demo. No `Podfile` for the iOS Example, no `pod install` or `pod lib lint` in CI. This replaces every earlier line about the Example's pods (`pod` lines, `:path`, subspecs, `pod install`).
-- Remote packages are declared in `CYLDeallocBlockExecutor.xcodeproj` with "up to next major" version requirements. No commit or branch references. Tab bar: `CYLTabBarController-Swift` from 1.100.2 (the flat tab bar needs its default trait `Lottie`). Menu: `CollectionViewClassifyMenu` from 1.0.1.
+- Remote packages are declared in `CYLDeallocBlockExecutor.xcodeproj` with "up to next major" version requirements. No commit or branch references. Tab bar: `CYLTabBarController-Swift` from 1.100.2 (the flat tab bar needs its default trait `Lottie`). Menu: `CollectionViewClassifyMenu-Swift` from 1.0.1.
 - This library comes from the checkout: the committed symbolic link `.example-packages/CYLDeallocBlockExecutor-Swift` points to the repository root, so that SwiftPM replaces the tab bar's dependency on the mirror with the local code (one copy).
 - The library's podspec stays: publishing and consumers of CocoaPods are outside this rule.
 - Owner, 2026-12-04: Flutter's iOS example opts in to Flutter's Swift Package Manager support (`enable-swift-package-manager: true`); React Native stays as it is, on CocoaPods (no SwiftPM path yet). With no native iOS plugin, Flutter adds no package to the Xcode project (checked with Flutter 3.47.9).

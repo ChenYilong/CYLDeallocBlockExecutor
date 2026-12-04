@@ -9,11 +9,7 @@ Reference / 参考: [Lifecycle-Callbacks.md](Lifecycle-Callbacks.md) (design / �
 
 | 中文 | English |
 |:--|:--|
-| CocoaPods：`pod 'CYLDeallocBlockExecutor'`。Swift Package Manager：`Package.swift` 里添加本仓库。Carthage：见 `Cartfile`。本库是纯 Swift，无需导入头文件。 | CocoaPods: `pod 'CYLDeallocBlockExecutor'`. Swift Package Manager: add this repository to `Package.swift`. Carthage: see `Cartfile`. The library is pure Swift: no header import. |
-
-```ruby
-pod 'CYLDeallocBlockExecutor'
-```
+| Swift Package Manager：`Package.swift` 里添加本仓库。Carthage：见 `Cartfile`。本库是纯 Swift，无需导入头文件。 | Swift Package Manager: add this repository to `Package.swift`. Carthage: see `Cartfile`. The library is pure Swift: no header import. |
 
 ```swift
 // Swift Package Manager, in Package.swift
