@@ -171,9 +171,9 @@
 			productReference = AA721609BE16E39B9A3C4E6D /* CYLDeallocBlockExecutor-Framework.framework */;
 			productType = "com.apple.product-type.framework";
 		};
-		9ACCE52E1C3034A900D98916 /* CYLDeallocBlockExecutor */ = {
+		9ACCE52E1C3034A900D98916 /* CYLDeallocBlockExecutor-App */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 9ACCE5461C3034A900D98916 /* Build configuration list for PBXNativeTarget "CYLDeallocBlockExecutor" */;
+			buildConfigurationList = 9ACCE5461C3034A900D98916 /* Build configuration list for PBXNativeTarget "CYLDeallocBlockExecutor-App" */;
 			buildPhases = (
 				9ACCE52B1C3034A900D98916 /* Sources */,
 				9ACCE52C1C3034A900D98916 /* Frameworks */,
@@ -183,7 +183,7 @@
 			);
 			dependencies = (
 			);
-			name = CYLDeallocBlockExecutor;
+			name = "CYLDeallocBlockExecutor-App";
 			packageProductDependencies = (
 				1A727BA61B77B67E188BD9AC /* CYLDeallocBlockExecutor */,
 				972540531D65D53368400263 /* CYLTabBarController */,
@@ -226,7 +226,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				9ACCE52E1C3034A900D98916 /* CYLDeallocBlockExecutor */,
+				9ACCE52E1C3034A900D98916 /* CYLDeallocBlockExecutor-App */,
 				1C459F91977CE0D7C7FF81FE /* CYLDeallocBlockExecutor-Framework */,
 			);
 		};
@@ -486,7 +486,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		9ACCE5461C3034A900D98916 /* Build configuration list for PBXNativeTarget "CYLDeallocBlockExecutor" */ = {
+		9ACCE5461C3034A900D98916 /* Build configuration list for PBXNativeTarget "CYLDeallocBlockExecutor-App" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				9ACCE5471C3034A900D98916 /* Debug */,
