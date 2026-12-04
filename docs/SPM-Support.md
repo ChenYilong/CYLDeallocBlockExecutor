@@ -240,3 +240,5 @@ Owner-ordered; the rubric and plan are the advisor's. Rows of the earlier rubric
 ![SwiftPM Example](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/spm-example-iphone18pro-ios27.2-fed6bc5.png)
 
 **Rescore 2026-12-04:** GitHub CI green on `3ee8634` (run 47251728054, every job): +8, **total 94 / 100.** Open: Carthage downloads (2), metadata (2, not possible in SwiftPM), CocoaPods `:tag` consumer untested (1), folding the section again (1).
+
+**Check 2026-12-04, head `b59d6dd` of pull request 55:** every job of the GitHub run is green, including `Carthage`, `SwiftPM package (release check)`, both lifecycle tests and `SPM remote consumer`. Total stays **94 / 100**. The open rows need macOS: Carthage still downloads the Example's packages (the Example shares `CYLDeallocBlockExecutor.xcodeproj` with the framework; splitting it was not done because a hand-edited `.pbxproj` could not be built here), the CocoaPods `:tag` consumer, and folding a section again.
