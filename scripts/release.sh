@@ -93,7 +93,7 @@ build_xcframework() {
   root=$PWD
   work=$(mktemp -d "${TMPDIR:-/tmp}/cyl-xcframework.XXXXXX")
   git archive "${RELEASE_REF:-HEAD}" | tar -x -C "$work"
-  (cd "$work" && GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.version GIT_CONFIG_VALUE_0=HTTP/1.1 carthage build --no-skip-current --use-xcframeworks --platform iOS)
+  (cd "$work" && carthage build --no-skip-current --use-xcframeworks --platform iOS)
   mkdir -p "$root/build"
   rm -f "$root/build/$ASSET"
   (cd "$work/Carthage/Build" && zip -qry "$root/build/$ASSET" CYLDeallocBlockExecutor.xcframework)
