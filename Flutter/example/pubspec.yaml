@@ -53,10 +53,9 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
-  # No plugins with native code: keep the iOS host free of the SwiftPM
-  # package reference, which breaks `carthage build` scanning the repo.
+  # SwiftPM, not CocoaPods, for native iOS plugins (AGENTS.md, tag `example`). With none today, no package reference is added.
   config:
-    enable-swift-package-manager: false
+    enable-swift-package-manager: true
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

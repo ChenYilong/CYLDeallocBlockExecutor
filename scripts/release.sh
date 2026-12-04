@@ -1,15 +1,15 @@
 #!/bin/sh
 # Release script of CYLDeallocBlockExecutor, adapted from scripts/pod-lint.sh of CYLTabBarController.
 # Usage:
-#   scripts/release.sh lib                  # pod lib lint
+#   scripts/release.sh spm <tag>            # the SwiftPM check of <tag>: manifest, then Debug and Release for simulator and device
+#   scripts/release.sh verify-spm <tag>     # cold consumers with `exact: <tag>`, main repository and mirror
 #   scripts/release.sh version              # print s.version
 #   scripts/release.sh check-tag <tag>      # exit 1 unless <tag> equals s.version and exists on origin
 #   scripts/release.sh bump <x.y.z>         # set s.version and the SPM `from:` versions in README.md and docs/*.md
-#   scripts/release.sh push                 # pod trunk push (the tag must already be pushed)
 #   scripts/release.sh github-release <tag> # GitHub Release with generated notes (once per tag)
 #   RELEASE_REF=<tag> scripts/release.sh xcframework  # (RELEASE_REF defaults to HEAD) build build/CYLDeallocBlockExecutor.xcframework.zip (Carthage binary, optional)
 #   scripts/release.sh mirror <tag>         # sync the SwiftPM source mirror CYLDeallocBlockExecutor-Swift and tag it
-#   scripts/release.sh publish <tag>        # check-tag, lib, push, github-release, mirror (what the Release workflow runs)
+#   scripts/release.sh publish <tag>        # check-tag, spm, github-release, xcframework upload, mirror, verify-spm (what the Release workflow runs)
 #
 # Release flow: `bump` on a branch from master -> pull request, CI -> merge -> tag the merge commit with the same
 # version (annotated tag, push only that tag) -> the Release workflow (or `publish <tag>` by hand) runs.
@@ -17,6 +17,8 @@
 # from source (`carthage build --no-skip-current`, job `carthage` of ci.yml), so no binary spec is needed.
 # Nothing here merges, tags or rewrites history; the owner decides those.
 set -e
+# Git that xcodebuild and Carthage run for package resolution uses HTTP/1.1 (tag `git`).
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.version GIT_CONFIG_VALUE_0=HTTP/1.1
 cd "$(dirname "$0")/.."
 
 PODSPEC=CYLDeallocBlockExecutor.podspec
@@ -101,6 +103,44 @@ build_xcframework() {
   echo "Carthage: build/$ASSET"
 }
 
+# Builds only the package: xcodebuild would pick the .xcodeproj over Package.swift in the same folder.
+build_package() {
+  ref="${1:?usage: $0 spm <tag>}"
+  work=$(mktemp -d "${TMPDIR:-/tmp}/cyl-spm.XXXXXX")
+  git archive "$ref" Package.swift CYLDeallocBlockExecutor | tar -x -C "$work"
+  (cd "$work" && swift package describe >/dev/null)
+  for configuration in Debug Release; do
+    for destination in 'generic/platform=iOS Simulator' 'generic/platform=iOS'; do
+      (cd "$work" && xcodebuild build -scheme CYLDeallocBlockExecutor -configuration "$configuration" -destination "$destination" \
+        -derivedDataPath "$work/dd" CODE_SIGNING_ALLOWED=NO -quiet)
+      echo "SwiftPM: $configuration, $destination: OK"
+    done
+  done
+  rm -rf "$work"
+  echo "SwiftPM: the package of $ref builds"
+}
+
+verify_spm() {
+  tag="${1:?usage: $0 verify-spm <tag>}"
+  for url in "$SPM_URL" "https://github.com/$REPOSITORY-Swift.git"; do
+    name=$(basename "$url" .git)
+    work=$(mktemp -d "${TMPDIR:-/tmp}/cyl-verify.XXXXXX")
+    mkdir -p "$work/Sources/Consumer"
+    cat > "$work/Package.swift" <<EOF
+// swift-tools-version:5.9
+import PackageDescription
+let package = Package(name: "Consumer", platforms: [.iOS(.v15)], products: [.library(name: "Consumer", targets: ["Consumer"])],
+  dependencies: [.package(url: "$url", exact: "$tag")],
+  targets: [.target(name: "Consumer", dependencies: [.product(name: "CYLDeallocBlockExecutor", package: "$name")])])
+EOF
+    echo 'import CYLDeallocBlockExecutor' > "$work/Sources/Consumer/Consumer.swift"
+    (cd "$work" && xcodebuild build -scheme Consumer -destination 'generic/platform=iOS Simulator' -derivedDataPath "$work/dd" \
+      -clonedSourcePackagesDirPath "$work/spm" -packageCachePath "$work/cache" -quiet)
+    rm -rf "$work"
+    echo "SwiftPM: a cold consumer builds with $url exact $tag"
+  done
+}
+
 github_release() {
   tag="${1:?usage: $0 github-release <tag>}"
   if gh release view "$tag" --repo "$REPOSITORY" >/dev/null 2>&1; then
@@ -114,17 +154,18 @@ case "$1" in
   version)        release_version; echo "$version" ;;
   check-tag)      check_tag "${2:?usage: $0 check-tag <tag>}" ;;
   bump)           bump_version "${2:-}" ;;
-  push)           shift; pod trunk push "$PODSPEC" --allow-warnings "$@" ;;
   github-release) github_release "${2:-}" ;;
   xcframework)    build_xcframework ;;
   mirror)         bash scripts/sync-swift-mirror.sh "${2:?usage: $0 mirror <tag>}" ;;
+  spm)            build_package "${2:-}" ;;
+  verify-spm)     verify_spm "${2:-}" ;;
   publish)        tag="${2:?usage: $0 publish <tag>}"
                   check_tag "$tag"
-                  pod lib lint "$PODSPEC" --allow-warnings
-                  pod trunk push "$PODSPEC" --allow-warnings
+                  build_package "$tag"
                   github_release "$tag"
-                  bash scripts/sync-swift-mirror.sh "$tag" ;;
-  lib|"")         [ "$1" = lib ] && shift
-                  pod lib lint "$PODSPEC" --allow-warnings "$@" ;;
-  *)              echo "usage: $0 {lib|version|check-tag <tag>|bump <x.y.z>|push|github-release <tag>|xcframework|mirror <tag>|publish <tag>}" >&2; exit 1 ;;
+                  RELEASE_REF="$tag" build_xcframework
+                  gh release upload "$tag" "build/$ASSET" --repo "$REPOSITORY" --clobber
+                  bash scripts/sync-swift-mirror.sh "$tag"
+                  verify_spm "$tag" ;;
+  *)              echo "usage: $0 {version|check-tag <tag>|bump <x.y.z>|spm <tag>|verify-spm <tag>|github-release <tag>|xcframework|mirror <tag>|publish <tag>}" >&2; exit 1 ;;
 esac

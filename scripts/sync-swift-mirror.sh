@@ -42,6 +42,9 @@ fi
 rsync -a --delete --exclude '.git' "$WORK/archive/" "$WORK/mirror/"
 sed -e "s|@TAG@|$TAG|g" -e "s|@SHA@|$SHA|g" "$SRC/scripts/swift-mirror-README.md" > "$WORK/mirror/README.md"
 cd "$WORK/mirror"
+# The identity of the mirror's commits and tags, set in the temporary clone only (a CI runner has none).
+git config user.name "ChenYilong"
+git config user.email "luohanchenyilong@163.com"
 git add -A
 if ! git diff --cached --quiet; then
   git commit -q -m "Sync from ChenYilong/CYLDeallocBlockExecutor@$SHA (tag $TAG)"

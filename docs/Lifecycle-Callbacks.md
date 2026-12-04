@@ -1526,6 +1526,108 @@ Score = 100 × (rows of both tables whose last column is not `TODO`) / (all rows
 
 **Fix (2026-11-24, from CYLTabBarController PR #823).** A scroll view already on screen when a global scroll observer was added (an app switches "pause while scrolling" on later) was not observed until the next `viewDidAppear`: real flicks gave 0 / 0. Now `CYLLifecycleCenter.addCallback(for: .scrollWillBeginDragging / .scrollDidEndDragging / .scrollDidEndScrolling)` attaches to the content scroll view of every loaded view controller that is in a window (walks the scenes' windows, children and presented controllers; `UIApplication` is reached by name so app extensions still compile, where it does nothing). Test: "a global scroll observer added later attaches to the scroll view already on screen" (85 / 85, Debug and Release, iOS 17 simulator). Scroll views that are not a view controller's content scroll view (for example inside a cell) still need `cylObserveScrolling(of:)`, or a block on the view.
 
+## Task log: commit all local work, update the pull request, mark the TODOs (2026-12-04)
+
+**DONE.** Prompt (verbatim): "提交所有本地未提交的内容，提交pr，并加入交接文档。标注todo"
+
+## Task log: handoff document for the next developer (2026-12-04)
+
+**DONE.** [docs/todo/20261201](todo/20261201/Next-Merge-PR-55-Release-1.4.1-Verify-Mirror.md). Prompt (verbatim, a personal reason in the first clause left out): "我要把这个项目的开发工作交给下一个同事，请你写一份全英文交接文档。放进docs的todo文件夹，如果没有就新建。在todo 文件夹下新建一个文件夹，文件名规则为 ： 年月第几周 ，举例说明：20261104 表示2026年11月的第四周。首先你要查到我们现在在本月的哪一周，然后再新建文件夹。如果该文件夹已经存在则无须新建文件夹。文件夹新建好后创建文档，注意这个文件夹下只能有一个文件，你如果发现已经有文件，你要进入文件追加内容，而非再新建文件。文档名为本次交接任务的重点todo项的提炼内容总结，需要标题告诉下一个同事，你接下来重点做什么。文档内容要写入目前项目所有todo。并要求advisor对目前项目进度打分，以及距离发布标准，百分制打分，能得多少分以及miss point在哪里。事无巨细，todo 重大缺陷，还没做决定的一些问题都要记录下。给出表格，第一列 本项目所有处于open 状态的分支地址，第二列以及每个分支的进度百分比评估，第三列todo项。再给出表格，本项目中所有bug 列表，以及为什么没有修，以及修复计划，修复思路，以及相关文档地址。立即推送到本分支。由于仅仅是文档，修复，没有代码风险。文档好后，把基于分支的，我能直接访问的GitHub https开头的链接发给我，我转发给同事，以完成交接工作。"
+
+## Task log: fix the SonarCloud shell code smells (2026-12-04)
+
+**DONE** locally (SonarCloud result on the pushed head to be read). Prompt (verbatim): "修 sonar"
+
+18 issues in `Tests/`: shell:S7679 (positional parameters now go into local variables) and shell:S7688 (`[[` instead of `[`).
+
+## Task log: SonarCloud static analysis, as in CYLTabBarController (2026-12-04)
+
+**DONE.** Prompt (verbatim): "模仿cyltabbar项目给本项目加SonarCloud 静态分析"
+
+CYLTabBarController uses SonarCloud Automatic Analysis: only `.sonarcloud.properties`, no workflow step. Added the same file here. Open: the owner adds the project on sonarcloud.io; then check for the "SonarCloud Code Analysis" check run. The deprecated `cyl_` shims are expected naming issues (accept them).
+
+Result: the project already existed on sonarcloud.io. On `898c8ce` the gate failed on one vulnerability (githubactions:S7637, unpinned action); `53774cc` pins it and the check passes. Left open: 18 shell code smells in `Tests/` (shell:S7679 12, shell:S7688 6).
+
+## Task log: CI error "Multiple commands produce" in the Example build (2026-12-04)
+
+**DONE** (run 47251728054 on `3ee8634`: every job green, Xcode 26.6). Prompt (verbatim): "修复ci错误error: Multiple commands produce '/Users/runner/work/_temp/dd-example/Build/Intermediates.noindex/CYLDeallocBlockExecutor.build/Debug-iphonesimulator/CYLDeallocBlockExecutor.build/Objects-normal/arm64/CYLDeallocBlockExecutor.SwiftFileList' https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/47245784395/job/144748721001#step:6:1"
+
+Cause: the Example app target and the package target are both `CYLDeallocBlockExecutor` in a project and a package of that name, so Xcode 26.6 gives both the same intermediates folder. Local Xcode 27.2 builds without the error.
+
+## Task log: SwiftPM completeness tables, score and plan (2026-12-04)
+
+**DONE** (tables and score; plan step 3 done, steps 1, 2 and 4 open). Prompt (verbatim): "advisor制作表格，写入spm瘦身文档，对比项目根目录中Package.swift 与项目中所有的podspce文件做表格，评估spm迁移后功能保留的完整性评分。制作评分标准，打分，并执定下一步计划与建议交给sonnet执行"
+
+## Task log: a SwiftPM check equal to `pod lib lint` (2026-12-04)
+
+**DONE.** Prompt (verbatim): "移除pod lib lint 完成spm版本同等效果的指令"
+
+`sh scripts/release.sh spm <ref>` checks the manifest and builds Debug and Release for simulator and device. Not covered: the podspec's metadata checks; the parity guard compares sources and settings.
+
+## Task log: check for stale CI runs at every commit (2026-12-04)
+
+**DONE.** Prompt (verbatim): "更新agent 文档中的ci cd tag ，要求在每次commit时，总是检查所有处于open状态的pr的ci流程是否还还需继续运行，如果本次commit已经导致相关pr的ci流程无任何实际意义，则需要提醒我，给我提示，让我运行类似的指令，以提高ci的效率，重点检查本commit的同一个pr 里的正在运行的ci，可以提醒我，你也可以自行执行停止无用任务的指令：相关指令：执行 ! gh run cancel 47236582633; gh run cancel 47218719402; gh run cancel 47239357324"
+
+The three ids return 404 in this repository. Cancelled here: 47233035087, 47238336532, 47213313451.
+
+## Task log: CI keeps no CocoaPods command (2026-12-04)
+
+**DONE (not verified on GitHub).** Prompt (verbatim): "CI 的 pod lib lint 任务会失败。先修它。应该改为spm对应的指令，而ci不应该保留任何cocoapods相关指令。"
+
+Pull request 54 is merged into 55; the job `pod lib lint` became "SwiftPM package (release check)".
+
+## Task log: release scripts release through SwiftPM, not CocoaPods (2026-12-04)
+
+**DONE (nothing published, not run on a runner).** Prompt (verbatim): "修改本仓库发布脚本，请完成iOS 由cocoapods迁移spm后，继续flutter的类似发布脚本spm迁移。"
+
+Flutter has no release script, no native iOS code and `publish_to: none`: nothing to migrate there.
+
+## Task log: release scripts skip the trunk push (2026-12-04)
+
+**DONE (not run on a runner).** Continues the owner's order to publish 1.4.1 and test the release script.
+## Task log: finish the iOS SwiftPM migration, then Flutter (2026-12-04)
+
+**TODO.** Prompt (verbatim): "请完成iOS 由cocoapods迁移spm后，继续flutter的类似spm迁移。"
+
+## Task log: dependency problems during the SwiftPM migration (2026-12-04)
+
+**DONE.** Carthage from a plain clone of 2bf82a8 failed (the ignored link did not exist); the link is now committed and the script removed. Flat tab bar sources are in the mirror's `CYLTabBarController` target (checked in the manifest, not on a simulator). No new repository. Prompt (verbatim): "在做cocoapods迁移过程中如果有任何依赖问题，询问advisor建议后如有必要可以新建仓库支持spm。比如：SVGA 演示在 SPM 下不会动，因为镜像缺 SVGAPlayer 依赖，找不到支持spm的版本，就新建仓库支持spm SVGAPlayer版本。"
+
+This repository has no SVGA use. To check here: Carthage from a plain checkout, and the flat tab bar under SwiftPM.
+
+## Task log: Flutter example opts in to SwiftPM (2026-12-04)
+
+**DONE.** Prompt (verbatim): "example tag 再追加Try Flutter's Swift Package Manager support and leave
+React Native as is (RN has no
+SwiftPM path yet)."
+
+Result (Flutter 3.47.9, scratch clone): `flutter build ios --simulator --debug` succeeds with the option on; the Xcode project does not change and no package is generated, because the example has no native iOS plugin. React Native is unchanged.
+
+## Task log: iOS Example and CI use SwiftPM instead of CocoaPods (2026-12-04)
+
+**DONE (not verified on GitHub, not run on a simulator).** Cold build of the Example in a fresh clone succeeded. `Podfile`, `Podfile.lock` and the CI job `pod lib lint` are removed; lint stays in `scripts/release.sh`. Prompt (verbatim): "找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：
+
+更新或新增example 的tag，要求iOS example 以及CI 使用SPM 替换cocoa pods 防止进行版本管理。CI和example 以及readme 需要移除cocoa pods 演示。改用spm"
+
+Classification: the `example` tag of `AGENTS.md` (150 lines, under the limit of 200), its skill `cyl-example-demo` and `instructions.md`. The same instruction arrived earlier through another session.
+
+## Task log: CI error, no specification for CYLAnimatedItem (2026-12-04)
+
+**DONE elsewhere.** Another session fixed it on pull request 55 (commit 226c050f, git release tags); this branch carries no Podfile change, to avoid two fixes of one file. The `example` job of this pull request stays red until 55 is merged. Prompt (verbatim): "fix ci error [!] Unable to find a specification for `CYLAnimatedItem` https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/47213313451/job/144636254481#step:6:1"
+
+Context: CocoaPods trunk is read-only since 2026-12-02, so CYLAnimatedItem, CYLBadge and CYLUtils cannot be published there; the unversioned `pod` lines of pull request 53 cannot resolve. Requirement: the Example's `pod install` and build pass, without commit references. Earlier notes here that wait for these pods on trunk are wrong.
+
+## Task log: SwiftPM slimming of CYLTabBarController verified (2026-12-04)
+
+**DONE.** Prompt (verbatim): "继续完成cyltabbar的spm瘦身支持". CYLTabBarController-Swift tags 1.100.1 and 1.100.2 exist; the `Package.swift` of 1.100.2 depends on `CYLDeallocBlockExecutor-Swift.git` `from: "1.4.0"`. Cold consumer (new folder, new `-clonedSourcePackagesDirPath`, `from: "1.100.2"`, `traits: []`, HTTP/1.1, product `CYLTabBarController`, generic iOS Simulator): BUILD SUCCEEDED, resolved CYLDeallocBlockExecutor 1.4.0 from the mirror.
+
+| Package | `repositories/` KB | `checkouts/` KB |
+| :-- | --: | --: |
+| CYLTabBarController-Swift 1.100.2 | 2728 | 5892 |
+| CYLDeallocBlockExecutor-Swift 1.4.0 | 124 | 228 |
+
+The tab bar session had measured 42.9 MB for a cold `traits: []` resolve before the switch (about 40 MB of it this library); it is now 2.9 MB of `repositories/`. A consumer with the default trait also downloads lottie-spm, which this measurement leaves out.
+
 ## Task log: Example pods without commit pins (2026-12-03)
 
 **TODO until the dependencies are on trunk.** Prompt (verbatim): "检查你的iOS core 所依赖的子仓库 避免使用commit引用 总是使用最新版依赖，也就是不指定版本方式依赖。我们默认你所依赖的库都已发布。重点检查spec文件和spm文件".
@@ -1579,6 +1681,78 @@ Cause: the job `changes` decided only from `before` to `head` of the push, and r
 
 Owner, 2026-12-02, after the documents-only CI fix: prompt (verbatim) "把pr 50合并到我刚发给的有问题的pr，解决仅仅更新文档还全量检查ci的问题" (English: merge PR 50 into the problematic PR I just gave you, to fix the problem that a documents-only update still runs the full CI). Done by merging the branch `ci/docs-only-pr-base` (PR #50) into `docs/git-http11-rule` (PR #48). The `changes` job of this branch now has the pull-request rule. Because #48 now also contains `ci.yml`, its change against `master` is not documents only, so its next run is a full CI run once; a later documents-only push to #48 skips the jobs when the run of its before commit succeeded.
 
+## Task log: audit of the documents-only decision, four defects (2026-12-04)
+
+**DONE (not verified on GitHub).** Prompt (verbatim, the owner's message):
+
+````text
+请排查本仓库的 CI“纯文档推送跳过”判定逻辑。来源：CYLSearchViewController 发现的缺陷，表现为只改文档，却跑了全量 CI（含 macOS 任务）。
+
+【范围】
+只处理你自己负责的仓库。找出所有判断“本次是否需要跑 CI”的脚本和 workflow（常见：scripts/ci-changes.sh、scripts/ci-docs-only.sh，以及 workflow 里的 changes 任务），所有调用方都要查。如果仓库没有这类判定，直接回复“没有”。
+
+【背景】
+这类判定一般是：找一个历史上 CI 成功的提交作参照，参照到 HEAD 之间只有文档变化就跳过。
+
+【逐项检查 4 个缺陷】
+1. 只沿第一父提交找参照（git rev-list --first-parent）。
+   后果：合并提交自己的运行没通过时，看不到 PR 头上那次绿色运行（在第二父提交上），只能和更早的提交比，差异里带代码，于是全量跑。
+2. 遇到第一个绿色提交就停止（break），即使它和 HEAD 有代码差异，而更早的绿色提交代码和 HEAD 相同。
+3. HEAD 和某个绿色提交的文件完全相同（空 diff）时，被判成“有代码改动”。常见于合并提交的文件树和绿色 PR 头一样。
+4. 发布类 workflow 里只在源仓库执行 git config user.name/email，但后续在临时目录的新 clone 里 commit 或 tag（只有做镜像发布的仓库需要查这项）。
+   后果：runner 上报“no email was given”。
+
+【先复现，再修改】
+改代码之前，先为下面场景写测试用例，对现有脚本跑一遍，记录哪些失败：
+a. 合并提交与绿色 PR 头文件相同 → 期望跳过
+b. 合并提交自身没有绿色运行，第二父提交是绿色，再叠一个纯文档提交 → 期望跳过
+c. 合并后的基线分支多了代码 → 期望运行 CI
+再用真实历史重放：找一次“只改文档却全量跑”的运行，读它 changes 任务日志里写的参照提交，本地用相同输入复现。
+
+【修复要求】
+- 遍历所有父提交（保留深度上限，如 50）。
+- 按顺序尝试每个绿色提交，接受第一个“只差文档或完全相同”的。
+- 空 diff 的判断写在判定脚本里，不要改文档检测脚本原有的语义。
+- 保持安全底线：从没被任何绿色运行测过的代码，不能因为一个文档提交而跳过。
+
+【参考实现】
+ChenYilong/CYLSearchViewController PR #24：
+- 提交 4c781d8a：scripts/ci-changes.sh、scripts/test-ci-docs-only.sh（修缺陷 1–3 和测试用例）
+- 提交 d3c4f7db：.github/workflows/release.yml（修缺陷 4）
+本地 25 个用例通过；线上验证还没完成，请不要当成已在真实运行中证实。
+
+【已知限制】
+PR 跑绿之后，基线分支又进了代码，再给该 PR 推纯文档会跳过；合并后基线分支的运行会补测。请在你的文档里写明。
+
+【约束】
+- 按本仓库自己的规则提交、记任务日志。
+- 合并、打 tag、发布、改密钥，需要仓库所有者本人确认。
+- “找不到任何绿色运行时，纯文档 PR 是否跳过”按本仓库现有规则，不要擅自改。
+
+【回复格式】
+逐项写 1–4：有 / 没有 / 不适用；复现证据；修复提交号；还没验证的部分。
+````
+
+Callers: `.github/workflows/ci.yml` (job `changes`) is the only one; the documents of the rule are `docs/instructions/ci-cd.md`, `AGENTS.md`, the skill `cyl-ci-wait`. Cases of `Tests/test-ci-changes.sh` that fail: master `a b a2 d g`; `87a37ba` (the earlier fix of this pull request) `a a2 e f g`; now none. Defect 4: master's `sync-swift-mirror.sh` fails with "Author identity unknown" in a clean `HOME`; `882fef1` (pull request 55) passes. Real replay: run 47200077708 logged "no commit with a successful ci.yml run among the last 50; head 2f713c7"; the fixed script on the same head says `code=true`, "code changed since every commit with a successful ci.yml run, the nearest is e62c779". That is correct: no green run covers the code of pull request 53, and none can while the `example` job waits for the unpublished pods.
+
+## Task log: documents-only changes still ran the full CI (2026-12-04)
+
+**Superseded the same day by the next entry: its fix skipped untested code.** **DONE (GitHub proof after the merge).** Prompt (verbatim): "经过观察，目前ci yaml文件依然存在缺陷，之前修复的结果并未生效。造成了仅仅修改文档，依然需要全量ci检测。请advisor检查相关commit记录，查看逻辑漏洞，修复该问题。".
+
+Cause: `Tests/ci-changes.sh` skipped only when an earlier commit had a **successful whole run** on the first-parent history. No run can succeed while the `example` job is red (unpinned, unpublished pods), master runs waited hours or were cancelled, and green pull-request heads are second parents. The local table of 2026-12-03 passed only because its stub of `gh` always returned green commits. Fix: decide from the change's own files; no API call.
+
+Real commits, no stub:
+
+| Case | Event | Result |
+| :-- | :-- | :-- |
+| Pull request 54, documents only (`1191563`..`2f713c7`) | `pull_request` | `code=false` |
+| Pull request 55, release (`1191563`..`882fef1`) | `pull_request` | `code=true` |
+| Documents commit `dd1d8a5` | `push` | `code=false` |
+| Merge of pull request 53 (`bdc915c`..`1191563`) | `push` | `code=true` |
+| All-zero `before` | `push` | `code=true` |
+| Manual run | `workflow_dispatch` | `code=true` |
+| A script renamed into `docs/` | `pull_request` | `code=true` |
+
 ## Task log: CollectionViewClassifyMenu's documents-only CI rule (2026-12-03)
 
 **DONE (GitHub run pending).** Prompt (verbatim): "，我需要让仓库也遵循以下的ci检查流程，重点修改仅仅文档更新无须全量检查ci流程。包括更新agent 中cicd tag   学习资料：  git pull 同级文件夹下的 cvcm 找到 feat/harmony 分支下的 docs/prompts/ci-documengs-only.md文档 reference：https://github.com/ChenYilong/CollectionViewClassifyMenu/pull/32/changes/4078de4d18296c4c4cfcd89b16fe85fdabc6e667". The file is `docs/prompts/ci-documents-only.md` (the prompt wrote "documengs"), read from branch `feat/harmony` of the sibling clone `CYL CollectionView Classify Menu` after a fetch; with it `scripts/ci-changes.sh`, `scripts/ci-docs-only.sh` and the job `changes` of `ios.yml`.
@@ -1613,3 +1787,24 @@ Prompts (verbatim, owner):
 English: write an all-English handoff in `docs/todo/<year><month><week>` with every TODO, advisor scores, a table of open branches and a table of bugs; push it; commit everything not yet committed locally, open a pull request that includes the handoff, and mark the TODOs.
 
 Result: [handoff](todo/20261201/Next-Get-CI-Green-Release-1.4.1-Fix-Open-iOS-And-Flutter-Bugs.md). The only uncommitted files were the two HarmonyOS `oh-package-lock.json5` files; they are committed separately.
+
+## Task log: release 1.4.1 to test the release script (2026-12-04)
+
+**TODO (waits for the merge, then the tag).** Prompt (verbatim): "我已经添加SWIFT_MIRROR_TOKEN 请发布一个小版本，对镜像的库-Swift版本也发布一个对应版本，测试本仓库发布脚本的可行性。".
+
+1.4.1 has no library change; it tests the release path. Flutter, React Native and HarmonyOS stay at 1.4.0 (iOS release). Found before tagging: `COCOAPODS_TRUNK_TOKEN` is not set, so the Release workflow would stop at CocoaPods and never reach the mirror step (that step now runs whenever the tag check passed); the mirror script set no git identity (now set in its temporary clone). Tested: the script's commit, tag and push path against a local bare repository (tag 1.4.0 pushed, author ChenYilong).
+
+
+## Task log: `pod install` cannot find `CYLAnimatedItem` (2026-12-04)
+
+Status: **DONE locally**, GitHub run pending.
+
+Prompt (verbatim, owner): "fix ci error [!] Unable to find a specification for `CYLAnimatedItem`
+https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/47213313451/job/144636254481#step:6:1"
+
+Cause: pull request 53 removed the pins of the Example's pods, so CocoaPods asked trunk for them. Trunk is read-only since 2026-12-02 and
+will never list CYLUtils, CYLBadge, CYLAnimatedItem 1.100.0 or CollectionViewClassifyMenu. Fix: the root `Podfile` takes the four tab bar
+pods from the git tag `1.100.0` and CollectionViewClassifyMenu from the tag `1.0.1`; `Podfile.lock` regenerated. This corrects the "no commit,
+tag or branch" note of 2026-12-03, whose condition (all pods published) cannot be met; the owner can overrule.
+
+Verified on this Mac (Xcode 27.2): `pod install` exit 0 (7 pods), then the `example` job's `xcodebuild` command: `** BUILD SUCCEEDED **`.

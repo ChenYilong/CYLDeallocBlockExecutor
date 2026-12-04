@@ -22,10 +22,9 @@ permissions:
 
 jobs:
   # A push or pull request that changed only documents (any Markdown file, docs/, LICENSE) needs no new CI run: the other jobs are
-  # skipped at job level (no runner, reported as passed). The decision is Tests/ci-changes.sh (docs/instructions/ci-cd.md): `code=false`
-  # only when every file changed since the nearest earlier commit with a successful run of this workflow (`before`, the pull
-  # request's base, or the history) is a document, so a documents commit on top of a red, cancelled or unfinished commit never turns
-  # the branch green. Never use a skip marker in a commit message: this job is the only way to skip.
+  # skipped at job level (no runner, reported as passed). Tests/ci-changes.sh (docs/instructions/ci-cd.md) says `code=false` only when
+  # some commit of the head's history (any parent) has a successful run of this workflow and the head differs from it in documents only
+  # or not at all, so untested code is never skipped. Never use a skip marker in a commit message.
   changes:
     name: changes (documents only?)
     runs-on: ubuntu-latest
@@ -43,9 +42,7 @@ jobs:
         name: Documents only?
         env:
           GH_TOKEN: ${{ github.token }}
-          BEFORE: ${{ github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           bash Tests/ci-changes.sh ci.yml >> "$GITHUB_OUTPUT"
       # After the decision: the no-images guard also runs here, because a pull request that adds only docs/assets/x.png counts as "documents only" and
@@ -95,16 +92,26 @@ jobs:
       # sub-components of CYLTabBarController will.
       - name: Swift Package consumers (Swift, Objective-C, Swift 6)
         run: bash Tests/check-spm-consumers.sh
-      # The Example uses CYLTabBarController and CollectionViewClassifyMenu (Podfile, pinned by commit), with this
-      # library as the one local pod. The app scheme is CYLDeallocBlockExecutor-Example: the Pods project has a
-      # scheme with the target's own name, so the workspace needs the explicit name. The workspace is generated, not
-      # committed, so the Carthage job below never sees it.
-      - name: Example app (pod install, then the workspace)
+      # The Example takes its dependencies through SwiftPM (AGENTS.md, tag `example`); this library is the checkout itself.
+      - name: Example app (SwiftPM)
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: http.version
+          GIT_CONFIG_VALUE_0: HTTP/1.1
         run: |
-          pod install
-          xcodebuild build -workspace CYLDeallocBlockExecutor.xcworkspace -scheme CYLDeallocBlockExecutor-Example \
+          xcodebuild build -project CYLDeallocBlockExecutor.xcodeproj -scheme CYLDeallocBlockExecutor-Example \
             -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO \
             -derivedDataPath "$RUNNER_TEMP/dd-example"
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+      # Flutter's iOS side takes native dependencies through SwiftPM: the build must not create a Podfile.
+      - name: Flutter example (iOS, SwiftPM)
+        run: |
+          cd Flutter/example
+          flutter build ios --simulator --debug
+          test ! -e ios/Podfile
 
   # A cold consumer of this repository by URL and revision, as a project that adds the package. It runs for pull requests
   # (on the head commit of the pull request, which exists on GitHub) and for pushes, so no check is skipped.
@@ -139,24 +146,29 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Build the shared framework scheme
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: http.version
+          GIT_CONFIG_VALUE_0: HTTP/1.1
         run: |
           brew list carthage >/dev/null 2>&1 || brew install carthage
           carthage version
           carthage build --no-skip-current --use-xcframeworks --platform iOS
           ls Carthage/Build/CYLDeallocBlockExecutor.xcframework
 
-  lint:
-    name: pod lib lint
+  # The package exactly as `scripts/release.sh publish` checks it.
+  spm-package:
+    name: SwiftPM package (release check)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     concurrency:
-      group: ${{ needs.changes.outputs.code == 'true' && format('ci-{0}-lint', github.ref) || format('ci-skip-{0}-lint', github.run_id) }}
+      group: ${{ needs.changes.outputs.code == 'true' && format('ci-{0}-spm-package', github.ref) || format('ci-skip-{0}-spm-package', github.run_id) }}
       cancel-in-progress: false
-    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
-    timeout-minutes: 30
+    runs-on: macos-26
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-      - run: pod --version && pod lib lint
+      - run: sh scripts/release.sh spm HEAD
 
   lifecycle-debug:
     name: Lifecycle tests (debug)
@@ -268,7 +280,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
       - run: cd Flutter && flutter pub get

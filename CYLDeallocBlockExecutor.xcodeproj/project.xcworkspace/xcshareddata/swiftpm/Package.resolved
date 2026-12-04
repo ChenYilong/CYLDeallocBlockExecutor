@@ -1,0 +1,24 @@
+{
+  "originHash" : "c86e3161a969b807810972016cb57e336298c1bc6a8eb72ae1f28c46f0eef4ec",
+  "pins" : [
+    {
+      "identity" : "collectionviewclassifymenu-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ChenYilong/CollectionViewClassifyMenu-Swift.git",
+      "state" : {
+        "revision" : "23eda4cc9fa060d297f7e9e30e80c0d7fc4927c5",
+        "version" : "1.0.1"
+      }
+    },
+    {
+      "identity" : "cyltabbarcontroller-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ChenYilong/CYLTabBarController-Swift.git",
+      "state" : {
+        "revision" : "4bd4fe7203de6dc36c2c926e20c1f6efd8a301d8",
+        "version" : "1.100.2"
+      }
+    }
+  ],
+  "version" : 3
+}
