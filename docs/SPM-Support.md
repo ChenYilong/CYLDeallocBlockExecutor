@@ -238,3 +238,5 @@ Owner-ordered; the rubric and plan are the advisor's. Rows of the earlier rubric
 **Rescore 2026-12-04, plan step 2** (Example built from `fed6bc5`, own iOS 27.2 iPhone 18 Pro simulator): the style switch gives the flat tab bar and back, an expanded section and the long-press popover work, light and dark. Not checked: folding the section again. Flat subspec row 5 / 5, run-time row 6 / 7, **total 86 / 100.** Open: GitHub CI green on the head (8), Carthage downloads (2), metadata (2, not possible in SwiftPM), CocoaPods `:tag` consumer untested (1), the second fold tap (1).
 
 ![SwiftPM Example](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/spm-example-iphone18pro-ios27.2-fed6bc5.png)
+
+**Rescore 2026-12-04:** GitHub CI green on `3ee8634` (run 47251728054, every job): +8, **total 94 / 100.** Open: Carthage downloads (2), metadata (2, not possible in SwiftPM), CocoaPods `:tag` consumer untested (1), folding the section again (1).

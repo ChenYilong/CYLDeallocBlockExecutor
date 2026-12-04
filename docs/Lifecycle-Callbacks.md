@@ -1534,7 +1534,7 @@ CYLTabBarController uses SonarCloud Automatic Analysis: only `.sonarcloud.proper
 
 ## Task log: CI error "Multiple commands produce" in the Example build (2026-12-04)
 
-**TODO.** Prompt (verbatim): "修复ci错误error: Multiple commands produce '/Users/runner/work/_temp/dd-example/Build/Intermediates.noindex/CYLDeallocBlockExecutor.build/Debug-iphonesimulator/CYLDeallocBlockExecutor.build/Objects-normal/arm64/CYLDeallocBlockExecutor.SwiftFileList' https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/47245784395/job/144748721001#step:6:1"
+**DONE** (run 47251728054 on `3ee8634`: every job green, Xcode 26.6). Prompt (verbatim): "修复ci错误error: Multiple commands produce '/Users/runner/work/_temp/dd-example/Build/Intermediates.noindex/CYLDeallocBlockExecutor.build/Debug-iphonesimulator/CYLDeallocBlockExecutor.build/Objects-normal/arm64/CYLDeallocBlockExecutor.SwiftFileList' https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/47245784395/job/144748721001#step:6:1"
 
 Cause: the Example app target and the package target are both `CYLDeallocBlockExecutor` in a project and a package of that name, so Xcode 26.6 gives both the same intermediates folder. Local Xcode 27.2 builds without the error.
 
