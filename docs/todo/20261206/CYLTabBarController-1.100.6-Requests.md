@@ -8,7 +8,7 @@ From CYLDeallocBlockExecutor, after testing against CYLTabBarController 1.100.5.
 | :-- | :-- |
 | iOS Example, `CYLTabBarController-Swift` 1.100.5, clean build, Xcode 27.2 | built |
 | Same app on the iOS 27.2 simulator: Liquid Glass and flat tab bar, light and dark, tab switching | works ([screenshots](https://github.com/ChenYilong/ChenYilong/blob/master/CYLDeallocBlockExecutor/docs/assets/example-tabbar-1.100.5-iphone18pro-ios27.2.png)) |
-| Cold Swift package consumer, default traits | resolves CYLDeallocBlockExecutor-Swift 1.4.1 and lottie-spm 4.6.1; a `CYLTabBarController` subclass with the old capitalized keys compiles with deprecation warnings |
+| Cold Swift package consumer, default traits | resolves CYLDeallocBlockExecutor-Swift 1.4.1 and lottie-spm 4.6.1; a `CYLTabBarController` subclass with the old capitalized keys compiles with deprecation warnings, after one fix in this repository's own code (a `setViewControllers` call without `animated:`, which fails the same way against 1.100.2) |
 | Cold consumer, `traits: []`, a bar with `styleType: .flatDesign` | compiles (not run) |
 | Mini Program wrapper source: vendored lifecycle library | equal to this library's `MiniProgram/` at 1.4.1 |
 | Mini Program wrapper source: theme, resize, memory warning (old gap M11) | forwarded, and the `onResize` size fix is there (read, not run in DevTools) |

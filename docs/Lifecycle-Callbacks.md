@@ -1992,3 +1992,5 @@ Plan: pin 1.100.5 in the Example and TestDemo projects, build and run, then writ
 Status: **DONE** for the pin and the tests; the merge into `master` is open. The Example and TestDemo projects require 1.100.5. The Example builds and runs; [screenshots](https://github.com/ChenYilong/ChenYilong/blob/master/CYLDeallocBlockExecutor/docs/assets/example-tabbar-1.100.5-iphone18pro-ios27.2.png). Requests for 1.100.6: [CYLTabBarController-1.100.6-Requests.md](todo/20261206/CYLTabBarController-1.100.6-Requests.md) (nothing blocks).
 
 TestDemo does not build, and did not before this change: its project lists `.m` files that are not in the repository, and no Swift file of the folder. Not fixed.
+
+Open risk of this repository (also present with 1.100.2, which had the same dependency): the Example build warns `Conflicting identity for cyldeallocblockexecutor-swift` between its local `.example-packages/CYLDeallocBlockExecutor-Swift` override and the tab bar's remote `CYLDeallocBlockExecutor-Swift`, and says SwiftPM will make this an error in a future version. Not fixed.
