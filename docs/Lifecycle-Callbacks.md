@@ -1794,7 +1794,7 @@ Verified on this Mac (Xcode 27.2): `pod install` exit 0 (7 pods), then the `exam
 
 ## Task log: screen-focus events on the five other platforms, static (2026-12-05)
 
-Status: **TODO**.
+Status: **DONE in source, UNVERIFIED** on devices (`752ea07`; host suites passed). TODO: the owner verifies by hand, see [Test-Handoff.md](Test-Handoff.md).
 
 Prompt (verbatim, owner):
 
