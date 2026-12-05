@@ -1822,3 +1822,7 @@ Prompt (verbatim, owner): "CI PASSED , THEN 合并 PR #55,打 1.4.1 tag". In Eng
 - Written after the merge and tag, not before: a push to `release/1.4.1` would have changed the tested head.
 
 Status: TODO until the Release run and the mirror tag are verified.
+
+### Release 1.4.1 verified (2026-12-05)
+
+Status: **DONE** (supersedes the TODO above). Release run 47469291831: every step succeeded, including the SwiftPM source mirror and the cold consumer build. GitHub Release `1.4.1` carries `CYLDeallocBlockExecutor.xcframework.zip`. `CYLDeallocBlockExecutor-Swift` has the tag `1.4.1` (`6461df5`).
