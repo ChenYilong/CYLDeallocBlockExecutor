@@ -51,8 +51,9 @@ if ! git diff --cached --quiet; then
 fi
 git remote get-url origin > /dev/null 2>&1 || git remote add origin "$MIRROR_URL"
 git tag -a "$TAG" -m "Mirror of CYLDeallocBlockExecutor $TAG ($SHA)"
-"${GIT[@]}" push -q origin "HEAD:refs/heads/master" "refs/tags/$TAG"
-if command -v gh > /dev/null 2>&1 && ! gh release view "$TAG" --repo "${MIRROR_URL%.git}" > /dev/null 2>&1; then
+"${GIT[@]}" push -q --atomic origin "HEAD:refs/heads/master" "refs/tags/$TAG"
+# A GitHub Release only for a GitHub mirror (a test mirror is a local repository).
+if [[ "$MIRROR_URL" == https://github.com/* ]] && command -v gh > /dev/null 2>&1 && ! gh release view "$TAG" --repo "${MIRROR_URL%.git}" > /dev/null 2>&1; then
   gh release create "$TAG" --repo "${MIRROR_URL%.git}" --verify-tag --title "$TAG" \
     --notes "Source mirror of CYLDeallocBlockExecutor $TAG ($SHA). Notes: https://github.com/ChenYilong/CYLDeallocBlockExecutor/releases/tag/$TAG"
 fi
