@@ -1869,3 +1869,16 @@ Prompt (verbatim, owner):
 English: keep removing `pod lint` from the CI flow and replace it with equivalent Swift Package Manager checks.
 
 Found: `release/1.4.1` already runs no `pod lint`; only `master` still does. Done here: the parity guard now covers more of what the lint checked (`docs/SPM-Support.md`, "Parity guard extended"). This entry was written after the change, in the same commit.
+
+## Task log: keep replacing `pod lib lint` with SwiftPM checks; unblock CI (2026-12-05)
+
+Status: TODO.
+
+Prompt (verbatim, owner):
+
+> ci
+>  流程继续移除pod lint 替换位 swift spm 等效流程检查。如果发现是master分支造成ci流程阻塞，在经过advisor同意后可以直接修改master 分支代码。全力保证spm迁移成功，保证ci流程顺利
+
+In English: keep removing `pod lint` from the CI flow and replace it with equivalent SwiftPM checks. If `master` is what blocks CI, `master` may be changed directly once the advisor agrees. Make sure the SwiftPM migration succeeds and CI runs smoothly.
+
+Checked first: `master` (`0cd5f33`) runs no `pod` command in its workflows, scripts or `Tests/`, and no run since the merge failed, so `master` is not blocking and is not changed. The remaining SwiftPM work is on this branch, which had no pull request. Plan: check it against pull request 57, open a pull request into `master`, watch its CI and fix failures here. Merging stays with the owner.
