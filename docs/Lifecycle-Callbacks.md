@@ -1934,3 +1934,15 @@ Status: TODO until the Release run and the mirror tag are verified.
 ### Release 1.4.1 verified (2026-12-05)
 
 Status: **DONE** (supersedes the TODO above). Release run 47469291831: every step succeeded, including the SwiftPM source mirror and the cold consumer build. GitHub Release `1.4.1` carries `CYLDeallocBlockExecutor.xcframework.zip`. `CYLDeallocBlockExecutor-Swift` has the tag `1.4.1` (`6461df5`).
+
+## Task log: fix the open TODOs, source defects first (2026-12-05)
+
+Status: TODO.
+
+Prompt (verbatim, owner): "fix todo". In English: fix the TODOs.
+
+Scope chosen by the session (the owner may change it): the source defects the handoff of week 1 of December puts first and that this Mac can run: iOS F8, teardown mid-scroll, F14, F17; the missing Flutter M1 / M2 test. Not in scope: anything the handoff marks as an owner decision, real devices, Android and HarmonyOS device items, and the shared key space of lifecycle and custom blocks (no decision).
+
+Requirements: a failing test first where the code is testable; fix the library before examples; mark the handoff lines done only for what was run.
+
+Branch `fix/handoff-defects`, from `feat/spm-split-example` (pull request 58), which holds the M1 / M2 fix.
