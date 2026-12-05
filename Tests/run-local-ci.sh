@@ -43,7 +43,7 @@ export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.version GIT_CONFIG_VALUE_0=HTTP/
 job spm-release sh scripts/release.sh spm HEAD
 job carthage bash -c 'set -e; carthage build --no-skip-current --use-xcframeworks --platform iOS; ls Carthage/Build/CYLDeallocBlockExecutor.xcframework'
 rm -rf "$BASE/repo/Carthage"
-job example bash -c 'set -e; xcodebuild build -project CYLDeallocBlockExecutor.xcodeproj -scheme CYLDeallocBlockExecutor-Example -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO -derivedDataPath "$0/dd-example"' "$BASE"
+job example bash -c 'set -e; xcodebuild build -project CYLDeallocBlockExecutor-Example.xcodeproj -scheme CYLDeallocBlockExecutor-Example -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO -derivedDataPath "$0/dd-example"' "$BASE"
 job flutter-ios bash -c 'set -e; export PATH="$HOME/develop/flutter/bin:$PATH"; cd Flutter/example; flutter build ios --simulator --debug; test ! -e ios/Podfile'
 if U=$(new_sim cyl-cdbe-lifecycle); then
   for c in debug release; do job "lifecycle-$c" env CYL_TEST_CONFIGURATION=$c bash Tests/run-lifecycle-tests.sh "$U"; done

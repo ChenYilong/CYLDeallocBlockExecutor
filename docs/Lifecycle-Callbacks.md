@@ -1809,6 +1809,97 @@ tag or branch" note of 2026-12-03, whose condition (all pods published) cannot b
 
 Verified on this Mac (Xcode 27.2): `pod install` exit 0 (7 pods), then the `example` job's `xcodebuild` command: `** BUILD SUCCEEDED **`.
 
+## Task log: continue the TODOs of the handoff (2026-12-04)
+
+Status: **DONE in source, not run**; one task below is **TODO and blocked**.
+
+Prompt (verbatim, owner): "根据交接文档继续完成todo"
+
+Done on a Linux session (no Flutter SDK, no device, no macOS), from `docs/todo/20261201/Next-Get-CI-Green-Release-1.4.1-Fix-Open-iOS-And-Flutter-Bugs.md` section 5:
+
+- **Android M3:** `Android/scripts/gradle.sh` now runs the project's wrapper (Gradle 8.14.3) and keeps `JAVA_HOME` if set, else looks for a JDK 17. Only `bash -n` was run; the wrapper was not downloaded here.
+- **Flutter M2:** `_willDisappear` clears the pending appear, so a pop before the push ends no longer sends `viewDidAppear` after `viewDidDisappear`.
+- **Flutter M1:** `didPush` waits for the first frame before it reads the route animation, so under `MaterialApp` `viewDidAppear` waits for the end of the transition. Not run: `flutter test` was not available. TODO a macOS or Windows session runs `flutter test` in `Flutter/` and adds a test that pushes a 300 ms route under `MaterialApp` and pops at 50 ms (the probe of the 2026-11-29 notes).
+
+Left to others (owner, macOS or a device): CI of PR #55, merge, tag, F8, F14, F17, the teardown mid-scroll fix, real devices.
+
+### TODO (blocked): merge five Android search libraries into one Kotlin project
+
+Prompt (verbatim, owner, abridged to the task steps): "注意本任务仅仅修改android代码，不要改iOS代码。在本项目中新建文件夹命名为 android ，下面的代码 每一个仓库 创建一个文件夹，并创建第四个文件夹命名为merged https://github.com/lapism/search https://github.com/MiguelCatalan/MaterialSearchView https://github.com/yechaoa/MaterialDesign https://github.com/android-cjj/MaterialSearchView https://github.com/iammert/MultiSearchView 第二步骤：…全部翻译为kotlin语言。第三步骤：…合并为一个项目，保留所有api接口，并将example合并为一个。使用CYLTabBarController 的android端tabbar 作为展示的功能划分…一个example一个tabbaritem区分。第四步骤：在docs…列出iOS端所有的公开api，第二列，列出…merged文件夹下所有的公开api的对应项。第五步，将缺失…API对齐。在该表格未对齐的地方标注TODO…第六步骤：将iOS端的example全部移植到merged文件夹…并截图更新文档，readme 在android章节。"
+
+Status: **TODO, not started.** Blockers found:
+
+- The five source repositories are outside the GitHub scope of the sessions that work here (only this repository is reachable), so they cannot be cloned or read.
+- `Android/` already exists with a capital A; the requested lower-case `android` folder would collide with it on case-insensitive disks (the same reason `feat/lifecycle-callbacks-android` must never be merged). The owner decides the folder name.
+- The five libraries carry their own licences (copying and translating them into this repository needs the owner's approval), and the iOS side of this repository has no search API to put in the "iOS public API" column; the owner decides which iOS library is meant (CYLSearchViewController?).
+- Screenshots go to the image repository (`assets` rule), which a cloud session cannot push to.
+
+Steps once unblocked: (1) folders per repository plus `merged`; (2) Kotlin translation; (3) merge with one example, one CYLTabBarController tab item per example, CYLTabBarController through a commit reference or a local path; (4) API table in `docs/` with the iOS column first; (5) align and score each new API, TODO in unaligned cells; (6) port the iOS Example, screenshots, README Android chapter.
+
+## Task log: SPM to-dos from a Linux session (2026-12-04)
+
+Status: **TODO** (Carthage split under test); the first three items are DONE.
+
+Prompts (verbatim, owner, in order):
+
+> 修复ci error https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/47257684189/job/144789092576#step:6:1
+
+> 授权你修改所有分支代码 继续完成spm相关 todo
+
+> 给 Linux 上装 Swift 工具链：SwiftPM 的 manifest 解析和依赖解析在 Linux 上可用，能验证 Package.swift，虽然编译不了 UIKit。继续完成spm相关todo
+
+> 使用刚刚下载的 spm相关工具 继续完成spm相关todo
+
+- DONE: the failing run was pull request 56 (old `pod install` step); `release/1.4.1` was merged into `win/launch-picture-nonios` (`283d7f0`). The only conflict was two appended task logs.
+- DONE: Swift 6.0.3 on Linux; manifest, parity, `from:` resolve checks recorded in `docs/SPM-Support.md`.
+- Environment note: the session environment `cyldeallocblockexecutor-swift` allows only `download.swift.org` (plus package registries).
+- TODO: split the Example out of `CYLDeallocBlockExecutor.xcodeproj` so Carthage downloads nothing. It cannot be built on Linux; GitHub's macOS CI is the only check, on a separate branch. If Carthage still downloads the packages after the split, the split is not adopted and the row stays 3 / 5.
+
+## Task log: SPM macOS checks on the Example split (2026-12-05)
+
+Status: **DONE** for what this Mac can run (results in `docs/SPM-Support.md`). Open: opening the project in the Xcode window (a person), and the Xcode 26.x resolution (no Xcode 26.x here).
+
+Context: the owner pasted a cloud session's report of the task it forwarded to a macOS session of this repository. Branch `feat/spm-split-example`.
+
+Requirements: the four steps below; append results to `docs/SPM-Support.md`; commit on the branch; reply to the cloud session. No merge, tag or release; pull request 55 is not touched.
+
+Prompt (verbatim, the task steps of the pasted report):
+
+> **第一条(给 Mac 上这个仓库的会话)要求它做:**
+> 1. 在 Xcode 里打开新的 `CYLDeallocBlockExecutor-Example.xcodeproj`,确认没有缺少引用的提示,用自己的模拟器构建并运行;再确认原工程的 Framework 目标能构建。
+> 2. 在 Example 里把展开的分组再折叠一次,Liquid Glass 和 flat 各一次,截图放到图片仓库。
+> 3. 做一个 CocoaPods 使用者(`:git` 加 `:tag => '1.4.0'`),记录结果。
+> 4. 如果装了 Xcode 26.x,做一次干净的 SwiftPM 解析,记录 `xcrun swift --version`、`du -sk repositories artifacts`,以及有没有下载 lottie-spm 和 rive-ios。
+> - 它把结果追加到 `docs/SPM-Support.md`,提交到 `feat/spm-split-example`,再回消息给我。我在消息里写明了不合并、不打 tag、不发布、不动 #55。
+
+English: (1) open the new Example project in Xcode, check there are no missing references, build and run on your own simulator; check that the framework target of the original project builds. (2) Fold an expanded section again, once in Liquid Glass and once in flat; screenshots go to the image repository. (3) Make a CocoaPods consumer (`:git` with `:tag => '1.4.0'`) and record the result. (4) If Xcode 26.x is installed, do a clean SwiftPM resolution and record `xcrun swift --version`, `du -sk repositories artifacts`, and whether lottie-spm and rive-ios were downloaded.
+
+## Task log: SwiftPM equivalent of `pod lib lint` (2026-12-05)
+
+Status: **DONE** for the guard. Open (owner): merge pull request 55, which removes `pod lib lint` from `master`.
+
+Prompt (verbatim, owner):
+
+> ci
+>  流程继续移除pod lint 替换位 swift spm 等效流程检查
+
+English: keep removing `pod lint` from the CI flow and replace it with equivalent Swift Package Manager checks.
+
+Found: `release/1.4.1` already runs no `pod lint`; only `master` still does. Done here: the parity guard now covers more of what the lint checked (`docs/SPM-Support.md`, "Parity guard extended"). This entry was written after the change, in the same commit.
+
+## Task log: keep replacing `pod lib lint` with SwiftPM checks; unblock CI (2026-12-05)
+
+Status: TODO.
+
+Prompt (verbatim, owner):
+
+> ci
+>  流程继续移除pod lint 替换位 swift spm 等效流程检查。如果发现是master分支造成ci流程阻塞，在经过advisor同意后可以直接修改master 分支代码。全力保证spm迁移成功，保证ci流程顺利
+
+In English: keep removing `pod lint` from the CI flow and replace it with equivalent SwiftPM checks. If `master` is what blocks CI, `master` may be changed directly once the advisor agrees. Make sure the SwiftPM migration succeeds and CI runs smoothly.
+
+Checked first: `master` (`0cd5f33`) runs no `pod` command in its workflows, scripts or `Tests/`, and no run since the merge failed, so `master` is not blocking and is not changed. The remaining SwiftPM work is on this branch, which had no pull request. Plan: check it against pull request 57, open a pull request into `master`, watch its CI and fix failures here. Merging stays with the owner.
+
 ## Task log: screen-focus events on the five other platforms, static (2026-12-05)
 
 Status: **DONE in source, UNVERIFIED** on devices (`752ea07`; host suites passed). TODO: the owner verifies by hand, see [Test-Handoff.md](Test-Handoff.md).
