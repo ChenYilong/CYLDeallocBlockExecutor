@@ -1771,6 +1771,23 @@ Decision table, run locally with a stub of `gh` that lists the green commits, on
 | `workflow_dispatch` | `code=true` |
 
 shellcheck of both scripts and YAML parsing of `ci.yml` pass. Not yet shown: the GitHub runs (a code run, then a documents-only push on top of it with `changes` passed and every other job `skipped`). Required checks: the job names are unchanged; which checks the branch rules require is the owner's decision (the job names are `changes (documents only?)`, `shellcheck`, `SPM + Example build`, `SPM remote consumer (cold, by revision)`, `Carthage`, `pod lib lint`, `Lifecycle tests (debug)`, `Lifecycle tests (release)`, `Node suites (React Native, HarmonyOS, Mini Program)`, `Android (core and binding)`, `Flutter (analyze and test)`).
+
+## Task log: handoff to the next developer, week 1 of December (2026-12-04)
+
+Status: **DONE** when the pull request is open; merging stays with the owner.
+
+Prompts (verbatim, owner):
+
+> 我现在要离职，我要把这个项目的开发工作交给下一个同事，请你写一份全英文交接文档。放进docs的todo文件夹，如果没有就新建。在todo 文件夹下新建一个文件夹，文件名规则为 ： 年月第几周 ，举例说明：20261104 表示2026年11月的第四周。首先你要查到我们现在在本月的哪一周，然后再新建文件夹。如果该文件夹已经存在则无须新建文件夹。文件夹新建好后创建文档，注意这个文件夹下只能有一个文件，你如果发现已经有文件，你要进入文件追加内容，而非再新建文件。文档名为本次交接任务的重点todo项的提炼内容总结，需要标题告诉下一个同事，你接下来重点做什么。文档内容要写入目前项目所有todo。并要求advisor对目前项目进度打分，以及距离发布标准，百分制打分，能得多少分以及miss point在哪里。事无巨细，todo 重大缺陷，还没做决定的一些问题都要记录下。给出表格，第一列 本项目所有处于open 状态的分支地址，第二列以及每个分支的进度百分比评估，第三列todo项。
+>
+> 再给出表格，本项目中所有bug 列表，以及为什么没有修，以及修复计划，修复思路，以及相关文档地址。立即推送到本分支。由于仅仅是文档，修复，没有代码风险。文档好后，把基于分支的，我能直接访问的GitHub https开头的链接发给我，我转发给同事，以完成交接工作。
+
+> 提交所有本地未提交的内容，提交pr，并加入交接文档。标注todo
+
+English: write an all-English handoff in `docs/todo/<year><month><week>` with every TODO, advisor scores, a table of open branches and a table of bugs; push it; commit everything not yet committed locally, open a pull request that includes the handoff, and mark the TODOs.
+
+Result: [handoff](todo/20261201/Next-Get-CI-Green-Release-1.4.1-Fix-Open-iOS-And-Flutter-Bugs.md). The only uncommitted files were the two HarmonyOS `oh-package-lock.json5` files; they are committed separately.
+
 ## Task log: release 1.4.1 to test the release script (2026-12-04)
 
 **TODO (waits for the merge, then the tag).** Prompt (verbatim): "我已经添加SWIFT_MIRROR_TOKEN 请发布一个小版本，对镜像的库-Swift版本也发布一个对应版本，测试本仓库发布脚本的可行性。".
