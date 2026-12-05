@@ -61,6 +61,34 @@ void main() {
     onInit = null;
   });
 
+  Future<NavigatorState> pushSlowPage(WidgetTester tester) async {
+    await tester.pumpWidget(app(const Text('home')));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.push(MaterialPageRoute<void>(builder: (_) => const Page()));
+    await tester.pump();
+    return navigator;
+  }
+
+  testWidgets('M1: under MaterialApp, viewDidAppear waits for the end of the push', (tester) async {
+    await pushSlowPage(tester);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(log, contains('viewWillAppear/afterSuper'));
+    expect(log, isNot(contains('viewDidAppear/afterSuper')), reason: 'the transition is still running');
+    await tester.pumpAndSettle();
+    expect(log.where((l) => l == 'viewDidAppear/afterSuper'), hasLength(1));
+  });
+
+  testWidgets('M2: a pop before the push ends sends no viewDidAppear after viewDidDisappear', (tester) async {
+    final navigator = await pushSlowPage(tester);
+    await tester.pump(const Duration(milliseconds: 50));
+    navigator.pop();
+    await tester.pumpAndSettle();
+    final gone = log.indexOf('viewDidDisappear/afterSuper');
+    expect(gone, isNot(-1));
+    expect(log.sublist(gone + 1), isNot(contains('viewDidAppear/afterSuper')));
+    expect(log.where((l) => l == 'viewDidDisappear/afterSuper'), hasLength(1));
+  });
+
   testWidgets('initState: timings bracket super, load and move events fire',
       (tester) async {
     await tester.pumpWidget(app(const Page()));
