@@ -1994,3 +1994,15 @@ Status: **DONE** for the pin and the tests; the merge into `master` is open. The
 TestDemo does not build, and did not before this change: its project lists `.m` files that are not in the repository, and no Swift file of the folder. Not fixed.
 
 Open risk of this repository (also present with 1.100.2, which had the same dependency): the Example build warns `Conflicting identity for cyldeallocblockexecutor-swift` between its local `.example-packages/CYLDeallocBlockExecutor-Swift` override and the tab bar's remote `CYLDeallocBlockExecutor-Swift`, and says SwiftPM will make this an error in a future version. Not fixed.
+
+## Task log: a release tags both repositories (2026-12-06)
+
+Status: TODO.
+
+Prompt (verbatim, owner):
+
+> 检查发布脚本，完成修复 打tag也需要自动给两端同打tag 避免出现类似这样的情况，记得我说的打tag是两个都要打 包含镜像 swift库：Hi, macOS/CYLSearchViewController: 任务记录已提交 (1edfa7e)。cyltabbar 已经有tag 1.100.5 tag ，但cyl tab bar 的 SwiftPM 镜像还没有 1.100.5 tag，
+
+English: check the release script and fix it. Tagging must tag both ends automatically, so that a case like the quoted one (CYLTabBarController had the tag 1.100.5 while its SwiftPM mirror did not) cannot happen. "A tag" means both repositories, the Swift mirror included.
+
+Plan: `release.sh tag` and `release.sh check-tags`; mirror step earlier in the workflow (as a patch); test against local bare repositories only; no real tag.
