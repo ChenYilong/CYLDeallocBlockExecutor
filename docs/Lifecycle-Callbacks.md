@@ -1809,3 +1809,16 @@ Test-ready gate (set by the advisor): (1) code, example hook where events are li
 ## Task log: watch CI for three hours and fix failures (2026-12-05)
 
 Status: **DONE**. Prompt (verbatim, owner): "watch ci for 3 hour and keep fix ci error". Head `167c746` of pull request 57: all 12 GitHub checks passed and the local run passed; no CI failure to fix. The watch ended early because nothing was left to run. This entry was written at the end, not before the task, so that a document push did not queue a second run.
+
+## Task log: merge pull request 55 and tag 1.4.1 (2026-12-05)
+
+Prompt (verbatim, owner): "CI PASSED , THEN 合并 PR #55,打 1.4.1 tag". In English: CI passed; then merge PR #55 and tag 1.4.1.
+
+- Checked first: all 12 checks green on `b59d6dd`; `master` was an ancestor of `release/1.4.1`.
+- Merge commit `0cd5f33` made locally with `--no-ff` (parents `1191563`, `b59d6dd`; tree identical to `b59d6dd`) and pushed to `master`. The GitHub merge tool is blocked by a hook, because it writes the commit message on the server.
+- Annotated tag `1.4.1` on `0cd5f33`, pushed alone. It started Release run 47469291831.
+- Pull request 57 retargeted to `master`.
+- No branch was deleted.
+- Written after the merge and tag, not before: a push to `release/1.4.1` would have changed the tested head.
+
+Status: TODO until the Release run and the mirror tag are verified.
