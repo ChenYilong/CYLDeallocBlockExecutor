@@ -100,35 +100,35 @@ final class CYLDemoMenuViewController: UIViewController {
         tagList.reloadMenuData()
     }
 
-    /// The two looks of the "example" rule, through the public style API: Liquid Glass tags (CYLTagBackgroundStyle) or
-    /// flat opaque tags. Every color follows the appearance: dark text on the light gradient, light text on the dark one.
+    /// The two looks of the "example" rule, through the public style API. Liquid Glass is the library's default glass: no
+    /// fill, border, corner radius or elevation is set on it, because each would cover the glass. Flat sets opaque tags.
+    /// Every color follows the appearance: dark text on the light gradient, light text on the dark one.
     static func applyStyle(to style: CYLMenuStyle, liquidGlass: Bool) {
         let adaptive = CYLDemoStyle.adaptive
         let white = { (alpha: CGFloat) in UIColor(white: 1, alpha: alpha) }
+        let appearances = [style.normalAppearance, style.selectedAppearance, style.disabledAppearance]
         style.backgroundStyle = liquidGlass ? .liquidGlass : .flat
-        style.backgroundColor = .clear
-        // The section cards let the gradient through (the default card is opaque): glass in the glass look, a
-        // translucent panel in the flat one.
         style.sectionBackgroundStyle = liquidGlass ? .liquidGlass : .flat
-        style.sectionBackgroundColor = adaptive(white(liquidGlass ? 0.35 : 0.55), white(liquidGlass ? 0.04 : 0.08))
+        style.backgroundColor = .clear
         style.headerTextColor = CYLDemoStyle.text
         style.foldControlColor = CYLDemoStyle.text
         style.moreButtonColor = CYLDemoStyle.text
-        let navy = CYLDemoStyle.rgb(0x00033F)
-        let fill = adaptive(white(liquidGlass ? 0.45 : 1), navy.withAlphaComponent(liquidGlass ? 0.35 : 1))
-        // A thin edge: faint on glass and in light mode, the bright accent on a flat tag in dark mode.
-        let edge = liquidGlass
-            ? adaptive(UIColor(white: 0, alpha: 0.12), white(0.35))
-            : adaptive(UIColor(white: 0, alpha: 0.12), CYLDemoStyle.rgb(0x00FFBC))
-        for appearance in [style.normalAppearance, style.selectedAppearance, style.disabledAppearance] {
-            appearance.backgroundColor = fill
+        for appearance in appearances {
             appearance.textColor = CYLDemoStyle.text
             appearance.iconColor = CYLDemoStyle.text
+        }
+        guard !liquidGlass else { return }
+        // Flat: a translucent panel lets the gradient through (the default card is opaque), with opaque tags on it.
+        style.sectionBackgroundColor = adaptive(white(0.55), white(0.08))
+        let fill = adaptive(white(1), CYLDemoStyle.rgb(0x00033F))
+        // A thin edge: faint in light mode, the bright accent in dark mode.
+        let edge = adaptive(UIColor(white: 0, alpha: 0.12), CYLDemoStyle.rgb(0x00FFBC))
+        for appearance in appearances {
+            appearance.backgroundColor = fill
             appearance.borderColor = edge
             appearance.borderWidth = 1
-            appearance.cornerRadius = liquidGlass ? 16 : 6
+            appearance.cornerRadius = 6
         }
-        style.elevation = liquidGlass ? 2 : 0
     }
 
     /// The labeled switch in the navigation bar: on is Liquid Glass (the default), off is flat.
