@@ -678,6 +678,44 @@ func runObservableTests(window: UIWindow) {
     check(log == ["pause", "resume"], "a flick resumes once the deceleration is over, without another offset change", "\(log)")
     flick.removeFromSuperview()
 
+    // Teardown mid-scroll: a scroll view that leaves its window while dragged or decelerating never reports the end by itself,
+    // so the observer sends it once; a global pause always gets its resume.
+    for decelerates in [false, true] {
+        CYLLifecycleCenter.reset()
+        log = []
+        let torn = FlickScrollView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        host.addSubview(torn)
+        CYLLifecycleCenter.addCallback(for: .scrollWillBeginDragging) { _, _, _ in log.append("pause") }
+        CYLLifecycleCenter.addCallback(for: .scrollDidEndScrolling) { _, _, _ in log.append("resume") }
+        let tornObserver = CYLLifecycleSources.scrollObserver(of: torn)
+        tornObserver.dragBegan()
+        if decelerates {
+            torn.fakeDecelerating = true
+            tornObserver.dragEnded()
+            spin(0.1)
+        }
+        torn.removeFromSuperview()
+        let name = decelerates ? "decelerating" : "dragging"
+        check(log == ["pause", "resume"] && !CYLLifecycleCenter.isUserScrolling,
+              "teardown while \(name): the global pause gets its resume", "\(log)")
+        torn.fakeDecelerating = false
+        tornObserver.dragEnded()
+        spin(0.1)
+        check(log == ["pause", "resume"], "teardown while \(name): the end is sent once", "\(log)")
+    }
+
+    // A global observer cancelled by an earlier one during a dispatch does not run in that dispatch, as on the ports.
+    CYLLifecycleCenter.reset()
+    log = []
+    var cancelledLater: UInt = 0
+    CYLLifecycleCenter.addCallback(forCustomEvent: "f8") { _, _, _ in
+        log.append("first")
+        CYLLifecycleCenter.cancelCallback(identifier: cancelledLater)
+    }
+    cancelledLater = CYLLifecycleCenter.addCallback(forCustomEvent: "f8") { _, _, _ in log.append("cancelled") }
+    NSObject().cylPostLifecycleEvent("f8")
+    check(log == ["first"], "global observers: cancelled during a dispatch does not run", "\(log)")
+
     // A global scroll observer added while the page is already on screen (the app switches the option on later) observes it at once.
     CYLLifecycleCenter.reset()
     log = []
