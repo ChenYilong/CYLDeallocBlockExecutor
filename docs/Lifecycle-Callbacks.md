@@ -1986,3 +1986,9 @@ Prompt (verbatim, owner):
 English: move CYLTabBarController to the tag 1.100.5 and merge ("合并"). Keep testing to find where CYLTabBarController needs to help. 1.100.6 is expected today; after testing, give me a prompt so that it supports your needs in 1.100.6.
 
 Plan: pin 1.100.5 in the Example and TestDemo projects, build and run, then write the request list. What "合并" covers is asked in the reply; nothing is merged into `master` before that.
+
+### Result: CYLTabBarController 1.100.5 (2026-12-06)
+
+Status: **DONE** for the pin and the tests; the merge into `master` is open. The Example and TestDemo projects require 1.100.5. The Example builds and runs; [screenshots](https://github.com/ChenYilong/ChenYilong/blob/master/CYLDeallocBlockExecutor/docs/assets/example-tabbar-1.100.5-iphone18pro-ios27.2.png). Requests for 1.100.6: [CYLTabBarController-1.100.6-Requests.md](todo/20261206/CYLTabBarController-1.100.6-Requests.md) (nothing blocks).
+
+TestDemo does not build, and did not before this change: its project lists `.m` files that are not in the repository, and no Swift file of the folder. Not fixed.

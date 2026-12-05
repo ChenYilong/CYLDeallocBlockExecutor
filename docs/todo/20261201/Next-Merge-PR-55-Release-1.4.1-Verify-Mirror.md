@@ -115,7 +115,7 @@ Percentage = progress to "merged and verified". "review" = not measurable until 
 - [ ] Fold the expanded tag section again on a simulator (not tested).
 - [ ] Test a CocoaPods consumer with `:git` and `:tag`.
 - [ ] Decide on the Carthage download cost (bug table).
-- [ ] When tab bar mirror 1.100.3 is published, check product names, default trait and flat design sources.
+- [x] When tab bar mirror 1.100.3 is published, check product names, default trait and flat design sources. Done 2026-12-06 at 1.100.5: default trait `Lottie`, flat design sources in the `CYLTabBarController` target.
 
 ### Platforms (from the [2026-11-26 handoff](../20261104/Next-Merge-Open-PRs-Release-1.4.0-Run-Mini-Program-DevTools.md); not rechecked on 2026-12-04 unless said)
 
