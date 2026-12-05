@@ -1,5 +1,5 @@
 // Device check page: one block per event on the page's registry, logged to the console (tag CYL) and on screen.
-const { withLifecycle, LifecycleRegistry, LifecycleCenter, LifecycleEvent } = require('../../cyl/index')
+const { withLifecycle, LifecycleRegistry, LifecycleCenter, LifecycleEvent, dispatchTouchStart } = require('../../cyl/index')
 
 const rows = []
 for (let i = 0; i < 60; i++) rows.push(i)
@@ -37,6 +37,9 @@ const options = withLifecycle({
   },
   // The same call the wx.onThemeChange handler makes; run-devtools.mjs uses it (DevTools has no automator theme switch).
   cylTheme(theme) { this.cylController.themeChanged(theme) },
+  // The head is the owner's area: a touch elsewhere on the page logs didTouchOutside.
+  ownerTouch(e) { this.cylController.ownerTouchStart(e) },
+  rootTouch(e) { dispatchTouchStart(e) },
   goSecond() { wx.navigateTo({ url: '/pages/second/second' }) },
 })
 

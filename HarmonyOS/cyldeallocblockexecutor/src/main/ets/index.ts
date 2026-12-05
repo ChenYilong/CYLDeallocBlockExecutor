@@ -6,5 +6,5 @@ export type { CenterOptions, KeyOptions } from './center';
 export type { AddOptions, CustomOptions, DeallocOptions } from './registry';
 export { LifecycleEvent, LifecycleTiming, allTimings } from './types';
 export type { Insets, LifecycleCallback, LifecycleInfo } from './types';
-export { LifecycleController } from './controller';
-export type { Rect } from './controller';
+export { LifecycleController, applicationDidBecomeActive, dispatchTouchStart } from './controller';
+export type { Rect, TouchStart } from './controller';

@@ -2,6 +2,7 @@ import { AbilityConstant, Configuration, ConfigurationConstant, UIAbility, Want 
 import { BusinessError } from '@kit.BasicServicesKit';
 import { window } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
+import { applicationDidBecomeActive } from 'cyldeallocblockexecutor';
 
 export default class EntryAbility extends UIAbility {
   static win: window.Window | undefined = undefined;
@@ -38,6 +39,18 @@ export default class EntryAbility extends UIAbility {
   static deliverMemoryLevel(level: number): void {
     hilog.info(0x0000, 'CYL', 'deliverMemoryLevel level=%{public}d', level);
     if (EntryAbility.memoryHook !== undefined) EntryAbility.memoryHook(level);
+  }
+
+  private wasInBackground: boolean = false;
+
+  onBackground(): void {
+    this.wasInBackground = true;
+  }
+
+  onForeground(): void {
+    // Not at launch: only a return from the background is an activation.
+    if (this.wasInBackground) applicationDidBecomeActive();
+    this.wasInBackground = false;
   }
 
   onMemoryLevel(level: AbilityConstant.MemoryLevel): void {

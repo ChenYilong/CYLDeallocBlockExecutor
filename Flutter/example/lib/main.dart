@@ -64,11 +64,14 @@ class _ListPageState extends State<ListPage> with CYLLifecycleMixin<ListPage> {
           ),
         ],
       ),
-      body: layoutLifecycle(
-        child: scrollLifecycle(
-          child: ListView.builder(
-            itemCount: 400,
-            itemBuilder: (context, i) => ListTile(title: Text('row $i')),
+      // A touch outside the list (the app bar) logs `didTouchOutside`.
+      body: touchOutsideLifecycle(
+        child: layoutLifecycle(
+          child: scrollLifecycle(
+            child: ListView.builder(
+              itemCount: 400,
+              itemBuilder: (context, i) => ListTile(title: Text('row $i')),
+            ),
           ),
         ),
       ),

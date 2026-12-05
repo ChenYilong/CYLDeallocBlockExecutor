@@ -136,3 +136,61 @@ Row 7: the Android binding reports a trim only from `TRIM_MEMORY_RUNNING_CRITICA
 DevTools on that machine needs `MiniProgram/example/no-happy-eyeballs-proxy.mjs` as its manual proxy (the timeout finding of 2026-11-27) and `cli auto --trust-project` started through a shell.
 
 Bucket (c), owner only, not handed out: the 1.4.0 tag and `pod trunk push`, merge order of #27 to #33, real devices, and the Mini Program load problem's cause (it is gone, not traced). With rows 1 to 8 passed the estimate is iOS 97, Android 100, HarmonyOS 98, Flutter 100, React Native 100, Mini Program 99; 100 everywhere needs the owner steps.
+
+## Test hand-over, one batch: screen-focus events (2026-12-05)
+
+Code under test: `752ea07` on `feat/screen-focus-events-ports`. Every platform stays **UNVERIFIED** until the owner has checked it.
+
+### Test-ready gate (set by the advisor)
+
+Met: code, example hooks and tests on five platforms; table cells marked; no-device checks pass; one pushed SHA.
+
+### Host batch, run on the Mac (no device, no emulator)
+
+| Platform | Command | Result |
+| :-- | :-- | :-- |
+| Android core, binding (JVM) | `./gradlew :core:test :binding:testDebugUnitTest` (JDK 17) | 49 and 14 passed |
+| Flutter | `flutter test`, `flutter analyze` | 47 passed, no issues (first run 46 of 47: the new test page had no hit-testable background) |
+| React Native | `npm test`, `npm run typecheck` | 60 passed, no errors |
+| HarmonyOS | `npm test`, `npm run typecheck` | 51 passed, no errors |
+| Mini Program | `npm test` | 69 passed |
+
+The HarmonyOS `.ets` files (example page, ability) were **not compiled**: no hvigor build. No Windows session was online.
+
+### Manual checks (owner)
+
+On every platform's example, read the event log:
+
+1. Open the example, send the app to the background, bring it back: `appDidBecomeActiveOnScreen` appears **once**; not at launch.
+2. Touch outside the owner: `didTouchOutside` appears. Touch inside: it does not.
+
+| Platform | Owner area in the example | Touch here for "outside" | Run |
+| :-- | :-- | :-- | :-- |
+| Android | first button | anywhere else | `./gradlew :example:installDebug`, `adb logcat -s CYL` |
+| Flutter | the list | the app bar | `cd Flutter/example && flutter run` |
+| React Native | the list on Home | the buttons above it | `ReactNative/example`, `adb logcat -s ReactNativeJS` |
+| HarmonyOS | the list | the title or log area | DevEco Studio, `hilog` tag `CYL` |
+| Mini Program | the head (button and counters) | the rows | DevTools, console `CYL` (run `sync.sh` first) |
+
+### Known limits to check
+
+- Android: a pause without a stop (a dialog, the notification shade) is not an activation; iOS counts it.
+- HarmonyOS and Mini Program: the order of app show and page show is not relied on; a page shown more than 500 ms after the activation does not get the event.
+- HarmonyOS, Mini Program, React Native: `didTouchOutside` relies on the owner's touch handler running before the root's.
+- React Native: "on screen" needs the navigation source or `setScreenVisible`.
+- Flutter: needs a `TapRegionSurface` and a hit-testable background (any `MaterialApp` page has both).
+- Android: the window callback is wrapped; check that a library which also wraps it still receives events.
+- No `touchedView` on Android and Flutter.
+
+### Results: iOS 27.2 simulator, `167c746` (2026-12-05)
+
+Reported by another macOS session of this repository (own simulator; screenshots not archived). It supersedes "Code under test: `752ea07`" above for React Native and Flutter.
+
+| Platform | Cold launches (3) | Background to foreground (2) | Touch outside / inside |
+| :-- | :-- | :-- | :-- |
+| Flutter | no `appDidBecomeActiveOnScreen` | exactly one each | passed at `8da30b6`; that code did not change |
+| React Native (Debug) | no `appDidBecomeActiveOnScreen` | exactly one each | one `didTouchOutside` each outside; none on the list |
+
+Found at `8da30b6` and fixed in `167c746`: Flutter fired the event once on every cold start. React Native got the same guard; it was not run before the fix.
+
+Still **UNVERIFIED**: Android, HarmonyOS, Mini Program, and every real device. GitHub CI and a local run of `Tests/run-local-ci.sh` passed on `167c746`.

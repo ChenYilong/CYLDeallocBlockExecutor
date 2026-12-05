@@ -1808,3 +1808,38 @@ pods from the git tag `1.100.0` and CollectionViewClassifyMenu from the tag `1.0
 tag or branch" note of 2026-12-03, whose condition (all pods published) cannot be met; the owner can overrule.
 
 Verified on this Mac (Xcode 27.2): `pod install` exit 0 (7 pods), then the `example` job's `xcodebuild` command: `** BUILD SUCCEEDED **`.
+
+## Task log: screen-focus events on the five other platforms, static (2026-12-05)
+
+Status: **DONE in source, UNVERIFIED** on devices (`752ea07`; host suites passed). TODO: the owner verifies by hand, see [Test-Handoff.md](Test-Handoff.md).
+
+Prompt (verbatim, owner):
+
+> 静态编写代码，等符合测试条件时一次性测试。一次性交付合适session进行测试任务。无须等待ci结果，无须等待其他session处理。代码编写优先，测试 CI放最后统一处理。请advisor制定测试条件满足的标准，并请sonnet执行代码编写与测试任务。继续:能做的是把这些平台的代码也静态写出来,但是全是标记未验证 静态编写代码完成我手动验证
+
+English: write the code statically and test once, in one batch, when the test conditions are met; hand the batch to a suitable session; do not wait for CI or other sessions; the advisor sets the test-ready standard; Sonnet writes and tests. Continue: write these platforms' code statically too, all marked unverified; the owner verifies by hand.
+
+Scope (the advisor's reading, the prompt names no event): port `appDidBecomeActiveOnScreen` and `didTouchOutside` to Android, Flutter, React Native, HarmonyOS and Mini Program. This answers the handoff question "Port the two new events to the other five platforms?". iOS is not changed.
+
+Test-ready gate (set by the advisor): (1) code, example hook where events are listed, and one unit test per event per platform on all five; (2) the ten table cells say UNVERIFIED with the native source; (3) compile, type or lint checks that need no device pass, or are recorded "not run: tool missing"; (4) one SHA holds everything and is pushed; (5) a "Test hand-over, one batch" section names the SHA and the commands.
+
+## Task log: watch CI for three hours and fix failures (2026-12-05)
+
+Status: **DONE**. Prompt (verbatim, owner): "watch ci for 3 hour and keep fix ci error". Head `167c746` of pull request 57: all 12 GitHub checks passed and the local run passed; no CI failure to fix. The watch ended early because nothing was left to run. This entry was written at the end, not before the task, so that a document push did not queue a second run.
+
+## Task log: merge pull request 55 and tag 1.4.1 (2026-12-05)
+
+Prompt (verbatim, owner): "CI PASSED , THEN 合并 PR #55,打 1.4.1 tag". In English: CI passed; then merge PR #55 and tag 1.4.1.
+
+- Checked first: all 12 checks green on `b59d6dd`; `master` was an ancestor of `release/1.4.1`.
+- Merge commit `0cd5f33` made locally with `--no-ff` (parents `1191563`, `b59d6dd`; tree identical to `b59d6dd`) and pushed to `master`. The GitHub merge tool is blocked by a hook, because it writes the commit message on the server.
+- Annotated tag `1.4.1` on `0cd5f33`, pushed alone. It started Release run 47469291831.
+- Pull request 57 retargeted to `master`.
+- No branch was deleted.
+- Written after the merge and tag, not before: a push to `release/1.4.1` would have changed the tested head.
+
+Status: TODO until the Release run and the mirror tag are verified.
+
+### Release 1.4.1 verified (2026-12-05)
+
+Status: **DONE** (supersedes the TODO above). Release run 47469291831: every step succeeded, including the SwiftPM source mirror and the cold consumer build. GitHub Release `1.4.1` carries `CYLDeallocBlockExecutor.xcframework.zip`. `CYLDeallocBlockExecutor-Swift` has the tag `1.4.1` (`6461df5`).
