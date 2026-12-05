@@ -1960,3 +1960,17 @@ Status: **DONE** for the scope above; pull request checks to follow.
 | Flutter M1, M2 | Tests added (the fix is `0f3f364`) | Both failed on the code before that fix, pass now |
 
 iOS lifecycle tests: 103 / 103, Debug and Release, iOS 27.2 simulator. Flutter: 50 tests, `flutter analyze` clean.
+
+## Task log: the Example uses the library's default Liquid Glass (2026-12-05)
+
+Status: TODO.
+
+Prompt (verbatim, owner): "修玻璃，采用CollectionViewClassifyMenu 的默认玻璃实现，默认液态玻璃样式。移除自定义玻璃额外效果：Example/CYLDemoMenuViewController.swift:113 给卡片叠了 35% 白色,第 118 行又给每个标签叠了 45% 白色,两层相加会盖住玻璃效果。"
+
+In English: fix the glass: use CollectionViewClassifyMenu's default glass implementation, the default Liquid Glass style. Remove the custom extras on glass: line 113 puts 35% white on the section cards and line 118 puts 45% white on every tag; together they cover the glass effect.
+
+Requirements: in glass mode set no section color, tag fill, border, corner radius or elevation; leave the flat mode as it is; compare screenshots in light and dark; update the example rule that asked for a custom border and radius.
+
+### Result: default Liquid Glass (2026-12-05)
+
+Status: **DONE** on the simulator. In glass mode `Example/CYLDemoMenuViewController.swift` now sets only the two glass styles and the text and icon colors; the flat look is unchanged (checked in light mode). Compared on the iOS 27.2 simulator (iPhone 18 Pro), light and dark: [before and after](https://github.com/ChenYilong/ChenYilong/blob/master/CYLDeallocBlockExecutor/docs/assets/example-default-glass-iphone18pro-ios27.2-51aa6cc.png). The gray tag fill is gone; the tags and cards show the backdrop. Not checked: a real device, iOS below 26.
