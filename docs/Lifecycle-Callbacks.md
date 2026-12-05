@@ -1856,3 +1856,16 @@ Prompt (verbatim, the task steps of the pasted report):
 > - 它把结果追加到 `docs/SPM-Support.md`,提交到 `feat/spm-split-example`,再回消息给我。我在消息里写明了不合并、不打 tag、不发布、不动 #55。
 
 English: (1) open the new Example project in Xcode, check there are no missing references, build and run on your own simulator; check that the framework target of the original project builds. (2) Fold an expanded section again, once in Liquid Glass and once in flat; screenshots go to the image repository. (3) Make a CocoaPods consumer (`:git` with `:tag => '1.4.0'`) and record the result. (4) If Xcode 26.x is installed, do a clean SwiftPM resolution and record `xcrun swift --version`, `du -sk repositories artifacts`, and whether lottie-spm and rive-ios were downloaded.
+
+## Task log: SwiftPM equivalent of `pod lib lint` (2026-12-05)
+
+Status: **DONE** for the guard. Open (owner): merge pull request 55, which removes `pod lib lint` from `master`.
+
+Prompt (verbatim, owner):
+
+> ci
+>  流程继续移除pod lint 替换位 swift spm 等效流程检查
+
+English: keep removing `pod lint` from the CI flow and replace it with equivalent Swift Package Manager checks.
+
+Found: `release/1.4.1` already runs no `pod lint`; only `master` still does. Done here: the parity guard now covers more of what the lint checked (`docs/SPM-Support.md`, "Parity guard extended"). This entry was written after the change, in the same commit.

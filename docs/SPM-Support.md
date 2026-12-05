@@ -278,3 +278,5 @@ macOS 27.3, Xcode 27.2 (27B52), own iPhone 18 Pro simulator on iOS 27.2. Branch 
 **Lottie and Rive downloads on Swift 6.2 and older:** no owner decision is known. The CYLTabBarController session reports that it has not verified one, so none is recorded here.
 
 **Rescore:** CocoaPods `:tag` consumer 5 / 5, run-time row 7 / 7: **total 98 / 100.** Open: metadata (2, not possible in SwiftPM). Not covered by the score: the Xcode window check and the Xcode 26.x measurement.
+
+**Parity guard extended (2026-12-05).** `Tests/check-spm-podspec-parity.sh` also checks `summary`, `homepage`, `author`, `source` with `:tag => s.version`, and that the target folder tracks Swift files only (the podspec's glob and the target then take the same 8 files); the Swift check compares the language mode, not the tools version. Text checks only, no CocoaPods command. Five planted failures (platform 14, Swift 6, no summary, fixed tag, an extra `.h` file) each exit 1; `shellcheck` is clean. It still does not make CocoaPods parse the podspec. The T3 "Podspec validity" row was already 4 / 4; the total is unchanged (98).
