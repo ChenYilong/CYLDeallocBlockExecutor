@@ -60,5 +60,7 @@ class MainActivity : FragmentActivity() {
         out = TextView(this)
         root.addView(ScrollView(this).apply { addView(out) })
         setContentView(root)
+        // A touch anywhere but on the first button logs `didTouchOutside`.
+        AndroidBinding.observeTouchOutside(this, root.getChildAt(0), window)
     }
 }

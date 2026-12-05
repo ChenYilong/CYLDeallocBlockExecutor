@@ -5,7 +5,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 // The library sources, not a published package (the file imports react-native, so it is not in the package index).
 import { useLifecycle } from '../src/native.ts';
-import { LifecycleCenter, LifecycleEvent, LifecycleLog } from '../src/index.ts';
+import { LifecycleCenter, LifecycleEvent, LifecycleLog, dispatchTouchStart } from '../src/index.ts';
 
 // One block per event, printed as `CYL EVENT n name` (read with `adb logcat -s ReactNativeJS`), and the global pause / resume counted.
 let pauses = 0;
@@ -49,17 +49,20 @@ function useScreenLifecycle(screen: string, navigation: NavigationSource) {
 }
 
 function HomeScreen({ navigation, onReplace }: NativeStackScreenProps<RootParams, 'Home'> & { onReplace: () => void }) {
-  const { onLayout, scrollHandlers } = useScreenLifecycle('Home', navigation);
+  const { onLayout, onTouchStart, scrollHandlers } = useScreenLifecycle('Home', navigation);
   return (
     <View style={styles.flex} onLayout={onLayout}>
       <Button title="replace" onPress={onReplace} />
       <Button title="push Detail" onPress={() => navigation.navigate('Detail')} />
-      <FlatList
-        data={rows}
-        keyExtractor={(r) => r}
-        renderItem={({ item }) => <Text style={styles.row}>{item}</Text>}
-        {...scrollHandlers}
-      />
+      {/* A touch outside the list (the buttons above) logs didTouchOutside. */}
+      <View style={styles.flex} onTouchStart={onTouchStart}>
+        <FlatList
+          data={rows}
+          keyExtractor={(r) => r}
+          renderItem={({ item }) => <Text style={styles.row}>{item}</Text>}
+          {...scrollHandlers}
+        />
+      </View>
     </View>
   );
 }
@@ -79,12 +82,14 @@ export default function App() {
   return replaced ? (
     <View style={styles.center}><Text>replaced screen</Text></View>
   ) : (
-    <NavigationContainer>
-      <Stack.Navigator initialRouteName="Home">
-        <Stack.Screen name="Home">{(props) => <HomeScreen {...props} onReplace={() => setReplaced(true)} />}</Stack.Screen>
-        <Stack.Screen name="Detail" component={DetailScreen} />
-      </Stack.Navigator>
-    </NavigationContainer>
+    <View style={styles.flex} onTouchStart={dispatchTouchStart}>
+      <NavigationContainer>
+        <Stack.Navigator initialRouteName="Home">
+          <Stack.Screen name="Home">{(props) => <HomeScreen {...props} onReplace={() => setReplaced(true)} />}</Stack.Screen>
+          <Stack.Screen name="Detail" component={DetailScreen} />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </View>
   );
 }
 

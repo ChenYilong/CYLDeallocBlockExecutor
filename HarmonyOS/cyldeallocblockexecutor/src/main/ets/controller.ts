@@ -6,6 +6,33 @@ export interface Rect {
   height: number;
 }
 
+/** A touch start: ArkUI's `TouchEvent` carries `timestamp` and `target`. */
+export interface TouchStart {
+  timestamp?: number;
+  target?: unknown;
+}
+
+interface LiveController {
+  appDidBecomeActive(): void;
+  rootTouchStart(event?: TouchStart): void;
+}
+
+/** The live controllers: the host's app-level calls reach all of them. */
+const live: Set<LiveController> = new Set<LiveController>();
+
+/** How long an activation waits for the page's show handler (the order of app show and page show is not relied on). */
+const ACTIVATION_WAIT_MS = 500;
+
+/** Call once each time the app returns to the foreground. */
+export function applicationDidBecomeActive(): void {
+  for (const controller of Array.from(live)) controller.appDidBecomeActive();
+}
+
+/** Call from the touch-start handler of the page's root: every live owner that did not see this touch hears `didTouchOutside`. */
+export function dispatchTouchStart(event?: TouchStart): void {
+  for (const controller of Array.from(live)) controller.rootTouchStart(event);
+}
+
 /**
  * Fires the lifecycle events of an ArkUI page or component from the callbacks
  * ArkUI already calls (push model, like the Android controller): the page's
@@ -42,11 +69,15 @@ export class LifecycleController<T extends object> {
   private lastInsets: Insets | undefined;
   private lastColorMode: string | undefined;
   private onScreen = false;
+  private covered = false;
+  private touchInside: number | undefined;
+  private activationTimer: Object | undefined;
 
   constructor(owner: T) {
     this.owner = owner;
     this.registry = LifecycleRegistry.of(owner);
     this.registry.hookInstalled = true;
+    live.add(this);
   }
 
   /** True once `aboutToDisappear()` ran: the teardown blocks are done and new ones never run. */
@@ -82,6 +113,10 @@ export class LifecycleController<T extends object> {
     if (this.onScreen === visible || this.detached) return;
     this.onScreen = visible;
     this.around(visible ? 'didEnterScreen' : 'didLeaveScreen');
+    if (visible && this.activationTimer !== undefined) {
+      this.clearActivation();
+      this.around('appDidBecomeActiveOnScreen');
+    }
   }
 
   /** `onScrollStart` of the scrollable component. */
@@ -108,6 +143,7 @@ export class LifecycleController<T extends object> {
   onPageShow(): void {
     if (this.shown || this.detached) return;
     this.shown = true;
+    this.covered = false;
     this.around('viewWillAppear', { animated: false });
     this.around('viewIsAppearing');
     this.around('viewDidAppear', { animated: false });
@@ -118,6 +154,7 @@ export class LifecycleController<T extends object> {
   onPageHide(): void {
     if (!this.shown) return;
     this.shown = false;
+    this.covered = true;
     this.around('viewWillDisappear', { animated: false });
     this.around('viewDidDisappear', { animated: false });
     this.setScreenVisible(false);
@@ -128,9 +165,40 @@ export class LifecycleController<T extends object> {
     if (this.detached) return;
     this.onPageHide();
     this.detached = true;
+    live.delete(this);
+    this.clearActivation();
     this.around('willMoveToParent', { parentAttached: false });
     this.around('didMoveToParent', { parentAttached: false });
     this.registry.runDealloc();
+  }
+
+  /** The app returned to the foreground: fires `appDidBecomeActiveOnScreen` if the owner is, or is about to be, on screen. */
+  appDidBecomeActive(): void {
+    if (this.detached) return;
+    this.clearActivation();
+    if (this.onScreen) {
+      this.around('appDidBecomeActiveOnScreen');
+      return;
+    }
+    this.activationTimer = setTimeout(() => this.clearActivation(), ACTIVATION_WAIT_MS);
+  }
+
+  private clearActivation(): void {
+    if (this.activationTimer !== undefined) clearTimeout(this.activationTimer as number);
+    this.activationTimer = undefined;
+  }
+
+  /** The touch-start handler of the owner's component: this touch is inside the owner. */
+  ownerTouchStart(event?: TouchStart): void {
+    this.touchInside = event?.timestamp;
+  }
+
+  /** Called by `dispatchTouchStart`. A hidden owner hears nothing. */
+  rootTouchStart(event?: TouchStart): void {
+    const inside = this.touchInside !== undefined && this.touchInside === event?.timestamp;
+    this.touchInside = undefined;
+    if (inside || this.covered || this.detached) return;
+    this.around('didTouchOutside', { touchedView: event?.target });
   }
 
   /** `onAreaChange(oldValue, newValue)` of the root component. */

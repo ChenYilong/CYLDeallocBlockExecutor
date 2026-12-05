@@ -1771,6 +1771,23 @@ Decision table, run locally with a stub of `gh` that lists the green commits, on
 | `workflow_dispatch` | `code=true` |
 
 shellcheck of both scripts and YAML parsing of `ci.yml` pass. Not yet shown: the GitHub runs (a code run, then a documents-only push on top of it with `changes` passed and every other job `skipped`). Required checks: the job names are unchanged; which checks the branch rules require is the owner's decision (the job names are `changes (documents only?)`, `shellcheck`, `SPM + Example build`, `SPM remote consumer (cold, by revision)`, `Carthage`, `pod lib lint`, `Lifecycle tests (debug)`, `Lifecycle tests (release)`, `Node suites (React Native, HarmonyOS, Mini Program)`, `Android (core and binding)`, `Flutter (analyze and test)`).
+
+## Task log: handoff to the next developer, week 1 of December (2026-12-04)
+
+Status: **DONE** when the pull request is open; merging stays with the owner.
+
+Prompts (verbatim, owner):
+
+> 我现在要离职，我要把这个项目的开发工作交给下一个同事，请你写一份全英文交接文档。放进docs的todo文件夹，如果没有就新建。在todo 文件夹下新建一个文件夹，文件名规则为 ： 年月第几周 ，举例说明：20261104 表示2026年11月的第四周。首先你要查到我们现在在本月的哪一周，然后再新建文件夹。如果该文件夹已经存在则无须新建文件夹。文件夹新建好后创建文档，注意这个文件夹下只能有一个文件，你如果发现已经有文件，你要进入文件追加内容，而非再新建文件。文档名为本次交接任务的重点todo项的提炼内容总结，需要标题告诉下一个同事，你接下来重点做什么。文档内容要写入目前项目所有todo。并要求advisor对目前项目进度打分，以及距离发布标准，百分制打分，能得多少分以及miss point在哪里。事无巨细，todo 重大缺陷，还没做决定的一些问题都要记录下。给出表格，第一列 本项目所有处于open 状态的分支地址，第二列以及每个分支的进度百分比评估，第三列todo项。
+>
+> 再给出表格，本项目中所有bug 列表，以及为什么没有修，以及修复计划，修复思路，以及相关文档地址。立即推送到本分支。由于仅仅是文档，修复，没有代码风险。文档好后，把基于分支的，我能直接访问的GitHub https开头的链接发给我，我转发给同事，以完成交接工作。
+
+> 提交所有本地未提交的内容，提交pr，并加入交接文档。标注todo
+
+English: write an all-English handoff in `docs/todo/<year><month><week>` with every TODO, advisor scores, a table of open branches and a table of bugs; push it; commit everything not yet committed locally, open a pull request that includes the handoff, and mark the TODOs.
+
+Result: [handoff](todo/20261201/Next-Get-CI-Green-Release-1.4.1-Fix-Open-iOS-And-Flutter-Bugs.md). The only uncommitted files were the two HarmonyOS `oh-package-lock.json5` files; they are committed separately.
+
 ## Task log: release 1.4.1 to test the release script (2026-12-04)
 
 **TODO (waits for the merge, then the tag).** Prompt (verbatim): "我已经添加SWIFT_MIRROR_TOKEN 请发布一个小版本，对镜像的库-Swift版本也发布一个对应版本，测试本仓库发布脚本的可行性。".
@@ -1882,3 +1899,38 @@ Prompt (verbatim, owner):
 In English: keep removing `pod lint` from the CI flow and replace it with equivalent SwiftPM checks. If `master` is what blocks CI, `master` may be changed directly once the advisor agrees. Make sure the SwiftPM migration succeeds and CI runs smoothly.
 
 Checked first: `master` (`0cd5f33`) runs no `pod` command in its workflows, scripts or `Tests/`, and no run since the merge failed, so `master` is not blocking and is not changed. The remaining SwiftPM work is on this branch, which had no pull request. Plan: check it against pull request 57, open a pull request into `master`, watch its CI and fix failures here. Merging stays with the owner.
+
+## Task log: screen-focus events on the five other platforms, static (2026-12-05)
+
+Status: **DONE in source, UNVERIFIED** on devices (`752ea07`; host suites passed). TODO: the owner verifies by hand, see [Test-Handoff.md](Test-Handoff.md).
+
+Prompt (verbatim, owner):
+
+> 静态编写代码，等符合测试条件时一次性测试。一次性交付合适session进行测试任务。无须等待ci结果，无须等待其他session处理。代码编写优先，测试 CI放最后统一处理。请advisor制定测试条件满足的标准，并请sonnet执行代码编写与测试任务。继续:能做的是把这些平台的代码也静态写出来,但是全是标记未验证 静态编写代码完成我手动验证
+
+English: write the code statically and test once, in one batch, when the test conditions are met; hand the batch to a suitable session; do not wait for CI or other sessions; the advisor sets the test-ready standard; Sonnet writes and tests. Continue: write these platforms' code statically too, all marked unverified; the owner verifies by hand.
+
+Scope (the advisor's reading, the prompt names no event): port `appDidBecomeActiveOnScreen` and `didTouchOutside` to Android, Flutter, React Native, HarmonyOS and Mini Program. This answers the handoff question "Port the two new events to the other five platforms?". iOS is not changed.
+
+Test-ready gate (set by the advisor): (1) code, example hook where events are listed, and one unit test per event per platform on all five; (2) the ten table cells say UNVERIFIED with the native source; (3) compile, type or lint checks that need no device pass, or are recorded "not run: tool missing"; (4) one SHA holds everything and is pushed; (5) a "Test hand-over, one batch" section names the SHA and the commands.
+
+## Task log: watch CI for three hours and fix failures (2026-12-05)
+
+Status: **DONE**. Prompt (verbatim, owner): "watch ci for 3 hour and keep fix ci error". Head `167c746` of pull request 57: all 12 GitHub checks passed and the local run passed; no CI failure to fix. The watch ended early because nothing was left to run. This entry was written at the end, not before the task, so that a document push did not queue a second run.
+
+## Task log: merge pull request 55 and tag 1.4.1 (2026-12-05)
+
+Prompt (verbatim, owner): "CI PASSED , THEN 合并 PR #55,打 1.4.1 tag". In English: CI passed; then merge PR #55 and tag 1.4.1.
+
+- Checked first: all 12 checks green on `b59d6dd`; `master` was an ancestor of `release/1.4.1`.
+- Merge commit `0cd5f33` made locally with `--no-ff` (parents `1191563`, `b59d6dd`; tree identical to `b59d6dd`) and pushed to `master`. The GitHub merge tool is blocked by a hook, because it writes the commit message on the server.
+- Annotated tag `1.4.1` on `0cd5f33`, pushed alone. It started Release run 47469291831.
+- Pull request 57 retargeted to `master`.
+- No branch was deleted.
+- Written after the merge and tag, not before: a push to `release/1.4.1` would have changed the tested head.
+
+Status: TODO until the Release run and the mirror tag are verified.
+
+### Release 1.4.1 verified (2026-12-05)
+
+Status: **DONE** (supersedes the TODO above). Release run 47469291831: every step succeeded, including the SwiftPM source mirror and the cold consumer build. GitHub Release `1.4.1` carries `CYLDeallocBlockExecutor.xcframework.zip`. `CYLDeallocBlockExecutor-Swift` has the tag `1.4.1` (`6461df5`).

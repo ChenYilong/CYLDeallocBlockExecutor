@@ -22,6 +22,8 @@ export declare const LifecycleEvent: {
     readonly scrollWillBeginDragging: 'scrollWillBeginDragging';
     readonly scrollDidEndDragging: 'scrollDidEndDragging';
     readonly scrollDidEndScrolling: 'scrollDidEndScrolling';
+    readonly appDidBecomeActiveOnScreen: 'appDidBecomeActiveOnScreen';
+    readonly didTouchOutside: 'didTouchOutside';
 };
 export type LifecycleEvent = (typeof LifecycleEvent)[keyof typeof LifecycleEvent];
 /**
@@ -45,6 +47,8 @@ export interface Insets {
 }
 /** What a block can read about the event (iOS `CYLLifecycleInfo`). */
 export interface LifecycleInfo {
+    /** `didTouchOutside`: what the touch began on. */
+    touchedView?: unknown;
     event: LifecycleEvent | null;
     timing: LifecycleTiming;
     /** Appearance events: the navigation transition is animated. */

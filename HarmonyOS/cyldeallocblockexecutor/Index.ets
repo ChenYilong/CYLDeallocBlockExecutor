@@ -1,5 +1,5 @@
-export { LifecycleController } from './src/main/ets/controller';
-export type { Rect } from './src/main/ets/controller';
+export { LifecycleController, applicationDidBecomeActive, dispatchTouchStart } from './src/main/ets/controller';
+export type { Rect, TouchStart } from './src/main/ets/controller';
 export { LifecycleRegistry } from './src/main/ets/registry';
 export { LifecycleCenter } from './src/main/ets/center';
 export { LifecycleLog } from './src/main/ets/log';
