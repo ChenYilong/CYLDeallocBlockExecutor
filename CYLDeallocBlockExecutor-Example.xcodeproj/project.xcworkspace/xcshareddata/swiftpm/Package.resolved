@@ -1,5 +1,5 @@
 {
-  "originHash" : "c86e3161a969b807810972016cb57e336298c1bc6a8eb72ae1f28c46f0eef4ec",
+  "originHash" : "0bde076124c11671209eebce5508ebf951ae17b691e6c0f8b40da9d292a75fa0",
   "pins" : [
     {
       "identity" : "collectionviewclassifymenu-swift",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ChenYilong/CYLTabBarController-Swift.git",
       "state" : {
-        "revision" : "4bd4fe7203de6dc36c2c926e20c1f6efd8a301d8",
-        "version" : "1.100.2"
+        "revision" : "4c9670b06841b87eb8ad2559f43f90bee66ad6e3",
+        "version" : "1.100.5"
       }
     }
   ],
