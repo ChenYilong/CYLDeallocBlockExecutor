@@ -12,13 +12,14 @@ The rule is the `ci-cd` tag of `AGENTS.md` (section "While you wait"). When they
 1. Push the commit (the job `remote` fetches it from GitHub), then note the head SHA.
 2. Run `bash Tests/run-local-ci.sh <sha>` in the background. It uses a fresh clone, clean derived data and its own simulators (`cyl-cdbe-*`); it prints `<job> exit=<code>` per job and `ALL DONE`. Logs: `$BASE/logs/<job>.log`.
 3. Read every job with a non-zero exit. Fix the cause, commit, push, run the failed job again. To tell whether your change caused it, run the same job on a clean `master`.
-4. Check that GitHub shows checks for the head: `gh pr view <n> --json statusCheckRollup`. If it shows none, the run of the head is "pending" behind an older queued run of the same branch (`concurrency` with `cancel-in-progress: false`). Cancel the runs of superseded commits, never the run of the head: `gh run cancel <id>`.
+4. Check that GitHub shows checks for the head: `pull_request_read` (`get_check_runs`). A macOS job can stay queued for hours, or end with "not acquired by Runner"; re-run it. Never cancel the run of the head.
 5. A job that failed only because of the network (for example Maven Central `429`, or a runner that was not acquired) is run again with `gh run rerun <id> --failed`. A failure caused by the code is fixed first.
 6. Watch the GitHub run of the head for up to one hour, in a background command that polls every 15 to 60 seconds, and keep fixing: read each failed job (`gh run view <id> --log-failed`), fix, push, watch the new run. Stop when every job is green or the hour is over; then report the jobs still queued or running.
-7. Before the local `example` job, clear the CocoaPods cache (`pod cache clean --all`, remove `~/Library/Caches/CocoaPods/Pods/External`): an upstream history rewrite removes pinned commits, and the cache hides it.
-8. A push or pull request that changes only documents (any Markdown file, `docs/`, `LICENSE`) needs no CI run: the job `changes` decides with `Tests/ci-changes.sh ci.yml` and every other job is skipped at job level, so there is nothing to watch. The full rule is `docs/instructions/ci-cd.md`. Never cancel a documents-only run or the head's run; cancel only superseded runs of code commits.
+7. The `example` job resolves through SwiftPM (committed link `.example-packages/`); use fresh derived data so that a cached package does not hide an upstream change.
+8. A push or pull request that changes only documents (any Markdown file, `docs/`, `LICENSE`) needs no CI run: when an earlier green run covers the code, the job `changes` (`Tests/ci-changes.sh ci.yml`) and every other job is skipped at job level, so there is nothing to watch. The full rule is `docs/instructions/ci-cd.md`. Never cancel a documents-only run or the head's run; cancel only superseded runs of code commits.
 9. Never skip CI: no skip marker in a commit message, no job disabled to get a green check.
 10. Git pulls over HTTP/1.1 (tag `git`; read `.agents/skills/cyl-git/SKILL.md` in full before running git): `git -c http.version=HTTP/1.1 …`. HTTP/2 cancels the stream when the large CYLTabBarController repository is downloaded (`pod install`, `swift package resolve`, the `example` and `remote` jobs).
+11. After every push, and when a pull request is closed or merged, check for stale runs and stop them or tell the owner (`docs/instructions/ci-cd.md`, "Stale runs"). "Superseded" never includes the head's run.
 
 ## Jobs and where they run
 
@@ -27,8 +28,9 @@ The rule is the `ci-cd` tag of `AGENTS.md` (section "While you wait"). When they
 | shellcheck (and the two guards) | `shellcheck`, `guards` |
 | SPM + Example build | `consumers`, `spm`, `example` |
 | SPM remote consumer | `remote` |
+| SwiftPM package (release check) | `spm-release` |
 | Carthage | `carthage` |
-| pod lib lint | `lint` |
+| SPM + Example build (Flutter iOS step) | `flutter-ios` |
 | Lifecycle tests (debug, release) | `lifecycle-debug`, `lifecycle-release` |
 | Node suites | `node` |
 | Android | `android` |

@@ -68,9 +68,10 @@ The full rule is [`docs/instructions/ci-cd.md`](docs/instructions/ci-cd.md); rea
 
 - **Order for results (owner, 2026-12-01):** build on this machine first (`bash Tests/run-local-ci.sh <commit>`, fresh clone on APFS, your own simulator), then ask a related session (iOS jobs to `mac*`, others to `win*`), and wait for GitHub CI last. While you wait, run the local equivalent and fix every failure; watch the GitHub run of the head for up to one hour and keep fixing.
 - **Query CI through the GitHub MCP** (`actions_list`, `actions_get`, `get_job_logs`, `pull_request_read`, `actions_run_trigger`), never an unauthenticated `curl`; an answer without the expected field is UNKNOWN, never "green".
-- **Documents-only changes skip the CI jobs (owner, 2026-12-02):** documents are any Markdown file, `docs/` and `LICENSE`. The job `changes` runs `Tests/ci-changes.sh ci.yml`; `code=false` only when everything changed since the nearest commit with a successful run of this workflow is a document. Every other job has the job-level `if: needs.changes.outputs.code == 'true'`; concurrency is per macOS job, not on the workflow; no matrix jobs behind that `if`; never a skip marker in a commit message; never cancel the head's run or a documents-only run.
+- **Documents-only changes skip the CI jobs (owner, 2026-12-02):** documents are any Markdown file, `docs/` and `LICENSE`. The job `changes` runs `Tests/ci-changes.sh ci.yml`: `code=false` only when a commit of the head's history (any parent) has a green run and the head differs from it in documents only or not at all; test it with `Tests/test-ci-changes.sh`. Every other job has the job-level `if: needs.changes.outputs.code == 'true'`; concurrency is per macOS job, not on the workflow; no matrix jobs behind that `if`; never a skip marker in a commit message; never cancel the head's run or a documents-only run.
 - **Pull with HTTP/1.1** (tag `git`): `git -c http.version=HTTP/1.1 …`; HTTP/2 cancels the stream when the CYLTabBarController repository is downloaded.
-- Clear the CocoaPods cache before the local `example` job (`pod cache clean --all`, remove `~/Library/Caches/CocoaPods/Pods/External`).
+- **Stale runs, at every commit (owner, 2026-12-04):** after each push, and when a pull request is closed or merged, check the CI runs of every open pull request, the same pull request first. Stop runs that no longer serve any purpose, or tell the owner with paste-ready `! gh run cancel <id>` lines. Rules: `docs/instructions/ci-cd.md`, "Stale runs".
+- The `example` job resolves through SwiftPM (tag `example`); no CocoaPods step.
 - Merging, tags, releases and publishing stay with the owner (`ask-owner`). Never merge with `--admin`.
 
 ## Git (tag: `git`)
@@ -88,6 +89,10 @@ Owner, 2026-12-02. **Before any git operation, read [`.agents/skills/cyl-git/SKI
 - The file list and checklist are in [`.agents/skills/cyl-resources/SKILL.md`](.agents/skills/cyl-resources/SKILL.md).
 
 ## Example demos (tag: `example`)
+
+**Dependencies (owner, 2026-12-04):** The iOS Example and CI take dependencies through Swift Package Manager with versions (`from:`), never CocoaPods, and the README shows no CocoaPods demo. Details: the skill `cyl-example-demo`, "Dependencies". Flutter's iOS example opts in to Flutter's Swift Package Manager support (`enable-swift-package-manager: true`); React Native stays as it is, on CocoaPods (no SwiftPM path yet). CocoaPods-to-SwiftPM migration, dependency problems (owner, 2026-12-04): ask the advisor; create a new repository that supports SwiftPM only if needed, that is, when no version of the dependency supports SwiftPM.
+
+**Target names (2026-12-04):** no target of an example project has the name of a target in a Swift package it depends on (name the app target `<Name>-App`). Xcode 26.6 gave both one intermediates folder and failed with `Multiple commands produce`; Xcode 27.2 did not, so a green local build does not clear it. Check after adding or renaming a target or a package.
 
 Added 2026-11-30. For every example that shows a tag list or a CYLTabBar:
 

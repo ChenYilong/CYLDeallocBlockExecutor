@@ -7,16 +7,18 @@ Owner-ordered 2026-12-02. The script is [`scripts/release.sh`](../scripts/releas
 1. `sh scripts/release.sh bump <x.y.z>` on a branch from `master`: sets `s.version` in `CYLDeallocBlockExecutor.podspec` and the SPM `from:` version in `README.md` and `docs/*.md`.
 2. Pull request, CI green, merge.
 3. Tag the merge commit with the same version (annotated tag) and push only that tag: `git tag -a <x.y.z> <commit> -m "..."`, `git push origin refs/tags/<x.y.z>`.
-4. The workflow `.github/workflows/release.yml` runs on the tag (it needs the repository secret `COCOAPODS_TRUNK_TOKEN`), or run it by hand on a machine with a CocoaPods trunk session: `sh scripts/release.sh publish <x.y.z>`.
+4. The workflow `.github/workflows/release.yml` runs on the tag, or run it by hand: `sh scripts/release.sh publish <x.y.z>`.
 
 ## What `publish <tag>` does
 
 | Step | Command | Fails when |
 | :-- | :-- | :-- |
 | 1. Check | `check-tag <tag>` | the tag is not `s.version`, or is not on `origin` |
-| 2. Lint | `pod lib lint --allow-warnings` | the podspec does not lint |
-| 3. CocoaPods | `pod trunk push --allow-warnings` | no trunk session (`pod trunk me`) or the version already exists |
-| 4. GitHub Release | `gh release create <tag> --verify-tag --generate-notes` | the tag is missing; an existing release is kept |
+| 2. Package (replaces `pod lib lint`) | `spm <tag>` | the manifest does not load, or Debug or Release does not build for simulator or device |
+| 3. GitHub Release | `gh release create <tag> --verify-tag --generate-notes` | the tag is missing; an existing release is kept |
+| 4. Carthage binary | `xcframework`, `gh release upload` | Carthage cannot build the tag |
+| 5. Mirror | `mirror <tag>` | no push access to the mirror |
+| 6. Verify | `verify-spm <tag>` | a cold consumer cannot build with the tag |
 
 The SwiftPM source mirror (owner, 2026-12-03): `bash scripts/release.sh mirror <tag>` (also the last step of `publish <tag>`) copies `Package.swift`, `CYLDeallocBlockExecutor/` and `LICENSE` of the pushed tag into [CYLDeallocBlockExecutor-Swift](https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift) and tags the mirror with the same tag, over HTTP/1.1, never forced; the Release workflow runs it as its last step with the repository secret `SWIFT_MIRROR_TOKEN` (a token that can push to that repository; the job token cannot), and without the secret that step fails and says to run it locally. Dependents use `.package(url: ".../CYLDeallocBlockExecutor-Swift.git", from: "<tag>")`, and never both URLs in one graph.
 
@@ -24,4 +26,8 @@ The Carthage XCFramework (`scripts/release.sh xcframework`, then `gh release upl
 
 ## Swift Package Manager
 
-The tag is the release: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.4.0")`. Do not move or delete a published tag.
+The tag is the release: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.4.1")`. Do not move or delete a published tag.
+
+## No CocoaPods publishing (2026-12-04)
+
+Trunk is read-only since 2026-12-02 and stays at 1.4.0; the release flow runs no `pod` command. The podspec stays (CocoaPods users take later versions by git tag, and `Tests/check-spm-podspec-parity.sh` compares it); its `s.version` is still the version source.
