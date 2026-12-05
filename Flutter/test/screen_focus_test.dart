@@ -20,9 +20,13 @@ class ProbeState extends State<Probe> with CYLLifecycleMixin<Probe> {
   }
 
   @override
-  Widget build(BuildContext context) => Align(
-        alignment: Alignment.topLeft,
-        child: touchOutsideLifecycle(child: const SizedBox(width: 50, height: 50)),
+  // The full-screen color is what a real page has: a touch on empty space reaches the TapRegionSurface.
+  Widget build(BuildContext context) => ColoredBox(
+        color: const Color(0xFFFFFFFF),
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: touchOutsideLifecycle(child: const SizedBox(width: 50, height: 50)),
+        ),
       );
 }
 

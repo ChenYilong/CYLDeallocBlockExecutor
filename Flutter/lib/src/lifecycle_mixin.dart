@@ -327,6 +327,8 @@ mixin CYLLifecycleMixin<W extends StatefulWidget> on State<W> {
   /// Wraps [child] so that a pointer down outside it fires `didTouchOutside` (a `TapRegion`; it needs the
   /// `TapRegionSurface` that `WidgetsApp`, `MaterialApp` and `CupertinoApp` provide).
   Widget touchOutsideLifecycle({required Widget child}) => TapRegion(
+        // The child's whole bounds are inside, also where nothing in it is hit-testable; other widgets still get the touch.
+        behavior: HitTestBehavior.translucent,
         onTapOutside: (_) {
           if (!_disposed) _fireEvent(LifecycleEvent.didTouchOutside);
         },
