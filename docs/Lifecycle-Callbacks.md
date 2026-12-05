@@ -1974,3 +1974,15 @@ Requirements: in glass mode set no section color, tag fill, border, corner radiu
 ### Result: default Liquid Glass (2026-12-05)
 
 Status: **DONE** on the simulator. In glass mode `Example/CYLDemoMenuViewController.swift` now sets only the two glass styles and the text and icon colors; the flat look is unchanged (checked in light mode). Compared on the iOS 27.2 simulator (iPhone 18 Pro), light and dark: [before and after](https://github.com/ChenYilong/ChenYilong/blob/master/CYLDeallocBlockExecutor/docs/assets/example-default-glass-iphone18pro-ios27.2-51aa6cc.png). The gray tag fill is gone; the tags and cards show the backdrop. Not checked: a real device, iOS below 26.
+
+## Task log: CYLTabBarController 1.100.5 and requests for 1.100.6 (2026-12-06)
+
+Status: TODO.
+
+Prompt (verbatim, owner):
+
+> cyltabbar 升版本 tag换 1.100.5合并 继续测试寻找需要cyltabbar配合的地方，今天预计发布1.100.6，测试完给我prompt 我让他在1.100.6 中支持你的需求
+
+English: move CYLTabBarController to the tag 1.100.5 and merge ("合并"). Keep testing to find where CYLTabBarController needs to help. 1.100.6 is expected today; after testing, give me a prompt so that it supports your needs in 1.100.6.
+
+Plan: pin 1.100.5 in the Example and TestDemo projects, build and run, then write the request list. What "合并" covers is asked in the reply; nothing is merged into `master` before that.
