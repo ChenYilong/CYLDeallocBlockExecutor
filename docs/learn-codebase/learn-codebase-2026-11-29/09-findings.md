@@ -1,6 +1,6 @@
 > **Not reviewed.** AI-generated notes on commit `505d187`; the maintainer has not checked them. Of the findings, only what is marked reproduced / `[probe]` was reproduced by running code; `[read]`, `[doc]` and `[unverified]` statements were not run.
 
-> **Update 2026-11-30 (parts are outdated).** Commits of PR #35, now in the same branch as these notes, changed code after the commit described here. By that PR's task-log entries in `docs/Lifecycle-Callbacks.md`: **fixed:** F2 (Android, Flutter, React Native, HarmonyOS, Mini Program; iOS parity still open), F4, F5, F6, F9, F10. **Documentation or comments only:** F1, F3, F7, F11 (behavior unchanged), F12, F15, F16, part of F13. **Left open by that PR:** F8, F14, F17. This list comes from the task log; the findings were not re-run.
+> **Update 2026-11-30 (parts are outdated).** Commits of PR #35, now in the same branch as these notes, changed code after the commit described here. By that PR's task-log entries in `docs/Lifecycle-Callbacks.md`: **fixed:** F2 (Android, Flutter, React Native, HarmonyOS, Mini Program; iOS parity still open), F4, F5, F6, F9, F10. **Documentation or comments only:** F1, F3, F7, F11 (behavior unchanged), F12, F15, F16, part of F13. **Left open by that PR:** F8, F14, F17. This list comes from the task log; the findings were not re-run. **Update 2026-12-05:** F8, F14, F17 and the iOS part of F2 are fixed in [PR #59](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/59) (not merged when written).
 
 # Findings
 Line numbers are at 505d187. The sections below describe that commit; the last column of the table records what changed on 2026-11-29 (branch `fix/learn-codebase-findings`, not yet reviewed by the maintainer).
@@ -11,7 +11,7 @@ Line numbers are at 505d187. The sections below describe that commit; the last c
 | ID | Platforms | Finding | Evidence and status (none reviewed by the maintainer) |
 |---|---|---|---|
 | F1 | all ports | Registry comment overstates cancel during teardown (behaviour matches the iOS doc) | comment note added in the five ports (2026-11-29); reproduced earlier on Mini Program [probe] |
-| F2 | MP (probe); other ports (read) | Teardown mid-scroll leaves pause without resume | **fixed** 2026-11-29 on the five non-iOS ports; reproduced on each by a failing observable test first. iOS: open (Mac session) |
+| F2 | MP (probe); other ports (read) | Teardown mid-scroll leaves pause without resume | **fixed** 2026-11-29 on the five non-iOS ports; reproduced on each by a failing observable test first. iOS: open (Mac session); **fixed** 2026-12-05 in PR #59 |
 | F3 | Mini Program | Docstring and typings name the wrong property | docstring and typings fixed 2026-11-29 |
 | F4 | Android | observeWindow and observeVisibility stack listeners | **fixed** 2026-11-29; reproduced by two failing binding tests first. Review of the first fix found it would leak the view (static map), caught by reading the references, not by a test |
 | F5 | Android | Pending appear survives stop(); viewDidAppear can come last | **fixed** 2026-11-29; reproduced by failing controller tests first. Start then stop without a pause now sends no late `viewDidAppear`; it closes the appearance with `viewWillDisappear` and `viewDidDisappear` (advisor decision, 2026-11-29) |

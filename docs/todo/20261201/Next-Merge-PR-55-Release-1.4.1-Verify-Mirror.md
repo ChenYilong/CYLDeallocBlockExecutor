@@ -9,9 +9,9 @@ This week's folder holds **one file only**: append to this file, do not add anot
 
 1. Read [instructions.md](../../../instructions.md) and [AGENTS.md](../../../AGENTS.md) (tags `ci-cd`, `ask-owner`, `git`, `example`, `assets`).
 2. Get every check green on the head of [PR #55](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/55).
-3. Ask the owner to merge #55 (merge commit, never `--admin`).
-4. Ask the owner to tag `1.4.1` on the merge commit; push only that tag ([Release.md](../../Release.md)). Do not run `release.sh publish` while the Release workflow runs.
-5. Verify the GitHub Release, the tag and Release of the [mirror](https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift), and `sh scripts/release.sh verify-spm 1.4.1`.
+3. Ask the owner to merge #55 (merge commit, never `--admin`). **Done 2026-12-05** (merge commit `0cd5f33`, tag `1.4.1`).
+4. Ask the owner to tag `1.4.1` on the merge commit; push only that tag ([Release.md](../../Release.md)). Do not run `release.sh publish` while the Release workflow runs. **Done 2026-12-05** (merge commit `0cd5f33`, tag `1.4.1`).
+5. Verify the GitHub Release, the tag and Release of the [mirror](https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift), and `sh scripts/release.sh verify-spm 1.4.1`. **Done 2026-12-05** (merge commit `0cd5f33`, tag `1.4.1`).
 
 ## 2. Current state
 
@@ -102,7 +102,7 @@ Percentage = progress to "merged and verified". "review" = not measurable until 
 ### Release
 
 - [ ] CI green on the head; if no run appears, check githubstatus, then run `ci.yml` by hand.
-- [ ] Merge #55 (owner). Tag 1.4.1 (owner). Verify as in section 1.
+- [x] Merge #55 (owner). Tag 1.4.1 (owner). Verify as in section 1. Done 2026-12-05.
 - [ ] After the release, update the consumers' pins where they use commits ([Merge-Readiness-PR36.md](../../Merge-Readiness-PR36.md) §12).
 
 ### CI and quality
