@@ -2006,3 +2006,12 @@ Prompt (verbatim, owner):
 English: check the release script and fix it. Tagging must tag both ends automatically, so that a case like the quoted one (CYLTabBarController had the tag 1.100.5 while its SwiftPM mirror did not) cannot happen. "A tag" means both repositories, the Swift mirror included.
 
 Plan: `release.sh tag` and `release.sh check-tags`; mirror step earlier in the workflow (as a patch); test against local bare repositories only; no real tag.
+
+### Result: a release tags both repositories (2026-12-06)
+
+Status: **DONE** in the script; the workflow order is a patch.
+
+- `sh scripts/release.sh tag <x.y.z> [commit]` tags the main repository and the mirror and compares them; `check-tags <x.y.z>` compares only ([Release.md](Release.md)).
+- Tested with local bare repositories only (no real tag): fresh, rerun, mirror tag missing then repaired, mirror rejecting the push (exit 1 with the recovery command), wrong version.
+- Both repositories already have 1.4.0 and 1.4.1.
+- Open: the Release workflow still mirrors last, which matters for a tag pushed by hand. HTTPS push cannot change workflows, so the change is [release-yml-mirror-first.patch](todo/20261206/release-yml-mirror-first.patch).

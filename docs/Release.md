@@ -1,12 +1,12 @@
 # Releasing CYLDeallocBlockExecutor
 
-Owner-ordered 2026-12-02. The script is [`scripts/release.sh`](../scripts/release.sh), adapted from `scripts/pod-lint.sh` of CYLTabBarController. Merging, tagging and publishing are the owner's decisions; the script never merges or tags.
+Owner-ordered 2026-12-02. The script is [`scripts/release.sh`](../scripts/release.sh), adapted from `scripts/pod-lint.sh` of CYLTabBarController. Merging, tagging and publishing are the owner's decisions; the script never merges or tags. Since 2026-12-06 (owner) it does tag, in both repositories, with `tag`, which is run only on the owner's order.
 
 ## Flow
 
 1. `sh scripts/release.sh bump <x.y.z>` on a branch from `master`: sets `s.version` in `CYLDeallocBlockExecutor.podspec` and the SPM `from:` version in `README.md` and `docs/*.md`.
 2. Pull request, CI green, merge.
-3. Tag the merge commit with the same version (annotated tag) and push only that tag: `git tag -a <x.y.z> <commit> -m "..."`, `git push origin refs/tags/<x.y.z>`.
+3. Tag the merge commit with the same version (annotated tag) and push only that tag: `git tag -a <x.y.z> <commit> -m "..."`, `git push origin refs/tags/<x.y.z>`. **Since 2026-12-06, use `sh scripts/release.sh tag <x.y.z> [commit]` instead:** a tag is done only when the main repository and the mirror both have it. The command checks version, branch, build and mirror push access, pushes the tag to both, and compares them; run it again to repair a missing mirror tag. `sh scripts/release.sh check-tags <x.y.z>` only compares. The mirror starts at 1.4.0; older tags are not mirrored.
 4. The workflow `.github/workflows/release.yml` runs on the tag, or run it by hand: `sh scripts/release.sh publish <x.y.z>`.
 
 ## What `publish <tag>` does
