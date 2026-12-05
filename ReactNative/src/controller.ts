@@ -129,6 +129,7 @@ export class LifecycleController<T extends object> {
   private dragging = false;
   private decelerating = false;
   private lastAppState: string | null | undefined;
+  private hasBeenActive = false;
   private touchInside: unknown;
 
   constructor(owner: T, sources: PlatformSources = {}, options: ControllerOptions = {}) {
@@ -301,13 +302,18 @@ export class LifecycleController<T extends object> {
       case 'active':
         if (s.appState) {
           this.lastAppState = s.appState.currentState ?? 'active';
+          // Not yet active on a cold start: that first `active` is the launch, not a return.
+          this.hasBeenActive = this.lastAppState === 'active';
           this.removers.set(
             name,
             toRemove(
               s.appState.addEventListener('change', (state) => {
                 const was = this.lastAppState;
                 this.lastAppState = state;
-                if (state === 'active' && was !== 'active' && this.onScreen) this.around('appDidBecomeActiveOnScreen');
+                if (state !== 'active' || was === 'active') return;
+                const isReturn = this.hasBeenActive;
+                this.hasBeenActive = true;
+                if (isReturn && this.onScreen) this.around('appDidBecomeActiveOnScreen');
               }),
             ),
           );

@@ -57,6 +57,8 @@ mixin CYLLifecycleMixin<W extends StatefulWidget> on State<W> {
 
   Brightness? _lastBrightness;
   AppLifecycleState? _lastAppState;
+  // False on a cold start that is not yet `resumed`: that first `resumed` is the launch, not a return.
+  bool _hasBeenResumed = false;
   double? _lastTextScale;
   EdgeInsets? _lastPadding;
   Size? _lastSize;
@@ -89,6 +91,7 @@ mixin CYLLifecycleMixin<W extends StatefulWidget> on State<W> {
       _lastSize = view.physicalSize / view.devicePixelRatio;
     }
     _lastAppState = WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
+    _hasBeenResumed = _lastAppState == AppLifecycleState.resumed;
     _binding = _BindingObserver(this);
     WidgetsBinding.instance.addObserver(_binding!);
   }
@@ -384,7 +387,10 @@ class _BindingObserver with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final was = _state._lastAppState;
     _state._lastAppState = state;
-    if (state == AppLifecycleState.resumed && was != AppLifecycleState.resumed && _state._onScreen) {
+    if (state != AppLifecycleState.resumed || was == AppLifecycleState.resumed) return;
+    final isReturn = _state._hasBeenResumed;
+    _state._hasBeenResumed = true;
+    if (isReturn && _state._onScreen) {
       _state._fireEvent(LifecycleEvent.appDidBecomeActiveOnScreen);
     }
   }

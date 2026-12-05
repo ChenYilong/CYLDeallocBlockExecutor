@@ -22,6 +22,23 @@ test('appDidBecomeActiveOnScreen: once per activation, only while on screen', ()
   c.detach();
 });
 
+test('appDidBecomeActiveOnScreen: not for the first active of a cold start', () => {
+  let change: (s?: string) => void = () => {};
+  const c = new LifecycleController({}, {
+    appState: { currentState: 'unknown', addEventListener: (_t, l) => { change = l; return () => {}; } },
+  });
+  let n = 0;
+  c.registry.addLifecycleCallback('appDidBecomeActiveOnScreen', () => n++);
+  c.attach();
+  c.setScreenVisible(true);
+  change('active');
+  assert.equal(n, 0);
+  change('background');
+  change('active');
+  assert.equal(n, 1);
+  c.detach();
+});
+
 test('didTouchOutside: a touch the owner did not see', () => {
   const c = new LifecycleController({});
   let n = 0;

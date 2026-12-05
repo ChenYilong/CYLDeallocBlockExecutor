@@ -48,6 +48,18 @@ void main() {
     expect(log, ['appDidBecomeActiveOnScreen']);
   });
 
+  testWidgets('appDidBecomeActiveOnScreen: not for the first resumed of a cold start', (tester) async {
+    void to(AppLifecycleState state) => tester.binding.handleAppLifecycleStateChanged(state);
+    to(AppLifecycleState.inactive);
+    await tester.pumpWidget(const Directionality(textDirection: TextDirection.ltr, child: Probe()));
+    tester.state<ProbeState>(find.byType(Probe)).setScreenVisible(true);
+    to(AppLifecycleState.resumed);
+    expect(log, isEmpty);
+    to(AppLifecycleState.inactive);
+    to(AppLifecycleState.resumed);
+    expect(log, ['appDidBecomeActiveOnScreen']);
+  });
+
   testWidgets('didTouchOutside: a pointer down outside the wrapped child', (tester) async {
     await tester.pumpWidget(const Directionality(
         textDirection: TextDirection.ltr, child: TapRegionSurface(child: Probe())));
