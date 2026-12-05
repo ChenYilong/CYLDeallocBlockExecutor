@@ -1946,3 +1946,17 @@ Scope chosen by the session (the owner may change it): the source defects the ha
 Requirements: a failing test first where the code is testable; fix the library before examples; mark the handoff lines done only for what was run.
 
 Branch `fix/handoff-defects`, from `feat/spm-split-example` (pull request 58), which holds the M1 / M2 fix.
+
+### Result: source defects fixed (2026-12-05)
+
+Status: **DONE** for the scope above; pull request checks to follow.
+
+| Item | Change | Proof |
+| :-- | :-- | :-- |
+| F8 | A global observer cancelled or replaced earlier in a dispatch is skipped | New test failed before, passes after |
+| Teardown mid-scroll | A scroll view leaving its window while dragged or decelerating sends `scrollDidEndScrolling` once; creating a scroll observer now installs the window hooks | New tests (dragging, decelerating) failed before, pass after. Not reproduced by hand on a screen |
+| F14 | A failed `simctl launch` no longer ends `Tests/run-lifecycle-tests.sh` before the missing-result report | With a fake `xcrun` whose launch fails: the old script printed no report, the new one does |
+| F17 | The Example captures the value before dealloc and calls `super.didReceiveMemoryWarning()` | Compile only (local CI) |
+| Flutter M1, M2 | Tests added (the fix is `0f3f364`) | Both failed on the code before that fix, pass now |
+
+iOS lifecycle tests: 103 / 103, Debug and Release, iOS 27.2 simulator. Flutter: 50 tests, `flutter analyze` clean.

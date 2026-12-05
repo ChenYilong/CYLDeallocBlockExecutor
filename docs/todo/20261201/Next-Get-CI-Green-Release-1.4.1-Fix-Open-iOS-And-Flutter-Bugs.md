@@ -10,10 +10,10 @@ Read first: [AGENTS.md](../../../AGENTS.md), [instructions.md](../../../instruct
 
 ## 0. Do these first, in order
 
-- [ ] TODO **Get PR [#55](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/55) green.** `master` (`1191563`) is red: job "SPM + Example build" fails with `Unable to find a specification for CYLAnimatedItem` ([run 46892462481](https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/46892462481)) [V]. CocoaPods trunk is read-only [D]; #55 moves the Example and CI to SwiftPM. At head `0bc1b8e` several macOS jobs had no result yet [V].
-- [ ] TODO **Owner decision: merge #55**, then tag `1.4.1` and run the release ([Release.md](../../Release.md)). `release/1.4.1` has newer notes than `master`; read its task log.
-- [ ] TODO Before tagging: the repository secret `SWIFT_MIRROR_TOKEN` is set and `COCOAPODS_TRUNK_TOKEN` is not [V]. #55 removes the trunk publishing step [D].
-- [ ] TODO Fix the open source defects in section 5 (iOS first, then Flutter).
+- [x] **Get PR [#55](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/55) green.** `master` (`1191563`) is red: job "SPM + Example build" fails with `Unable to find a specification for CYLAnimatedItem` ([run 46892462481](https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/46892462481)) [V]. CocoaPods trunk is read-only [D]; #55 moves the Example and CI to SwiftPM. At head `0bc1b8e` several macOS jobs had no result yet [V]. **Done: green on `b59d6dd`.**
+- [x] **Owner decision: merge #55**, then tag `1.4.1` and run the release ([Release.md](../../Release.md)). `release/1.4.1` has newer notes than `master`; read its task log. **Done 2026-12-05: merged (`0cd5f33`), tag `1.4.1`, Release run green.**
+- [x] Before tagging: the repository secret `SWIFT_MIRROR_TOKEN` is set and `COCOAPODS_TRUNK_TOKEN` is not [V]. #55 removes the trunk publishing step [D]. **Done: the Release run pushed the mirror tag.**
+- [x] Fix the open source defects in section 5 (iOS first, then Flutter). **Done 2026-12-05 for iOS F8, teardown mid-scroll, F14, F17 and Flutter M1 / M2; the other rows of section 5 stay open.**
 - [ ] TODO Take over the owner-only items in section 8 before the current owner leaves.
 
 ## 1. Where the project is
@@ -90,7 +90,7 @@ All other remote branches have no commit that `master` lacks [V]: 100%. Delete t
 
 ### iOS (macOS)
 
-- [ ] TODO F8, teardown mid-scroll, F14, F17 (section 5).
+- [x] F8, teardown mid-scroll, F14, F17 (section 5). **Done 2026-12-05.**
 - [ ] TODO Rive Engine API page with Loop ON; badge pause while scrolling.
 - [ ] TODO React Native iOS memory warning (Simulator.app or a device).
 - [ ] TODO Trackpad or pointer scroll for `didTouchOutside` on iPad.
@@ -113,7 +113,7 @@ All other remote branches have no commit that `master` lacks [V]: 100%. Delete t
 - [ ] TODO Replace the Flutter example's template application ID and release signing before any store build (`Flutter/example/android/app/build.gradle.kts`).
 - [ ] TODO Mini Program round 19 row 8: the CYLTabBarController wrapper forwards none of the three events.
 - [ ] TODO Plus-button animation and a tab selected while paused: never observed.
-- [ ] TODO Port `didTouchOutside` and `appDidBecomeActiveOnScreen` to the five ports, if the owner decides so.
+- [x] Port `didTouchOutside` and `appDidBecomeActiveOnScreen` to the five ports, if the owner decides so. **Done 2026-12-05 (pull request 57); Android, HarmonyOS, Mini Program and real devices unverified.**
 
 ### Tooling
 
