@@ -280,3 +280,16 @@ macOS 27.3, Xcode 27.2 (27B52), own iPhone 18 Pro simulator on iOS 27.2. Branch 
 **Rescore:** CocoaPods `:tag` consumer 5 / 5, run-time row 7 / 7: **total 98 / 100.** Open: metadata (2, not possible in SwiftPM). Not covered by the score: the Xcode window check and the Xcode 26.x measurement.
 
 **Parity guard extended (2026-12-05).** `Tests/check-spm-podspec-parity.sh` also checks `summary`, `homepage`, `author`, `source` with `:tag => s.version`, and that the target folder tracks Swift files only (the podspec's glob and the target then take the same 8 files); the Swift check compares the language mode, not the tools version. Text checks only, no CocoaPods command. Five planted failures (platform 14, Swift 6, no summary, fixed tag, an extra `.h` file) each exit 1; `shellcheck` is clean. It still does not make CocoaPods parse the podspec. The T3 "Podspec validity" row was already 4 / 4; the total is unchanged (98).
+
+## Answers from the CYLTabBarController session (2026-12-05)
+
+Reported by that session from read-only checks; **not re-checked here**. They update the "Lottie and Rive downloads" note of the macOS checks above.
+
+| Question | Answer |
+| :-- | :-- |
+| Lottie and Rive on Swift 6.2 and older | Standing decision of 2026-12-02: `Lottie` stays a default trait. A per-engine split or an empty default is not decided (their open owner decision D15) |
+| Mirror 1.100.3 | Not published. Waits for their Mac checks and the owner's approval of the tag. Candidate `42b151f0`: Rive, PAG and SVGA off by default, `260adb69` (`CYL_FLATDESIGN_AVAILABLE` for Objective-C) included |
+| Their requirement on this library | `CYLDeallocBlockExecutor-Swift` `from: "1.4.0"` (main repository and mirror 1.100.2). 1.4.1 resolves with no change on their side once **the mirror** has the tag `1.4.1` |
+| `lottie-spm` | Expected with the default trait. Why the committed `Package.resolved` lacks it: not verified |
+| Mini Program gap M11 | Fixed in `9dbcba25` on their pull request 824, not on their `master`; their Node test 8 / 8; no WeChat DevTools run |
+| Is their CI or release waiting on this repository? | No |
