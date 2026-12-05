@@ -181,3 +181,16 @@ On every platform's example, read the event log:
 - Flutter: needs a `TapRegionSurface` and a hit-testable background (any `MaterialApp` page has both).
 - Android: the window callback is wrapped; check that a library which also wraps it still receives events.
 - No `touchedView` on Android and Flutter.
+
+### Results: iOS 27.2 simulator, `167c746` (2026-12-05)
+
+Reported by another macOS session of this repository (own simulator; screenshots not archived). It supersedes "Code under test: `752ea07`" above for React Native and Flutter.
+
+| Platform | Cold launches (3) | Background to foreground (2) | Touch outside / inside |
+| :-- | :-- | :-- | :-- |
+| Flutter | no `appDidBecomeActiveOnScreen` | exactly one each | passed at `8da30b6`; that code did not change |
+| React Native (Debug) | no `appDidBecomeActiveOnScreen` | exactly one each | one `didTouchOutside` each outside; none on the list |
+
+Found at `8da30b6` and fixed in `167c746`: Flutter fired the event once on every cold start. React Native got the same guard; it was not run before the fix.
+
+Still **UNVERIFIED**: Android, HarmonyOS, Mini Program, and every real device. GitHub CI and a local run of `Tests/run-local-ci.sh` passed on `167c746`.

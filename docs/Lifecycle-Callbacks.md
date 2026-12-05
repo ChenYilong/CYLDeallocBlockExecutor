@@ -1805,3 +1805,7 @@ English: write the code statically and test once, in one batch, when the test co
 Scope (the advisor's reading, the prompt names no event): port `appDidBecomeActiveOnScreen` and `didTouchOutside` to Android, Flutter, React Native, HarmonyOS and Mini Program. This answers the handoff question "Port the two new events to the other five platforms?". iOS is not changed.
 
 Test-ready gate (set by the advisor): (1) code, example hook where events are listed, and one unit test per event per platform on all five; (2) the ten table cells say UNVERIFIED with the native source; (3) compile, type or lint checks that need no device pass, or are recorded "not run: tool missing"; (4) one SHA holds everything and is pushed; (5) a "Test hand-over, one batch" section names the SHA and the commands.
+
+## Task log: watch CI for three hours and fix failures (2026-12-05)
+
+Status: **DONE**. Prompt (verbatim, owner): "watch ci for 3 hour and keep fix ci error". Head `167c746` of pull request 57: all 12 GitHub checks passed and the local run passed; no CI failure to fix. The watch ended early because nothing was left to run. This entry was written at the end, not before the task, so that a document push did not queue a second run.
