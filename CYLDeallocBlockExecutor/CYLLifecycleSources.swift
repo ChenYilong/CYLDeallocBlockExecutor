@@ -17,7 +17,8 @@ import ObjectiveC
  *   previous implementation captured and called, like the view controller hooks. The fast path of a view without blocks is one
  *   associated-object read.
  * - `UIScrollView.delegate` is never touched (apps, React Native and Flutter own it): the drag comes from the pan gesture
- *   recognizer's target, the end of the deceleration from a timer that polls `isDecelerating`.
+ *   recognizer's target, the end of the deceleration from a timer that polls `isDecelerating`. A scroll view that leaves its
+ *   window mid-scroll never reports the end, so the window hooks end the scroll for it.
  * - Main thread only.
  */
 enum CYLLifecycleSources {
@@ -261,6 +262,9 @@ enum CYLLifecycleSources {
         typealias Original = @convention(c) (UIView, Selector, UIWindow?) -> Void
         let original = unsafeBitCast(method_getImplementation(method), to: Original.self)
         let wrapper: @convention(block) (UIView, UIWindow?) -> Void = { view, window in
+            if window == nil, let scrollView = view as? UIScrollView {
+                existingScrollObserver(of: scrollView)?.interrupted()
+            }
             if isInterested(view) {
                 view.cylFireDerived(.willMoveToWindow, info: CYLLifecycleInfo(window: window))
             }
@@ -321,6 +325,7 @@ enum CYLLifecycleSources {
         if let existing = objc_getAssociatedObject(scrollView, &scrollObserverKey) as? CYLScrollObserver {
             return existing
         }
+        installWindowHooks()
         let observer = CYLScrollObserver(scrollView: scrollView)
         objc_setAssociatedObject(scrollView, &scrollObserverKey, observer, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         return observer
@@ -433,7 +438,12 @@ final class CYLScrollObserver: NSObject {
     private var offsetObservation: NSKeyValueObservation?
     private var dragging = false
     private var decelerating = false
+    /// From the start of a drag until `scrollDidEndScrolling` was sent, so that the end is sent exactly once.
+    private var scrolling = false
     private var pollTimer: Timer?
+    /// How many `notify` calls are running, and whether a block asked for an interruption meanwhile.
+    private var notifyDepth = 0
+    private var interruptPending = false
 
     init(scrollView: UIScrollView) {
         self.scrollView = scrollView
@@ -463,6 +473,7 @@ final class CYLScrollObserver: NSObject {
         guard let scrollView else { return }
         dragging = true
         decelerating = false
+        scrolling = true
         stopWatchingDeceleration()
         notify(.scrollWillBeginDragging, CYLLifecycleInfo(window: nil, scrollView: scrollView))
     }
@@ -473,14 +484,16 @@ final class CYLScrollObserver: NSObject {
         // `isDecelerating` turns true right after the gesture ends: read it on the next run loop pass (a zero-delay timer, which also
         // fires inside a nested run loop, unlike a main queue block).
         let timer = Timer(timeInterval: 0, repeats: false) { [weak self] _ in
-            guard let self, let scrollView = self.scrollView else { return }
+            guard let self, self.scrolling, let scrollView = self.scrollView else { return }
             let willDecelerate = scrollView.isDecelerating
             self.decelerating = willDecelerate
             self.notify(.scrollDidEndDragging, CYLLifecycleInfo(window: nil, scrollView: scrollView, willDecelerate: willDecelerate))
+            // A block may have removed the scroll view: the end is sent then.
+            guard self.scrolling else { return }
             if willDecelerate {
                 self.watchDeceleration()
             } else {
-                self.notify(.scrollDidEndScrolling, CYLLifecycleInfo(window: nil, scrollView: scrollView))
+                self.endScrolling(scrollView)
             }
         }
         RunLoop.main.add(timer, forMode: .common)
@@ -515,6 +528,29 @@ final class CYLScrollObserver: NSObject {
         guard decelerating, let scrollView, !scrollView.isDragging, !scrollView.isDecelerating else { return }
         decelerating = false
         stopWatchingDeceleration()
+        endScrolling(scrollView)
+    }
+
+    /**
+     * The scroll view is leaving its window while dragged or decelerating (a page popped mid-flick): UIKit reports no end, so it
+     * is sent now, while the scroll view is alive, or a global pause would never get its resume.
+     */
+    func interrupted() {
+        guard scrolling, let scrollView else { return }
+        // Called from a block of the moment being delivered: send the end after that moment has reached everyone.
+        if notifyDepth > 0 {
+            interruptPending = true
+            return
+        }
+        dragging = false
+        decelerating = false
+        stopWatchingDeceleration()
+        endScrolling(scrollView)
+    }
+
+    private func endScrolling(_ scrollView: UIScrollView) {
+        guard scrolling else { return }
+        scrolling = false
         notify(.scrollDidEndScrolling, CYLLifecycleInfo(window: nil, scrollView: scrollView))
     }
 
@@ -527,6 +563,15 @@ final class CYLScrollObserver: NSObject {
         var info = info
         info.event = event
         info.timing = .afterSuper
+        notifyDepth += 1
+        defer {
+            notifyDepth -= 1
+            // Synchronous: the caller still holds the scroll view, and no other event gets in between.
+            if notifyDepth == 0 && interruptPending {
+                interruptPending = false
+                interrupted()
+            }
+        }
         // The owners' own blocks first, then the global observers (once), as everywhere else.
         for owner in subscribers.allObjects {
             owner.cylFireLifecycle(event, timing: .afterSuper, info: info, forwarded: true)

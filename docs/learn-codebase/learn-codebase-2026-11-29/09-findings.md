@@ -1,6 +1,6 @@
 > **Not reviewed.** AI-generated notes on commit `505d187`; the maintainer has not checked them. Of the findings, only what is marked reproduced / `[probe]` was reproduced by running code; `[read]`, `[doc]` and `[unverified]` statements were not run.
 
-> **Update 2026-11-30 (parts are outdated).** Commits of PR #35, now in the same branch as these notes, changed code after the commit described here. By that PR's task-log entries in `docs/Lifecycle-Callbacks.md`: **fixed:** F2 (Android, Flutter, React Native, HarmonyOS, Mini Program; iOS parity still open), F4, F5, F6, F9, F10. **Documentation or comments only:** F1, F3, F7, F11 (behavior unchanged), F12, F15, F16, part of F13. **Left open by that PR:** F8, F14, F17. This list comes from the task log; the findings were not re-run.
+> **Update 2026-11-30 (parts are outdated).** Commits of PR #35, now in the same branch as these notes, changed code after the commit described here. By that PR's task-log entries in `docs/Lifecycle-Callbacks.md`: **fixed:** F2 (Android, Flutter, React Native, HarmonyOS, Mini Program; iOS parity still open), F4, F5, F6, F9, F10. **Documentation or comments only:** F1, F3, F7, F11 (behavior unchanged), F12, F15, F16, part of F13. **Left open by that PR:** F8, F14, F17. This list comes from the task log; the findings were not re-run. **Update 2026-12-05:** F8, F14, F17 and the iOS part of F2 are fixed in [PR #59](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/59) (not merged when written).
 
 # Findings
 Line numbers are at 505d187. The sections below describe that commit; the last column of the table records what changed on 2026-11-29 (branch `fix/learn-codebase-findings`, not yet reviewed by the maintainer).
@@ -11,22 +11,22 @@ Line numbers are at 505d187. The sections below describe that commit; the last c
 | ID | Platforms | Finding | Evidence and status (none reviewed by the maintainer) |
 |---|---|---|---|
 | F1 | all ports | Registry comment overstates cancel during teardown (behaviour matches the iOS doc) | comment note added in the five ports (2026-11-29); reproduced earlier on Mini Program [probe] |
-| F2 | MP (probe); other ports (read) | Teardown mid-scroll leaves pause without resume | **fixed** 2026-11-29 on the five non-iOS ports; reproduced on each by a failing observable test first. iOS: open (Mac session) |
+| F2 | MP (probe); other ports (read) | Teardown mid-scroll leaves pause without resume | **fixed** 2026-11-29 on the five non-iOS ports; reproduced on each by a failing observable test first. iOS: open (Mac session); **fixed** 2026-12-05 in PR #59 |
 | F3 | Mini Program | Docstring and typings name the wrong property | docstring and typings fixed 2026-11-29 |
 | F4 | Android | observeWindow and observeVisibility stack listeners | **fixed** 2026-11-29; reproduced by two failing binding tests first. Review of the first fix found it would leak the view (static map), caught by reading the references, not by a test |
 | F5 | Android | Pending appear survives stop(); viewDidAppear can come last | **fixed** 2026-11-29; reproduced by failing controller tests first. Start then stop without a pause now sends no late `viewDidAppear`; it closes the appearance with `viewWillDisappear` and `viewDidDisappear` (advisor decision, 2026-11-29) |
 | F6 | Android | Quick pause can still send didEnterScreen (low) | **fixed** 2026-11-29; reproduced by a failing controller test first |
 | F7 | Android | Capture rule applies and is missing from the Android doc | capture rule added to the Android doc 2026-11-29 |
-| F8 | iOS | Cancelled global observer still runs in the same dispatch | read only, not reproduced; open (iOS, Mac session) |
+| F8 | iOS | Cancelled global observer still runs in the same dispatch | fixed 2026-12-05 (task log "fix the open TODOs") |
 | F9 | HarmonyOS | Bridge order wrong if removed without onPageHide | reproduced on a HarmonyOS emulator, then fixed (2026-11-29); device runs only, no unit test |
 | F10 | HarmonyOS | Window px and component vp may mix | confirmed on a HarmonyOS emulator (2026-11-29): px and vp were mixed; **fixed** the same day (advisor decision: only the root component feeds `viewWillTransition`); device runs only, no unit test |
 | F11 | React Native | Unstable options remount the controller and use up teardown blocks | documented 2026-11-29 (usage doc and docstring); behavior unchanged, not run with React |
 | F12 | Android, RN | Memory-trim threshold; handoff test risk | host comment and handoff note fixed 2026-11-29; the device report is still unexplained |
 | F13 | docs and leftovers | Drift table | partly fixed 2026-11-29; left: items already fixed on PR #28, score counting and N/A cells, historical rounds and handoff counts, LICENSE lines, two comments in the React Native example, the `ci.yml:105` comment |
-| F14 | iOS test script | A failed launch may skip the missing-result report | read only, not reproduced; open (iOS, Mac session) |
+| F14 | iOS test script | A failed launch may skip the missing-result report | fixed 2026-12-05 (task log "fix the open TODOs") |
 | F15 | React Native docs | Snippet misses load events and may double-add under StrictMode | snippet fixed 2026-11-29; the registration order was checked with a Node script on the controller, not with React |
 | F16 | Flutter, RN docs | Install lines: stale branch; no root package.json | install lines fixed 2026-11-29; `file:` install tried with npm only, not in a host app or with Flutter |
-| F17 | iOS Example | Reads ivar during dealloc; missing super | read only, not reproduced; open (iOS, Mac session) |
+| F17 | iOS Example | Reads ivar during dealloc; missing super | fixed 2026-12-05 (task log "fix the open TODOs") |
 
 ## F1. A registry comment overstates cancel during teardown
 **Revised: first reported as a bug. It is a code-comment and test-coverage issue.**

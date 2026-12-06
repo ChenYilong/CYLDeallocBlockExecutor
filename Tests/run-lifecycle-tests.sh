@@ -49,8 +49,9 @@ PLIST
 codesign -s - "$APP" >/dev/null 2>&1 || true
 xcrun simctl install "$UDID" "$APP"
 # Run 1: an exchange-style swizzle installed after the hooks. Run 2: installed before them.
-xcrun simctl launch --console-pty --terminate-running-process "$UDID" com.chenyilong.CYLLifecycleTests 2>&1 | tee "$OUT/log1.txt"
-xcrun simctl launch --console-pty --terminate-running-process "$UDID" com.chenyilong.CYLLifecycleTests -exchangeFirst 2>&1 | tee "$OUT/log2.txt"
+# A launch that fails must not end the script here (set -e): the RESULT checks below decide, and print the crash report.
+xcrun simctl launch --console-pty --terminate-running-process "$UDID" com.chenyilong.CYLLifecycleTests 2>&1 | tee "$OUT/log1.txt" || true
+xcrun simctl launch --console-pty --terminate-running-process "$UDID" com.chenyilong.CYLLifecycleTests -exchangeFirst 2>&1 | tee "$OUT/log2.txt" || true
 # A launch whose log has no RESULT line means the process died mid-test (CI once showed run 1 ending without a crash line):
 # print the end of that log and the newest crash report of the test app, then fail.
 report_missing_result() {

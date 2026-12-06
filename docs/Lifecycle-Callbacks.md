@@ -1889,7 +1889,7 @@ Found: `release/1.4.1` already runs no `pod lint`; only `master` still does. Don
 
 ## Task log: keep replacing `pod lib lint` with SwiftPM checks; unblock CI (2026-12-05)
 
-Status: TODO.
+Status: **DONE** (2026-12-05): [PR #58](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/58), all checks green; not merged when written.
 
 Prompt (verbatim, owner):
 
@@ -1934,6 +1934,32 @@ Status: TODO until the Release run and the mirror tag are verified.
 ### Release 1.4.1 verified (2026-12-05)
 
 Status: **DONE** (supersedes the TODO above). Release run 47469291831: every step succeeded, including the SwiftPM source mirror and the cold consumer build. GitHub Release `1.4.1` carries `CYLDeallocBlockExecutor.xcframework.zip`. `CYLDeallocBlockExecutor-Swift` has the tag `1.4.1` (`6461df5`).
+
+## Task log: fix the open TODOs, source defects first (2026-12-05)
+
+Status: TODO.
+
+Prompt (verbatim, owner): "fix todo". In English: fix the TODOs.
+
+Scope chosen by the session (the owner may change it): the source defects the handoff of week 1 of December puts first and that this Mac can run: iOS F8, teardown mid-scroll, F14, F17; the missing Flutter M1 / M2 test. Not in scope: anything the handoff marks as an owner decision, real devices, Android and HarmonyOS device items, and the shared key space of lifecycle and custom blocks (no decision).
+
+Requirements: a failing test first where the code is testable; fix the library before examples; mark the handoff lines done only for what was run.
+
+Branch `fix/handoff-defects`, from `feat/spm-split-example` (pull request 58), which holds the M1 / M2 fix.
+
+### Result: source defects fixed (2026-12-05)
+
+Status: **DONE** for the scope above; pull request checks to follow.
+
+| Item | Change | Proof |
+| :-- | :-- | :-- |
+| F8 | A global observer cancelled or replaced earlier in a dispatch is skipped | New test failed before, passes after |
+| Teardown mid-scroll | A scroll view leaving its window while dragged or decelerating sends `scrollDidEndScrolling` once; creating a scroll observer now installs the window hooks | New tests (dragging, decelerating) failed before, pass after. Not reproduced by hand on a screen |
+| F14 | A failed `simctl launch` no longer ends `Tests/run-lifecycle-tests.sh` before the missing-result report | With a fake `xcrun` whose launch fails: the old script printed no report, the new one does |
+| F17 | The Example captures the value before dealloc and calls `super.didReceiveMemoryWarning()` | Compile only (local CI) |
+| Flutter M1, M2 | Tests added (the fix is `0f3f364`) | Both failed on the code before that fix, pass now |
+
+iOS lifecycle tests: 103 / 103, Debug and Release, iOS 27.2 simulator. Flutter: 50 tests, `flutter analyze` clean.
 
 ## Task log: review findings on the open pull requests (2026-12-06)
 
