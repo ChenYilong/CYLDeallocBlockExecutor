@@ -3,10 +3,13 @@ plugins {
     `maven-publish`
 }
 
-group = "com.github.ChenYilong"
+group = (findProperty("mavenGroup") as String?) ?: "com.github.ChenYilong"
 version = System.getenv("VERSION") ?: "1.4.0"
 
-java { withSourcesJar() }
+java {
+    withSourcesJar()
+    withJavadocJar()
+}
 
 publishing {
     publications {
@@ -16,6 +19,8 @@ publishing {
         }
     }
 }
+
+apply(from = rootProject.file("central-publishing.gradle.kts"))
 
 repositories {
     // The same order as settings.gradle.kts: this block replaces the repositories declared there.
