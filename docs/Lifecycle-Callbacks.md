@@ -4,6 +4,16 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
+### DONE: run the Mac rows of the one-batch test hand-over (2026-12-07, branch `win/static-open-items`)
+
+**Prompt (verbatim).** run the Mac batch
+
+**English translation.** Run the Mac batch.
+
+Context: the Windows session handed over rows 4, 5, 6, 7, 10 and 11 of `docs/Test-Handoff.md`, section "Test hand-over, one batch (2026-12-06)". Results go into that section. Compile checks and these rows only; no full suites beyond what the rows name.
+
+Status: DONE (2026-12-07). Rows 4, 5, 6 (Debug and Release, 105 / 105), 7, 10 and 11 all PASS; results in the Test-Handoff section "Mac results".
+
 ### TODO: open the pull request for the notes branch (2026-11-29, branch `docs/learn-codebase-notes`)
 
 **Prompt (verbatim).** 开 PR
