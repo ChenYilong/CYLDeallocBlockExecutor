@@ -17,9 +17,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
     private var isUserLogin = false
 
-    func scene(_ scene: UIScene,
-               willConnectTo session: UISceneSession,
-               options connectionOptions: UIScene.ConnectionOptions) {
+    func scene(_ _: UIScene,
+               willConnectTo _: UISceneSession,
+               options _: UIScene.ConnectionOptions) {
         if !isUserLogin {
             let login = UIStoryboard(name: "Main", bundle: nil).instantiateViewController(withIdentifier: "LoginViewController")
             window?.rootViewController = login
