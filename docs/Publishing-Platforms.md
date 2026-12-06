@@ -2,7 +2,7 @@
 
 iOS is published by the git tag: the SwiftPM source mirror `CYLDeallocBlockExecutor-Swift` is tagged by `scripts/release.sh tag` and the Release workflow, with the repository secret `SWIFT_MIRROR_TOKEN` (`SPM-Support`, `Release`). This document does the same for the other platforms: one release tag publishes every registry, with `scripts/publish-platforms.sh` and the workflow `docs/todo/20261206/publish-platforms.yml` (to be moved to `.github/workflows/`, because agent sessions cannot push workflow files).
 
-**Status (2026-12-06): nothing has been uploaded to any registry, and the workflow has never run.** Publishing, registering names and creating secrets are the owner's. Registry versions can never be replaced.
+**Status (2026-12-07): nothing has been uploaded to any registry, and the workflow has never run.** Publishing, registering names and creating secrets are the owner's. Registry versions can never be replaced. The scripts are in pull request #62 (branch `feat/platform-publish-master`, based on `master` after #58 to #60 were merged; the older branch `feat/platform-publish` holds the same text on the old base). The version to release is **1.5.0** (`master` has `feat` commits since 1.4.1); the tag also releases iOS.
 
 ## What is published where
 
@@ -21,7 +21,7 @@ Names checked on 2026-12-06 (free means the registry answered 404): npm `cyl-dea
 
 ## Secrets to create in GitHub
 
-Settings > Environments > new environment **`release`** with yourself as required reviewer; put the secrets in the environment (a tag push then waits for your approval before four irreversible uploads). Add a tag ruleset (Settings > Rules) so that only you can create `x.y.z` tags.
+Put the secrets in the repository (Settings > Secrets and variables > Actions) or in the environment `release`: a job with `environment: release` sees both, so secrets already set at repository level need no change. The environment (Settings > Environments, yourself as required reviewer; GitHub creates it on the first run if it is missing) only adds an approval step before the irreversible uploads. Add a tag ruleset (Settings > Rules) so that only you can create `x.y.z` tags.
 
 | Secret | What | Needed for |
 | --- | --- | --- |
@@ -32,7 +32,16 @@ Settings > Environments > new environment **`release`** with yourself as require
 | `NPM_TOKEN` | npm granular access token, read and write, bypassing 2FA | npm, until a trusted publisher exists |
 | `SWIFT_MIRROR_TOKEN` | exists already | iOS mirror |
 
-Nothing else: pub.dev and npm (after the first publish) use GitHub's OIDC token (the jobs have `id-token: write`).
+Nothing else: pub.dev and npm (after the first publish) use GitHub's OIDC token (the jobs have `id-token: write`). JitPack needs no secret.
+
+**The signing pair is required for Maven Central.** Central refuses a deployment in which any file lacks a PGP signature (`.asc`); the user token only says who uploads. Without `SIGNING_KEY` or `SIGNING_PASSWORD` the Android job stops before the upload and names the missing secret. The only ways around it are to skip Maven Central and rely on JitPack, or to create a key inside CI, which Central cannot verify against a keyserver. Make the key once, on your own machine (the agent machine has no gpg):
+
+1. `gpg --full-generate-key`: RSA 4096, a passphrase (this is `SIGNING_PASSWORD`).
+2. `gpg --list-secret-keys --keyid-format LONG`: note the key id.
+3. `gpg --keyserver keyserver.ubuntu.com --send-keys <key id>`: Central looks the public key up on keyservers.
+4. `gpg --armor --export-secret-keys <key id>`: the whole output, with the BEGIN and END lines, is `SIGNING_KEY`.
+
+CYLTabBarController uses the same four Maven secret names under the same group: reuse its key and token. A GitHub secret cannot be read back, so export the key again from your machine.
 
 ## Registration, per platform
 
@@ -58,6 +67,16 @@ The sibling repository CYLTabBarController already publishes to Maven Central un
 ### HarmonyOS (ohpm)
 No CI step: the HAR is built with DevEco Studio and `ohpm publish` asks for the private key's passphrase interactively, and I found no documented way to give it non-interactively. By hand, once per release: register at the OpenHarmony third-party library center, `ssh-keygen -m PEM -t RSA -b 4096` (the passphrase must not be empty), upload the public key in the personal center, `ohpm config set key_path <private key>`, `ohpm config set publish_id <id>`, build the HAR, set its version, `ohpm publish <har>`; a manual review follows. `scripts/publish-platforms.sh harmonyos` prints these steps. UNVERIFIED here: no DevEco or ohpm on this machine.
 
+## Release order
+
+1. **Add the workflow.** Copy `docs/todo/20261206/publish-platforms.yml` to `.github/workflows/publish-platforms.yml` (same file name: npm and pub.dev name it) on the branch of pull request #62, with GitHub's "Add file". A tag push runs the workflow file of the tagged commit, so it must be in the commit that is tagged. Agent sessions cannot push workflow files.
+2. **Secrets and registrations** as above. Maven needs all four secrets; npm needs `NPM_TOKEN` for the first publish.
+3. **CI green** on the head of pull request #62 (the head changes when the workflow is added).
+4. **Merge** pull request #62, then `sh scripts/release.sh tag 1.5.0`: it tags the main repository and the Swift mirror, and the tag push starts `release.yml` (iOS) and `publish-platforms.yml` (the other platforms, behind the `release` approval).
+5. **Read the run.** Maven Central: the deployment waits in the Portal (`USER_MANAGED`); press Publish after it shows VALIDATED. Until then `repo1.maven.org` has nothing. npm: when the first publish worked, configure the trusted publisher and delete `NPM_TOKEN`. pub.dev: publish the first version by hand before the workflow can. HarmonyOS: by hand.
+6. **A failed platform** is repaired by running the workflow again with the same tag (Actions > Publish platforms > Run workflow, tag `1.5.0`): platforms that already have the version print "already published" and are skipped.
+7. **Afterwards**: `docs/Usage-Android.md` should name both coordinates (JitPack `com.github.ChenYilong:…` and Central `io.github.chenyilong:…`), and the usage documents of the other platforms get their install lines.
+
 ## Run it
 
 ```
@@ -80,4 +99,5 @@ Each platform first asks its registry whether the version exists and then does n
 
 1. The names above (npm package names, Maven group `io.github.chenyilong`). Changing one after the first publish is impossible.
 2. The package contents: React Native ships TypeScript source (`src/index.ts`, as the example uses it), not compiled JavaScript.
-3. Whether the React Native and Mini Program packages should be published at all before a device check of those ports (they are UNVERIFIED on devices, `Test-Handoff`).
+3. Default, unless you overrule it: the React Native and Mini Program packages are published without a device check of those ports (they are UNVERIFIED on devices, `Test-Handoff`); the tag, the merge and the `release` approval are the gate.
+4. The version number 1.5.0.
