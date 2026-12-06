@@ -159,7 +159,13 @@ jobs:
       - name: Carthage downloaded no Swift packages
         run: |
           cache="$HOME/Library/Caches/org.carthage.CarthageKit/DerivedData"
-          found="$(find "$cache" -type d -name SourcePackages -prune 2>/dev/null || true)"
+          # Without the build's DerivedData the search below would find nothing and pass vacuously.
+          if [ ! -d "$cache" ]; then
+            echo "::error::Carthage DerivedData not found at $cache, so the check proves nothing"
+            exit 1
+          fi
+          # The runner is fresh: any SourcePackages folder in the default DerivedData came from this job.
+          found="$({ find "$cache" -type d -name SourcePackages -prune; find "$HOME"/Library/Developer/Xcode/DerivedData -mindepth 2 -maxdepth 2 -type d -name SourcePackages; } 2>/dev/null || true)"
           echo "SourcePackages folders: ${found:-none}"
           if [ -n "$found" ]; then
             while IFS= read -r dir; do du -sk "$dir"; done <<<"$found"
