@@ -20,14 +20,14 @@ fi
 
 # The commit comes from origin's tag, never from a local tag of the same name: the mirror's tag cannot be corrected later.
 REFS="$("${GIT[@]}" ls-remote --tags origin "refs/tags/$TAG" "refs/tags/$TAG^{}")"
-if [ -z "$REFS" ]; then
+if [[ -z "$REFS" ]]; then
   echo "error: tag $TAG is not on origin" >&2
   exit 1
 fi
 # An annotated tag lists its commit on the "^{}" line, which comes last; a lightweight tag has one line.
 SHA="$(printf '%s\n' "$REFS" | tail -n 1 | cut -f 1)"
 if LOCAL="$(git rev-parse -q --verify "refs/tags/$TAG^{commit}")"; then
-  if [ "$LOCAL" != "$SHA" ]; then
+  if [[ "$LOCAL" != "$SHA" ]]; then
     echo "error: the local tag $TAG points at $LOCAL, origin's at $SHA. Delete or correct the local tag first; nothing was mirrored." >&2
     exit 1
   fi
