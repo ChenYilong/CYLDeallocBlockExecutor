@@ -41,7 +41,20 @@ job spm bash -c 'set -e; P="$0/package"; mkdir -p "$P"; cp -R Package.swift CYLD
 if U=$(new_sim cyl-cdbe-remote); then job remote bash Tests/check-spm-remote-consumer.sh "$SHA" "$U"; drop_sim "$U"; else echo "remote: simulator create failed"; fi
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.version GIT_CONFIG_VALUE_0=HTTP/1.1
 job spm-release sh scripts/release.sh spm HEAD
+sp_list() { # every SourcePackages folder of the Carthage and the default Xcode DerivedData (the caches persist here, so never delete them)
+  { find "$HOME/Library/Caches/org.carthage.CarthageKit/DerivedData" -type d -name SourcePackages -prune
+    find "$HOME/Library/Developer/Xcode/DerivedData" -mindepth 2 -maxdepth 2 -type d -name SourcePackages; } 2> /dev/null | sort
+}
+sp_check() { # list file taken before the build: report SourcePackages folders created since (not a failure), (a missing Carthage cache is only noted)
+  local cache="$HOME/Library/Caches/org.carthage.CarthageKit/DerivedData" new
+  [ -d "$cache" ] || echo "note: $cache does not exist"
+  new="$(sp_list | grep -vxFf "$1" || true)"
+  echo "new SourcePackages folders: ${new:-none}"
+  [ -z "$new" ] || echo "warning: Carthage resolved Swift packages of other Xcode projects (reported, not a failure; SPM-Support.md, T3)"
+}
+sp_list > "$BASE/sp-before.txt"
 job carthage bash -c 'set -e; carthage build --no-skip-current --use-xcframeworks --platform iOS; ls Carthage/Build/CYLDeallocBlockExecutor.xcframework'
+job carthage-no-packages sp_check "$BASE/sp-before.txt"
 rm -rf "$BASE/repo/Carthage"
 job example bash -c 'set -e; xcodebuild build -project CYLDeallocBlockExecutor-Example.xcodeproj -scheme CYLDeallocBlockExecutor-Example -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO -derivedDataPath "$0/dd-example"' "$BASE"
 job flutter-ios bash -c 'set -e; export PATH="$HOME/develop/flutter/bin:$PATH"; cd Flutter/example; flutter build ios --simulator --debug; test ! -e ios/Podfile'

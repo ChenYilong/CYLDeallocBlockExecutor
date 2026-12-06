@@ -17,7 +17,8 @@ spec_path="$(sed -n "s/.*s\.source_files *= *'\([^/]*\)\/\*\*\/\*\.swift'.*/\1/p
 check "source folder" "$pkg_path" "$spec_path"
 # The language mode: an explicit swiftLanguageModes / swiftLanguageVersions, else 6 from tools 6, else 5.
 tools_major="$(sed -n 's#^// swift-tools-version: *\([0-9]*\)\..*#\1#p' "$PKG" | head -1)"
-mode="$(sed -n 's/.*swiftLanguage[A-Za-z]*: *\[ *\.v\([0-9]*\).*/\1/p' "$PKG" | head -1)"
+# Several modes, e.g. [.v5, .v6]: the package builds in the highest one. Both `.v6` and `.version("6")` count.
+mode="$(sed -n 's/.*swiftLanguage[A-Za-z]*: *\[\([^]]*\)\].*/\1/p' "$PKG" | grep -oE '\.v[0-9]+|\.version\(" *[0-9]+' | grep -oE '[0-9]+' | sort -n | tail -1 || true)"
 if [[ -z "$mode" ]]; then if [[ "$tools_major" -ge 6 ]]; then mode=6; else mode=5; fi; fi
 spec_swift_major="$(sed -n "s/.*s\.swift_version *= *'\([0-9]*\)\(\.[0-9]*\)*'.*/\1/p" "$SPEC" | head -1)"
 check "Swift language mode (major)" "$mode" "$spec_swift_major"

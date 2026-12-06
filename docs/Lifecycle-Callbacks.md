@@ -1960,3 +1960,13 @@ Status: **DONE** for the scope above; pull request checks to follow.
 | Flutter M1, M2 | Tests added (the fix is `0f3f364`) | Both failed on the code before that fix, pass now |
 
 iOS lifecycle tests: 103 / 103, Debug and Release, iOS 27.2 simulator. Flutter: 50 tests, `flutter analyze` clean.
+
+## Task log: review findings on the open pull requests (2026-12-06)
+
+Status: **DONE** for the shell findings; the Swift findings on pull request 60 are with macOS.
+
+Prompt (verbatim, owner):
+
+> 按照GitHub open状态 pr中的review意见。完成代码改造并回复
+
+English: change the code as the reviews of the open pull requests ask, and reply. The three Copilot threads on pull requests 59 and 60 were already fixed, answered and resolved. Left were SonarCloud findings: `[` changed to `[[` in `Android/scripts/gradle.sh` (this pull request) and `scripts/sync-swift-mirror.sh` (pull request 60). Checked on Windows: `bash -n`, shellcheck, `gradle.sh --version` runs the wrapper 8.14.3, and the mirror script still stops on a missing or mismatched tag (local repositories).

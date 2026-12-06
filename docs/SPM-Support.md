@@ -293,3 +293,5 @@ Reported by that session from read-only checks; **not re-checked here**. They up
 | `lottie-spm` | Expected with the default trait. Why the committed `Package.resolved` lacks it: not verified |
 | Mini Program gap M11 | Fixed in `9dbcba25` on their pull request 824, not on their `master`; their Node test 8 / 8; no WeChat DevTools run |
 | Is their CI or release waiting on this repository? | No |
+
+**Finding 2026-12-06 (CI of pull request 58):** `carthage build --no-skip-current` still resolves Swift packages. After the build the runner holds new `SourcePackages` folders for `CYLDeallocBlockExecutor-Example` (about 321 MB), `TestDemo` and `ObjCApp`: Carthage opens every Xcode project it finds in the repository, not only the framework project. Moving the Example into its own project did not stop that, and the earlier green check looked in the wrong folder. The CI step and `Tests/run-local-ci.sh` now report these folders and do not fail. Open: keep Carthage away from the other projects (for example by building from a checkout that holds only the framework project), then make the step fail again. **UNVERIFIED** whether that works.
