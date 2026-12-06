@@ -34,14 +34,21 @@ Put the secrets in the repository (Settings > Secrets and variables > Actions) o
 
 Nothing else: pub.dev and npm (after the first publish) use GitHub's OIDC token (the jobs have `id-token: write`). JitPack needs no secret.
 
-**The signing pair is required for Maven Central.** Central refuses a deployment in which any file lacks a PGP signature (`.asc`); the user token only says who uploads. Without `SIGNING_KEY` or `SIGNING_PASSWORD` the Android job stops before the upload and names the missing secret. The only ways around it are to skip Maven Central and rely on JitPack, or to create a key inside CI, which Central cannot verify against a keyserver. Make the key once, on your own machine (the agent machine has no gpg):
+**The signing pair is required for Maven Central.** Central refuses a deployment in which any file lacks a PGP signature (`.asc`); the user token only says who uploads. Without `SIGNING_KEY` or `SIGNING_PASSWORD` the Android job stops before the upload and names the missing secret. The only ways around it are to skip Maven Central and rely on JitPack, or to create a key inside CI, which Central cannot verify against a keyserver. Look for an existing key before making one (feedback of the CYLTabBarController session, 2026-12-07): the agent Mac has no `gpg`, no `~/.gnupg`, no Gradle properties with a key and no `.asc` or `secring` file, so the key CYLTabBarController used for Maven is not here and an agent will not export a private key into a chat. It is on the computer that published there before (or on the Windows side). On that computer:
+
+- `gpg --list-secret-keys --keyid-format long`: the 16 characters after `sec   rsa4096/` are `<KEY_ID>`; `gpgconf --list-dirs homedir` shows where the keys live (usually `~/.gnupg`).
+- `gpg --armor --export-secret-keys <KEY_ID> | pbcopy`, then paste into the GitHub secret `SIGNING_KEY` (do not commit it, do not print it); the key's passphrase is `SIGNING_PASSWORD`.
+- `gpg --keyserver keyserver.ubuntu.com --send-keys <KEY_ID>`: Central verifies the signatures against the public key on a keyserver.
+- `gpg --armor --export <KEY_ID> > cyl-public.asc`: the public key as a file, to check a signature later.
+
+CI has no gpg keyring: Gradle signs in memory with the two secrets (`ORG_GRADLE_PROJECT_signingInMemoryKey`, set from `SIGNING_KEY`), and every file of the deployment (aar or jar, pom, sources, javadoc) needs its own `.asc`. If no computer has the key, make a new one once, on your own machine:
 
 1. `gpg --full-generate-key`: RSA 4096, a passphrase (this is `SIGNING_PASSWORD`).
 2. `gpg --list-secret-keys --keyid-format LONG`: note the key id.
 3. `gpg --keyserver keyserver.ubuntu.com --send-keys <key id>`: Central looks the public key up on keyservers.
 4. `gpg --armor --export-secret-keys <key id>`: the whole output, with the BEGIN and END lines, is `SIGNING_KEY`.
 
-CYLTabBarController uses the same four Maven secret names under the same group: reuse its key and token. A GitHub secret cannot be read back, so export the key again from your machine.
+CYLTabBarController uses the same four Maven secret names under the same group (its `docs/Android-Library.md` repeats these steps): reuse its key and token. A GitHub secret can only be written, never read back, so the key has to be exported again from the computer that holds it.
 
 ## Registration, per platform
 
