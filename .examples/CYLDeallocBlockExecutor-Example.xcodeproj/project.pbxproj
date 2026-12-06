@@ -205,7 +205,7 @@
 				C0356573C0E79846CC80258A /* XCRemoteSwiftPackageReference "CollectionViewClassifyMenu" */,
 			);
 			productRefGroup = 9ACCE5301C3034A900D98916 /* Products */;
-			projectDirPath = "";
+			projectDirPath = "..";
 			projectRoot = "";
 			targets = (
 				9ACCE52E1C3034A900D98916 /* CYLDeallocBlockExecutor-App */,

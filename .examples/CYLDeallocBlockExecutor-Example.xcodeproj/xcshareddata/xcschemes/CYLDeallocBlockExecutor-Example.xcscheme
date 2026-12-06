@@ -17,7 +17,7 @@
                BlueprintIdentifier = "9ACCE52E1C3034A900D98916"
                BuildableName = "CYLDeallocBlockExecutor.app"
                BlueprintName = "CYLDeallocBlockExecutor-App"
-               ReferencedContainer = "container:CYLDeallocBlockExecutor-Example.xcodeproj">
+               ReferencedContainer = "container:.examples/CYLDeallocBlockExecutor-Example.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,7 +33,7 @@
             BlueprintIdentifier = "9ACCE52E1C3034A900D98916"
             BuildableName = "CYLDeallocBlockExecutor.app"
             BlueprintName = "CYLDeallocBlockExecutor-App"
-            ReferencedContainer = "container:CYLDeallocBlockExecutor-Example.xcodeproj">
+            ReferencedContainer = "container:.examples/CYLDeallocBlockExecutor-Example.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -56,7 +56,7 @@
             BlueprintIdentifier = "9ACCE52E1C3034A900D98916"
             BuildableName = "CYLDeallocBlockExecutor.app"
             BlueprintName = "CYLDeallocBlockExecutor-App"
-            ReferencedContainer = "container:CYLDeallocBlockExecutor-Example.xcodeproj">
+            ReferencedContainer = "container:.examples/CYLDeallocBlockExecutor-Example.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -73,7 +73,7 @@
             BlueprintIdentifier = "9ACCE52E1C3034A900D98916"
             BuildableName = "CYLDeallocBlockExecutor.app"
             BlueprintName = "CYLDeallocBlockExecutor-App"
-            ReferencedContainer = "container:CYLDeallocBlockExecutor-Example.xcodeproj">
+            ReferencedContainer = "container:.examples/CYLDeallocBlockExecutor-Example.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

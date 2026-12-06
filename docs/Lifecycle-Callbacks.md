@@ -2128,10 +2128,14 @@ Not checked: whether the five ports have the same re-entrancy shape.
 
 ## Task log: Carthage must not resolve the Example's packages — option A (2026-12-06)
 
-Status: TODO.
+Status: **DONE** (see the result below).
 
 Prompts (verbatim, owner): "修a" and "A", in answer to my question; plus "完成GitHub open状态 pr中的review意见的修复、根据review修改代码并回复". In English: fix with option A; and finish the review comments of the open pull requests (re-queried 2026-12-06: every review thread of #58, #59, #60 and #61 is resolved and answered; nothing is open).
 
 Context: `carthage build` lists every Xcode project of the repository (`ProjectLocator.locate`, Carthage 0.40.0) and `xcodebuild -list` resolves each one's packages. Run 47620540477 and a local run showed four new `SourcePackages` folders (Example, TestDemo twice, ObjCApp), about 920 MB. Carthage skips only hidden (dot) folders, package contents, `Carthage/Checkouts` and submodules. Option A: the three project groups move into hidden folders; Finder and the Xcode open dialog hide dot folders, so the Example project is hidden by default (the owner chose this).
 
 Plan: move `CYLDeallocBlockExecutor-Example.xcodeproj` and `CYLTabBarControllerTestDemo` into `.examples/` and `Tests/SPMConsumers/ObjCApp` to `.ObjCApp`; fix every path; build all three; run `carthage build` and check that no `SourcePackages` folder changes; restore the "reported" Carthage step to a failing check. `ci.yml` cannot be pushed here: a patch goes to `docs/todo/20261206/`.
+
+### Result: Carthage option A (2026-12-06)
+
+Done and checked in one batch (own simulator A147D433, Xcode 27.2): Example build rc 0, no `Conflicting identity`, launch log shows Lottie; TestDemo builds through `.xcodeproj` and `.xcworkspace`; `Tests/check-spm-consumers.sh` OK; fresh clone `carthage build` rc 0 with 184 `SourcePackages` folders before and after, none changed. `ci.yml` path and the failing Carthage step: `docs/todo/20261206/carthage-hidden-projects-ci.patch` (`git apply --check` passes on #58 + this branch; not applied, no workflow scope). Merging #58 into this branch conflicts in `docs/Lifecycle-Callbacks.md` and `docs/SPM-Support.md` (both append). Not checked: opening the projects in the Xcode window; TestDemo's tab bar screen.
