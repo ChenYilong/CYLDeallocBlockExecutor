@@ -20,11 +20,19 @@ export default class EntryAbility extends UIAbility {
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
+    // Load the page only after the window is stored: Index.aboutToAppear attaches only if EntryAbility.win is already set.
+    // UNVERIFIED (static, 2026-12-06): not compiled or run; see docs/Test-Handoff.md, batch row 3.
     windowStage.getMainWindow().then((win: window.Window) => {
       EntryAbility.win = win;
-    }).catch((err: BusinessError) => {
+      EntryAbility.loadPage(windowStage);
+    }, (err: BusinessError) => {
+      // The second argument of then(), not catch(): a failure inside the first callback must not load the page twice.
       hilog.error(0x0000, 'CYL', 'getMainWindow failed %{public}s', JSON.stringify(err));
+      EntryAbility.loadPage(windowStage);
     });
+  }
+
+  private static loadPage(windowStage: window.WindowStage): void {
     windowStage.loadContent('pages/Index', (err) => {
       if (err.code) {
         hilog.error(0x0000, 'CYL', 'loadContent failed %{public}s', JSON.stringify(err));

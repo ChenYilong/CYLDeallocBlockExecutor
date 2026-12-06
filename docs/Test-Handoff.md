@@ -194,3 +194,44 @@ Reported by another macOS session of this repository (own simulator; screenshots
 Found at `8da30b6` and fixed in `167c746`: Flutter fired the event once on every cold start. React Native got the same guard; it was not run before the fix.
 
 Still **UNVERIFIED**: Android, HarmonyOS, Mini Program, and every real device. GitHub CI and a local run of `Tests/run-local-ci.sh` passed on `167c746`.
+
+## Test hand-over, one batch (2026-12-06)
+
+Owner, 2026-12-06: write the code statically, test everything once, later, in one batch; do not wait for CI or for other sessions. Everything below is **UNVERIFIED (static, 2026-12-06)** until the owner has checked it. The advisor set the criteria below; nothing has been built or run for this section.
+
+### Test-ready gate (set by the advisor)
+
+Testing starts only when all six hold:
+
+1. Every in-scope item has its code plus a unit test, or manual steps with the expected log or screen, and its table cell says **UNVERIFIED (static, 2026-12-06)**.
+2. The batch absorbs every earlier unverified item, so there is one test run (rows 1 to 9 below).
+3. Every row names its platform, branch and commit, command or steps, expected result, environment and runner.
+4. All code is committed and pushed once, the worktrees are clean, `MiniProgram/example/project.config.json` still says `touristappid`, and no image is under `docs/`.
+5. No row waits for another session's code; such a row goes to the blocked list, not into the batch.
+6. One run takes the lock `C:/w/heavy.lock` once and runs in this order: Node suites, Gradle core and binding, `flutter test` and analyze, React Native typecheck, hvigor build, emulators, WeChat DevTools (the owner logs in). A failure is recorded and the run continues; fixes come after the whole batch.
+
+### Batch rows
+
+Runner: **Win** is the Windows session of this repository or the owner by hand; **Mac** is a macOS session.
+
+| # | Platform | Branch (head) | Steps | Expected | Environment | Runner |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| 1 | Android, Flutter, React Native, HarmonyOS, Mini Program: screen-focus events | `master` (`6f16ac1`, PR #57) | The "Manual checks" tables of the section "Test hand-over, one batch: screen-focus events" above | `appDidBecomeActiveOnScreen` once per return from the background, not at launch; `didTouchOutside` outside the owner only | Android emulator API 37; HarmonyOS Mate 70 Pro emulator; WeChat DevTools | Win |
+| 2 | HarmonyOS: build of the `.ets` files | `master`, `win/static-open-items` | `bash HarmonyOS/scripts/build-har.sh entry`, then hvigor `assembleHap` | Both build with no ArkTS error | DevEco Studio hvigor, JDK on `PATH` | Win |
+| 3 | HarmonyOS demo, finding U1 | `win/static-open-items` | Install the HAP, cold start 3 times, read `hilog` tag `CYL` | The window events (`viewWillTransition` or the first window event listed in the recorded run) appear at every launch | Mate 70 Pro emulator | Win |
+| 4 | Android: `gradle.sh` JDK lookup | `feat/spm-split-example` (`c889ad3`, PR #58) | `env -u JAVA_HOME bash Android/scripts/gradle.sh --version` on macOS and on Linux with a JDK 17 | Prints Gradle 8.14.3 (the wrapper); Windows already printed it | macOS, Linux | Mac for macOS; Linux by the owner |
+| 5 | Mirror script, success path | `fix/example-default-glass` (`ddc79e1`, PR #60) | `CYL_SWIFT_MIRROR_URL=<local bare repository> bash scripts/sync-swift-mirror.sh <tag>` with the tag on a local `origin`; needs `rsync` | The mirror gets one commit and the tag; a second run says "already exists" | macOS or Linux (`rsync` is not on this Windows machine) | Mac |
+| 6 | iOS: scroll view removed inside a scroll block, cancelled global observers (F8), `run-lifecycle-tests.sh` diagnostics (F14), Example (F17) | `fix/handoff-defects` (`109865d`, PR #59) | `bash Tests/run-lifecycle-tests.sh <UDID>`, Debug and with `CYL_TEST_CONFIGURATION=release` | All pass, including "removed inside a scrollWillBeginDragging block: begin, then one end" | Own iOS simulator | Mac |
+| 7 | iOS demo `TestDemo` | `fix/example-default-glass` (PR #60) | Build the scheme `TestDemo` after the unused parameter names of `SceneDelegate.scene(_:willConnectTo:options:)` became `_` | Builds; same behavior | Xcode | Mac |
+| 8 | Flutter: M1 and M2 appear order | `fix/handoff-defects` (PR #59) | `cd Flutter && flutter test` (`mixin_test.dart`), then the `replace` button on an Android emulator | Tests pass; no `viewDidAppear` after `viewDidDisappear` | Flutter 3.50.0, API 37 | Win |
+| 9 | Android and React Native: trim level | `master` | After Home: `adb shell am send-trim-memory <package> RUNNING_LOW`, then `RUNNING_CRITICAL`; log `info.trimLevel` in the Android binding and read the React Native log | React Native example: a warning at `RUNNING_LOW` and above. Android binding: none below `RUNNING_CRITICAL`. Records why an earlier report showed a warning at `RUNNING_LOW` on the Android list screen (finding F12) | API 37 emulator, fresh process | Win |
+
+### Blocked or skipped (not in the batch)
+
+- Android U2 (`LifecycleRegistry.of` scans every registry): a performance question; measure first.
+- Lifecycle and custom blocks share one key space on iOS: owner decision.
+- Mini Program row 8 of round 19: the fix belongs in the CYLTabBarController repository.
+- Flutter example application ID and release signing: owner, before any store build.
+- Pointer or trackpad scroll for `didTouchOutside` on iPad.
+- Real devices on every platform; the 1.4.1 follow-up release steps; merging (owner).
+- HarmonyOS tests for F9 and F10 are already in PR #60 (`f8cfee1`); they run with row 2's Node suite.
