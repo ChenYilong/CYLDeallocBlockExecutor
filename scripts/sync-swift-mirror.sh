@@ -61,7 +61,18 @@ if ! git diff --cached --quiet; then
 fi
 git remote get-url origin > /dev/null 2>&1 || git remote add origin "$MIRROR_URL"
 git tag -a "$TAG" -m "Mirror of CYLDeallocBlockExecutor $TAG ($SHA)"
-"${GIT[@]}" push -q --atomic origin "HEAD:refs/heads/master" "refs/tags/$TAG"
+# Two syncs can race (release.yml and the local `scripts/release.sh tag` both run this script). When the push fails, look at the
+# mirror's tag: a message that names $SHA means a concurrent run made it, which is the result wanted here.
+if ! PUSH_ERR="$("${GIT[@]}" push -q --atomic origin "HEAD:refs/heads/master" "refs/tags/$TAG" 2>&1)"; then
+  REMOTE_MSG=""
+  if "${GIT[@]}" fetch -q origin "refs/tags/$TAG:refs/tags/cyl-remote-check" > /dev/null 2>&1; then
+    REMOTE_MSG="$(git tag -l --format='%(contents)' cyl-remote-check)"
+  fi
+  case "$REMOTE_MSG" in
+    *"$SHA"*) echo "Mirror tag $TAG was made by a concurrent run (source $SHA); continuing." ;;
+    *) printf '%s\n' "$PUSH_ERR" >&2; echo "error: the push to the mirror failed" >&2; exit 1 ;;
+  esac
+fi
 # A GitHub Release only for a GitHub mirror (a test mirror is a local repository).
 if [[ "$MIRROR_URL" == https://github.com/* ]] && command -v gh > /dev/null 2>&1 && ! gh release view "$TAG" --repo "${MIRROR_URL%.git}" > /dev/null 2>&1; then
   gh release create "$TAG" --repo "${MIRROR_URL%.git}" --verify-tag --title "$TAG" \

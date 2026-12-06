@@ -12,7 +12,11 @@ function fakeWindow() {
   return {
     listeners,
     on: (name: string) => listeners.push(name),
-    off: (name: string) => listeners.splice(listeners.indexOf(name), 1),
+    off: (name: string) => {
+      const i = listeners.indexOf(name);
+      assert.notEqual(i, -1, `off('${name}') without a matching on()`);
+      listeners.splice(i, 1);
+    },
   };
 }
 

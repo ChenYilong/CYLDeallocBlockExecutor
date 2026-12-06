@@ -180,6 +180,16 @@ check_tags() {
   esac
 }
 
+# Git with the credentials scripts/sync-swift-mirror.sh uses for the mirror (`gh auth git-credential` when gh exists), so the
+# write check below fails exactly when the sync would.
+mirror_git() {
+  if command -v gh > /dev/null 2>&1; then
+    git -c credential.helper= -c "credential.helper=!gh auth git-credential" "$@"
+  else
+    git "$@"
+  fi
+}
+
 # Tags the main repository and the mirror. Everything that can be checked is checked before the first push; a side that
 # already has the tag is skipped, so the same command repairs a release whose mirror tag is missing.
 tag_release() {
@@ -196,7 +206,7 @@ tag_release() {
   [ "$at_commit" = "$tag" ] || { echo "error: s.version at $commit is '$at_commit', not $tag (scripts/release.sh bump $tag, merge, then tag)" >&2; exit 1; }
   git merge-base --is-ancestor "$commit" origin/master || { echo "error: $commit is not on origin/master" >&2; exit 1; }
   if [ -z "$existing" ]; then
-    git push -q --dry-run "$MIRROR_URL" "$commit:refs/tags/cyl-write-check" || { echo "error: no push access to $MIRROR_URL; nothing was tagged" >&2; exit 1; }
+    mirror_git push -q --dry-run "$MIRROR_URL" "$commit:refs/tags/cyl-write-check" || { echo "error: no push access to $MIRROR_URL; nothing was tagged" >&2; exit 1; }
     build_package "$commit"
     git tag -a "$tag" -m "CYLDeallocBlockExecutor $tag" "$commit" 2>/dev/null || [ "$(git rev-parse "$tag^{commit}")" = "$commit" ] ||
       { echo "error: a local tag $tag points at another commit; nothing was pushed" >&2; exit 1; }
