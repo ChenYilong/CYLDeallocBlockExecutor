@@ -2149,3 +2149,11 @@ Prompt (verbatim, owner):
 > 按照GitHub open状态 pr中的review意见。完成代码改造并回复
 
 English: change the code as the reviews of the open pull requests ask, and reply. The three Copilot threads on pull requests 59 and 60 were already fixed, answered and resolved. Left were SonarCloud findings: `[` changed to `[[` in `Android/scripts/gradle.sh` (this pull request) and `scripts/sync-swift-mirror.sh` (pull request 60). Checked on Windows: `bash -n`, shellcheck, `gradle.sh --version` runs the wrapper 8.14.3, and the mirror script still stops on a missing or mismatched tag (local repositories).
+
+## Task log: publish the other platforms (2026-12-06)
+
+Status: TODO.
+
+Prompt (verbatim, owner): "现在iOS已经完成了spm发布，现在轮到其他平台发布，我想将相关库发到maven，graddle，npm 等等编写脚本以及文档，并告诉我需要在GitHub action中配置哪些key才能满足同时发布到不同平台的需要，参考spm相关文档那个swift镜像库相关的key。我将按照你的文档，注册不同平台，并配置GitHub action secret以满足发布脚本的发布要求配置". In English: iOS is published through SwiftPM; now publish the other platforms (Maven, Gradle, npm and so on): write scripts and documents, and tell the owner which keys to configure in GitHub Actions so that one release can publish to every platform, modelled on the SwiftPM mirror's key (`SWIFT_MIRROR_TOKEN`). The owner will register on the platforms and set the secrets from the document.
+
+Plan: `scripts/publish-platforms.sh` (dry run by default, `--publish` needed to upload, one subcommand per platform), Android signing and Central Portal bundle, npm packages for React Native and Mini Program, Flutter pub.dev, HarmonyOS ohpm; `docs/Publishing-Platforms.md` with the registration steps and a secrets table; the workflow as a file in `docs/todo/20261206/` (no workflow scope here). Nothing is uploaded: publishing, credentials and registry names are the owner's.
