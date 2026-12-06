@@ -2173,3 +2173,13 @@ Plan: `scripts/publish-platforms.sh` (dry run by default, `--publish` needed to 
 ### Result: platform publishing (2026-12-06)
 
 `scripts/publish-platforms.sh`, `Android/central-publishing.gradle.kts` (used by `:core` and `:binding`), `docs/Publishing-Platforms.md` and the workflow `docs/todo/20261206/publish-platforms.yml`. Checked: both npm tarballs (`npm pack --dry-run`), Flutter `pub publish --dry-run` (0 warnings), Gradle staging repository and a 67-file Central bundle (unsigned), shellcheck, the missing-secret stops. Secrets: `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY`, `SIGNING_PASSWORD`, `NPM_TOKEN` (first npm publish only); pub.dev and later npm use OIDC; HarmonyOS is by hand. Not verified: signing, any upload, the workflow, pub.dev's prefix-less tag pattern, HarmonyOS. Names were free on 2026-12-06. Outside read (1 of 1 for this task): CYLTabBarController's `scripts/publish-android.sh` (secret names `MAVEN_CENTRAL_*`, `SIGNING_KEY`, `SIGNING_PASSWORD`, group `io.github.chenyilong`, bundle without `maven-metadata.xml`); the secret names here follow it. JitPack install line and `:core:test :binding:testDebugUnitTest` pass with the new Gradle files. Four pull requests are open (#58 to #61), so no pull request was opened for branch `feat/platform-publish`.
+
+**Result of the first publish run (2026-12-07, tag 1.5.0 on `e2f00bf`, run 47652671402; PR #62 merged as `3f0ec67`, workflow added in `e2f00bf`).** The tag exists in both repositories. Nothing reached any registry:
+
+- Android (Maven Central): `:core:signCorePublication` failed with "Could not read PGP secret key": the secret `SIGNING_KEY` is missing or not a complete armored private key (BEGIN and END lines, no changes to line breaks), or `SIGNING_PASSWORD` is wrong.
+- npm (React Native and Mini Program): `E403 Forbidden - PUT` for both package names: `NPM_TOKEN` is missing, expired, read-only, or limited to other packages. A new package needs a token that can create packages (granular, read and write, all packages, bypass 2FA).
+- pub.dev: "Only users are allowed to upload new packages": the first version has to be uploaded by hand.
+- iOS: the Release run was queued when this was written.
+
+Repair: fix the secrets, then Actions > Publish platforms > Run workflow with tag `1.5.0` (platforms that already have the version are skipped).
+
