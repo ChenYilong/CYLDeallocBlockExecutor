@@ -232,6 +232,21 @@ Runner: **Win** is the Windows session of this repository or the owner by hand; 
 
 Rows 10 to 13 are **UNVERIFIED (static, 2026-12-06)**.
 
+### Mac results (macOS 27.3, Xcode 27.2, 2026-12-07)
+
+Run by the Mac session in fresh APFS worktrees. The branch heads had moved since the hand-over (PR #59 is merged), so the rows ran on the heads below. No full suites; only what each row names. Rows 12 (owner), 1 to 3, 8, 9 and 13 (Windows) are not Mac rows.
+
+| # | Result | Head tested | Evidence |
+| :-- | :-- | :-- | :-- |
+| 4 | **PASS** | `feat/spm-split-example` `dc8356e` | `env -u JAVA_HOME bash Android/scripts/gradle.sh --version` printed Gradle 8.14.3 (the launcher JVM it found was 25.0.4, not 17). Linux is still the owner's. |
+| 5 | **PASS** | `fix/example-default-glass` `7fb8263` | Local bare `origin` and mirror, tag `t1`. Run 1: mirror master `ec7f203` with tag `t1`, exit 0. Run 2: "Mirror tag t1 already exists; nothing to do.", exit 0. |
+| 6 | **PASS** | `fix/example-default-glass` `7fb8263` (contains the merged PR #59 fixes; `109865d` is no longer a branch head) | `bash Tests/run-lifecycle-tests.sh <own simulator>`: Debug and `CYL_TEST_CONFIGURATION=release` each "105 passed, 0 failed", including "removed inside a scrollWillBeginDragging block: begin, then one end". Own simulator `cyl-cdbe-*`, iOS 27.2, deleted afterwards. |
+| 7 | **PASS** | `fix/example-default-glass` `7fb8263` | `xcodebuild build -scheme TestDemo` (Debug, iphonesimulator, no signing): BUILD SUCCEEDED. `SceneDelegate.scene(_ _:willConnectTo _:options _:)` compiles. |
+| 10 | **PASS** | `feat/spm-split-example` `dc8356e` | The carthage job's commands in a fresh clone: `carthage build --no-skip-current --use-xcframeworks --platform iOS` exit 0, `Carthage/Build/CYLDeallocBlockExecutor.xcframework` present, "new SourcePackages: none". I did not run the whole `run-local-ci.sh`; it has no per-job switch. |
+| 11 | **PASS** | `fix/example-default-glass` `7fb8263` | Two runs started at once against a local bare mirror, tag `t2`: both exit 0; one prints "Mirror master is at 5eb9b3d with tag t2", the other "Mirror tag t2 was made by a concurrent run … continuing." and then the same "Mirror master is at" line. One mirror commit, one tag. |
+
+Notes: row 11's second run also prints the final "Mirror master is at" line after the concurrent-run message; that is harmless. `fix/example-default-glass` and `feat/spm-split-example` had both moved on from the SHAs in the table above.
+
 ### Blocked or skipped (not in the batch)
 
 - Android U2 (`LifecycleRegistry.of` scans every registry): a performance question; measure first.
