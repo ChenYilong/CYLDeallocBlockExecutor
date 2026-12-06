@@ -2139,3 +2139,13 @@ Plan: move `CYLDeallocBlockExecutor-Example.xcodeproj` and `CYLTabBarControllerT
 ### Result: Carthage option A (2026-12-06)
 
 Done and checked in one batch (own simulator A147D433, Xcode 27.2): Example build rc 0, no `Conflicting identity`, launch log shows Lottie; TestDemo builds through `.xcodeproj` and `.xcworkspace`; `Tests/check-spm-consumers.sh` OK; fresh clone `carthage build` rc 0 with 184 `SourcePackages` folders before and after, none changed. `ci.yml` path and the failing Carthage step: `docs/todo/20261206/carthage-hidden-projects-ci.patch` (`git apply --check` passes on #58 + this branch; not applied, no workflow scope). Merging #58 into this branch conflicts in `docs/Lifecycle-Callbacks.md` and `docs/SPM-Support.md` (both append). Not checked: opening the projects in the Xcode window; TestDemo's tab bar screen.
+
+## Task log: review findings on the open pull requests (2026-12-06)
+
+Status: **DONE** for the shell findings; the Swift findings on pull request 60 are with macOS.
+
+Prompt (verbatim, owner):
+
+> 按照GitHub open状态 pr中的review意见。完成代码改造并回复
+
+English: change the code as the reviews of the open pull requests ask, and reply. The three Copilot threads on pull requests 59 and 60 were already fixed, answered and resolved. Left were SonarCloud findings: `[` changed to `[[` in `Android/scripts/gradle.sh` (this pull request) and `scripts/sync-swift-mirror.sh` (pull request 60). Checked on Windows: `bash -n`, shellcheck, `gradle.sh --version` runs the wrapper 8.14.3, and the mirror script still stops on a missing or mismatched tag (local repositories).
