@@ -81,6 +81,24 @@ publish_npm() { # dir, name, files...
   if npm view "$name@$VERSION" version > /dev/null 2>&1; then echo "already published: $name@$VERSION"; return 0; fi
   local out; out="$(stage_npm "$dir" "$name" "$@")"
   (cd "$out" && npm pack --dry-run 2>&1 | tail -n +1)
+  # The files list is fixed by hand: unpack the real tarball and check that every relative import of it resolves inside it.
+  (cd "$out" && npm pack --pack-destination "$WORK" > /dev/null) && mkdir -p "$WORK/unpacked-$name" && tar -xzf "$WORK/$name-$VERSION.tgz" -C "$WORK/unpacked-$name"
+  node - "$WORK/unpacked-$name/package" << 'JS'
+const fs = require('fs'), path = require('path');
+const root = process.argv[2]; let missing = 0, checked = 0;
+const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+for (const f of walk(root).filter((f) => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts'))) {
+  const text = fs.readFileSync(f, 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');   // comments may name files
+  for (const m of text.matchAll(/(?:from\s+|require\()\s*['"](\.{1,2}\/[^'"]+)['"]/g)) {
+    checked++;
+    const base = path.resolve(path.dirname(f), m[1]);
+    const ok = ['', '.js', '.ts', '.json', '/index.js', '/index.ts'].some((x) => fs.existsSync(base + x) && fs.statSync(base + x).isFile());
+    if (!ok) { missing++; console.error(`missing in the package: ${m[1]} (imported by ${path.relative(root, f)})`); }
+  }
+}
+console.log(`relative imports checked: ${checked}, missing: ${missing}`);
+process.exit(missing ? 1 : 0);
+JS
   $PUBLISH || { echo "dry run: nothing uploaded"; return 0; }
   if [ -n "${NODE_AUTH_TOKEN:-${NPM_TOKEN:-}}" ]; then
     # A token (the first publish, or a fallback). Written to a temporary npmrc, never to the repository.
