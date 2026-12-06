@@ -1935,6 +1935,18 @@ Status: TODO until the Release run and the mirror tag are verified.
 
 Status: **DONE** (supersedes the TODO above). Release run 47469291831: every step succeeded, including the SwiftPM source mirror and the cold consumer build. GitHub Release `1.4.1` carries `CYLDeallocBlockExecutor.xcframework.zip`. `CYLDeallocBlockExecutor-Swift` has the tag `1.4.1` (`6461df5`).
 
+## Task log: static code and one test batch (2026-12-06)
+
+Status: **DONE** as static code; testing is the batch in [Test-Handoff.md](Test-Handoff.md), "Test hand-over, one batch (2026-12-06)".
+
+Prompt (verbatim, owner):
+
+> 静态编写代码，等符合测试条件时一次性测试。一次性交付合适session进行测试任务。无须等待ci结果，无须等待其他session处理。代码编写优先，测试 CI放最后统一处理。请advisor制定测试条件满足的标准，并请sonnet执行代码编写与测试任务。继续:能做的是把这些平台的代码也静态写出来,但全是标记未验证 静态编写代码完成我手动验证
+
+English: write code statically, test everything once when the conditions are met, hand the test tasks to a suitable session in one batch; do not wait for CI or other sessions; code first, tests and CI last; the advisor sets the test-ready criteria and a Sonnet agent writes the code; write what can be written statically for these platforms, all marked unverified, and the owner verifies by hand. This overrides the `ci-cd` waiting rule for this task.
+
+Scope after checking the open pull requests: the screen-focus events are already ported to the five platforms on `master` (#57); the Flutter and iOS defect fixes are in #59; the HarmonyOS bridge tests are in #60. Written here: HarmonyOS demo finding U1 (`EntryAbility.ets` loads the page after the window is stored) and the unused parameter names of `TestDemo`'s `SceneDelegate` (SonarCloud S1172, pull request 60). Not changed: the React Native example forwards from `RUNNING_LOW` on purpose (its comment says so); finding F12 stays a test row. Nothing was built or run.
+
 ## Task log: fix the open TODOs, source defects first (2026-12-05)
 
 Status: TODO.
