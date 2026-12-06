@@ -68,7 +68,7 @@ targets: [
 ]
 ```
 
-Example app: open `CYLDeallocBlockExecutor-Example.xcodeproj` and run the scheme `CYLDeallocBlockExecutor-Example`.
+Example app: open `.examples/CYLDeallocBlockExecutor-Example.xcodeproj` (a hidden folder, so that Carthage does not resolve its packages; in Finder press ⇧⌘. or run `open .examples/CYLDeallocBlockExecutor-Example.xcodeproj`) and run the scheme `CYLDeallocBlockExecutor-Example`.
 
 | 中文 | English |
 |:--|:--|

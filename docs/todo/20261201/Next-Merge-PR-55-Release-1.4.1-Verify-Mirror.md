@@ -115,7 +115,7 @@ Percentage = progress to "merged and verified". "review" = not measurable until 
 - [ ] Fold the expanded tag section again on a simulator (not tested).
 - [ ] Test a CocoaPods consumer with `:git` and `:tag`.
 - [ ] Decide on the Carthage download cost (bug table).
-- [ ] When tab bar mirror 1.100.3 is published, check product names, default trait and flat design sources.
+- [x] When tab bar mirror 1.100.3 is published, check product names, default trait and flat design sources. Done 2026-12-06 at 1.100.5: default trait `Lottie`, flat design sources in the `CYLTabBarController` target.
 
 ### Platforms (from the [2026-11-26 handoff](../20261104/Next-Merge-Open-PRs-Release-1.4.0-Run-Mini-Program-DevTools.md); not rechecked on 2026-12-04 unless said)
 
@@ -132,6 +132,7 @@ Percentage = progress to "merged and verified". "review" = not measurable until 
 ### Hygiene
 
 - [ ] `CYLTabBarControllerTestDemo/` commits two users' `xcuserdata`; it was only resolved with SwiftPM, never built (sources reported missing). Remove or repair (owner decides).
+  - 2026-12-06: repaired (Swift sources in the project, scene life cycle); it builds and launches to the login screen on the iOS 27.2 simulator. The committed `xcuserdata` is kept (owner decides).
 - [x] The Example's `Package.resolved` is committed (owner, 2026-12-04, see section 12).
 - [ ] Delete merged and superseded branches after the review in section 4 (owner).
 
