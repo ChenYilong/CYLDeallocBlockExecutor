@@ -27,8 +27,8 @@ Settings > Environments > new environment **`release`** with yourself as require
 | --- | --- | --- |
 | `MAVEN_CENTRAL_USERNAME` | Central Portal user token, username half | Android |
 | `MAVEN_CENTRAL_PASSWORD` | Central Portal user token, password half | Android |
-| `MAVEN_GPG_PRIVATE_KEY` | armored private PGP key (`gpg --armor --export-secret-keys <id>`) | Android |
-| `MAVEN_GPG_PASSPHRASE` | the key's passphrase | Android |
+| `SIGNING_KEY` | armored private PGP key (`gpg --armor --export-secret-keys <id>`) | Android |
+| `SIGNING_PASSWORD` | the key's passphrase | Android |
 | `NPM_TOKEN` | npm granular access token, read and write, bypassing 2FA | npm, until a trusted publisher exists |
 | `SWIFT_MIRROR_TOKEN` | exists already | iOS mirror |
 
@@ -37,9 +37,10 @@ Nothing else: pub.dev and npm (after the first publish) use GitHub's OIDC token 
 ## Registration, per platform
 
 ### Maven Central (Android)
+The sibling repository CYLTabBarController already publishes to Maven Central under `io.github.chenyilong` with the same secret names (`MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY`, `SIGNING_PASSWORD`; its `scripts/publish-android.sh`). If its namespace, user token and signing key are set up, steps 1 to 3 are done: reuse the same values here (a token and a key are per account, not per repository). Otherwise:
 1. Sign in at https://central.sonatype.com with your GitHub account. Namespaces > add `io.github.chenyilong`; Central shows a verification key: create the public repository it names under your GitHub account, press Verify, then delete the repository.
 2. Account > Generate User Token: the two values are `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD`.
-3. Make a signing key: `gpg --full-generate-key`, `gpg --keyserver keyserver.ubuntu.com --send-keys <id>` (Central checks the public key on a keyserver), `gpg --armor --export-secret-keys <id>` is `MAVEN_GPG_PRIVATE_KEY`.
+3. Make a signing key: `gpg --full-generate-key`, `gpg --keyserver keyserver.ubuntu.com --send-keys <id>` (Central checks the public key on a keyserver), `gpg --armor --export-secret-keys <id>` is `SIGNING_KEY`.
 4. The first upload uses `publishingType=USER_MANAGED`: the deployment waits in the Portal until you press Publish (`CENTRAL_PUBLISHING_TYPE=AUTOMATIC` changes it after you trust the flow). Source: https://central.sonatype.org/publish/publish-portal-api/.
 5. The default group of the Gradle files stays `com.github.ChenYilong` for JitPack; the script passes `-PmavenGroup=io.github.chenyilong` for Central only. The two modules then have different coordinates on JitPack and on Central: after the first release, `docs/Usage-Android.md` should name both.
 
@@ -70,6 +71,8 @@ Each platform first asks its registry whether the version exists and then does n
 
 - `npm pack --dry-run` of both npm packages from the staged copies: 11 and 15 files, no tests or examples. `flutter pub publish --dry-run`: 0 warnings, 13 KB.
 - Gradle: `:core` and `:binding` publish to the local staging repository with POM metadata (name, license, developer without e-mail, scm), sources and javadoc jars and checksums; the binding's POM depends on `io.github.chenyilong:cyl-dealloc-block-executor-core`.
+- JitPack is unchanged: `jitpack.yml`'s install line (`:core:publishToMavenLocal :binding:publishReleasePublicationToMavenLocal`, no `-PmavenGroup`, JDK 17, temporary local repository) built `com.github.ChenYilong:…:1.4.1` POMs, and `:core:test :binding:testDebugUnitTest` passed.
+- The bundle leaves out `maven-metadata.xml` (the Portal makes its own); the bundle check is UNVERIFIED against the Portal.
 - shellcheck of `scripts/publish-platforms.sh`; with `--publish` and no secrets each platform stops with the secret's name before any upload.
 - **UNVERIFIED:** signing (no `gpg` on this machine, none installed on the shared Mac), the upload to the Central Portal, the first npm and pub.dev publishes, the workflow file (never run), pub.dev's prefix-less tag pattern, `dart-lang/setup-dart` creating the pub.dev credentials in a Flutter job, and everything under HarmonyOS.
 
