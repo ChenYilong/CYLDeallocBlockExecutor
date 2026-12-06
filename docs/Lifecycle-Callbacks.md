@@ -1934,3 +1934,13 @@ Status: TODO until the Release run and the mirror tag are verified.
 ### Release 1.4.1 verified (2026-12-05)
 
 Status: **DONE** (supersedes the TODO above). Release run 47469291831: every step succeeded, including the SwiftPM source mirror and the cold consumer build. GitHub Release `1.4.1` carries `CYLDeallocBlockExecutor.xcframework.zip`. `CYLDeallocBlockExecutor-Swift` has the tag `1.4.1` (`6461df5`).
+
+## Task log: review findings on the open pull requests (2026-12-06)
+
+Status: **DONE** for the shell findings; the Swift findings on pull request 60 are with macOS.
+
+Prompt (verbatim, owner):
+
+> 按照GitHub open状态 pr中的review意见。完成代码改造并回复
+
+English: change the code as the reviews of the open pull requests ask, and reply. The three Copilot threads on pull requests 59 and 60 were already fixed, answered and resolved. Left were SonarCloud findings: `[` changed to `[[` in `Android/scripts/gradle.sh` (this pull request) and `scripts/sync-swift-mirror.sh` (pull request 60). Checked on Windows: `bash -n`, shellcheck, `gradle.sh --version` runs the wrapper 8.14.3, and the mirror script still stops on a missing or mismatched tag (local repositories).
