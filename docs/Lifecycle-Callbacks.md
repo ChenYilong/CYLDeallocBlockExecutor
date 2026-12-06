@@ -2116,3 +2116,12 @@ Open threads (read 2026-12-06; pull request 58 has none):
 3. Pull request 60, `scripts/release.sh` / `sync-swift-mirror.sh`: a local tag that differs from the pushed tag is archived into the mirror.
 
 Plan: 1 and 2 on `fix/handoff-defects` with a failing test first, then merge that branch into this one; 3 here with a local bare-repository case. Reply on each thread.
+
+### Result: review comments (2026-12-06)
+
+Status: **DONE**. Each defect was reproduced before the fix.
+
+1. and 2. (`109865d` on `fix/handoff-defects`, merged here): new cases "removed inside a scrollWillBeginDragging / scrollDidEndDragging block: begin, then one end" failed on the old code (`["resume", "pause"]`, and a second resume) and pass now; 105 / 105 in debug and release.
+3. `scripts/sync-swift-mirror.sh` takes the commit from `origin`'s tag. Local bare repositories: with a conflicting local tag the previous script published a mirror tag made from the wrong commit; now `release.sh tag` exits 1 and the mirror has no tag. A correct local tag, no local tag and a rerun succeed. shellcheck passed. Not run against GitHub.
+
+Not checked: whether the five ports have the same re-entrancy shape.

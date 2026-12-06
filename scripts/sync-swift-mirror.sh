@@ -18,12 +18,22 @@ if command -v gh > /dev/null 2>&1; then
   GIT+=(-c credential.helper= -c "credential.helper=!gh auth git-credential")
 fi
 
-"${GIT[@]}" fetch -q origin "refs/tags/$TAG:refs/tags/$TAG" 2> /dev/null || true
-if ! "${GIT[@]}" ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null 2>&1; then
+# The commit comes from origin's tag, never from a local tag of the same name: the mirror's tag cannot be corrected later.
+REFS="$("${GIT[@]}" ls-remote --tags origin "refs/tags/$TAG" "refs/tags/$TAG^{}")"
+if [ -z "$REFS" ]; then
   echo "error: tag $TAG is not on origin" >&2
   exit 1
 fi
-SHA="$(git rev-parse "$TAG^{commit}")"
+# An annotated tag lists its commit on the "^{}" line, which comes last; a lightweight tag has one line.
+SHA="$(printf '%s\n' "$REFS" | tail -n 1 | cut -f 1)"
+if LOCAL="$(git rev-parse -q --verify "refs/tags/$TAG^{commit}")"; then
+  if [ "$LOCAL" != "$SHA" ]; then
+    echo "error: the local tag $TAG points at $LOCAL, origin's at $SHA. Delete or correct the local tag first; nothing was mirrored." >&2
+    exit 1
+  fi
+else
+  "${GIT[@]}" fetch -q origin "refs/tags/$TAG:refs/tags/$TAG"
+fi
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/cyl-swift-mirror.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
