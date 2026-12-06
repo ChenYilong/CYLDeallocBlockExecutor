@@ -9,7 +9,7 @@
 # mirror step (SWIFT_MIRROR_TOKEN). Versions on these registries can never be replaced, so every platform first asks its
 # registry whether the version is already there and then does nothing (a repair run of one platform is safe).
 # Secrets (docs/Publishing-Platforms.md):
-#   android       MAVEN_CENTRAL_USERNAME, MAVEN_CENTRAL_PASSWORD (Central Portal user token), MAVEN_GPG_PRIVATE_KEY, MAVEN_GPG_PASSPHRASE
+#   android       MAVEN_CENTRAL_USERNAME, MAVEN_CENTRAL_PASSWORD (Central Portal user token), SIGNING_KEY, SIGNING_PASSWORD
 #   npm           none with a trusted publisher (GitHub OIDC); NPM_TOKEN until the package exists (first publish) or as a fallback
 #   flutter       none (pub.dev OIDC; the first version is published by hand)
 # The tracked directories are never edited: each package is staged in a temporary copy (version from the tag, "private" and
@@ -124,15 +124,16 @@ publish_android() {
   if $PUBLISH; then
     need_secret MAVEN_CENTRAL_USERNAME "see docs/Publishing-Platforms.md (Maven Central)"
     need_secret MAVEN_CENTRAL_PASSWORD "see docs/Publishing-Platforms.md (Maven Central)"
-    need_secret MAVEN_GPG_PRIVATE_KEY "see docs/Publishing-Platforms.md (signing key)"
-    need_secret MAVEN_GPG_PASSPHRASE "see docs/Publishing-Platforms.md (signing key)"
-    export ORG_GRADLE_PROJECT_signingInMemoryKey="$MAVEN_GPG_PRIVATE_KEY" ORG_GRADLE_PROJECT_signingInMemoryKeyPassword="$MAVEN_GPG_PASSPHRASE"
+    need_secret SIGNING_KEY "see docs/Publishing-Platforms.md (signing key)"
+    need_secret SIGNING_PASSWORD "see docs/Publishing-Platforms.md (signing key)"
+    export ORG_GRADLE_PROJECT_signingInMemoryKey="$SIGNING_KEY" ORG_GRADLE_PROJECT_signingInMemoryKeyPassword="$SIGNING_PASSWORD"
   fi
   rm -rf Android/build/central-staging
   (cd Android && VERSION="$VERSION" ./gradlew --console=plain -PmavenGroup="$MAVEN_GROUP" \
     :core:publishAllPublicationsToStagingRepository :binding:publishAllPublicationsToStagingRepository)
   local staging="$ROOT/Android/build/central-staging" bundle="$WORK/central-bundle.zip"
-  (cd "$staging" && zip -q -r "$bundle" .)
+  # Without maven-metadata.xml: the Central Portal makes its own (the same as CYLTabBarController's scripts/publish-android.sh).
+  (cd "$staging" && zip -q -r "$bundle" . -x "*maven-metadata.xml*")
   echo "bundle: $(unzip -Z1 "$bundle" | wc -l | tr -d ' ') files"
   $PUBLISH || { echo "dry run: nothing uploaded (unsigned bundle; Central refuses it without .asc files)"; return 0; }
   # https://central.sonatype.org/publish/publish-portal-api/: Bearer base64(username:password); USER_MANAGED keeps the deployment in the Portal until a person presses Publish.
