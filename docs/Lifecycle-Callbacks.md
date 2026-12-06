@@ -2125,3 +2125,13 @@ Status: **DONE**. Each defect was reproduced before the fix.
 3. `scripts/sync-swift-mirror.sh` takes the commit from `origin`'s tag. Local bare repositories: with a conflicting local tag the previous script published a mirror tag made from the wrong commit; now `release.sh tag` exits 1 and the mirror has no tag. A correct local tag, no local tag and a rerun succeed. shellcheck passed. Not run against GitHub.
 
 Not checked: whether the five ports have the same re-entrancy shape.
+
+## Task log: Carthage must not resolve the Example's packages — option A (2026-12-06)
+
+Status: TODO.
+
+Prompts (verbatim, owner): "修a" and "A", in answer to my question; plus "完成GitHub open状态 pr中的review意见的修复、根据review修改代码并回复". In English: fix with option A; and finish the review comments of the open pull requests (re-queried 2026-12-06: every review thread of #58, #59, #60 and #61 is resolved and answered; nothing is open).
+
+Context: `carthage build` lists every Xcode project of the repository (`ProjectLocator.locate`, Carthage 0.40.0) and `xcodebuild -list` resolves each one's packages. Run 47620540477 and a local run showed four new `SourcePackages` folders (Example, TestDemo twice, ObjCApp), about 920 MB. Carthage skips only hidden (dot) folders, package contents, `Carthage/Checkouts` and submodules. Option A: the three project groups move into hidden folders; Finder and the Xcode open dialog hide dot folders, so the Example project is hidden by default (the owner chose this).
+
+Plan: move `CYLDeallocBlockExecutor-Example.xcodeproj` and `CYLTabBarControllerTestDemo` into `.examples/` and `Tests/SPMConsumers/ObjCApp` to `.ObjCApp`; fix every path; build all three; run `carthage build` and check that no `SourcePackages` folder changes; restore the "reported" Carthage step to a failing check. `ci.yml` cannot be pushed here: a patch goes to `docs/todo/20261206/`.
