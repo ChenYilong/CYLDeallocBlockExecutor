@@ -81,7 +81,26 @@ The sibling repository CYLTabBarController already publishes to Maven Central un
 5. The default group of the Gradle files stays `com.github.ChenYilong` for JitPack; the script passes `-PmavenGroup=io.github.chenyilong` for Central only. The two modules then have different coordinates on JitPack and on Central: after the first release, `docs/Usage-Android.md` should name both.
 
 ### npm (React Native, Mini Program)
-1. Create an npm account and enable 2FA; add a granular token (packages: read and write) as `NPM_TOKEN`.
+1. Create an npm account and enable 2FA, then make the token `NPM_TOKEN` (step by step below).
+
+   **Why the first run failed:** `E403 Forbidden - PUT https://registry.npmjs.org/<name>` means npm accepted the token but it may not publish. The usual reasons: the secret is empty or has a typo, the token is expired, it is read-only, it is limited to packages that already exist (a new package does not exist yet, so a token limited to selected packages cannot create it), or it does not bypass 2FA (a CI job cannot type a one-time code).
+
+   **Make the token (about 3 minutes):**
+   1. Sign in at https://www.npmjs.com/ (create the account first if there is none and confirm the e-mail). Account menu > Account > Two-Factor Authentication: turn it on (authorization and publishing).
+   2. Account menu > **Access Tokens** > **Generate New Token** > **Granular Access Token**.
+   3. Fill the form:
+      - Token name: `cyl-dealloc-publish` (any name).
+      - Expiration: 30 or 90 days (the longest npm allows for a token that bypasses 2FA is 90 days; put the end date in your calendar). The token is needed only for the first publish of each package, so a short one is fine.
+      - **Allow bypass two-factor authentication** (or **Bypass 2FA**): tick it. Without it the publish stops at the one-time-code step.
+      - **Packages and scopes** > Permissions: **Read and write**.
+      - **Select packages**: choose **All packages** (not "Only select packages": the two packages do not exist yet, so they cannot be selected).
+      - Organizations: leave it at no access.
+   4. **Generate Token**. The value (starts with `npm_`) is shown once: copy it now.
+   5. GitHub: repository Settings > Secrets and variables > Actions > `NPM_TOKEN` > Update (or New repository secret). Paste, with no spaces, quotes or line break around it, and save.
+   6. Check it on your own computer before running the workflow: `NPM_TOKEN=npm_xxx; npm whoami --registry https://registry.npmjs.org --//registry.npmjs.org/:_authToken=$NPM_TOKEN` prints your user name when the token is valid.
+   7. GitHub: Actions > **Publish platforms** > the run of tag `1.5.0` > **Re-run failed jobs** (or Run workflow with tag `1.5.0`). Both npm jobs should now print `+ <name>@1.5.0`; a platform that already has the version prints "already published" and is skipped.
+
+   **If it still says E403:** the package name may be taken by somebody else (open `https://www.npmjs.com/package/cyl-dealloc-block-executor` and `…-miniprogram`: a 404 page means free); a scoped name like `@chenyilong/…` is the safe alternative (set `NPM_NAME_REACT_NATIVE` and `NPM_NAME_MINI_PROGRAM`, and use `--access public`, which the script passes). If npm shows a notice that tokens bypassing 2FA are being restricted for direct publishing (it did in the first run), use the trusted publisher of step 3 for later versions; the first version still needs the token.
 2. First release: the package does not exist yet, so a trusted publisher cannot be configured. The workflow publishes with `NPM_TOKEN`.
 3. After the first publish, on npmjs.com > the package > Settings > Trusted Publisher: GitHub Actions, user `ChenYilong`, repository `CYLDeallocBlockExecutor`, workflow file `publish-platforms.yml`, environment `release`. Then delete `NPM_TOKEN`. The configuration expires if no publish succeeds within 2 days. Needs npm 11.5.1 or later and Node 22.14 or later (the job uses Node 24), GitHub-hosted runners, and `repository.url` equal to the GitHub repository (the script writes it). Source: https://docs.npmjs.com/trusted-publishers. Do not give `actions/setup-node` a `registry-url`: it sets `NODE_AUTH_TOKEN` and defeats the OIDC login.
 4. The scripts publish from a temporary copy: version from the tag, `private` removed, `files` limited (React Native: `src`, `typings`; Mini Program: the runtime files and `typings`; no tests or examples).
