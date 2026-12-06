@@ -9,12 +9,17 @@ Reference / 参考: [Cross-Platform-API.md](Cross-Platform-API.md) (every row an
 
 | 中文 | English |
 |:--|:--|
+| 1.5.0 起核心和绑定也发布在 Maven Central（`io.github.chenyilong`），不再需要 JitPack；JitPack 仍可用。Maven Central 发布来自 GitHub Actions 与 `docs/Publishing-Platforms.md` 的流程。 | Since 1.5.0 the core and the binding are also on Maven Central (`io.github.chenyilong`), so JitPack is no longer needed; JitPack still works. The Central release comes from the GitHub Actions flow of `docs/Publishing-Platforms.md`. |
 | 通过 JitPack 依赖核心（纯 Kotlin）。要自动触发 `Activity` / `Fragment` 事件，再加 `binding` 模块并在 `Application.onCreate` 里调用一次 `AndroidBinding.install`。 | Depend on the core (pure Kotlin) through JitPack. For automatic `Activity` / `Fragment` events also add the `binding` module and call `AndroidBinding.install` once in `Application.onCreate`. |
 
 ```kotlin
 dependencies {
-    implementation("com.github.ChenYilong.CYLDeallocBlockExecutor:cyl-dealloc-block-executor-core:<commit or tag>")
-    implementation("com.github.ChenYilong.CYLDeallocBlockExecutor:cyl-dealloc-block-executor-android:<commit or tag>")
+    // Maven Central (mavenCentral() is in every default repositories block)
+    implementation("io.github.chenyilong:cyl-dealloc-block-executor-core:1.5.0")
+    implementation("io.github.chenyilong:cyl-dealloc-block-executor-android:1.5.0")
+    // or JitPack (add maven("https://jitpack.io")):
+    // implementation("com.github.ChenYilong.CYLDeallocBlockExecutor:cyl-dealloc-block-executor-core:<commit or tag>")
+    // implementation("com.github.ChenYilong.CYLDeallocBlockExecutor:cyl-dealloc-block-executor-android:<commit or tag>")
 }
 // Application.onCreate
 AndroidBinding.install(this)

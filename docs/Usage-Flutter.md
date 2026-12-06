@@ -9,15 +9,17 @@ Reference / 参考: [Cross-Platform-API.md](Cross-Platform-API.md) (every row an
 
 | 中文 | English |
 |:--|:--|
-| 包 `cyl_dealloc_block_executor` 在仓库的 `Flutter/` 目录（还未发布到 pub.dev），用 path 或 git 依赖。 | The package `cyl_dealloc_block_executor` is the repository's `Flutter/` folder (not on pub.dev yet): use a path or git dependency. |
+| 1.5.0 起包 `cyl_dealloc_block_executor` 已发布到 pub.dev，用版本号依赖；源码仍在仓库的 `Flutter/` 目录，也可用 git 依赖。 | Since 1.5.0 the package `cyl_dealloc_block_executor` is on pub.dev: depend on the version; the source stays in the repository's `Flutter/` folder and a git dependency still works. |
 
 ```yaml
 dependencies:
-  cyl_dealloc_block_executor:
-    git:
-      url: https://github.com/ChenYilong/CYLDeallocBlockExecutor.git
-      path: Flutter
-      ref: master # or a commit SHA, to pin
+  cyl_dealloc_block_executor: ^1.5.0
+  # or from git:
+  # cyl_dealloc_block_executor:
+  #   git:
+  #     url: https://github.com/ChenYilong/CYLDeallocBlockExecutor.git
+  #     path: Flutter
+  #     ref: master # or a commit SHA, to pin
 ```
 
 ## Basic use / 基本用法

@@ -2190,3 +2190,4 @@ Repair: fix the secrets, then Actions > Publish platforms > Run workflow with ta
 - Maven Central: deployment `35377d21-3fb8-44d5-9e61-d570a44f6a9f` VALIDATED, the owner pressed Publish; `repo1.maven.org` still answered 404 for both POMs right after (synchronization pending when written, to be checked again).
 - Open: trusted publishers for npm (then delete `NPM_TOKEN`) and pub.dev automated publishing; HarmonyOS by hand; the Maven files on `repo1.maven.org`.
 
+**Maven Central is live (2026-12-07):** `cyl-dealloc-block-executor-core-1.5.0.pom` and `cyl-dealloc-block-executor-android-1.5.0.pom` answer HTTP 200 on `repo1.maven.org` after the owner pressed Publish. The install lines of `Usage-Android.md`, `Usage-Flutter.md`, `Usage-ReactNative.md` and `Usage-MiniProgram.md` now name the published packages (the Mini Program and React Native packages are not verified on a device or in a host app).
