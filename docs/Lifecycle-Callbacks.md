@@ -2015,3 +2015,23 @@ Status: **DONE** in the script; the workflow order is a patch.
 - Tested with local bare repositories only (no real tag): fresh, rerun, mirror tag missing then repaired, mirror rejecting the push (exit 1 with the recovery command), wrong version.
 - Both repositories already have 1.4.0 and 1.4.1.
 - Open: the Release workflow still mirrors last, which matters for a tag pushed by hand. HTTPS push cannot change workflows, so the change is [release-yml-mirror-first.patch](todo/20261206/release-yml-mirror-first.patch).
+
+## Task log: repin CYLTabBarController 1.100.6, static code first, one test batch (2026-12-06)
+
+Status: TODO.
+
+Prompt (verbatim, owner):
+
+> 升级repin cyltabbar 以下版本继续完成你的todo：macOS/CYLTabBarController: 1.100.6 发布完成，缺框架的资产已补传好。
+
+(The quoted report of that session: both ends tagged, main `538de076`, mirror `f72ee86`; release assets with 4 frameworks, not checked by installing with Carthage.)
+
+Second prompt (verbatim, owner):
+
+> 静态编写代码，等符合测试条件时一次性测试。一次性交付合适session进行测试任务。无须等待ci结果，无须等待其他session处理。代码编写优先，测试 CI放最后统一处理。请advisor制定测试条件满足的标准，并请sonnet执行代码编写与测试任务。继续:能做的是把这些平台的代码也静态写出来,但全是标记未验证 静态编写代码完成我手动验证
+
+English: pin CYLTabBarController 1.100.6 and go on with the open TODOs. Write the code statically and test once, in one batch, when the test conditions are met; do not wait for CI or other sessions; the advisor sets the test-ready standard; Sonnet writes and tests; code for platforms that cannot be run here is marked unverified and the owner verifies by hand.
+
+Scope (the advisor's reading): the second prompt is the way of working for this task. Its first run (screen-focus events on five platforms) is done and merged; no new port. In scope: the pins, and open TODOs that are code in this repository, need no owner decision and no device. This session is Sonnet 5.5 and does the work itself.
+
+Test-ready gate (set by the advisor): (1) both projects require 1.100.6 and a resolve (not a hand edit) records `f72ee86`; (2) in-scope TODOs written, each with a host test where the platform has a suite; (3) docs updated, everything not run marked UNVERIFIED; (4) one pushed commit holds the code; (5) then one batch: local CI, one clean Example build and launch, GitHub CI last without waiting.
