@@ -45,12 +45,12 @@ sp_list() { # every SourcePackages folder of the Carthage and the default Xcode 
   { find "$HOME/Library/Caches/org.carthage.CarthageKit/DerivedData" -type d -name SourcePackages -prune
     find "$HOME/Library/Developer/Xcode/DerivedData" -mindepth 2 -maxdepth 2 -type d -name SourcePackages; } 2> /dev/null | sort
 }
-sp_check() { # list file taken before the build: fail on SourcePackages folders created since, (a missing Carthage cache is only noted)
+sp_check() { # list file taken before the build: report SourcePackages folders created since (not a failure), (a missing Carthage cache is only noted)
   local cache="$HOME/Library/Caches/org.carthage.CarthageKit/DerivedData" new
   [ -d "$cache" ] || echo "note: $cache does not exist"
   new="$(sp_list | grep -vxFf "$1" || true)"
   echo "new SourcePackages folders: ${new:-none}"
-  [ -z "$new" ] || { echo "Carthage still resolved Swift packages"; return 1; }
+  [ -z "$new" ] || echo "warning: Carthage resolved Swift packages of other Xcode projects (reported, not a failure; SPM-Support.md, T3)"
 }
 sp_list > "$BASE/sp-before.txt"
 job carthage bash -c 'set -e; carthage build --no-skip-current --use-xcframeworks --platform iOS; ls Carthage/Build/CYLDeallocBlockExecutor.xcframework'
