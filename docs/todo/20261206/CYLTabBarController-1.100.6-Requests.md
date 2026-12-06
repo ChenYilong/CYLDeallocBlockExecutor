@@ -23,3 +23,12 @@ Not tested: real devices; the CocoaPods install; Android, Flutter, React Native 
 ## For a later release, not 1.100.6
 
 `master` of this library has the screen-focus events (`appDidBecomeActiveOnScreen`, `didTouchOutside`), which are not in a tag yet. After this repository tags them, the vendored Mini Program copy (`controller.js`, `types.js`) and the Android and iOS requirements can move if CYLTabBarController wants those events.
+
+## 1.100.6 (added 2026-12-06)
+
+Released: main tag at `538de076`, mirror tag at `f72ee86`. The Example and TestDemo projects now require 1.100.6.
+
+- The mirror differs from 1.100.5 only in `README.md`; `Package.swift` is identical (still `CYLDeallocBlockExecutor-Swift` from 1.4.0, tools 6.1, iOS 15).
+- **Nothing blocks.** The optional request above (run check and one sentence for a flat bar without `Lottie`) is not addressed by this diff; it stays open and stays optional.
+- The `Conflicting identity for cyldeallocblockexecutor-swift` warning is still printed (this repository's local override).
+- Not tested here: installing the release assets with Carthage (this repository consumes the tab bar through Swift Package Manager).

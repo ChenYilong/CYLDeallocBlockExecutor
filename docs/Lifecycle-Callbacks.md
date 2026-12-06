@@ -2035,3 +2035,10 @@ English: pin CYLTabBarController 1.100.6 and go on with the open TODOs. Write th
 Scope (the advisor's reading): the second prompt is the way of working for this task. Its first run (screen-focus events on five platforms) is done and merged; no new port. In scope: the pins, and open TODOs that are code in this repository, need no owner decision and no device. This session is Sonnet 5.5 and does the work itself.
 
 Test-ready gate (set by the advisor): (1) both projects require 1.100.6 and a resolve (not a hand edit) records `f72ee86`; (2) in-scope TODOs written, each with a host test where the platform has a suite; (3) docs updated, everything not run marked UNVERIFIED; (4) one pushed commit holds the code; (5) then one batch: local CI, one clean Example build and launch, GitHub CI last without waiting.
+
+### Static code, 1.100.6 (2026-12-06)
+
+- Pins: both projects require 1.100.6; `xcodebuild -resolvePackageDependencies` recorded `f72ee86a64394eeb6a177c4fc3e358fdc6753418` for the Example (TestDemo resolves 1.100.6 too; its lock file is not tracked).
+- Open TODO taken: HarmonyOS unit tests for F9 and F10 (`HarmonyOS/test/bridge.test.ts`; the test hook now loads a plain-TypeScript `.ets` file with a fake `@kit.ArkUI`). This supersedes "There is no unit test" in the F9 record above. Host result: 53 / 53 and `npm run typecheck` passed; undoing the F9 line fails the F9 test, and subscribing the window size again fails both new tests.
+- **UNVERIFIED:** the new tests check the calls the bridge makes with a fake window, not what ArkUI calls on a device. No device, emulator or hvigor run in this task.
+- Other open TODOs need a device, another repository or an owner decision and are unchanged.
