@@ -2092,3 +2092,7 @@ Prompt (verbatim, owner): "fix ci error https://github.com/ChenYilong/CYLDealloc
 Cause (job log): `:binding:testDebugUnitTest` could not download `org.robolectric:nativeruntime-dist-compat:1.0.16`; `repo.maven.apache.org` answered 429 Too Many Requests. No test failed. Pull request 60 had the same 429 once before (passed on a rerun).
 
 Plan: ask Google's mirror of Maven Central first in `Android/settings.gradle.kts`, with Maven Central after it; no workflow change.
+
+### Result: Android CI 429 (2026-12-06)
+
+Status: **DONE** locally. `Android/settings.gradle.kts` and `Android/core/build.gradle.kts` ask Google's mirror of Maven Central first. With an empty Gradle cache, `:core:test` and `:binding:testDebugUnitTest` passed with 389 downloads from the mirror and 0 from `repo.maven.apache.org`. Not covered: files that Robolectric fetches itself while a test runs (not seen in this failure). The linked run is of the older head `eaae9c9`; its other finished jobs passed.

@@ -1,6 +1,8 @@
 pluginManagement {
     repositories {
         google()
+        // Google's mirror of Maven Central, asked first: repo.maven.apache.org answers 429 to shared CI runners at times.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
         gradlePluginPortal()
     }
@@ -8,6 +10,8 @@ pluginManagement {
 dependencyResolutionManagement {
     repositories {
         google()
+        // Google's mirror of Maven Central, asked first: repo.maven.apache.org answers 429 to shared CI runners at times.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
     }
 }
