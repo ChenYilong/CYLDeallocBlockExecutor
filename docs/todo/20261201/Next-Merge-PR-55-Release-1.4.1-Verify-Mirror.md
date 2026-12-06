@@ -9,9 +9,9 @@ This week's folder holds **one file only**: append to this file, do not add anot
 
 1. Read [instructions.md](../../../instructions.md) and [AGENTS.md](../../../AGENTS.md) (tags `ci-cd`, `ask-owner`, `git`, `example`, `assets`).
 2. Get every check green on the head of [PR #55](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/55).
-3. Ask the owner to merge #55 (merge commit, never `--admin`).
-4. Ask the owner to tag `1.4.1` on the merge commit; push only that tag ([Release.md](../../Release.md)). Do not run `release.sh publish` while the Release workflow runs.
-5. Verify the GitHub Release, the tag and Release of the [mirror](https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift), and `sh scripts/release.sh verify-spm 1.4.1`.
+3. Ask the owner to merge #55 (merge commit, never `--admin`). **Done 2026-12-05** (merge commit `0cd5f33`, tag `1.4.1`).
+4. Ask the owner to tag `1.4.1` on the merge commit; push only that tag ([Release.md](../../Release.md)). Do not run `release.sh publish` while the Release workflow runs. **Done 2026-12-05** (merge commit `0cd5f33`, tag `1.4.1`).
+5. Verify the GitHub Release, the tag and Release of the [mirror](https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift), and `sh scripts/release.sh verify-spm 1.4.1`. **Done 2026-12-05** (merge commit `0cd5f33`, tag `1.4.1`).
 
 ## 2. Current state
 
@@ -102,7 +102,7 @@ Percentage = progress to "merged and verified". "review" = not measurable until 
 ### Release
 
 - [ ] CI green on the head; if no run appears, check githubstatus, then run `ci.yml` by hand.
-- [ ] Merge #55 (owner). Tag 1.4.1 (owner). Verify as in section 1.
+- [x] Merge #55 (owner). Tag 1.4.1 (owner). Verify as in section 1. Done 2026-12-05.
 - [ ] After the release, update the consumers' pins where they use commits ([Merge-Readiness-PR36.md](../../Merge-Readiness-PR36.md) §12).
 
 ### CI and quality
@@ -115,7 +115,7 @@ Percentage = progress to "merged and verified". "review" = not measurable until 
 - [ ] Fold the expanded tag section again on a simulator (not tested).
 - [ ] Test a CocoaPods consumer with `:git` and `:tag`.
 - [ ] Decide on the Carthage download cost (bug table).
-- [ ] When tab bar mirror 1.100.3 is published, check product names, default trait and flat design sources.
+- [x] When tab bar mirror 1.100.3 is published, check product names, default trait and flat design sources. Done 2026-12-06 at 1.100.5: default trait `Lottie`, flat design sources in the `CYLTabBarController` target.
 
 ### Platforms (from the [2026-11-26 handoff](../20261104/Next-Merge-Open-PRs-Release-1.4.0-Run-Mini-Program-DevTools.md); not rechecked on 2026-12-04 unless said)
 
@@ -132,6 +132,7 @@ Percentage = progress to "merged and verified". "review" = not measurable until 
 ### Hygiene
 
 - [ ] `CYLTabBarControllerTestDemo/` commits two users' `xcuserdata`; it was only resolved with SwiftPM, never built (sources reported missing). Remove or repair (owner decides).
+  - 2026-12-06: repaired (Swift sources in the project, scene life cycle); it builds and launches to the login screen on the iOS 27.2 simulator. The committed `xcuserdata` is kept (owner decides).
 - [x] The Example's `Package.resolved` is committed (owner, 2026-12-04, see section 12).
 - [ ] Delete merged and superseded branches after the review in section 4 (owner).
 
@@ -209,3 +210,8 @@ Owner: commit everything uncommitted, put it in the pull request with this hando
 - [x] Pull request [#55](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/55) carries this document and a TODO list.
 - [ ] Previous Mac only: some local branches still hold the commits from before the history rewrite of 2026-12-02. **Do not push them** (that would bring the removed images back). By commit subject, one commit has no counterpart on the remote: "docs: add the macOS learn-codebase notes of f935876". Copy its files by hand if they are wanted.
 
+
+## Update 2026-12-04 (later): Linux session
+
+- Android M3 (`Android/scripts/gradle.sh`) and Flutter M1 / M2 are fixed in source, not run; see the task log in `docs/Lifecycle-Callbacks.md`. TODO run `flutter test` in `Flutter/` and add the M1 / M2 test.
+- TODO (blocked): the five-library Android Kotlin merge task; blockers are in the same task log.

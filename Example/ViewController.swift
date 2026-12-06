@@ -29,13 +29,13 @@ class ViewController: UITableViewController {
         _number = 5
         aNumber = 6
 
-        cylWillDealloc { [weak self] owner, identifier in
+        // Capture what the block needs before dealloc: the owner's stored properties must not be read during it.
+        let capturedNumber = aNumber
+        cylWillDealloc { [weak self] _, identifier in
             // During dealloc a weak reference is already nil.
             let n1 = self?.aNumber
-            // The unretained owner still has an address, but its ivars are already torn down.
-            let n3 = (owner.takeUnretainedValue() as? ViewController)?.aNumber
             NSLog("🔴类名与方法名：\(#function)（在第\(#line)行），tag：\(arc4random_uniform(UInt32.max)), 描述：顺序执行：\(identifier), \(String(describing: n1))")
-            NSLog("🔴类名与方法名：\(#function)（在第\(#line)行），tag：\(arc4random_uniform(UInt32.max)), 描述：顺序执行：\(identifier) \(String(describing: n3))")
+            NSLog("🔴类名与方法名：\(#function)（在第\(#line)行），tag：\(arc4random_uniform(UInt32.max)), 描述：顺序执行：\(identifier) \(String(describing: capturedNumber))")
         }
 
         tableView.delegate = self
@@ -85,6 +85,7 @@ class ViewController: UITableViewController {
     }
 
     override func didReceiveMemoryWarning() {
+        super.didReceiveMemoryWarning()
         // 模拟对self多次执行 `cylWillDealloc` 方法
         cylWillDealloc { _, identifier in
             NSLog("🔴类名与方法名：\(#function)（在第\(#line)行），描述：顺序执行：\(identifier)")

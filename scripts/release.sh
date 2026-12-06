@@ -9,13 +9,17 @@
 #   scripts/release.sh github-release <tag> # GitHub Release with generated notes (once per tag)
 #   RELEASE_REF=<tag> scripts/release.sh xcframework  # (RELEASE_REF defaults to HEAD) build build/CYLDeallocBlockExecutor.xcframework.zip (Carthage binary, optional)
 #   scripts/release.sh mirror <tag>         # sync the SwiftPM source mirror CYLDeallocBlockExecutor-Swift and tag it
+#   scripts/release.sh tag <x.y.z> [commit] # tag the main repository AND the mirror (commit: origin/master); also repairs a missing mirror tag
+#   scripts/release.sh check-tags <tag>     # exit 1 unless the main repository and the mirror both have <tag>, for the same source commit
 #   scripts/release.sh publish <tag>        # check-tag, spm, github-release, xcframework upload, mirror, verify-spm (what the Release workflow runs)
 #
-# Release flow: `bump` on a branch from master -> pull request, CI -> merge -> tag the merge commit with the same
-# version (annotated tag, push only that tag) -> the Release workflow (or `publish <tag>` by hand) runs.
+# Release flow: `bump` on a branch from master -> pull request, CI -> merge -> `tag <version>` (both repositories get the
+# annotated tag in one run) -> the Release workflow (or `publish <tag>` by hand) runs.
 # Carthage and Swift Package Manager have no registry: the git tag is the release. Carthage builds this repository
 # from source (`carthage build --no-skip-current`, job `carthage` of ci.yml), so no binary spec is needed.
 # Nothing here merges, tags or rewrites history; the owner decides those.
+# Since 2026-12-06 (owner): `tag` creates tags, in both repositories, and is run only on the owner's order. A published tag is
+# never moved or deleted.
 set -e
 # Git that xcodebuild and Carthage run for package resolution uses HTTP/1.1 (tag `git`).
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.version GIT_CONFIG_VALUE_0=HTTP/1.1
@@ -25,6 +29,7 @@ PODSPEC=CYLDeallocBlockExecutor.podspec
 SPM_URL='https://github.com/ChenYilong/CYLDeallocBlockExecutor.git'
 ASSET=CYLDeallocBlockExecutor.xcframework.zip
 REPOSITORY=ChenYilong/CYLDeallocBlockExecutor
+MIRROR_URL="${CYL_SWIFT_MIRROR_URL:-https://github.com/$REPOSITORY-Swift.git}"
 
 pod_version() {
   sed -n 's/^[[:space:]]*s\.version[[:space:]]*=[[:space:]]*["'\'']\([^"'\'']*\)["'\''].*/\1/p' "$PODSPEC" | head -n 1
@@ -150,12 +155,80 @@ github_release() {
   fi
 }
 
+# The commit a remote tag points at (the peeled commit of an annotated tag); empty when the remote has no such tag.
+remote_tag_commit() {
+  refs=$(git ls-remote --tags "$1" "refs/tags/$2" "refs/tags/$2^{}") || { echo "error: cannot read the tags of $1" >&2; exit 1; }
+  printf '%s\n' "$refs" | awk '/\^\{\}$/ { peeled = $1 } !/\^\{\}$/ { plain = $1 } END { print (peeled != "" ? peeled : plain) }'
+}
+
+# Both repositories have <tag>, and the mirror's tag message names the source commit of the main repository's tag.
+check_tags() {
+  tag="${1:?usage: $0 check-tags <tag>}"
+  main_commit=$(remote_tag_commit origin "$tag")
+  mirror_commit=$(remote_tag_commit "$MIRROR_URL" "$tag")
+  echo "main repository: ${main_commit:-no tag $tag}"
+  echo "mirror:          ${mirror_commit:-no tag $tag}"
+  [ -n "$main_commit" ] && [ -n "$mirror_commit" ] || return 1
+  work=$(mktemp -d "${TMPDIR:-/tmp}/cyl-tags.XXXXXX")
+  git init -q --bare "$work"
+  git -C "$work" fetch -q --depth 1 "$MIRROR_URL" "refs/tags/$tag:refs/tags/$tag"
+  message=$(git -C "$work" tag -l --format='%(contents)' "$tag")
+  rm -rf "$work"
+  case "$message" in
+    *"$main_commit"*) echo "Tag $tag is in both repositories, for source commit $main_commit" ;;
+    *) echo "error: the mirror's tag $tag was not made from $main_commit: $message" >&2; return 1 ;;
+  esac
+}
+
+# Git with the credentials scripts/sync-swift-mirror.sh uses for the mirror (`gh auth git-credential` when gh exists), so the
+# write check below fails exactly when the sync would.
+mirror_git() {
+  if command -v gh > /dev/null 2>&1; then
+    git -c credential.helper= -c "credential.helper=!gh auth git-credential" "$@"
+  else
+    git "$@"
+  fi
+}
+
+# Tags the main repository and the mirror. Everything that can be checked is checked before the first push; a side that
+# already has the tag is skipped, so the same command repairs a release whose mirror tag is missing.
+tag_release() {
+  tag="${1:?usage: $0 tag <x.y.z> [commit]}"
+  printf '%s' "$tag" | grep -E -q '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "error: '$tag' is not x.y.z" >&2; exit 1; }
+  git fetch -q origin master
+  existing=$(remote_tag_commit origin "$tag")
+  commit=$(git rev-parse --verify "${2:-${existing:-origin/master}}^{commit}")
+  if [ -n "$existing" ] && [ "$existing" != "$commit" ]; then
+    echo "error: origin already has tag $tag on $existing, not on $commit. A published tag is never moved." >&2
+    exit 1
+  fi
+  at_commit=$(git show "$commit:$PODSPEC" | sed -n 's/^[[:space:]]*s\.version[[:space:]]*=[[:space:]]*["'\'']\([^"'\'']*\)["'\''].*/\1/p' | head -n 1)
+  [ "$at_commit" = "$tag" ] || { echo "error: s.version at $commit is '$at_commit', not $tag (scripts/release.sh bump $tag, merge, then tag)" >&2; exit 1; }
+  git merge-base --is-ancestor "$commit" origin/master || { echo "error: $commit is not on origin/master" >&2; exit 1; }
+  if [ -z "$existing" ]; then
+    mirror_git push -q --dry-run "$MIRROR_URL" "$commit:refs/tags/cyl-write-check" || { echo "error: no push access to $MIRROR_URL; nothing was tagged" >&2; exit 1; }
+    build_package "$commit"
+    git tag -a "$tag" -m "CYLDeallocBlockExecutor $tag" "$commit" 2>/dev/null || [ "$(git rev-parse "$tag^{commit}")" = "$commit" ] ||
+      { echo "error: a local tag $tag points at another commit; nothing was pushed" >&2; exit 1; }
+    git push -q origin "refs/tags/$tag"
+    echo "Tagged the main repository: $tag at $commit"
+  else
+    echo "The main repository already has $tag at $commit"
+  fi
+  if ! bash scripts/sync-swift-mirror.sh "$tag" || ! check_tags "$tag"; then
+    echo "error: $tag is NOT in both repositories. Fix the cause, then run: sh scripts/release.sh tag $tag" >&2
+    exit 1
+  fi
+}
+
 case "$1" in
   version)        release_version; echo "$version" ;;
   check-tag)      check_tag "${2:?usage: $0 check-tag <tag>}" ;;
   bump)           bump_version "${2:-}" ;;
   github-release) github_release "${2:-}" ;;
   xcframework)    build_xcframework ;;
+  tag)            tag_release "${2:-}" "${3:-}" ;;
+  check-tags)     check_tags "${2:-}" ;;
   mirror)         bash scripts/sync-swift-mirror.sh "${2:?usage: $0 mirror <tag>}" ;;
   spm)            build_package "${2:-}" ;;
   verify-spm)     verify_spm "${2:-}" ;;
@@ -166,6 +239,7 @@ case "$1" in
                   RELEASE_REF="$tag" build_xcframework
                   gh release upload "$tag" "build/$ASSET" --repo "$REPOSITORY" --clobber
                   bash scripts/sync-swift-mirror.sh "$tag"
+                  check_tags "$tag"
                   verify_spm "$tag" ;;
-  *)              echo "usage: $0 {version|check-tag <tag>|bump <x.y.z>|spm <tag>|verify-spm <tag>|github-release <tag>|xcframework|mirror <tag>|publish <tag>}" >&2; exit 1 ;;
+  *)              echo "usage: $0 {version|tag <x.y.z> [commit]|check-tags <tag>|check-tag <tag>|bump <x.y.z>|spm <tag>|verify-spm <tag>|github-release <tag>|xcframework|mirror <tag>|publish <tag>}" >&2; exit 1 ;;
 esac

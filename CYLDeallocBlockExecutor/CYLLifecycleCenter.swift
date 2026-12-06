@@ -155,6 +155,8 @@ public enum CYLLifecycleCenter {
         }
         lock.unlock()
         for entry in matching.sorted(by: { $0.identifier < $1.identifier }) {
+            // An earlier observer of this dispatch may have cancelled or replaced this one.
+            guard isRegistered(entry.identifier) else { continue }
             if let ownerType = entry.ownerType, !((owner as? NSObject)?.isKind(of: ownerType) ?? false) { continue }
             var info = info
             info.event = event
@@ -162,6 +164,11 @@ public enum CYLLifecycleCenter {
             info.customEvent = custom
             entry.callback(owner, entry.identifier, info)
         }
+    }
+
+    private static func isRegistered(_ identifier: UInt) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        return entries.contains { $0.identifier == identifier }
     }
 
     private struct DeallocObserver {

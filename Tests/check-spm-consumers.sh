@@ -23,7 +23,7 @@ WORK="$(mktemp -d)"
 mkdir -p "$WORK/Tests"
 cp -R "$ROOT/Package.swift" "$ROOT/CYLDeallocBlockExecutor" "$WORK/"
 cp -R "$ROOT/Tests/SPMConsumers" "$WORK/Tests/"
-(cd "$WORK/Tests/SPMConsumers/ObjCApp" &&
+(cd "$WORK/Tests/SPMConsumers/.ObjCApp" &&
   xcodebuild build -project ObjCApp.xcodeproj -scheme ObjCApp -destination 'generic/platform=iOS Simulator' \
     -derivedDataPath "$DD-ObjCApp" CODE_SIGNING_ALLOWED=NO)
 rm -rf "$WORK"

@@ -431,7 +431,7 @@ Two derived events for "do something every time a view appears or the user touch
 
 Every finger scroll starts with a touch outside the owner, so `didTouchOutside` also covers scroll gestures. A pointer or trackpad scroll is not a touch (TODO).
 
-Teardown during a scroll (2026-11-29, branch `fix/learn-codebase-findings`): on Android, Flutter, React Native, HarmonyOS and the Mini Program, an owner torn down while it is still scrolling now sends the **global** observers one `scrollDidEndScrolling` (both timings) before its teardown blocks, so every `whileUserScrolls` pause gets a resume. The owner's own blocks stay silent. Test in each port's observable tests. iOS does not do this yet (open, for a Mac session).
+Teardown during a scroll (2026-11-29, branch `fix/learn-codebase-findings`): on Android, Flutter, React Native, HarmonyOS and the Mini Program, an owner torn down while it is still scrolling now sends the **global** observers one `scrollDidEndScrolling` (both timings) before its teardown blocks, so every `whileUserScrolls` pause gets a resume. The owner's own blocks stay silent. Test in each port's observable tests. iOS does not do this yet (open, for a Mac session). Update 2026-12-05 ([PR #59](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/59)): on iOS, a scroll view that leaves its window while dragged or decelerating sends `scrollDidEndScrolling` once.
 
 ### Round 19 review and plan (2026-11-27)
 

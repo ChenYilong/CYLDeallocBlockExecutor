@@ -18,6 +18,8 @@ publishing {
 }
 
 repositories {
+    // The same order as settings.gradle.kts: this block replaces the repositories declared there.
+    maven("https://maven-central.storage-download.googleapis.com/maven2/")
     mavenCentral()
 }
 

@@ -1809,6 +1809,97 @@ tag or branch" note of 2026-12-03, whose condition (all pods published) cannot b
 
 Verified on this Mac (Xcode 27.2): `pod install` exit 0 (7 pods), then the `example` job's `xcodebuild` command: `** BUILD SUCCEEDED **`.
 
+## Task log: continue the TODOs of the handoff (2026-12-04)
+
+Status: **DONE in source, not run**; one task below is **TODO and blocked**.
+
+Prompt (verbatim, owner): "根据交接文档继续完成todo"
+
+Done on a Linux session (no Flutter SDK, no device, no macOS), from `docs/todo/20261201/Next-Get-CI-Green-Release-1.4.1-Fix-Open-iOS-And-Flutter-Bugs.md` section 5:
+
+- **Android M3:** `Android/scripts/gradle.sh` now runs the project's wrapper (Gradle 8.14.3) and keeps `JAVA_HOME` if set, else looks for a JDK 17. Only `bash -n` was run; the wrapper was not downloaded here.
+- **Flutter M2:** `_willDisappear` clears the pending appear, so a pop before the push ends no longer sends `viewDidAppear` after `viewDidDisappear`.
+- **Flutter M1:** `didPush` waits for the first frame before it reads the route animation, so under `MaterialApp` `viewDidAppear` waits for the end of the transition. Not run: `flutter test` was not available. TODO a macOS or Windows session runs `flutter test` in `Flutter/` and adds a test that pushes a 300 ms route under `MaterialApp` and pops at 50 ms (the probe of the 2026-11-29 notes).
+
+Left to others (owner, macOS or a device): CI of PR #55, merge, tag, F8, F14, F17, the teardown mid-scroll fix, real devices.
+
+### TODO (blocked): merge five Android search libraries into one Kotlin project
+
+Prompt (verbatim, owner, abridged to the task steps): "注意本任务仅仅修改android代码，不要改iOS代码。在本项目中新建文件夹命名为 android ，下面的代码 每一个仓库 创建一个文件夹，并创建第四个文件夹命名为merged https://github.com/lapism/search https://github.com/MiguelCatalan/MaterialSearchView https://github.com/yechaoa/MaterialDesign https://github.com/android-cjj/MaterialSearchView https://github.com/iammert/MultiSearchView 第二步骤：…全部翻译为kotlin语言。第三步骤：…合并为一个项目，保留所有api接口，并将example合并为一个。使用CYLTabBarController 的android端tabbar 作为展示的功能划分…一个example一个tabbaritem区分。第四步骤：在docs…列出iOS端所有的公开api，第二列，列出…merged文件夹下所有的公开api的对应项。第五步，将缺失…API对齐。在该表格未对齐的地方标注TODO…第六步骤：将iOS端的example全部移植到merged文件夹…并截图更新文档，readme 在android章节。"
+
+Status: **TODO, not started.** Blockers found:
+
+- The five source repositories are outside the GitHub scope of the sessions that work here (only this repository is reachable), so they cannot be cloned or read.
+- `Android/` already exists with a capital A; the requested lower-case `android` folder would collide with it on case-insensitive disks (the same reason `feat/lifecycle-callbacks-android` must never be merged). The owner decides the folder name.
+- The five libraries carry their own licences (copying and translating them into this repository needs the owner's approval), and the iOS side of this repository has no search API to put in the "iOS public API" column; the owner decides which iOS library is meant (CYLSearchViewController?).
+- Screenshots go to the image repository (`assets` rule), which a cloud session cannot push to.
+
+Steps once unblocked: (1) folders per repository plus `merged`; (2) Kotlin translation; (3) merge with one example, one CYLTabBarController tab item per example, CYLTabBarController through a commit reference or a local path; (4) API table in `docs/` with the iOS column first; (5) align and score each new API, TODO in unaligned cells; (6) port the iOS Example, screenshots, README Android chapter.
+
+## Task log: SPM to-dos from a Linux session (2026-12-04)
+
+Status: **TODO** (Carthage split under test); the first three items are DONE.
+
+Prompts (verbatim, owner, in order):
+
+> 修复ci error https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/47257684189/job/144789092576#step:6:1
+
+> 授权你修改所有分支代码 继续完成spm相关 todo
+
+> 给 Linux 上装 Swift 工具链：SwiftPM 的 manifest 解析和依赖解析在 Linux 上可用，能验证 Package.swift，虽然编译不了 UIKit。继续完成spm相关todo
+
+> 使用刚刚下载的 spm相关工具 继续完成spm相关todo
+
+- DONE: the failing run was pull request 56 (old `pod install` step); `release/1.4.1` was merged into `win/launch-picture-nonios` (`283d7f0`). The only conflict was two appended task logs.
+- DONE: Swift 6.0.3 on Linux; manifest, parity, `from:` resolve checks recorded in `docs/SPM-Support.md`.
+- Environment note: the session environment `cyldeallocblockexecutor-swift` allows only `download.swift.org` (plus package registries).
+- TODO: split the Example out of `CYLDeallocBlockExecutor.xcodeproj` so Carthage downloads nothing. It cannot be built on Linux; GitHub's macOS CI is the only check, on a separate branch. If Carthage still downloads the packages after the split, the split is not adopted and the row stays 3 / 5.
+
+## Task log: SPM macOS checks on the Example split (2026-12-05)
+
+Status: **DONE** for what this Mac can run (results in `docs/SPM-Support.md`). Open: opening the project in the Xcode window (a person), and the Xcode 26.x resolution (no Xcode 26.x here).
+
+Context: the owner pasted a cloud session's report of the task it forwarded to a macOS session of this repository. Branch `feat/spm-split-example`.
+
+Requirements: the four steps below; append results to `docs/SPM-Support.md`; commit on the branch; reply to the cloud session. No merge, tag or release; pull request 55 is not touched.
+
+Prompt (verbatim, the task steps of the pasted report):
+
+> **第一条(给 Mac 上这个仓库的会话)要求它做:**
+> 1. 在 Xcode 里打开新的 `CYLDeallocBlockExecutor-Example.xcodeproj`,确认没有缺少引用的提示,用自己的模拟器构建并运行;再确认原工程的 Framework 目标能构建。
+> 2. 在 Example 里把展开的分组再折叠一次,Liquid Glass 和 flat 各一次,截图放到图片仓库。
+> 3. 做一个 CocoaPods 使用者(`:git` 加 `:tag => '1.4.0'`),记录结果。
+> 4. 如果装了 Xcode 26.x,做一次干净的 SwiftPM 解析,记录 `xcrun swift --version`、`du -sk repositories artifacts`,以及有没有下载 lottie-spm 和 rive-ios。
+> - 它把结果追加到 `docs/SPM-Support.md`,提交到 `feat/spm-split-example`,再回消息给我。我在消息里写明了不合并、不打 tag、不发布、不动 #55。
+
+English: (1) open the new Example project in Xcode, check there are no missing references, build and run on your own simulator; check that the framework target of the original project builds. (2) Fold an expanded section again, once in Liquid Glass and once in flat; screenshots go to the image repository. (3) Make a CocoaPods consumer (`:git` with `:tag => '1.4.0'`) and record the result. (4) If Xcode 26.x is installed, do a clean SwiftPM resolution and record `xcrun swift --version`, `du -sk repositories artifacts`, and whether lottie-spm and rive-ios were downloaded.
+
+## Task log: SwiftPM equivalent of `pod lib lint` (2026-12-05)
+
+Status: **DONE** for the guard. Open (owner): merge pull request 55, which removes `pod lib lint` from `master`.
+
+Prompt (verbatim, owner):
+
+> ci
+>  流程继续移除pod lint 替换位 swift spm 等效流程检查
+
+English: keep removing `pod lint` from the CI flow and replace it with equivalent Swift Package Manager checks.
+
+Found: `release/1.4.1` already runs no `pod lint`; only `master` still does. Done here: the parity guard now covers more of what the lint checked (`docs/SPM-Support.md`, "Parity guard extended"). This entry was written after the change, in the same commit.
+
+## Task log: keep replacing `pod lib lint` with SwiftPM checks; unblock CI (2026-12-05)
+
+Status: **DONE** (2026-12-05): [PR #58](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/58), all checks green; not merged when written.
+
+Prompt (verbatim, owner):
+
+> ci
+>  流程继续移除pod lint 替换位 swift spm 等效流程检查。如果发现是master分支造成ci流程阻塞，在经过advisor同意后可以直接修改master 分支代码。全力保证spm迁移成功，保证ci流程顺利
+
+In English: keep removing `pod lint` from the CI flow and replace it with equivalent SwiftPM checks. If `master` is what blocks CI, `master` may be changed directly once the advisor agrees. Make sure the SwiftPM migration succeeds and CI runs smoothly.
+
+Checked first: `master` (`0cd5f33`) runs no `pod` command in its workflows, scripts or `Tests/`, and no run since the merge failed, so `master` is not blocking and is not changed. The remaining SwiftPM work is on this branch, which had no pull request. Plan: check it against pull request 57, open a pull request into `master`, watch its CI and fix failures here. Merging stays with the owner.
+
 ## Task log: screen-focus events on the five other platforms, static (2026-12-05)
 
 Status: **DONE in source, UNVERIFIED** on devices (`752ea07`; host suites passed). TODO: the owner verifies by hand, see [Test-Handoff.md](Test-Handoff.md).
@@ -1855,3 +1946,218 @@ Prompt (verbatim, owner):
 English: write code statically, test everything once when the conditions are met, hand the test tasks to a suitable session in one batch; do not wait for CI or other sessions; code first, tests and CI last; the advisor sets the test-ready criteria and a Sonnet agent writes the code; write what can be written statically for these platforms, all marked unverified, and the owner verifies by hand. This overrides the `ci-cd` waiting rule for this task.
 
 Scope after checking the open pull requests: the screen-focus events are already ported to the five platforms on `master` (#57); the Flutter and iOS defect fixes are in #59; the HarmonyOS bridge tests are in #60. Written here: HarmonyOS demo finding U1 (`EntryAbility.ets` loads the page after the window is stored) and the unused parameter names of `TestDemo`'s `SceneDelegate` (SonarCloud S1172, pull request 60). Not changed: the React Native example forwards from `RUNNING_LOW` on purpose (its comment says so); finding F12 stays a test row. Nothing was built or run.
+
+## Task log: fix the open TODOs, source defects first (2026-12-05)
+
+Status: TODO.
+
+Prompt (verbatim, owner): "fix todo". In English: fix the TODOs.
+
+Scope chosen by the session (the owner may change it): the source defects the handoff of week 1 of December puts first and that this Mac can run: iOS F8, teardown mid-scroll, F14, F17; the missing Flutter M1 / M2 test. Not in scope: anything the handoff marks as an owner decision, real devices, Android and HarmonyOS device items, and the shared key space of lifecycle and custom blocks (no decision).
+
+Requirements: a failing test first where the code is testable; fix the library before examples; mark the handoff lines done only for what was run.
+
+Branch `fix/handoff-defects`, from `feat/spm-split-example` (pull request 58), which holds the M1 / M2 fix.
+
+### Result: source defects fixed (2026-12-05)
+
+Status: **DONE** for the scope above; pull request checks to follow.
+
+| Item | Change | Proof |
+| :-- | :-- | :-- |
+| F8 | A global observer cancelled or replaced earlier in a dispatch is skipped | New test failed before, passes after |
+| Teardown mid-scroll | A scroll view leaving its window while dragged or decelerating sends `scrollDidEndScrolling` once; creating a scroll observer now installs the window hooks | New tests (dragging, decelerating) failed before, pass after. Not reproduced by hand on a screen |
+| F14 | A failed `simctl launch` no longer ends `Tests/run-lifecycle-tests.sh` before the missing-result report | With a fake `xcrun` whose launch fails: the old script printed no report, the new one does |
+| F17 | The Example captures the value before dealloc and calls `super.didReceiveMemoryWarning()` | Compile only (local CI) |
+| Flutter M1, M2 | Tests added (the fix is `0f3f364`) | Both failed on the code before that fix, pass now |
+
+iOS lifecycle tests: 103 / 103, Debug and Release, iOS 27.2 simulator. Flutter: 50 tests, `flutter analyze` clean.
+
+## Task log: the Example uses the library's default Liquid Glass (2026-12-05)
+
+Status: TODO.
+
+Prompt (verbatim, owner): "修玻璃，采用CollectionViewClassifyMenu 的默认玻璃实现，默认液态玻璃样式。移除自定义玻璃额外效果：Example/CYLDemoMenuViewController.swift:113 给卡片叠了 35% 白色,第 118 行又给每个标签叠了 45% 白色,两层相加会盖住玻璃效果。"
+
+In English: fix the glass: use CollectionViewClassifyMenu's default glass implementation, the default Liquid Glass style. Remove the custom extras on glass: line 113 puts 35% white on the section cards and line 118 puts 45% white on every tag; together they cover the glass effect.
+
+Requirements: in glass mode set no section color, tag fill, border, corner radius or elevation; leave the flat mode as it is; compare screenshots in light and dark; update the example rule that asked for a custom border and radius.
+
+### Result: default Liquid Glass (2026-12-05)
+
+Status: **DONE** on the simulator. In glass mode `Example/CYLDemoMenuViewController.swift` now sets only the two glass styles and the text and icon colors; the flat look is unchanged (checked in light mode). Compared on the iOS 27.2 simulator (iPhone 18 Pro), light and dark: [before and after](https://github.com/ChenYilong/ChenYilong/blob/master/CYLDeallocBlockExecutor/docs/assets/example-default-glass-iphone18pro-ios27.2-51aa6cc.png). The gray tag fill is gone; the tags and cards show the backdrop. Not checked: a real device, iOS below 26.
+
+## Task log: CYLTabBarController 1.100.5 and requests for 1.100.6 (2026-12-06)
+
+Status: TODO.
+
+Prompt (verbatim, owner):
+
+> cyltabbar 升版本 tag换 1.100.5合并 继续测试寻找需要cyltabbar配合的地方，今天预计发布1.100.6，测试完给我prompt 我让他在1.100.6 中支持你的需求
+
+English: move CYLTabBarController to the tag 1.100.5 and merge ("合并"). Keep testing to find where CYLTabBarController needs to help. 1.100.6 is expected today; after testing, give me a prompt so that it supports your needs in 1.100.6.
+
+Plan: pin 1.100.5 in the Example and TestDemo projects, build and run, then write the request list. What "合并" covers is asked in the reply; nothing is merged into `master` before that.
+
+### Result: CYLTabBarController 1.100.5 (2026-12-06)
+
+Status: **DONE** for the pin and the tests; the merge into `master` is open. The Example and TestDemo projects require 1.100.5. The Example builds and runs; [screenshots](https://github.com/ChenYilong/ChenYilong/blob/master/CYLDeallocBlockExecutor/docs/assets/example-tabbar-1.100.5-iphone18pro-ios27.2.png). Requests for 1.100.6: [CYLTabBarController-1.100.6-Requests.md](todo/20261206/CYLTabBarController-1.100.6-Requests.md) (nothing blocks).
+
+TestDemo does not build, and did not before this change: its project lists `.m` files that are not in the repository, and no Swift file of the folder. Not fixed.
+
+Open risk of this repository (also present with 1.100.2, which had the same dependency): the Example build warns `Conflicting identity for cyldeallocblockexecutor-swift` between its local `.example-packages/CYLDeallocBlockExecutor-Swift` override and the tab bar's remote `CYLDeallocBlockExecutor-Swift`, and says SwiftPM will make this an error in a future version. Not fixed.
+
+## Task log: a release tags both repositories (2026-12-06)
+
+Status: TODO.
+
+Prompt (verbatim, owner):
+
+> 检查发布脚本，完成修复 打tag也需要自动给两端同打tag 避免出现类似这样的情况，记得我说的打tag是两个都要打 包含镜像 swift库：Hi, macOS/CYLSearchViewController: 任务记录已提交 (1edfa7e)。cyltabbar 已经有tag 1.100.5 tag ，但cyl tab bar 的 SwiftPM 镜像还没有 1.100.5 tag，
+
+English: check the release script and fix it. Tagging must tag both ends automatically, so that a case like the quoted one (CYLTabBarController had the tag 1.100.5 while its SwiftPM mirror did not) cannot happen. "A tag" means both repositories, the Swift mirror included.
+
+Plan: `release.sh tag` and `release.sh check-tags`; mirror step earlier in the workflow (as a patch); test against local bare repositories only; no real tag.
+
+### Result: a release tags both repositories (2026-12-06)
+
+Status: **DONE** in the script; the workflow order is a patch.
+
+- `sh scripts/release.sh tag <x.y.z> [commit]` tags the main repository and the mirror and compares them; `check-tags <x.y.z>` compares only ([Release.md](Release.md)).
+- Tested with local bare repositories only (no real tag): fresh, rerun, mirror tag missing then repaired, mirror rejecting the push (exit 1 with the recovery command), wrong version.
+- Both repositories already have 1.4.0 and 1.4.1.
+- Open: the Release workflow still mirrors last, which matters for a tag pushed by hand. HTTPS push cannot change workflows, so the change is [release-yml-mirror-first.patch](todo/20261206/release-yml-mirror-first.patch).
+
+## Task log: repin CYLTabBarController 1.100.6, static code first, one test batch (2026-12-06)
+
+Status: TODO.
+
+Prompt (verbatim, owner):
+
+> 升级repin cyltabbar 以下版本继续完成你的todo：macOS/CYLTabBarController: 1.100.6 发布完成，缺框架的资产已补传好。
+
+(The quoted report of that session: both ends tagged, main `538de076`, mirror `f72ee86`; release assets with 4 frameworks, not checked by installing with Carthage.)
+
+Second prompt (verbatim, owner):
+
+> 静态编写代码，等符合测试条件时一次性测试。一次性交付合适session进行测试任务。无须等待ci结果，无须等待其他session处理。代码编写优先，测试 CI放最后统一处理。请advisor制定测试条件满足的标准，并请sonnet执行代码编写与测试任务。继续:能做的是把这些平台的代码也静态写出来,但全是标记未验证 静态编写代码完成我手动验证
+
+English: pin CYLTabBarController 1.100.6 and go on with the open TODOs. Write the code statically and test once, in one batch, when the test conditions are met; do not wait for CI or other sessions; the advisor sets the test-ready standard; Sonnet writes and tests; code for platforms that cannot be run here is marked unverified and the owner verifies by hand.
+
+Scope (the advisor's reading): the second prompt is the way of working for this task. Its first run (screen-focus events on five platforms) is done and merged; no new port. In scope: the pins, and open TODOs that are code in this repository, need no owner decision and no device. This session is Sonnet 5.5 and does the work itself.
+
+Test-ready gate (set by the advisor): (1) both projects require 1.100.6 and a resolve (not a hand edit) records `f72ee86`; (2) in-scope TODOs written, each with a host test where the platform has a suite; (3) docs updated, everything not run marked UNVERIFIED; (4) one pushed commit holds the code; (5) then one batch: local CI, one clean Example build and launch, GitHub CI last without waiting.
+
+### Static code, 1.100.6 (2026-12-06)
+
+- Pins: both projects require 1.100.6; `xcodebuild -resolvePackageDependencies` recorded `f72ee86a64394eeb6a177c4fc3e358fdc6753418` for the Example (TestDemo resolves 1.100.6 too; its lock file is not tracked).
+- Open TODO taken: HarmonyOS unit tests for F9 and F10 (`HarmonyOS/test/bridge.test.ts`; the test hook now loads a plain-TypeScript `.ets` file with a fake `@kit.ArkUI`). This supersedes "There is no unit test" in the F9 record above. Host result: 53 / 53 and `npm run typecheck` passed; undoing the F9 line fails the F9 test, and subscribing the window size again fails both new tests.
+- **UNVERIFIED:** the new tests check the calls the bridge makes with a fake window, not what ArkUI calls on a device. No device, emulator or hvigor run in this task.
+- Other open TODOs need a device, another repository or an owner decision and are unchanged.
+
+### Result: 1.100.6 test batch (2026-12-06)
+
+Status: **DONE**. Code commit `f8cfee1`.
+
+- Local CI: all 14 jobs exit 0; own simulators deleted.
+- Example: clean build and launch on the iOS 27.2 simulator, [screenshot](https://github.com/ChenYilong/ChenYilong/blob/master/CYLDeallocBlockExecutor/docs/assets/example-tabbar-1.100.6-iphone18pro-ios27.2-f8cfee1.png) (glass Home only; the light / dark and flat matrix of 1.100.5 was not repeated, because the tab bar sources are the same). The `Conflicting identity` warning is still there.
+- GitHub CI on `f8cfee1`, not waited for (run 47588779176): changes, shellcheck, Node suites, Android and Flutter passed; the six macOS jobs were queued.
+- **UNVERIFIED:** devices, an ArkUI build, the release assets with Carthage.
+
+## Task log: fix the issues this session found (2026-12-06)
+
+Status: TODO.
+
+Prompt (verbatim, owner): "修复你的发现的任何issue", followed by this session's last report pasted back (the build adds `lottie-spm` 4.6.1 to the Example's `Package.resolved`; the change had been undone and the version was not locked).
+
+English: fix every issue you found.
+
+Scope: (1) pin `lottie-spm` in the Example's lock file; (2) TestDemo does not build: repair it (this answers the open "remove or repair" item with repair; no file is deleted, committed `xcuserdata` stays, that is the owner's call); (3) the `Conflicting identity` warning: one time-boxed experiment. Not possible from here: the Release workflow reorder (HTTPS push cannot change workflows; the patch stays).
+
+### Static code: the found issues (2026-12-06)
+
+- Fixes "TestDemo does not build" and "Open risk of this repository ... `Conflicting identity` ... Not fixed" above.
+- `Conflicting identity`: the local override is a folder reference to `.example-packages/CYLDeallocBlockExecutor-Swift` instead of a local package reference. The library still compiles from this checkout; the mirror is not checked out.
+- Lock file: with that change alone, Xcode recorded `lottie-spm` in some runs only. With a direct `lottie-spm` reference (no product linked), 3 rounds of resolve, build, resolve, `-list` gave the same file with 4.6.1. Xcode now writes lock format 2 without `originHash`.
+- TestDemo: the project lists the Swift files; `SWIFT_VERSION` 5.0; storyboard classes name the module; `setViewControllers(_:animated:)`; scene life cycle (the SDK quits an app without it). It builds and launches to the login screen on the iOS 27.2 simulator.
+- **UNVERIFIED:** `CustomTabBarController` is never shown (`isUserLogin` is always false), so its fix is checked by compiling only; device install of TestDemo (`armv7` capability); opening and saving the projects in the Xcode window.
+
+Correction (same day): the direct `lottie-spm` reference described above was wrong and is removed. A launch showed `Lottie: not in this build`, and none of the builds with that reference contained `Lottie.framework` (local CI passed all the same). Earlier builds, before today's changes, had Lottie only some of the time. The fix: the tab bar package reference names the trait `Lottie`. On Xcode 27.2: 3 rounds of resolve, build, `-list` in the repository and 4 builds in a copy all had `Lottie.framework` (3 rounds, same lock file with `lottie-spm` 4.6.1, no identity warning); the launched Example registers the Lottie engine.
+
+### Result: the found issues (2026-12-06)
+
+Status: **DONE** on Xcode 27.2 (code commit `f07499e`).
+
+- Local CI: all 14 jobs exit 0; the Example built by its `example` job contains `Lottie.framework` (the 8th of 8 builds with the trait).
+- Launch: the Example built with the first version of the fix (`581656b`) showed the missing engine; the final one registers GIF and Lottie.
+- GitHub CI on `f07499e` (run 47594018656), not waited for: changes, shellcheck, Node suites, Android, Flutter and SonarCloud passed; the six macOS jobs were not finished.
+- Builds made before this fix had Lottie only some of the time, so earlier "builds and runs" results were partly on builds without the Lottie engine. The Example's tabs use no Lottie animation.
+- Open gap, not fixed: no CI job checks that Lottie is linked (that is how `581656b` passed). Changing the workflow needs the owner.
+- **UNVERIFIED:** GitHub's Xcode honoring `traits` on a package reference; opening and saving the projects in the Xcode window; devices; TestDemo's tab bar screen (never shown) and its device install (`armv7` capability).
+
+## Task log: fix the CI error of run 47590899435 (2026-12-06)
+
+Status: TODO.
+
+Prompt (verbatim, owner): "fix ci error https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/47590899435/job/145896817923#step:5:1"
+
+Cause (job log): `:binding:testDebugUnitTest` could not download `org.robolectric:nativeruntime-dist-compat:1.0.16`; `repo.maven.apache.org` answered 429 Too Many Requests. No test failed. Pull request 60 had the same 429 once before (passed on a rerun).
+
+Plan: ask Google's mirror of Maven Central first in `Android/settings.gradle.kts`, with Maven Central after it; no workflow change.
+
+### Result: Android CI 429 (2026-12-06)
+
+Status: **DONE** locally. `Android/settings.gradle.kts` and `Android/core/build.gradle.kts` ask Google's mirror of Maven Central first. With an empty Gradle cache, `:core:test` and `:binding:testDebugUnitTest` passed with 389 downloads from the mirror and 0 from `repo.maven.apache.org`. Not covered: files that Robolectric fetches itself while a test runs (not seen in this failure). The linked run is of the older head `eaae9c9`; its other finished jobs passed.
+
+Follow-up (same day):
+
+- Correction of "Not covered" above: Robolectric's runtime download already goes to the same mirror (`robolectric.dependency.repo.url` in `Android/binding/build.gradle.kts`, from an earlier fix). Nothing is left open there.
+- GitHub, `f07499e`, `SPM + Example build` (job 145906759593, Xcode 26.6): passed, and its Example app embeds `Lottie.framework` with `CYL_LOTTIE` defined, so Xcode 26.6 honored the trait in that run. This replaces "UNVERIFIED: GitHub's Xcode honoring `traits`" for the Example build.
+- Still pending when written: the other macOS jobs, Carthage included (a new push cancels the unfinished macOS jobs of the head before it), and the Android job on the new head. One green run says little about an intermittent 429; the evidence for the fix is the local run with an empty cache.
+
+## Task log: answer the review comments of the open pull requests (2026-12-06)
+
+Status: TODO.
+
+Prompt (verbatim, owner): "完成GitHub open状态 pr中的review意见。" In English: deal with the review comments of the open pull requests on GitHub.
+
+Open threads (read 2026-12-06; pull request 58 has none):
+
+1. Pull request 59, `CYLLifecycleSources.swift`: a scroll view removed inside a `scrollWillBeginDragging` block sends the global end before the global begin.
+2. Pull request 59, same file: a scroll view removed inside a `scrollDidEndDragging` block sends the end twice.
+3. Pull request 60, `scripts/release.sh` / `sync-swift-mirror.sh`: a local tag that differs from the pushed tag is archived into the mirror.
+
+Plan: 1 and 2 on `fix/handoff-defects` with a failing test first, then merge that branch into this one; 3 here with a local bare-repository case. Reply on each thread.
+
+### Result: review comments (2026-12-06)
+
+Status: **DONE**. Each defect was reproduced before the fix.
+
+1. and 2. (`109865d` on `fix/handoff-defects`, merged here): new cases "removed inside a scrollWillBeginDragging / scrollDidEndDragging block: begin, then one end" failed on the old code (`["resume", "pause"]`, and a second resume) and pass now; 105 / 105 in debug and release.
+3. `scripts/sync-swift-mirror.sh` takes the commit from `origin`'s tag. Local bare repositories: with a conflicting local tag the previous script published a mirror tag made from the wrong commit; now `release.sh tag` exits 1 and the mirror has no tag. A correct local tag, no local tag and a rerun succeed. shellcheck passed. Not run against GitHub.
+
+Not checked: whether the five ports have the same re-entrancy shape.
+
+## Task log: Carthage must not resolve the Example's packages — option A (2026-12-06)
+
+Status: **DONE** (see the result below).
+
+Prompts (verbatim, owner): "修a" and "A", in answer to my question; plus "完成GitHub open状态 pr中的review意见的修复、根据review修改代码并回复". In English: fix with option A; and finish the review comments of the open pull requests (re-queried 2026-12-06: every review thread of #58, #59, #60 and #61 is resolved and answered; nothing is open).
+
+Context: `carthage build` lists every Xcode project of the repository (`ProjectLocator.locate`, Carthage 0.40.0) and `xcodebuild -list` resolves each one's packages. Run 47620540477 and a local run showed four new `SourcePackages` folders (Example, TestDemo twice, ObjCApp), about 920 MB. Carthage skips only hidden (dot) folders, package contents, `Carthage/Checkouts` and submodules. Option A: the three project groups move into hidden folders; Finder and the Xcode open dialog hide dot folders, so the Example project is hidden by default (the owner chose this).
+
+Plan: move `CYLDeallocBlockExecutor-Example.xcodeproj` and `CYLTabBarControllerTestDemo` into `.examples/` and `Tests/SPMConsumers/ObjCApp` to `.ObjCApp`; fix every path; build all three; run `carthage build` and check that no `SourcePackages` folder changes; restore the "reported" Carthage step to a failing check. `ci.yml` cannot be pushed here: a patch goes to `docs/todo/20261206/`.
+
+### Result: Carthage option A (2026-12-06)
+
+Done and checked in one batch (own simulator A147D433, Xcode 27.2): Example build rc 0, no `Conflicting identity`, launch log shows Lottie; TestDemo builds through `.xcodeproj` and `.xcworkspace`; `Tests/check-spm-consumers.sh` OK; fresh clone `carthage build` rc 0 with 184 `SourcePackages` folders before and after, none changed. `ci.yml` path and the failing Carthage step: `docs/todo/20261206/carthage-hidden-projects-ci.patch` (`git apply --check` passes on #58 + this branch; not applied, no workflow scope). Merging #58 into this branch conflicts in `docs/Lifecycle-Callbacks.md` and `docs/SPM-Support.md` (both append). Not checked: opening the projects in the Xcode window; TestDemo's tab bar screen.
+
+## Task log: review findings on the open pull requests (2026-12-06)
+
+Status: **DONE** for the shell findings; the Swift findings on pull request 60 are with macOS.
+
+Prompt (verbatim, owner):
+
+> 按照GitHub open状态 pr中的review意见。完成代码改造并回复
+
+English: change the code as the reviews of the open pull requests ask, and reply. The three Copilot threads on pull requests 59 and 60 were already fixed, answered and resolved. Left were SonarCloud findings: `[` changed to `[[` in `Android/scripts/gradle.sh` (this pull request) and `scripts/sync-swift-mirror.sh` (pull request 60). Checked on Windows: `bash -n`, shellcheck, `gradle.sh --version` runs the wrapper 8.14.3, and the mirror script still stops on a missing or mismatched tag (local repositories).

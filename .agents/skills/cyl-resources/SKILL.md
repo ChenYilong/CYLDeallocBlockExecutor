@@ -31,7 +31,7 @@ This repository has no `CrossPlatform/` folder. The ports are the top-level fold
 | HarmonyOS | `HarmonyOS/AppScope/resources/base/media/app_icon.png`; `HarmonyOS/entry/src/main/resources/base/media/icon.png` |
 | Mini Program | not applicable: the app icon is set on the WeChat platform, not in the code package |
 
-`CYLTabBarControllerTestDemo` is an iOS-only demo and is outside this rule.
+`.examples/CYLTabBarControllerTestDemo` is an iOS-only demo and is outside this rule.
 
 ## Launch picture targets (added 2026-11-30)
 

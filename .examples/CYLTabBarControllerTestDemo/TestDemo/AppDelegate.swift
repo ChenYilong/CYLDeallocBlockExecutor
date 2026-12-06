@@ -7,18 +7,22 @@
 
 import UIKit
 
-@UIApplicationMain
+@main
 class AppDelegate: UIResponder, UIApplicationDelegate {
+}
+
+// Apps built with the iOS 27 SDK must adopt the scene life cycle, or they quit at launch.
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     var window: UIWindow?
     private var isUserLogin = false
 
-    func application(_ application: UIApplication,
-                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+    func scene(_ _: UIScene,
+               willConnectTo _: UISceneSession,
+               options _: UIScene.ConnectionOptions) {
         if !isUserLogin {
             let login = UIStoryboard(name: "Main", bundle: nil).instantiateViewController(withIdentifier: "LoginViewController")
             window?.rootViewController = login
         }
-        return true
     }
 }
