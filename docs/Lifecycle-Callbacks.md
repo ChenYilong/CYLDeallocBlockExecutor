@@ -2096,3 +2096,9 @@ Plan: ask Google's mirror of Maven Central first in `Android/settings.gradle.kts
 ### Result: Android CI 429 (2026-12-06)
 
 Status: **DONE** locally. `Android/settings.gradle.kts` and `Android/core/build.gradle.kts` ask Google's mirror of Maven Central first. With an empty Gradle cache, `:core:test` and `:binding:testDebugUnitTest` passed with 389 downloads from the mirror and 0 from `repo.maven.apache.org`. Not covered: files that Robolectric fetches itself while a test runs (not seen in this failure). The linked run is of the older head `eaae9c9`; its other finished jobs passed.
+
+Follow-up (same day):
+
+- Correction of "Not covered" above: Robolectric's runtime download already goes to the same mirror (`robolectric.dependency.repo.url` in `Android/binding/build.gradle.kts`, from an earlier fix). Nothing is left open there.
+- GitHub, `f07499e`, `SPM + Example build` (job 145906759593, Xcode 26.6): passed, and its Example app embeds `Lottie.framework` with `CYL_LOTTIE` defined, so Xcode 26.6 honored the trait in that run. This replaces "UNVERIFIED: GitHub's Xcode honoring `traits`" for the Example build.
+- Still pending when written: the other macOS jobs, Carthage included (a new push cancels the unfinished macOS jobs of the head before it), and the Android job on the new head. One green run says little about an intermittent 429; the evidence for the fix is the local run with an empty cache.
