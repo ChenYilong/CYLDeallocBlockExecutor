@@ -1889,7 +1889,7 @@ Found: `release/1.4.1` already runs no `pod lint`; only `master` still does. Don
 
 ## Task log: keep replacing `pod lib lint` with SwiftPM checks; unblock CI (2026-12-05)
 
-Status: TODO.
+Status: **DONE** (2026-12-05): [PR #58](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/58), all checks green; not merged when written.
 
 Prompt (verbatim, owner):
 

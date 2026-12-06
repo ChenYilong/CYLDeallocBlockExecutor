@@ -441,6 +441,9 @@ final class CYLScrollObserver: NSObject {
     /// From the start of a drag until `scrollDidEndScrolling` was sent, so that the end is sent exactly once.
     private var scrolling = false
     private var pollTimer: Timer?
+    /// How many `notify` calls are running, and whether a block asked for an interruption meanwhile.
+    private var notifyDepth = 0
+    private var interruptPending = false
 
     init(scrollView: UIScrollView) {
         self.scrollView = scrollView
@@ -485,6 +488,8 @@ final class CYLScrollObserver: NSObject {
             let willDecelerate = scrollView.isDecelerating
             self.decelerating = willDecelerate
             self.notify(.scrollDidEndDragging, CYLLifecycleInfo(window: nil, scrollView: scrollView, willDecelerate: willDecelerate))
+            // A block may have removed the scroll view: the end is sent then.
+            guard self.scrolling else { return }
             if willDecelerate {
                 self.watchDeceleration()
             } else {
@@ -532,6 +537,11 @@ final class CYLScrollObserver: NSObject {
      */
     func interrupted() {
         guard scrolling, let scrollView else { return }
+        // Called from a block of the moment being delivered: send the end after that moment has reached everyone.
+        if notifyDepth > 0 {
+            interruptPending = true
+            return
+        }
         dragging = false
         decelerating = false
         stopWatchingDeceleration()
@@ -539,6 +549,7 @@ final class CYLScrollObserver: NSObject {
     }
 
     private func endScrolling(_ scrollView: UIScrollView) {
+        guard scrolling else { return }
         scrolling = false
         notify(.scrollDidEndScrolling, CYLLifecycleInfo(window: nil, scrollView: scrollView))
     }
@@ -552,6 +563,15 @@ final class CYLScrollObserver: NSObject {
         var info = info
         info.event = event
         info.timing = .afterSuper
+        notifyDepth += 1
+        defer {
+            notifyDepth -= 1
+            // Synchronous: the caller still holds the scroll view, and no other event gets in between.
+            if notifyDepth == 0 && interruptPending {
+                interruptPending = false
+                interrupted()
+            }
+        }
         // The owners' own blocks first, then the global observers (once), as everywhere else.
         for owner in subscribers.allObjects {
             owner.cylFireLifecycle(event, timing: .afterSuper, info: info, forwarded: true)

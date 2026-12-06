@@ -704,6 +704,26 @@ func runObservableTests(window: UIWindow) {
         check(log == ["pause", "resume"], "teardown while \(name): the end is sent once", "\(log)")
     }
 
+    // A block of a subscribed owner removes the scroll view while it hears the moment: the global observers still hear the begin
+    // first, and one end.
+    for removeAt in [CYLLifecycleEvent.scrollWillBeginDragging, .scrollDidEndDragging] {
+        CYLLifecycleCenter.reset()
+        log = []
+        let removed = FlickScrollView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        host.addSubview(removed)
+        let subscriber = UIView()
+        subscriber.cylAddLifecycleCallback(for: removeAt) { _, _, _ in removed.removeFromSuperview() }
+        CYLLifecycleCenter.addCallback(for: .scrollWillBeginDragging) { _, _, _ in log.append("pause") }
+        CYLLifecycleCenter.addCallback(for: .scrollDidEndScrolling) { _, _, _ in log.append("resume") }
+        subscriber.cylObserveScrolling(of: removed)
+        let removedObserver = CYLLifecycleSources.scrollObserver(of: removed)
+        removedObserver.dragBegan()
+        removedObserver.dragEnded()
+        spin(0.1)
+        check(log == ["pause", "resume"] && !CYLLifecycleCenter.isUserScrolling,
+              "removed inside a \(removeAt) block: begin, then one end", "\(log)")
+    }
+
     // A global observer cancelled by an earlier one during a dispatch does not run in that dispatch, as on the ports.
     CYLLifecycleCenter.reset()
     log = []
