@@ -2139,3 +2139,11 @@ Plan: move `CYLDeallocBlockExecutor-Example.xcodeproj` and `CYLTabBarControllerT
 ### Result: Carthage option A (2026-12-06)
 
 Done and checked in one batch (own simulator A147D433, Xcode 27.2): Example build rc 0, no `Conflicting identity`, launch log shows Lottie; TestDemo builds through `.xcodeproj` and `.xcworkspace`; `Tests/check-spm-consumers.sh` OK; fresh clone `carthage build` rc 0 with 184 `SourcePackages` folders before and after, none changed. `ci.yml` path and the failing Carthage step: `docs/todo/20261206/carthage-hidden-projects-ci.patch` (`git apply --check` passes on #58 + this branch; not applied, no workflow scope). Merging #58 into this branch conflicts in `docs/Lifecycle-Callbacks.md` and `docs/SPM-Support.md` (both append). Not checked: opening the projects in the Xcode window; TestDemo's tab bar screen.
+
+## Task log: publish the other platforms (2026-12-06)
+
+Status: TODO.
+
+Prompt (verbatim, owner): "现在iOS已经完成了spm发布，现在轮到其他平台发布，我想将相关库发到maven，graddle，npm 等等编写脚本以及文档，并告诉我需要在GitHub action中配置哪些key才能满足同时发布到不同平台的需要，参考spm相关文档那个swift镜像库相关的key。我将按照你的文档，注册不同平台，并配置GitHub action secret以满足发布脚本的发布要求配置". In English: iOS is published through SwiftPM; now publish the other platforms (Maven, Gradle, npm and so on): write scripts and documents, and tell the owner which keys to configure in GitHub Actions so that one release can publish to every platform, modelled on the SwiftPM mirror's key (`SWIFT_MIRROR_TOKEN`). The owner will register on the platforms and set the secrets from the document.
+
+Plan: `scripts/publish-platforms.sh` (dry run by default, `--publish` needed to upload, one subcommand per platform), Android signing and Central Portal bundle, npm packages for React Native and Mini Program, Flutter pub.dev, HarmonyOS ohpm; `docs/Publishing-Platforms.md` with the registration steps and a secrets table; the workflow as a file in `docs/todo/20261206/` (no workflow scope here). Nothing is uploaded: publishing, credentials and registry names are the owner's.
