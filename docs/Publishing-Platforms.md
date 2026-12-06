@@ -43,7 +43,12 @@ Nothing else: pub.dev and npm (after the first publish) use GitHub's OIDC token 
 
 CI has no gpg keyring: Gradle signs in memory with the two secrets (`ORG_GRADLE_PROJECT_signingInMemoryKey`, set from `SIGNING_KEY`), and every file of the deployment (aar or jar, pom, sources, javadoc) needs its own `.asc`. If no computer has the key, make a new one once, on your own machine:
 
-1. `gpg --full-generate-key`: RSA 4096, a passphrase (this is `SIGNING_PASSWORD`).
+1. `gpg --full-generate-key`, and answer its questions like this:
+   - **Kind of key: `1` (RSA and RSA).** It is the default. Option `4` (RSA, sign only) also signs for Maven Central and would work, but the default is what Gradle's signing documentation and most Central guides use, and its extra encryption subkey does no harm. Do not choose DSA, ECC or "existing key on a card" (`7` to `14`).
+   - **Key size: `4096`.**
+   - **Valid for: `2y`** (confirm with `y`). An expired key makes Central reject the next upload, so put a reminder in your calendar and extend it with `gpg --edit-key <key id>`, `expire`, `save`, then upload the public key again. `0` (never expires) also works and removes that chore; for a key whose private half sits in a GitHub secret, `2y` is the safer choice.
+   - **Real name and e-mail:** they become public on the keyserver. Use `ChenYilong` and your GitHub no-reply address (`<number>+ChenYilong@users.noreply.github.com`, shown in GitHub Settings > Emails), not a private address. Central does not check the e-mail.
+   - **Passphrase:** a strong one, not empty. It is `SIGNING_PASSWORD`.
 2. `gpg --list-secret-keys --keyid-format LONG`: note the key id.
 3. `gpg --keyserver keyserver.ubuntu.com --send-keys <key id>`: Central looks the public key up on keyservers.
 4. `gpg --armor --export-secret-keys <key id>`: the whole output, with the BEGIN and END lines, is `SIGNING_KEY`.
