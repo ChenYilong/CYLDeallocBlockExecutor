@@ -38,7 +38,7 @@ Nothing else: pub.dev and npm (after the first publish) use GitHub's OIDC token 
 
 - `gpg --list-secret-keys --keyid-format long`: the 16 characters after `sec   rsa4096/` are `<KEY_ID>`; `gpgconf --list-dirs homedir` shows where the keys live (usually `~/.gnupg`).
 - `gpg --armor --export-secret-keys <KEY_ID> | pbcopy`, then paste into the GitHub secret `SIGNING_KEY` (do not commit it, do not print it); the key's passphrase is `SIGNING_PASSWORD`.
-- `gpg --keyserver keyserver.ubuntu.com --send-keys <KEY_ID>`: Central verifies the signatures against the public key on a keyserver.
+- `gpg --keyserver hkps://keyserver.ubuntu.com --send-keys <KEY_ID>`: Central verifies the signatures against the public key on a keyserver.
 - `gpg --armor --export <KEY_ID> > cyl-public.asc`: the public key as a file, to check a signature later.
 
 CI has no gpg keyring: Gradle signs in memory with the two secrets (`ORG_GRADLE_PROJECT_signingInMemoryKey`, set from `SIGNING_KEY`), and every file of the deployment (aar or jar, pom, sources, javadoc) needs its own `.asc`. If no computer has the key, make a new one once, on your own machine:
@@ -50,8 +50,15 @@ CI has no gpg keyring: Gradle signs in memory with the two secrets (`ORG_GRADLE_
    - **Real name and e-mail:** they become public on the keyserver. Use `ChenYilong` and your GitHub no-reply address (`<number>+ChenYilong@users.noreply.github.com`, shown in GitHub Settings > Emails), not a private address. Central does not check the e-mail.
    - **Passphrase:** a strong one, not empty. It is `SIGNING_PASSWORD`.
 2. `gpg --list-secret-keys --keyid-format LONG`: note the key id.
-3. `gpg --keyserver keyserver.ubuntu.com --send-keys <key id>`: Central looks the public key up on keyservers.
+3. `gpg --keyserver hkps://keyserver.ubuntu.com --send-keys <key id>`: Central looks the public key up on keyservers.
 4. `gpg --armor --export-secret-keys <key id>`: the whole output, with the BEGIN and END lines, is `SIGNING_KEY`.
+
+**If step 3 fails with "no route to host" (or a timeout).** Plain `--keyserver keyserver.ubuntu.com` talks to the HKP port 11371, which many networks, company firewalls and proxies block; the server itself is fine (checked 2026-12-07 from the agent Mac: HTTPS 200, ports 11371 and 443 open). Try in this order:
+
+1. Use HTTPS, port 443: `gpg --keyserver hkps://keyserver.ubuntu.com --send-keys <key id>` (the commands above already say `hkps://`). Behind a proxy add `--keyserver-options http-proxy=http://<host>:<port>`.
+2. Upload in the browser, which needs no gpg network access: `gpg --armor --export <key id>`, copy the whole output, and paste it at https://keyserver.ubuntu.com/#submitKey. Do the same at https://keys.openpgp.org/upload if you want a second keyserver (the page then offers to verify your e-mail; searching by fingerprint works without it).
+3. Another network: a phone hotspot or a VPN, then step 1 again.
+4. Check that the key is public: open `https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x<key id>` in a browser; it must show a `BEGIN PGP PUBLIC KEY BLOCK`. Or `gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys <key id>` on another computer. A new key can need a few minutes to appear.
 
 CYLTabBarController uses the same four Maven secret names under the same group (its `docs/Android-Library.md` repeats these steps): reuse its key and token. A GitHub secret can only be written, never read back, so the key has to be exported again from the computer that holds it.
 
@@ -61,7 +68,7 @@ CYLTabBarController uses the same four Maven secret names under the same group (
 The sibling repository CYLTabBarController already publishes to Maven Central under `io.github.chenyilong` with the same secret names (`MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY`, `SIGNING_PASSWORD`; its `scripts/publish-android.sh`). If its namespace, user token and signing key are set up, steps 1 to 3 are done: reuse the same values here (a token and a key are per account, not per repository). Otherwise:
 1. Sign in at https://central.sonatype.com with your GitHub account. Namespaces > add `io.github.chenyilong`; Central shows a verification key: create the public repository it names under your GitHub account, press Verify, then delete the repository.
 2. Account > Generate User Token: the two values are `MAVEN_CENTRAL_USERNAME` and `MAVEN_CENTRAL_PASSWORD`.
-3. Make a signing key: `gpg --full-generate-key`, `gpg --keyserver keyserver.ubuntu.com --send-keys <id>` (Central checks the public key on a keyserver), `gpg --armor --export-secret-keys <id>` is `SIGNING_KEY`.
+3. Make a signing key: `gpg --full-generate-key`, `gpg --keyserver hkps://keyserver.ubuntu.com --send-keys <id>` (Central checks the public key on a keyserver), `gpg --armor --export-secret-keys <id>` is `SIGNING_KEY`.
 4. The first upload uses `publishingType=USER_MANAGED`: the deployment waits in the Portal until you press Publish (`CENTRAL_PUBLISHING_TYPE=AUTOMATIC` changes it after you trust the flow). Source: https://central.sonatype.org/publish/publish-portal-api/.
 5. The default group of the Gradle files stays `com.github.ChenYilong` for JitPack; the script passes `-PmavenGroup=io.github.chenyilong` for Central only. The two modules then have different coordinates on JitPack and on Central: after the first release, `docs/Usage-Android.md` should name both.
 
