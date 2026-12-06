@@ -217,7 +217,7 @@ Owner-ordered; the rubric and plan are the advisor's. Rows of the earlier rubric
 | Podspec validity | the parity guard reads 3 fields | 4 | 1 |
 | GitHub CI green on the head of pull request 55 | no result (Actions incident) | 8 | 0 |
 | SwiftPM consumers by tag | `verify-spm 1.4.0`, both URLs | 5 | 5 |
-| Carthage from a plain checkout | builds; now also downloads the Example's packages, 111 MB (`SourcePackages`, 2026-12-04; before: none) | 5 | 3 |
+| Carthage from a plain checkout | builds; 111 MB of the Example's packages were downloaded before the split (2026-12-04); after it none (see the check below) | 5 | 5 |
 | CocoaPods users of 1.4.1 | `:git` with `:tag`, untested; library sources equal 1.4.0 | 5 | 4 |
 
 **Total: 74 / 100.** About 98 is the most possible (SwiftPM has no metadata fields).
@@ -240,3 +240,58 @@ Owner-ordered; the rubric and plan are the advisor's. Rows of the earlier rubric
 ![SwiftPM Example](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/spm-example-iphone18pro-ios27.2-fed6bc5.png)
 
 **Rescore 2026-12-04:** GitHub CI green on `3ee8634` (run 47251728054, every job): +8, **total 94 / 100.** Open: Carthage downloads (2), metadata (2, not possible in SwiftPM), CocoaPods `:tag` consumer untested (1), folding the section again (1).
+
+**Check 2026-12-04, head `b59d6dd` of pull request 55:** every job of the GitHub run is green, including `Carthage`, `SwiftPM package (release check)`, both lifecycle tests and `SPM remote consumer`. Total stays **94 / 100**. The open rows need macOS: Carthage still downloads the Example's packages (the Example shares `CYLDeallocBlockExecutor.xcodeproj` with the framework; splitting it was not done because a hand-edited `.pbxproj` could not be built here), the CocoaPods `:tag` consumer, and folding a section again.
+
+**Linux check 2026-12-04** (Swift 6.0.3 toolchain from download.swift.org, Ubuntu 24.04, x86_64; nothing is compiled, UIKit does not exist there):
+
+| Check | Result |
+| :-- | :-- |
+| `swift package dump-package` and `describe` on `Package.swift` | Parses: tools 5.9, iOS 15, one library product and target, no dependencies |
+| `Tests/check-spm-podspec-parity.sh`, `Tests/check-no-docs-images.sh` | Pass |
+| `dump-package` of the three consumer fixtures (`Tests/SPMConsumers/{ObjC,Swift,Swift6}`) | Parse |
+| A consumer with `from: "1.4.1"` on a local clone tagged `1.4.1` | `swift package resolve` resolves 1.4.1 (gate 3 for the manifest; not the real URL) |
+| Not possible here | Building the library (UIKit), the Example, Carthage, CocoaPods |
+
+The environment `cyldeallocblockexecutor-swift` (host `download.swift.org`) was created for this check.
+
+**Example split, GitHub run 47269143294 (2026-12-04, branch `feat/spm-split-example`, every job green).** The Example now has its own project `CYLDeallocBlockExecutor-Example.xcodeproj`; `CYLDeallocBlockExecutor.xcodeproj` keeps only the framework target. The `Carthage` job built the scheme `CYLDeallocBlockExecutor-Framework` and its new step found **no `SourcePackages` folder** in Carthage's DerivedData; `SPM + Example build` built the Example from the new project. Carthage row 5 / 5, **total 96 / 100.** Open: metadata (2, not possible in SwiftPM), the CocoaPods `:tag` consumer (1), folding a section again (1). Merging the branch is the owner's; it was built on a CI runner only, not opened in Xcode by a person.
+
+## macOS checks on the Example split (2026-12-05)
+
+macOS 27.3, Xcode 27.2 (27B52), own iPhone 18 Pro simulator on iOS 27.2. Branch `feat/spm-split-example`; the code is that of `214cd46` (`0bd892e` adds only the task log).
+
+| Check | Result |
+| :-- | :-- |
+| Example project, clean derived data, scheme `CYLDeallocBlockExecutor-Example` | Build succeeded; installed and launched |
+| Example project file references | 18 checked. One does not exist on disk: `CYLDeallocBlockExecutor-Framework.framework`, a leftover product reference that no group or target lists. The build is not affected |
+| Opening the project in the Xcode window, to look for missing-reference marks | **Not done**: the session cannot open the Xcode window. A person still has to |
+| Framework project, scheme `CYLDeallocBlockExecutor-Framework`, iOS Simulator | Build succeeded |
+| Expand a section, then fold it again, Liquid Glass and flat | Both fold back to three rows (screenshot below; `More` and `Less` also checked in the UI tree) |
+| CocoaPods consumer, `:git` with `:tag => '1.4.0'`, CocoaPods 1.17.0, `use_frameworks!` | `pod install` and a simulator build of an app that imports the module and calls `cylWillDealloc(selfCallback:)` succeeded; not run. Between `1.4.0` and this branch the library sources are equal; the podspec differs in its version line only |
+| Clean SwiftPM resolution on Xcode 26.x (`swift --version`, `du -sk repositories artifacts`, lottie-spm and rive-ios downloads) | **Not run**: this Mac has Xcode 27.2 only |
+
+![Fold again, Liquid Glass and flat](https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/spm-example-fold-iphone18pro-ios27.2-0bd892e.png)
+
+**Seen during the build:** the committed `Package.resolved` of the Example has no `lottie-spm` pin. Xcode 27.2 added it (4.6.1) and changed `originHash` while building. The file was left as committed.
+
+**Lottie and Rive downloads on Swift 6.2 and older:** no owner decision is known. The CYLTabBarController session reports that it has not verified one, so none is recorded here.
+
+**Rescore:** CocoaPods `:tag` consumer 5 / 5, run-time row 7 / 7: **total 98 / 100.** Open: metadata (2, not possible in SwiftPM). Not covered by the score: the Xcode window check and the Xcode 26.x measurement.
+
+**Parity guard extended (2026-12-05).** `Tests/check-spm-podspec-parity.sh` also checks `summary`, `homepage`, `author`, `source` with `:tag => s.version`, and that the target folder tracks Swift files only (the podspec's glob and the target then take the same 8 files); the Swift check compares the language mode, not the tools version. Text checks only, no CocoaPods command. Five planted failures (platform 14, Swift 6, no summary, fixed tag, an extra `.h` file) each exit 1; `shellcheck` is clean. It still does not make CocoaPods parse the podspec. The T3 "Podspec validity" row was already 4 / 4; the total is unchanged (98).
+
+## Answers from the CYLTabBarController session (2026-12-05)
+
+Reported by that session from read-only checks; **not re-checked here**. They update the "Lottie and Rive downloads" note of the macOS checks above.
+
+| Question | Answer |
+| :-- | :-- |
+| Lottie and Rive on Swift 6.2 and older | Standing decision of 2026-12-02: `Lottie` stays a default trait. A per-engine split or an empty default is not decided (their open owner decision D15) |
+| Mirror 1.100.3 | Not published. Waits for their Mac checks and the owner's approval of the tag. Candidate `42b151f0`: Rive, PAG and SVGA off by default, `260adb69` (`CYL_FLATDESIGN_AVAILABLE` for Objective-C) included |
+| Their requirement on this library | `CYLDeallocBlockExecutor-Swift` `from: "1.4.0"` (main repository and mirror 1.100.2). 1.4.1 resolves with no change on their side once **the mirror** has the tag `1.4.1` |
+| `lottie-spm` | Expected with the default trait. Why the committed `Package.resolved` lacks it: not verified |
+| Mini Program gap M11 | Fixed in `9dbcba25` on their pull request 824, not on their `master`; their Node test 8 / 8; no WeChat DevTools run |
+| Is their CI or release waiting on this repository? | No |
+
+**Finding 2026-12-06 (CI of pull request 58):** `carthage build --no-skip-current` still resolves Swift packages. After the build the runner holds new `SourcePackages` folders for `CYLDeallocBlockExecutor-Example` (about 321 MB), `TestDemo` and `ObjCApp`: Carthage opens every Xcode project it finds in the repository, not only the framework project. Moving the Example into its own project did not stop that, and the earlier green check looked in the wrong folder. The CI step and `Tests/run-local-ci.sh` now report these folders and do not fail. Open: keep Carthage away from the other projects (for example by building from a checkout that holds only the framework project), then make the step fail again. **UNVERIFIED** whether that works.

@@ -99,7 +99,7 @@ jobs:
           GIT_CONFIG_KEY_0: http.version
           GIT_CONFIG_VALUE_0: HTTP/1.1
         run: |
-          xcodebuild build -project CYLDeallocBlockExecutor.xcodeproj -scheme CYLDeallocBlockExecutor-Example \
+          xcodebuild build -project CYLDeallocBlockExecutor-Example.xcodeproj -scheme CYLDeallocBlockExecutor-Example \
             -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO \
             -derivedDataPath "$RUNNER_TEMP/dd-example"
 
@@ -145,6 +145,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+      # The runner image already holds some DerivedData with packages (TestDemo, ObjCApp): record them, and compare after the build.
+      - name: Record existing SourcePackages folders
+        run: |
+          { find "$HOME/Library/Caches/org.carthage.CarthageKit/DerivedData" -type d -name SourcePackages -prune; find "$HOME/Library/Developer/Xcode/DerivedData" -mindepth 2 -maxdepth 2 -type d -name SourcePackages; } 2>/dev/null | sort > "$RUNNER_TEMP/sp-before.txt" || true
+          echo "before the build:"; cat "$RUNNER_TEMP/sp-before.txt"; echo "(end)"
       - name: Build the shared framework scheme
         env:
           GIT_CONFIG_COUNT: "1"
@@ -155,6 +160,19 @@ jobs:
           carthage version
           carthage build --no-skip-current --use-xcframeworks --platform iOS
           ls Carthage/Build/CYLDeallocBlockExecutor.xcframework
+      # Reported, not enforced: Carthage scans every Xcode project of the repository and resolves their packages (finding of 2026-12-06,
+      # SPM-Support.md, T3). The step lists the folders so that a change in them is visible.
+      - name: Carthage Swift packages (reported)
+        run: |
+          cache="$HOME/Library/Caches/org.carthage.CarthageKit/DerivedData"
+          [ -d "$cache" ] || echo "note: $cache does not exist"
+          { find "$cache" -type d -name SourcePackages -prune; find "$HOME/Library/Developer/Xcode/DerivedData" -mindepth 2 -maxdepth 2 -type d -name SourcePackages; } 2>/dev/null | sort > "$RUNNER_TEMP/sp-after.txt" || true
+          found="$(grep -vxFf "$RUNNER_TEMP/sp-before.txt" "$RUNNER_TEMP/sp-after.txt" || true)"
+          echo "SourcePackages folders created by the Carthage build: ${found:-none}"
+          if [ -n "$found" ]; then
+            while IFS= read -r dir; do du -sk "$dir"; done <<<"$found"
+            echo "::warning::Carthage resolved Swift packages of other Xcode projects (see SPM-Support.md, T3)"
+          fi
 
   # The package exactly as `scripts/release.sh publish` checks it.
   spm-package:

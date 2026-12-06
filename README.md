@@ -68,7 +68,7 @@ targets: [
 ]
 ```
 
-Example app: open `CYLDeallocBlockExecutor.xcodeproj` and run the scheme `CYLDeallocBlockExecutor-Example`.
+Example app: open `CYLDeallocBlockExecutor-Example.xcodeproj` and run the scheme `CYLDeallocBlockExecutor-Example`.
 
 | 中文 | English |
 |:--|:--|
