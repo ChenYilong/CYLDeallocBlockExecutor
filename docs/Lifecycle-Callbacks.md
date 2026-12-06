@@ -2102,3 +2102,17 @@ Follow-up (same day):
 - Correction of "Not covered" above: Robolectric's runtime download already goes to the same mirror (`robolectric.dependency.repo.url` in `Android/binding/build.gradle.kts`, from an earlier fix). Nothing is left open there.
 - GitHub, `f07499e`, `SPM + Example build` (job 145906759593, Xcode 26.6): passed, and its Example app embeds `Lottie.framework` with `CYL_LOTTIE` defined, so Xcode 26.6 honored the trait in that run. This replaces "UNVERIFIED: GitHub's Xcode honoring `traits`" for the Example build.
 - Still pending when written: the other macOS jobs, Carthage included (a new push cancels the unfinished macOS jobs of the head before it), and the Android job on the new head. One green run says little about an intermittent 429; the evidence for the fix is the local run with an empty cache.
+
+## Task log: answer the review comments of the open pull requests (2026-12-06)
+
+Status: TODO.
+
+Prompt (verbatim, owner): "完成GitHub open状态 pr中的review意见。" In English: deal with the review comments of the open pull requests on GitHub.
+
+Open threads (read 2026-12-06; pull request 58 has none):
+
+1. Pull request 59, `CYLLifecycleSources.swift`: a scroll view removed inside a `scrollWillBeginDragging` block sends the global end before the global begin.
+2. Pull request 59, same file: a scroll view removed inside a `scrollDidEndDragging` block sends the end twice.
+3. Pull request 60, `scripts/release.sh` / `sync-swift-mirror.sh`: a local tag that differs from the pushed tag is archived into the mirror.
+
+Plan: 1 and 2 on `fix/handoff-defects` with a failing test first, then merge that branch into this one; 3 here with a local bare-repository case. Reply on each thread.
