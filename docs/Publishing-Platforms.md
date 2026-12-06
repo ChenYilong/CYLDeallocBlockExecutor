@@ -53,7 +53,15 @@ CI has no gpg keyring: Gradle signs in memory with the two secrets (`ORG_GRADLE_
 3. `gpg --keyserver hkps://keyserver.ubuntu.com --send-keys <key id>`: Central looks the public key up on keyservers.
 4. `gpg --armor --export-secret-keys <key id>`: the whole output, with the BEGIN and END lines, is `SIGNING_KEY`.
 
-**If step 3 fails with "no route to host" (or a timeout).** Plain `--keyserver keyserver.ubuntu.com` talks to the HKP port 11371, which many networks, company firewalls and proxies block; the server itself is fine (checked 2026-12-07 from the agent Mac: HTTPS 200, ports 11371 and 443 open). Try in this order:
+**Cause found on the owner's Mac (2026-12-07): IPv6.** gpg's keyserver helper (`dirmngr`) tried the server's IPv6 address first and the Mac has no IPv6 route, which gives "No route to host". Fix, once:
+
+1. `echo "disable-ipv6" >> ~/.gnupg/dirmngr.conf`
+2. `gpgconf --kill dirmngr` (it restarts by itself on the next gpg command)
+3. `gpg --keyserver hkps://keyserver.ubuntu.com --send-keys <key id>` again.
+
+gpg can still report a silent failure after that. Then upload the exported public key in the browser (option 2 below) and check it (option 4); the lookup `https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x<key id>` returned HTTP 200 for the owner's key. To undo the fix, remove the `disable-ipv6` line from `~/.gnupg/dirmngr.conf` and run `gpgconf --kill dirmngr`. The CYLTabBarController session logged the same case as section 29 of its document.
+
+If it is not IPv6, the other usual reason is that plain `--keyserver keyserver.ubuntu.com` talks to the HKP port 11371, which many networks, company firewalls and proxies block; the server itself is fine (checked 2026-12-07 from the agent Mac: HTTPS 200, ports 11371 and 443 open). Try in this order:
 
 1. Use HTTPS, port 443: `gpg --keyserver hkps://keyserver.ubuntu.com --send-keys <key id>` (the commands above already say `hkps://`). Behind a proxy add `--keyserver-options http-proxy=http://<host>:<port>`.
 2. Upload in the browser, which needs no gpg network access: `gpg --armor --export <key id>`, copy the whole output, and paste it at https://keyserver.ubuntu.com/#submitKey. Do the same at https://keys.openpgp.org/upload if you want a second keyserver (the page then offers to verify your e-mail; searching by fingerprint works without it).
