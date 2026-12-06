@@ -294,4 +294,4 @@ Reported by that session from read-only checks; **not re-checked here**. They up
 | Mini Program gap M11 | Fixed in `9dbcba25` on their pull request 824, not on their `master`; their Node test 8 / 8; no WeChat DevTools run |
 | Is their CI or release waiting on this repository? | No |
 
-Update 2026-12-06: "This library by `:path`, committed link `.example-packages/`" is now a folder reference to that link in the Example project; `lottie-spm` is a direct reference so that `Package.resolved` keeps its pin.
+Update 2026-12-06: "This library by `:path`, committed link `.example-packages/`" is now a folder reference to that link in the Example project; the tab bar reference names the trait `Lottie`, so that builds and `Package.resolved` keep Lottie.

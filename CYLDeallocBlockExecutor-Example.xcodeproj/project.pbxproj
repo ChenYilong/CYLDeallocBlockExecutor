@@ -203,7 +203,6 @@
 			packageReferences = (
 				4DCD4E6C7A116AAA13B78678 /* XCRemoteSwiftPackageReference "CYLTabBarController-Swift" */,
 				C0356573C0E79846CC80258A /* XCRemoteSwiftPackageReference "CollectionViewClassifyMenu" */,
-				AA00000000000000000000A1 /* XCRemoteSwiftPackageReference "lottie-spm" */,
 			);
 			productRefGroup = 9ACCE5301C3034A900D98916 /* Products */;
 			projectDirPath = "";
@@ -487,6 +486,9 @@
 				kind = upToNextMajorVersion;
 				minimumVersion = 1.100.6;
 			};
+			traits = (
+				Lottie,
+			);
 		};
 		C0356573C0E79846CC80258A /* XCRemoteSwiftPackageReference "CollectionViewClassifyMenu" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -494,14 +496,6 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 1.0.1;
-			};
-		};
-		AA00000000000000000000A1 /* XCRemoteSwiftPackageReference "lottie-spm" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/airbnb/lottie-spm.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 4.6.1;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
