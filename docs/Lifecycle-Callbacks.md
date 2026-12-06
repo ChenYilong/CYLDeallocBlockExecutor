@@ -2183,3 +2183,10 @@ Plan: `scripts/publish-platforms.sh` (dry run by default, `--publish` needed to 
 
 Repair: fix the secrets, then Actions > Publish platforms > Run workflow with tag `1.5.0` (platforms that already have the version are skipped).
 
+**Publish result, 1.5.0 (2026-12-07):** checked against the registries after the reruns of run 47652671402.
+
+- npm: `cyl-dealloc-block-executor@1.5.0` and `cyl-dealloc-block-executor-miniprogram@1.5.0` are live (HTTP 200) after `NPM_TOKEN` was replaced by a granular token (read and write, all packages, bypass 2FA).
+- pub.dev: `cyl_dealloc_block_executor@1.5.0` is live (HTTP 200), uploaded by hand from a staged copy (`dart pub publish`, the owner authorized in the browser; the first attempt failed with an OAuth response without `code` and uploaded nothing). The CI job `pub-dev` still fails for 1.5.0, which is expected until automated publishing is enabled on pub.dev.
+- Maven Central: deployment `35377d21-3fb8-44d5-9e61-d570a44f6a9f` VALIDATED, the owner pressed Publish; `repo1.maven.org` still answered 404 for both POMs right after (synchronization pending when written, to be checked again).
+- Open: trusted publishers for npm (then delete `NPM_TOKEN`) and pub.dev automated publishing; HarmonyOS by hand; the Maven files on `repo1.maven.org`.
+
