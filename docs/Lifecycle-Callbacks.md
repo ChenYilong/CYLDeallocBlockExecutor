@@ -2042,3 +2042,12 @@ Test-ready gate (set by the advisor): (1) both projects require 1.100.6 and a re
 - Open TODO taken: HarmonyOS unit tests for F9 and F10 (`HarmonyOS/test/bridge.test.ts`; the test hook now loads a plain-TypeScript `.ets` file with a fake `@kit.ArkUI`). This supersedes "There is no unit test" in the F9 record above. Host result: 53 / 53 and `npm run typecheck` passed; undoing the F9 line fails the F9 test, and subscribing the window size again fails both new tests.
 - **UNVERIFIED:** the new tests check the calls the bridge makes with a fake window, not what ArkUI calls on a device. No device, emulator or hvigor run in this task.
 - Other open TODOs need a device, another repository or an owner decision and are unchanged.
+
+### Result: 1.100.6 test batch (2026-12-06)
+
+Status: **DONE**. Code commit `f8cfee1`.
+
+- Local CI: all 14 jobs exit 0; own simulators deleted.
+- Example: clean build and launch on the iOS 27.2 simulator, [screenshot](https://github.com/ChenYilong/ChenYilong/blob/master/CYLDeallocBlockExecutor/docs/assets/example-tabbar-1.100.6-iphone18pro-ios27.2-f8cfee1.png) (glass Home only; the light / dark and flat matrix of 1.100.5 was not repeated, because the tab bar sources are the same). The `Conflicting identity` warning is still there.
+- GitHub CI on `f8cfee1`, not waited for (run 47588779176): changes, shellcheck, Node suites, Android and Flutter passed; the six macOS jobs were queued.
+- **UNVERIFIED:** devices, an ArkUI build, the release assets with Carthage.
