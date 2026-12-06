@@ -2071,3 +2071,14 @@ Scope: (1) pin `lottie-spm` in the Example's lock file; (2) TestDemo does not bu
 - **UNVERIFIED:** `CustomTabBarController` is never shown (`isUserLogin` is always false), so its fix is checked by compiling only; device install of TestDemo (`armv7` capability); opening and saving the projects in the Xcode window.
 
 Correction (same day): the direct `lottie-spm` reference described above was wrong and is removed. A launch showed `Lottie: not in this build`, and none of the builds with that reference contained `Lottie.framework` (local CI passed all the same). Earlier builds, before today's changes, had Lottie only some of the time. The fix: the tab bar package reference names the trait `Lottie`. On Xcode 27.2: 3 rounds of resolve, build, `-list` in the repository and 4 builds in a copy all had `Lottie.framework` (3 rounds, same lock file with `lottie-spm` 4.6.1, no identity warning); the launched Example registers the Lottie engine.
+
+### Result: the found issues (2026-12-06)
+
+Status: **DONE** on Xcode 27.2 (code commit `f07499e`).
+
+- Local CI: all 14 jobs exit 0; the Example built by its `example` job contains `Lottie.framework` (the 8th of 8 builds with the trait).
+- Launch: the Example built with the first version of the fix (`581656b`) showed the missing engine; the final one registers GIF and Lottie.
+- GitHub CI on `f07499e` (run 47594018656), not waited for: changes, shellcheck, Node suites, Android, Flutter and SonarCloud passed; the six macOS jobs were not finished.
+- Builds made before this fix had Lottie only some of the time, so earlier "builds and runs" results were partly on builds without the Lottie engine. The Example's tabs use no Lottie animation.
+- Open gap, not fixed: no CI job checks that Lottie is linked (that is how `581656b` passed). Changing the workflow needs the owner.
+- **UNVERIFIED:** GitHub's Xcode honoring `traits` on a package reference; opening and saving the projects in the Xcode window; devices; TestDemo's tab bar screen (never shown) and its device install (`armv7` capability).
