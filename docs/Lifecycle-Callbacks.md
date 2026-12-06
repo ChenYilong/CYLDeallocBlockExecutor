@@ -2051,3 +2051,13 @@ Status: **DONE**. Code commit `f8cfee1`.
 - Example: clean build and launch on the iOS 27.2 simulator, [screenshot](https://github.com/ChenYilong/ChenYilong/blob/master/CYLDeallocBlockExecutor/docs/assets/example-tabbar-1.100.6-iphone18pro-ios27.2-f8cfee1.png) (glass Home only; the light / dark and flat matrix of 1.100.5 was not repeated, because the tab bar sources are the same). The `Conflicting identity` warning is still there.
 - GitHub CI on `f8cfee1`, not waited for (run 47588779176): changes, shellcheck, Node suites, Android and Flutter passed; the six macOS jobs were queued.
 - **UNVERIFIED:** devices, an ArkUI build, the release assets with Carthage.
+
+## Task log: fix the issues this session found (2026-12-06)
+
+Status: TODO.
+
+Prompt (verbatim, owner): "修复你的发现的任何issue", followed by this session's last report pasted back (the build adds `lottie-spm` 4.6.1 to the Example's `Package.resolved`; the change had been undone and the version was not locked).
+
+English: fix every issue you found.
+
+Scope: (1) pin `lottie-spm` in the Example's lock file; (2) TestDemo does not build: repair it (this answers the open "remove or repair" item with repair; no file is deleted, committed `xcuserdata` stays, that is the owner's call); (3) the `Conflicting identity` warning: one time-boxed experiment. Not possible from here: the Release workflow reorder (HTTPS push cannot change workflows; the patch stays).
