@@ -50,6 +50,7 @@
 		9AE3DD3C1C3064BD003184AD /* NSObject+CYLDeallocBlockExecutor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "NSObject+CYLDeallocBlockExecutor.swift"; sourceTree = "<group>"; };
 		AA721609BE16E39B9A3C4E6D /* CYLDeallocBlockExecutor-Framework.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = "CYLDeallocBlockExecutor-Framework.framework"; sourceTree = BUILT_PRODUCTS_DIR; };
 		B2FDC1173A69C2A037DD07BD /* CYLDemoMenuViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CYLDemoMenuViewController.swift; sourceTree = "<group>"; };
+		AA00000000000000000000B1 /* CYLDeallocBlockExecutor-Swift */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = "CYLDeallocBlockExecutor-Swift"; path = ".example-packages/CYLDeallocBlockExecutor-Swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -77,6 +78,7 @@
 		9ACCE5261C3034A900D98916 = {
 			isa = PBXGroup;
 			children = (
+				AA00000000000000000000B1 /* CYLDeallocBlockExecutor-Swift */,
 				9AE3DD371C3064BD003184AD /* CYLDeallocBlockExecutor */,
 				9ACCE54B1C30371B00D98916 /* Example */,
 				9ACCE5301C3034A900D98916 /* Products */,
@@ -199,9 +201,9 @@
 			);
 			mainGroup = 9ACCE5261C3034A900D98916;
 			packageReferences = (
-				764F3994740E44F86F8778D0 /* XCLocalSwiftPackageReference "CYLDeallocBlockExecutor-Swift" */,
 				4DCD4E6C7A116AAA13B78678 /* XCRemoteSwiftPackageReference "CYLTabBarController-Swift" */,
 				C0356573C0E79846CC80258A /* XCRemoteSwiftPackageReference "CollectionViewClassifyMenu" */,
+				AA00000000000000000000A1 /* XCRemoteSwiftPackageReference "lottie-spm" */,
 			);
 			productRefGroup = 9ACCE5301C3034A900D98916 /* Products */;
 			projectDirPath = "";
@@ -477,13 +479,6 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCLocalSwiftPackageReference section */
-		764F3994740E44F86F8778D0 /* XCLocalSwiftPackageReference "CYLDeallocBlockExecutor-Swift" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ".example-packages/CYLDeallocBlockExecutor-Swift";
-		};
-/* End XCLocalSwiftPackageReference section */
-
 /* Begin XCRemoteSwiftPackageReference section */
 		4DCD4E6C7A116AAA13B78678 /* XCRemoteSwiftPackageReference "CYLTabBarController-Swift" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -499,6 +494,14 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 1.0.1;
+			};
+		};
+		AA00000000000000000000A1 /* XCRemoteSwiftPackageReference "lottie-spm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/airbnb/lottie-spm.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 4.6.1;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

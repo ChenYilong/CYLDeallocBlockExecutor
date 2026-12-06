@@ -8,7 +8,7 @@
         <!--Custom Tab Bar Controller-->
         <scene sceneID="lIw-b8-Fdv">
             <objects>
-                <tabBarController id="93T-OF-tpp" customClass="CustomTabBarController" sceneMemberID="viewController">
+                <tabBarController id="93T-OF-tpp" customClass="CustomTabBarController" customModule="TestDemo" customModuleProvider="target" sceneMemberID="viewController">
                     <tabBar key="tabBar" contentMode="scaleToFill" id="tFK-F7-uDx">
                         <rect key="frame" x="0.0" y="0.0" width="320" height="49"/>
                         <autoresizingMask key="autoresizingMask"/>
@@ -22,7 +22,7 @@
         <!--Login View Controller-->
         <scene sceneID="v6c-74-RTv">
             <objects>
-                <viewController storyboardIdentifier="LoginViewController" useStoryboardIdentifierAsRestorationIdentifier="YES" id="8sC-5t-sWW" customClass="LoginViewController" sceneMemberID="viewController">
+                <viewController storyboardIdentifier="LoginViewController" useStoryboardIdentifierAsRestorationIdentifier="YES" id="8sC-5t-sWW" customClass="LoginViewController" customModule="TestDemo" customModuleProvider="target" sceneMemberID="viewController">
                     <layoutGuides>
                         <viewControllerLayoutGuide type="top" id="RvF-EE-a0w"/>
                         <viewControllerLayoutGuide type="bottom" id="4Uq-au-qKt"/>

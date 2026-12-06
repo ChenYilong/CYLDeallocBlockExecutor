@@ -132,6 +132,7 @@ Percentage = progress to "merged and verified". "review" = not measurable until 
 ### Hygiene
 
 - [ ] `CYLTabBarControllerTestDemo/` commits two users' `xcuserdata`; it was only resolved with SwiftPM, never built (sources reported missing). Remove or repair (owner decides).
+  - 2026-12-06: repaired (Swift sources in the project, scene life cycle); it builds and launches to the login screen on the iOS 27.2 simulator. The committed `xcuserdata` is kept (owner decides).
 - [x] The Example's `Package.resolved` is committed (owner, 2026-12-04, see section 12).
 - [ ] Delete merged and superseded branches after the review in section 4 (owner).
 

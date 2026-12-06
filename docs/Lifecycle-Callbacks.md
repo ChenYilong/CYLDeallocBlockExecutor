@@ -2061,3 +2061,11 @@ Prompt (verbatim, owner): "修复你的发现的任何issue", followed by this s
 English: fix every issue you found.
 
 Scope: (1) pin `lottie-spm` in the Example's lock file; (2) TestDemo does not build: repair it (this answers the open "remove or repair" item with repair; no file is deleted, committed `xcuserdata` stays, that is the owner's call); (3) the `Conflicting identity` warning: one time-boxed experiment. Not possible from here: the Release workflow reorder (HTTPS push cannot change workflows; the patch stays).
+
+### Static code: the found issues (2026-12-06)
+
+- Fixes "TestDemo does not build" and "Open risk of this repository ... `Conflicting identity` ... Not fixed" above.
+- `Conflicting identity`: the local override is a folder reference to `.example-packages/CYLDeallocBlockExecutor-Swift` instead of a local package reference. The library still compiles from this checkout; the mirror is not checked out.
+- Lock file: with that change alone, Xcode recorded `lottie-spm` in some runs only. With a direct `lottie-spm` reference (no product linked), 3 rounds of resolve, build, resolve, `-list` gave the same file with 4.6.1. Xcode now writes lock format 2 without `originHash`.
+- TestDemo: the project lists the Swift files; `SWIFT_VERSION` 5.0; storyboard classes name the module; `setViewControllers(_:animated:)`; scene life cycle (the SDK quits an app without it). It builds and launches to the login screen on the iOS 27.2 simulator.
+- **UNVERIFIED:** `CustomTabBarController` is never shown (`isUserLogin` is always false), so its fix is checked by compiling only; device install of TestDemo (`armv7` capability); opening and saving the projects in the Xcode window.

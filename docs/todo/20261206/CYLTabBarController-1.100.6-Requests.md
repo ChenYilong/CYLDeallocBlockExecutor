@@ -32,3 +32,5 @@ Released: main tag at `538de076`, mirror tag at `f72ee86`. The Example and TestD
 - **Nothing blocks.** The optional request above (run check and one sentence for a flat bar without `Lottie`) is not addressed by this diff; it stays open and stays optional.
 - The `Conflicting identity for cyldeallocblockexecutor-swift` warning is still printed (this repository's local override).
 - Not tested here: installing the release assets with Carthage (this repository consumes the tab bar through Swift Package Manager).
+
+Update 2026-12-06: the `Conflicting identity` warning above is fixed in this repository (the local override is now a folder reference). Nothing is needed from the tab bar for it.
