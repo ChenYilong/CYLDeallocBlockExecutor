@@ -2082,3 +2082,13 @@ Status: **DONE** on Xcode 27.2 (code commit `f07499e`).
 - Builds made before this fix had Lottie only some of the time, so earlier "builds and runs" results were partly on builds without the Lottie engine. The Example's tabs use no Lottie animation.
 - Open gap, not fixed: no CI job checks that Lottie is linked (that is how `581656b` passed). Changing the workflow needs the owner.
 - **UNVERIFIED:** GitHub's Xcode honoring `traits` on a package reference; opening and saving the projects in the Xcode window; devices; TestDemo's tab bar screen (never shown) and its device install (`armv7` capability).
+
+## Task log: fix the CI error of run 47590899435 (2026-12-06)
+
+Status: TODO.
+
+Prompt (verbatim, owner): "fix ci error https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/47590899435/job/145896817923#step:5:1"
+
+Cause (job log): `:binding:testDebugUnitTest` could not download `org.robolectric:nativeruntime-dist-compat:1.0.16`; `repo.maven.apache.org` answered 429 Too Many Requests. No test failed. Pull request 60 had the same 429 once before (passed on a rerun).
+
+Plan: ask Google's mirror of Maven Central first in `Android/settings.gradle.kts`, with Maven Central after it; no workflow change.
