@@ -4,6 +4,14 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
+### DONE: release environment and the workflow file on master (2026-12-07, branch `master`)
+
+**Prompt (verbatim).** gh login has the workflow scope so do /settings/environments Create the release environment  Add the workflow file on master
+
+**English translation.** The gh login now has the workflow scope, so in Settings > Environments create the `release` environment, and add the workflow file on `master`.
+
+Result: the environment `release` already existed (2026-12-06) and `publish-platforms.yml` was already on `master` (`e2f00bf`). Added the owner as the environment's required reviewer (`docs/Publishing-Platforms.md`). With the owner's choice "Push to master", applied the last workflow patch, `release-yml-mirror-first.patch`: the Release workflow now syncs the SwiftPM mirror right after the tag check, before the build and the GitHub Release; the patch file is removed.
+
 ### DONE: run the Mac rows of the one-batch test hand-over (2026-12-07, branch `win/static-open-items`)
 
 **Prompt (verbatim).** run the Mac batch
@@ -2036,7 +2044,7 @@ Status: **DONE** in the script; the workflow order is a patch.
 - `sh scripts/release.sh tag <x.y.z> [commit]` tags the main repository and the mirror and compares them; `check-tags <x.y.z>` compares only ([Release.md](Release.md)).
 - Tested with local bare repositories only (no real tag): fresh, rerun, mirror tag missing then repaired, mirror rejecting the push (exit 1 with the recovery command), wrong version.
 - Both repositories already have 1.4.0 and 1.4.1.
-- Open: the Release workflow still mirrors last, which matters for a tag pushed by hand. HTTPS push cannot change workflows, so the change is [release-yml-mirror-first.patch](todo/20261206/release-yml-mirror-first.patch).
+- Open: the Release workflow still mirrors last, which matters for a tag pushed by hand. HTTPS push could not change workflows, so the change was `docs/todo/20261206/release-yml-mirror-first.patch`. Update (2026-12-07): applied to `release.yml` on `master`; the patch file is removed.
 
 ## Task log: repin CYLTabBarController 1.100.6, static code first, one test batch (2026-12-06)
 
