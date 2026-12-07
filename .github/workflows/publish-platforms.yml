@@ -1,6 +1,7 @@
-# Publishes the non-iOS packages of a release tag. Move this file to .github/workflows/publish-platforms.yml (the HTTPS push of
-# the agent sessions cannot change workflow files); the file name matters: npm trusted publishers and pub.dev name it.
-# Setup, secrets and what is checked: docs/Publishing-Platforms.md. UNVERIFIED: this workflow has never run.
+# Publishes the non-iOS packages of a release tag. The file name matters: npm trusted publishers and pub.dev name it.
+# Setup, secrets and what is checked: docs/Publishing-Platforms.md. First run: tag 1.5.0 (2026-12-07).
+# pub.dev: only when the repository variable PUB_DEV_ENABLED is 'true', and only from a tag push (pub.dev refuses the OIDC token
+# of a workflow_dispatch run).
 # Registry versions can never be replaced, so the jobs run inside the GitHub environment `release` (required reviewer) and each one
 # first asks its registry whether the version exists (scripts/publish-platforms.sh).
 name: Publish platforms
@@ -99,6 +100,7 @@ jobs:
   pub-dev:
     name: pub.dev (Flutter)
     needs: check
+    if: vars.PUB_DEV_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment: release
     permissions:

@@ -4,7 +4,7 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
-### TODO: pub.dev automated publishing through PUB_DEV_ENABLED (2026-12-07, branch `docs/ci-cd-release-rules`)
+### DONE: pub.dev automated publishing through PUB_DEV_ENABLED (2026-12-07, branch `docs/ci-cd-release-rules`)
 
 **Prompt (verbatim).**
 
@@ -17,7 +17,7 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 Classification: tag `ci-cd`, section "pub.dev" of `docs/instructions/ci-cd.md`; short line in `AGENTS.md`; the job switch in `publish-platforms.yml` (this repository publishes pub.dev from that workflow, not from `release.yml`).
 
-Status: TODO.
+Status: DONE (2026-12-07). Read `docs/instructions/ci-cd.md` in full first. `gh variable list` shows `PUB_DEV_ENABLED true`. The job `pub-dev` of `publish-platforms.yml` now has `if: vars.PUB_DEV_ENABLED == 'true'` (YAML and actionlint pass); its header no longer says "move this file" or "never run". Rules: `docs/instructions/ci-cd.md` pub.dev steps 2 to 5, `Publishing-Platforms.md`, `AGENTS.md`. Note: pub.dev accepts only a tag-push run, so a `workflow_dispatch` re-run cannot publish there.
 
 ### DONE: CI/CD rules: read the tag file first, release setup on this machine, pub.dev, local CI before GitHub CI (2026-12-07, branch `docs/ci-cd-release-rules`)
 

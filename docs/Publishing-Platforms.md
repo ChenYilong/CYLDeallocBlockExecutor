@@ -107,7 +107,7 @@ The sibling repository CYLTabBarController already publishes to Maven Central un
 
 ### pub.dev (Flutter)
 1. Sign in at https://pub.dev with a Google account. Publish the first version by hand: `scripts/publish-platforms.sh flutter <version>` does a dry run, then in the printed staged copy run `dart pub publish`.
-2. On the package page > Admin > Automated publishing: enable GitHub Actions, repository `ChenYilong/CYLDeallocBlockExecutor`, tag pattern `{{version}}` (our tags are bare `x.y.z`; pub.dev documents the placeholder, a pattern without a prefix is UNVERIFIED), and require the environment `release`. Source: https://dart.dev/go/automated-publishing. Anyone who can push a matching tag can publish: keep the tag ruleset.
+2. On the package page > Admin > Automated publishing: enable GitHub Actions, repository `ChenYilong/CYLDeallocBlockExecutor`, tag pattern `{{version}}` (our tags are bare `x.y.z`; pub.dev documents the placeholder, a pattern without a prefix is UNVERIFIED), and "require environment" left off (owner's choice, done 2026-12-07); then set the repository variable `PUB_DEV_ENABLED=true` (set 2026-12-07), which switches on the job `pub-dev`. Only a tag push can publish (not `workflow_dispatch`). Source: https://dart.dev/go/automated-publishing. Anyone who can push a matching tag can publish: keep the tag ruleset.
 3. The Flutter package is plain Dart (no native code), so the published tarball has no path dependency on the iOS or Android sources.
 
 ### HarmonyOS (ohpm)
