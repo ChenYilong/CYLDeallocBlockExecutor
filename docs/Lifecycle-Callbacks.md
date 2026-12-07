@@ -4,7 +4,7 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
-### TODO: free RAM on macOS, force-restart a busy simulator (2026-12-08, branch `chore/free-ram-macos`)
+### DONE: free RAM on macOS, force-restart a busy simulator (2026-12-08, branch `chore/free-ram-macos`)
 
 **Prompt (verbatim).**
 
@@ -20,7 +20,7 @@ iTerm2 终端所有窗口。并保持后台活跃。
 
 **English translation.** Work in English. Find or create the free-RAM document in `docs/`, with a Windows and a macOS chapter. A chapter that exists with content is read and the chapter for this machine is run; a chapter with missing content gets the scripts: an entry script in the repository root, more scripts in the scripts folder if needed, linked from the document by relative path so a developer can run them by hand. Then debug the scripts yourself; the key test is that a simulator is force-restarted even while something occupies it. The task to record: no simulator is being debugged (owner); quit the listed apps and tools, shut down or sleep inactive simulators (inactive: no session debugs on it), dim every display to nearly black, reset the simulator lock, and when done tell every Windows and macOS session that the simulators were restarted. macOS chapter (inserted now): quit CleanMyMac, WeChat DevTools and the HarmonyOS IDE and emulator, Gradle, Obsidian, Xcode, Android Studio and emulator, Chrome; restart Finder and close all its windows; shut down inactive simulators; restart the iOS simulators, at most two; mirror all displays; reduce transparency; hide every iTerm2 window and keep it running.
 
-Status: TODO. The macOS chapter of `docs/Free-RAM.md` exists but misses part of the list (root script, forced restart of a busy simulator, mirroring, DeepL, Typeless, OneDrive, "baidu", "copilot", "jetbrains", `llama-server`, Xcode, lock reset). Plan: port the tested macOS scripts of CYLTableViewPlaceHolder (`free-ram-macos.sh` and `scripts/free-ram-macos-*`), keep this repository's dry run by default, add `Free-RAM.sh` in the root, test the forced restart on a throwaway simulator, then run it.
+Status: DONE (2026-12-08, PR #66). The macOS chapter of `docs/Free-RAM.md` missed part of the list, so the CYLTableViewPlaceHolder scripts were ported: `Free-RAM.sh` in the root, `scripts/free-ram/free-ram-macos.sh`, `macos-simulators.sh`, `macos-lock.sh`, `macos-display.swift` (replaces `macos-display.sh`), dry run unless `--yes`. Forced restart tested on a throwaway simulator with a `simctl` holder attached (21 s), with its `launchd_sim` frozen (52 s) and through the entry point (32 s); each time the holder was gone and `launchd_sim` was a new process. Then the real run with `--yes --reset-lock` (results in the doc's test record), and the message to every reachable macOS and Windows session (14; offline ones skipped).
 
 ### DONE: pub.dev automated publishing through PUB_DEV_ENABLED (2026-12-07, branch `docs/ci-cd-release-rules`)
 

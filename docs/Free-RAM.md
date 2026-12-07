@@ -91,6 +91,7 @@ Every case ran outside the Claude Code command sandbox, on a throwaway simulator
 | `force-restart <UDID> --yes`, holder attached | Holder stopped, `launchd_sim` 30191 to 31630, `bootstatus` OK, 21 s |
 | The same while the device's `launchd_sim` was frozen (`kill -STOP`) and a holder was attached | The frozen process was gone, `launchd_sim` 31630 to 32641, `bootstatus` OK, 52 s |
 | `Free-RAM.sh --yes --only simulators --force-restart <UDID> --keep <the other two> --max-sims 3`, holder attached | The other two kept; holder stopped, `launchd_sim` 32641 to 33661, 32 s |
+| The owner's run: `Free-RAM.sh --yes --reset-lock` (2026-12-08), after `list` showed both booted simulators idle | Quit CleanMyMac, DeepL, Chrome, Llama, OpenCode, TextExpander (Obsidian, Xcode, Android Studio and the others were not running); stopped 2 Gradle daemons, watchman, `hdc`, 2 opencode processes (one needed KILL); shut down and booted again CB9BDA60 and 994F7E0D (2 running); both lock paths were free; Finder restarted with 0 windows; mirroring applied; built-in display 0.43 to 0.01, the external monitor not confirmed (use its buttons); Reduce transparency on; iTerm2 hidden and still running. Free pages 5.8 GB to 6.4 GB |
 
 ## Windows
 

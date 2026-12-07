@@ -97,7 +97,7 @@ All other remote branches have no commit that `master` lacks [V]: 100%. Delete t
 - [ ] TODO Test iOS 15, 16, 18 and the landscape Example UI.
 - [ ] TODO Look at the system launch screen; build the Flutter and React Native iOS launch screens.
 - [ ] TODO Check Objective-C consumers through CocoaPods.
-- [ ] TODO Run `macos-display.sh` and `free-ram-macos.sh --yes` for real once.
+- [x] DONE 2026-12-08: `Free-RAM.sh --yes --reset-lock` ran in full; `macos-display.sh` was replaced by `macos-display.swift` (PR #66).
 
 ### Android and HarmonyOS (Windows or any machine)
 
