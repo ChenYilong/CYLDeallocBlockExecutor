@@ -5,38 +5,92 @@ Run them by hand. Every script is a **dry run unless you pass `--yes`**, so read
 
 ## macOS
 
-Scripts live in [`scripts/free-ram/`](../scripts/free-ram/):
+Start with [`Free-RAM.sh`](../Free-RAM.sh) in the repository root. The scripts it uses live in [`scripts/free-ram/`](../scripts/free-ram/), next to the Windows ones. Run every command from the repository root in a terminal. Ported on 2026-12-08 from CYLTableViewPlaceHolder, where they were tested on 2026-11-30.
 
 | Script | What it does |
 | :-- | :-- |
-| [`free-ram-macos.sh`](../scripts/free-ram/free-ram-macos.sh) | Quits WeChat DevTools, DevEco Studio, Obsidian, Android Studio, Chrome, TextExpander, CleanMyMac, bionic, opencode, minimax; stops emulators (Android, HarmonyOS), watchman and Gradle daemons; restarts Finder (closes all its windows); shuts down idle simulators |
-| [`macos-display.sh`](../scripts/free-ram/macos-display.sh) | Dims displays, shows how to mirror two displays, reduces transparency, hides iTerm2 (it keeps running) |
+| [`Free-RAM.sh`](../Free-RAM.sh) | The entry point. Passes all its options to the main script |
+| [`free-ram-macos.sh`](../scripts/free-ram/free-ram-macos.sh) | The main script, in steps: `apps`, `tools`, `simulators`, `lock`, `finder`, `display`, `system`, `terminal` (below) |
+| [`macos-simulators.sh`](../scripts/free-ram/macos-simulators.sh) | Lists simulators as active or idle, shuts down idle ones, restarts at most two, and **force-restarts one simulator even while it is in use** |
+| [`macos-lock.sh`](../scripts/free-ram/macos-lock.sh) | The shared lock of this Mac (`/tmp/cyl/heavy.lock`, also `/tmp/heavy.lock`): status, acquire, release, reset |
+| [`macos-display.swift`](../scripts/free-ram/macos-display.swift) | Mirrors every display, dims them, and restores both |
+
+What each step does:
+
+| Step | Action |
+| :-- | :-- |
+| `apps` | Quits CleanMyMac, WeChat DevTools (mini programs), DevEco Studio (HarmonyOS IDE), Obsidian, Xcode (the IDE only; `xcodebuild` keeps running), Android Studio, Chrome, OneDrive, DeepL, Typeless, Bionic, OpenCode, MiniMax Code, TextExpander, Llama, and every app whose name or bundle ID contains "baidu", "copilot" (or "coplit") or "jetbrains". It asks each app to quit first, then signals what is left. Never iTerm2, Terminal, Claude or Finder |
+| `tools` | Stops Android and HarmonyOS emulators, `hdc`, watchman, `llama-server`, opencode, and Gradle, Kotlin, hvigor and Metro daemons |
+| `simulators` | Shuts down every idle simulator, then boots the ones that were running again, at most two (`--max-sims`). A simulator is **active** while an `xcodebuild`, `xctest`, `simctl` or `axe` process names it; active ones are kept unless you name them in `--force-restart` |
+| `lock` | Shows the lock; with `--reset-lock`, removes it |
+| `finder` | Closes every Finder window, restarts Finder, closes the restored windows |
+| `display` | Mirrors every display on the main one and sets the brightness to 0.01 (nearly black) |
+| `system` | Turns on Reduce transparency |
+| `terminal` | Hides every iTerm2 window (like Command-H). iTerm2 keeps running, so its sessions continue. This step runs last |
 
 ### Run it
 
-1. Check that no session is debugging on a simulator (ask in the session list). A simulator that a running `xcodebuild` / `xctest` names is kept automatically.
-2. From the repository root, preview: `bash scripts/free-ram/free-ram-macos.sh`
-3. Apply: `bash scripts/free-ram/free-ram-macos.sh --yes`
-4. Display part, from a normal Terminal (macOS asks for Automation permission): `bash scripts/free-ram/macos-display.sh --yes`
-5. Tell the other sessions (Mac and Windows) that the simulators were restarted, so a session that waited can start its simulator debugging again.
+1. Check that no session is debugging on a simulator: `bash scripts/free-ram/macos-simulators.sh list` (active ones show the process that uses them), the lock (`bash scripts/free-ram/macos-lock.sh status`), and the session list.
+2. Preview: `bash Free-RAM.sh`
+3. Apply: `bash Free-RAM.sh --yes`. Add `--reset-lock` only when no session is building or debugging.
+4. Run it from a terminal that macOS allows to control other apps (Automation and Accessibility for Finder, System Events and iTerm2). From a Claude Code session, run it outside the command sandbox: inside it, quitting apps and AppleScript silently do nothing.
+5. Tell the other sessions (macOS and Windows) that the simulators were restarted, so a session that waited can start its simulator debugging again. In Claude Code: `ListAgents`, then `SendMessage` to every session whose name starts with `mac` or `win`.
 
-### Options of `free-ram-macos.sh`
+To undo the display changes:
+
+```bash
+swift scripts/free-ram/macos-display.swift unmirror
+swift scripts/free-ram/macos-display.swift dim 1
+```
+
+To show iTerm2 again, click its Dock icon or press Command-Tab.
+
+### Force-restart one simulator
+
+```bash
+bash scripts/free-ram/macos-simulators.sh force-restart <UDID>          # preview
+bash scripts/free-ram/macos-simulators.sh force-restart <UDID> --yes    # act
+bash Free-RAM.sh --yes --only simulators --force-restart <UDID>         # the same, through the entry point
+```
+
+The script lists the processes that use the simulator (`xcodebuild`, `xctest`, `simctl`, `axe`), stops them (TERM, then KILL after 3 seconds), shuts the device down (`simctl shutdown`; if it does not finish, it kills that device's own `launchd_sim`), boots it and waits for `bootstatus`. It fails unless the device's `launchd_sim` is a new process afterwards. If a device still does not shut down, it prints the last resort, `killall -9 com.apple.CoreSimulator.CoreSimulatorService`, which stops **every** simulator; it never runs that itself.
+
+### Options of `Free-RAM.sh`
 
 | Option | Meaning |
 | :-- | :-- |
 | `--yes` | Act (default is a dry run) |
-| `--keep <UDID>` | Keep this simulator booted (repeatable) |
-| `--max-sims <n>` | Keep at most `n` simulators booted (default 2) |
-| `--with-xcode` | Also quit the Xcode app (off by default; builds in progress would die) |
+| `--keep-xcode` | Do not quit the Xcode app |
+| `--keep <UDID,...>` | Leave these simulators running, untouched |
+| `--restart <UDID,...>` | Boot these after the cleanup (default: the idle ones that were running) |
+| `--force-restart <UDID,...>` | Restart these even while they are in use |
+| `--max-sims <n>` | At most `n` simulators running afterwards (default 2) |
+| `--only <steps>`, `--skip <steps>` | Comma list of the steps above |
+| `--brightness <0..1>` | Display brightness (default 0.01) |
+| `--reset-lock` | Also reset the shared lock |
 
 ### Rules and limits
 
-- Never `xcrun simctl shutdown all`: the Mac is shared; scripts shut down by UDID only.
-- Apps get a normal quit signal (`killall`), so they can save state. Unsaved work in a quit app is your responsibility.
-- Brightness needs `brew install brightness`; mirroring needs `brew install displayplacer` or System Settings > Displays. Without them the script prints the manual step.
-- `reduceTransparency` may need a logout to apply fully.
-- iTerm2 is hidden, not quit: running sessions (including Claude sessions) continue.
+- Never `xcrun simctl shutdown all` and never `pkill` by name: the Mac is shared. Simulators are addressed by UDID, processes by PID.
+- A session that debugs a simulator without a running `xcodebuild`, `xctest`, `simctl` or `axe` (for example only Simulator.app) is not detected. Ask before you run.
+- Quitting an app can lose unsaved work. Chrome tabs close.
+- Brightness uses the private DisplayServices framework: the built-in display obeys; many external monitors do not. The script says which display it could not confirm; use the monitor's buttons there.
+- Reduce transparency is a protected setting: without Full Disk Access for the terminal, the script prints the System Settings path instead.
 - Messaging other sessions is not scripted; do it in Claude Code (`SendMessage`).
+
+### Test record (2026-12-08, macOS 27, Xcode 27.2, iOS 27.2 simulator)
+
+Every case ran outside the Claude Code command sandbox, on a throwaway simulator "FreeRAM Test (delete me)" (iPhone 18 Pro, iOS 27.2), deleted afterwards. The other sessions' simulators were not touched.
+
+| Case | Result |
+| :-- | :-- |
+| `shellcheck -x` on every script, `swiftc -typecheck` on the display helper | Pass |
+| `bash Free-RAM.sh` (dry run) | Listed 6 apps, 6 tool processes, 2 idle simulators to shut down and boot again, the free lock, Finder, 2 displays; changed nothing |
+| `list` while `simctl spawn <UDID> log stream` was attached | The test device showed as `active` with that process; the other two as `idle` |
+| `force-restart <UDID>` without `--yes`, holder attached | Printed the plan; the holder and the device unchanged |
+| `force-restart <UDID> --yes`, holder attached | Holder stopped, `launchd_sim` 30191 to 31630, `bootstatus` OK, 21 s |
+| The same while the device's `launchd_sim` was frozen (`kill -STOP`) and a holder was attached | The frozen process was gone, `launchd_sim` 31630 to 32641, `bootstatus` OK, 52 s |
+| `Free-RAM.sh --yes --only simulators --force-restart <UDID> --keep <the other two> --max-sims 3`, holder attached | The other two kept; holder stopped, `launchd_sim` 32641 to 33661, 32 s |
 
 ## Windows
 
@@ -126,3 +180,15 @@ The owner's request, in English. When asking, the owner stated that no emulator 
 6. When done, send every Windows and macOS session: "The emulators were restarted. If you were waiting for an emulator, you can start emulator debugging again."
 
 To run it on Windows, follow the [Windows](#windows) section above; on macOS, follow the [macOS](#macos) section.
+
+## Task: free RAM and restart simulators on macOS (recorded 2026-12-08)
+
+The owner's request, in English. When asking, the owner stated that no simulator was being debugged.
+
+1. Quit: WeChat DevTools (mini programs), the HarmonyOS emulator, the React Native watchman, Gradle, Obsidian, Android Studio, the Android emulator, Chrome, all Finder windows, apps with "baidu", OneDrive, DeepL, Typeless, apps with "Copilot", apps with "jetbrains", Bionic, OpenCode, MiniMax Code, TextExpander and `llama-server`.
+2. Shut down or suspend inactive simulators. Inactive means that no session is using it for debugging.
+3. Lower the brightness of every display to nearly black, and reset the simulator lock.
+4. macOS part: quit CleanMyMac, WeChat DevTools and the HarmonyOS IDE, the HarmonyOS emulator, Gradle, Obsidian, Xcode, Android Studio, the Android emulator and Chrome; restart Finder and close all its windows; shut down inactive simulators; restart the iOS simulators and keep at most two; mirror all displays; reduce transparency; hide every iTerm2 window and keep iTerm2 running.
+5. When done, send every Windows and macOS session: "The simulators were restarted. If you were waiting for a simulator, you can start simulator debugging again."
+
+On macOS this is `bash Free-RAM.sh --yes --reset-lock`, then step 5 by hand ([macOS](#macos)).
