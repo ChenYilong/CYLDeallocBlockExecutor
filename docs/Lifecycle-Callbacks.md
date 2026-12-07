@@ -4,6 +4,26 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
+### TODO: CI/CD rules: read the tag file first, release setup on this machine, pub.dev, local CI before GitHub CI (2026-12-07, branch `docs/ci-cd-release-rules`)
+
+**Prompt (verbatim).**
+
+找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：
+
+执行ci cd 操作前，必须全文阅读ci cd 对应的tag文件。再进行操作。新增以下内容：gh login has the workflow scope so do /settings/environments Create the release environment  Add the workflow file on master； do it on this machine  :
+
+• pub.dev:   pub.dev only accepts automated publishing for an existing package. please do steps like cyltabbar does. just adjust name to our component：The first version has to be published by hand: cd CrossPlatform/flutter_cyltabbar && dart pub publish. Then turn on automated publishing for this repository on pub.dev.
+
+always give local ci before GitHub ci like this Item	State
+Local CI	16 passed, 1 failed on the network (Example-Rive), Example-PAG running, spm-products and android not started
+GitHub CI on 3f6ae278d	Still running; it is the gate for the merge
+
+**English translation.** Find this project's instruction files (the root agent / Claude / instructions files, and the skills). First classify the content below; if a root file would exceed 200 lines, put it in a suitable file under `docs/instructions/`. Create files if needed, write in English, and carry out the instruction once in this task. New rules: before any CI/CD operation, read the `ci-cd` tag file in full, then act. With a gh login that has the workflow scope, create the `release` environment in Settings > Environments and add the workflow file on `master`, on this machine. pub.dev accepts automated publishing only for an existing package: as CYLTabBarController does, publish the first version by hand (`dart pub publish` in this repository's Flutter package), then turn on automated publishing for this repository on pub.dev. Always report local CI before GitHub CI, in an Item / State table like the example.
+
+Classification: tag `ci-cd`. Full text in `docs/instructions/ci-cd.md`, short lines in `AGENTS.md` (155 of 200 lines), the checklist in the skill `cyl-ci-wait`.
+
+Status: TODO.
+
 ### DONE: release environment and the workflow file on master (2026-12-07, branch `master`)
 
 **Prompt (verbatim).** gh login has the workflow scope so do /settings/environments Create the release environment  Add the workflow file on master
