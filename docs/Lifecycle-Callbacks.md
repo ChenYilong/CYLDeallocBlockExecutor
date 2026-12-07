@@ -2171,3 +2171,33 @@ Prompt (verbatim, owner):
 > 按照GitHub open状态 pr中的review意见。完成代码改造并回复
 
 English: change the code as the reviews of the open pull requests ask, and reply. The three Copilot threads on pull requests 59 and 60 were already fixed, answered and resolved. Left were SonarCloud findings: `[` changed to `[[` in `Android/scripts/gradle.sh` (this pull request) and `scripts/sync-swift-mirror.sh` (pull request 60). Checked on Windows: `bash -n`, shellcheck, `gradle.sh --version` runs the wrapper 8.14.3, and the mirror script still stops on a missing or mismatched tag (local repositories).
+
+## Task log: publish the other platforms (2026-12-06)
+
+Status: **DONE** (scripts and document; nothing uploaded, see the result).
+
+Prompt (verbatim, owner): "现在iOS已经完成了spm发布，现在轮到其他平台发布，我想将相关库发到maven，graddle，npm 等等编写脚本以及文档，并告诉我需要在GitHub action中配置哪些key才能满足同时发布到不同平台的需要，参考spm相关文档那个swift镜像库相关的key。我将按照你的文档，注册不同平台，并配置GitHub action secret以满足发布脚本的发布要求配置". In English: iOS is published through SwiftPM; now publish the other platforms (Maven, Gradle, npm and so on): write scripts and documents, and tell the owner which keys to configure in GitHub Actions so that one release can publish to every platform, modelled on the SwiftPM mirror's key (`SWIFT_MIRROR_TOKEN`). The owner will register on the platforms and set the secrets from the document.
+
+Plan: `scripts/publish-platforms.sh` (dry run by default, `--publish` needed to upload, one subcommand per platform), Android signing and Central Portal bundle, npm packages for React Native and Mini Program, Flutter pub.dev, HarmonyOS ohpm; `docs/Publishing-Platforms.md` with the registration steps and a secrets table; the workflow as a file in `docs/todo/20261206/` (no workflow scope here). Nothing is uploaded: publishing, credentials and registry names are the owner's.
+
+### Result: platform publishing (2026-12-06)
+
+`scripts/publish-platforms.sh`, `Android/central-publishing.gradle.kts` (used by `:core` and `:binding`), `docs/Publishing-Platforms.md` and the workflow `docs/todo/20261206/publish-platforms.yml`. Checked: both npm tarballs (`npm pack --dry-run`), Flutter `pub publish --dry-run` (0 warnings), Gradle staging repository and a 67-file Central bundle (unsigned), shellcheck, the missing-secret stops. Secrets: `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY`, `SIGNING_PASSWORD`, `NPM_TOKEN` (first npm publish only); pub.dev and later npm use OIDC; HarmonyOS is by hand. Not verified: signing, any upload, the workflow, pub.dev's prefix-less tag pattern, HarmonyOS. Names were free on 2026-12-06. Outside read (1 of 1 for this task): CYLTabBarController's `scripts/publish-android.sh` (secret names `MAVEN_CENTRAL_*`, `SIGNING_KEY`, `SIGNING_PASSWORD`, group `io.github.chenyilong`, bundle without `maven-metadata.xml`); the secret names here follow it. JitPack install line and `:core:test :binding:testDebugUnitTest` pass with the new Gradle files. Four pull requests are open (#58 to #61), so no pull request was opened for branch `feat/platform-publish`.
+
+**Result of the first publish run (2026-12-07, tag 1.5.0 on `e2f00bf`, run 47652671402; PR #62 merged as `3f0ec67`, workflow added in `e2f00bf`).** The tag exists in both repositories. Nothing reached any registry:
+
+- Android (Maven Central): `:core:signCorePublication` failed with "Could not read PGP secret key": the secret `SIGNING_KEY` is missing or not a complete armored private key (BEGIN and END lines, no changes to line breaks), or `SIGNING_PASSWORD` is wrong.
+- npm (React Native and Mini Program): `E403 Forbidden - PUT` for both package names: `NPM_TOKEN` is missing, expired, read-only, or limited to other packages. A new package needs a token that can create packages (granular, read and write, all packages, bypass 2FA).
+- pub.dev: "Only users are allowed to upload new packages": the first version has to be uploaded by hand.
+- iOS: the Release run was queued when this was written.
+
+Repair: fix the secrets, then Actions > Publish platforms > Run workflow with tag `1.5.0` (platforms that already have the version are skipped).
+
+**Publish result, 1.5.0 (2026-12-07):** checked against the registries after the reruns of run 47652671402.
+
+- npm: `cyl-dealloc-block-executor@1.5.0` and `cyl-dealloc-block-executor-miniprogram@1.5.0` are live (HTTP 200) after `NPM_TOKEN` was replaced by a granular token (read and write, all packages, bypass 2FA).
+- pub.dev: `cyl_dealloc_block_executor@1.5.0` is live (HTTP 200), uploaded by hand from a staged copy (`dart pub publish`, the owner authorized in the browser; the first attempt failed with an OAuth response without `code` and uploaded nothing). The CI job `pub-dev` still fails for 1.5.0, which is expected until automated publishing is enabled on pub.dev.
+- Maven Central: deployment `35377d21-3fb8-44d5-9e61-d570a44f6a9f` VALIDATED, the owner pressed Publish; `repo1.maven.org` still answered 404 for both POMs right after (synchronization pending when written, to be checked again).
+- Open: trusted publishers for npm (then delete `NPM_TOKEN`) and pub.dev automated publishing; HarmonyOS by hand; the Maven files on `repo1.maven.org`.
+
+**Maven Central is live (2026-12-07):** `cyl-dealloc-block-executor-core-1.5.0.pom` and `cyl-dealloc-block-executor-android-1.5.0.pom` answer HTTP 200 on `repo1.maven.org` after the owner pressed Publish. The install lines of `Usage-Android.md`, `Usage-Flutter.md`, `Usage-ReactNative.md` and `Usage-MiniProgram.md` now name the published packages (the Mini Program and React Native packages are not verified on a device or in a host app).

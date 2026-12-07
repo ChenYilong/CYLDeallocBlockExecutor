@@ -5,7 +5,7 @@ plugins {
 }
 
 // JitPack passes the commit or tag in VERSION.
-group = "com.github.ChenYilong"
+group = (findProperty("mavenGroup") as String?) ?: "com.github.ChenYilong"
 version = System.getenv("VERSION") ?: "1.4.0"
 
 android {
@@ -17,8 +17,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     testOptions { unitTests.isIncludeAndroidResources = true }
-    publishing { singleVariant("release") { withSourcesJar() } }
+    publishing { singleVariant("release") { withSourcesJar(); withJavadocJar() } }
 }
+
+apply(from = rootProject.file("central-publishing.gradle.kts"))
 
 afterEvaluate {
     publishing {

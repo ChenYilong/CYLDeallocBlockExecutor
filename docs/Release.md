@@ -26,10 +26,12 @@ The Carthage XCFramework (`scripts/release.sh xcframework`, then `gh release upl
 
 ## Swift Package Manager
 
-The tag is the release: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.4.1")`. Do not move or delete a published tag.
+The tag is the release: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.5.0")`. Do not move or delete a published tag.
 
 ## No CocoaPods publishing (2026-12-04)
 
 Trunk is read-only since 2026-12-02 and stays at 1.4.0; the release flow runs no `pod` command. The podspec stays (CocoaPods users take later versions by git tag, and `Tests/check-spm-podspec-parity.sh` compares it); its `s.version` is still the version source.
 
 2026-12-06: the mirror script takes the commit from the tag on `origin` and stops, before archiving, when a local tag of the same name points elsewhere.
+
+Publishing the Android, npm and Flutter packages (and what to register and which GitHub secrets to create) is in `docs/Publishing-Platforms.md` (2026-12-06; nothing uploaded yet).
