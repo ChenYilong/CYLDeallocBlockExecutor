@@ -26,7 +26,7 @@ The Carthage XCFramework (`scripts/release.sh xcframework`, then `gh release upl
 
 ## Swift Package Manager
 
-The tag is the release: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.5.0")`. Do not move or delete a published tag.
+The tag is the release: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.5.1")`. Do not move or delete a published tag.
 
 ## No CocoaPods publishing (2026-12-04)
 
