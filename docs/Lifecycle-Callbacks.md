@@ -4,6 +4,21 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
+### TODO: pub.dev automated publishing through PUB_DEV_ENABLED (2026-12-07, branch `docs/ci-cd-release-rules`)
+
+**Prompt (verbatim).**
+
+找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：
+
+执行ci cd  操作前，必须全文阅读ci cd  对应的tag文件。再进行ci cd操作。 set PUB_DEV_ENABLED=true, and gh variable list confirms it. On the next version tag, release.yml will publish  components to pub.dev.  I have Open https://pub.dev/packages/cyl_Xxx/admin and find Automated publishing.
+2. Turn on GitHub Actions: repository ChenYilong/xxxx, tag pattern {{version}}. Leave "require environment" off.
+
+**English translation.** Find the instruction files and skills, classify the content (root files at most 200 lines, otherwise `docs/instructions/`), write in English, and carry it out once in this task. Before any CI/CD operation, read the `ci-cd` tag file in full, then act. Set the repository variable `PUB_DEV_ENABLED=true` and confirm it with `gh variable list`; on the next version tag the release workflow publishes the component to pub.dev. The owner opened the package's Admin page on pub.dev, Automated publishing, turned on GitHub Actions for this repository with tag pattern `{{version}}`, and left "require environment" off.
+
+Classification: tag `ci-cd`, section "pub.dev" of `docs/instructions/ci-cd.md`; short line in `AGENTS.md`; the job switch in `publish-platforms.yml` (this repository publishes pub.dev from that workflow, not from `release.yml`).
+
+Status: TODO.
+
 ### DONE: CI/CD rules: read the tag file first, release setup on this machine, pub.dev, local CI before GitHub CI (2026-12-07, branch `docs/ci-cd-release-rules`)
 
 **Prompt (verbatim).**
