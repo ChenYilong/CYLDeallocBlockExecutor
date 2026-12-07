@@ -2,6 +2,39 @@
 
 The short form is the `ci-cd` tag of `AGENTS.md`. This file holds the full rule. English only. When they disagree, this file wins; fix `AGENTS.md`.
 
+**Read this file in full before every CI or CD operation (owner, 2026-12-07).** CI and CD operations include waiting for or reading CI, changing a workflow, pushing a commit that CI will test, re-running or cancelling a run, creating or changing an environment, secrets or variables, tagging, releasing and publishing. Read the whole file, then act; reading only the short form in `AGENTS.md` or the first lines does not count.
+
+## Report local CI before GitHub CI (owner, 2026-12-07)
+
+Every report about CI gives the local result first and the GitHub result second, in one table with the columns Item and State. Example from CYLTabBarController:
+
+| Item | State |
+| :-- | :-- |
+| Local CI | 16 passed, 1 failed on the network (Example-Rive), Example-PAG running, spm-products and android not started |
+| GitHub CI on 3f6ae278d | Still running; it is the gate for the merge |
+
+- The local row counts passed, failed (with the cause, such as the network) and still running jobs, and names jobs not started.
+- The GitHub row names the commit SHA and says what the run decides (for example the gate for the merge).
+- No local run (for example a documents-only change): say so in the local row and why, never leave the row out.
+
+## Release setup on this machine (owner, 2026-12-07)
+
+When the GitHub CLI login has the `workflow` scope (`gh auth status` lists `workflow`), do these steps on this machine with `gh`; do not leave them to the owner as a patch or a browser task:
+
+1. **Environment.** Create the environment `release` (Settings > Environments, or `gh api -X PUT repos/<owner>/<repo>/environments/release`), with the owner as required reviewer (`docs/Publishing-Platforms.md`). If it exists, check its required reviewer and fix it.
+2. **Workflow files on `master`.** Add the workflow file (for example `.github/workflows/publish-platforms.yml`) on `master`, and apply any workflow patch left in `docs/todo/` because a login lacked the `workflow` scope; remove the patch file in the same commit. Pushing to `master` is the owner's decision (`ask-owner`): do it when the owner asked for it, otherwise open a pull request.
+3. Check the result: `gh api repos/<owner>/<repo>/environments/release`, and the workflow on `master` parses as YAML.
+
+Without the `workflow` scope, keep the rule in `AGENTS.md`: leave the workflow change as a patch in `docs/todo/`.
+
+## pub.dev: first version by hand, then automated publishing (owner, 2026-12-07)
+
+pub.dev accepts automated publishing only for a package that already exists. Do it as CYLTabBarController does (`cd CrossPlatform/flutter_cyltabbar && dart pub publish` there), with this repository's package:
+
+1. **The first version by hand.** The package is `cyl_dealloc_block_executor` in `Flutter/`. Run `bash scripts/publish-platforms.sh flutter <version>` (dry run; it prints a staged copy with the release version), then in that staged copy run `dart pub publish`. The owner confirms the upload in the browser (Google sign-in). Skip this step when the version is already on pub.dev (`https://pub.dev/api/packages/cyl_dealloc_block_executor`).
+2. **Then turn on automated publishing** for this repository: pub.dev > the package > Admin > Automated publishing: GitHub Actions, repository `ChenYilong/CYLDeallocBlockExecutor`, tag pattern `{{version}}`, required environment `release`. This page needs the owner's pub.dev login; there is no API for it.
+3. Until step 2 is done, the job `pub-dev` of `publish-platforms.yml` fails with "Only users are allowed to upload new packages" or a missing-configuration error; that failure is expected and is not fixed in code.
+
 Owner, 2026-12-01. **When a task needs CI results, use these in order. GitHub CI is the last choice.**
 
 1. **Build on this machine first.** Run the jobs of [`.github/workflows/ci.yml`](.github/workflows/ci.yml) step for step on the commit in question: a fresh clone on an APFS volume (not an exFAT one), clean derived data, and your own simulator by UDID (see "Simulator rules" in `instructions.md`). Record the macOS, Xcode and simulator runtime versions; CI runs on `macos-26`.

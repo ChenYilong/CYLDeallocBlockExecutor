@@ -1,6 +1,6 @@
 # Publishing the other platforms
 
-iOS is published by the git tag: the SwiftPM source mirror `CYLDeallocBlockExecutor-Swift` is tagged by `scripts/release.sh tag` and the Release workflow, with the repository secret `SWIFT_MIRROR_TOKEN` (`SPM-Support`, `Release`). This document does the same for the other platforms: one release tag publishes every registry, with `scripts/publish-platforms.sh` and the workflow `docs/todo/20261206/publish-platforms.yml` (to be moved to `.github/workflows/`, because agent sessions cannot push workflow files).
+iOS is published by the git tag: the SwiftPM source mirror `CYLDeallocBlockExecutor-Swift` is tagged by `scripts/release.sh tag` and the Release workflow, with the repository secret `SWIFT_MIRROR_TOKEN` (`SPM-Support`, `Release`). This document does the same for the other platforms: one release tag publishes every registry, with `scripts/publish-platforms.sh` and the workflow `docs/todo/20261206/publish-platforms.yml`, removed 2026-12-07: the workflow is `.github/workflows/publish-platforms.yml` on `master` (`e2f00bf`).
 
 **Status (2026-12-07): 1.5.0 is published** on Maven Central (`io.github.chenyilong:cyl-dealloc-block-executor-core` and `-android`), npm (`cyl-dealloc-block-executor`, `cyl-dealloc-block-executor-miniprogram`) and pub.dev (`cyl_dealloc_block_executor`, first version by hand); HarmonyOS is by hand and not done. Below, the text written before the first run is kept as it was. Publishing, registering names and creating secrets are the owner's. Registry versions can never be replaced. The scripts are in pull request #62 (branch `feat/platform-publish-master`, based on `master` after #58 to #60 were merged; the older branch `feat/platform-publish` holds the same text on the old base). The version to release is **1.5.0** (`master` has `feat` commits since 1.4.1); the tag also releases iOS.
 
@@ -115,7 +115,7 @@ No CI step: the HAR is built with DevEco Studio and `ohpm publish` asks for the 
 
 ## Release order
 
-1. **Add the workflow.** Copy `docs/todo/20261206/publish-platforms.yml` to `.github/workflows/publish-platforms.yml` (same file name: npm and pub.dev name it) on the branch of pull request #62, with GitHub's "Add file". A tag push runs the workflow file of the tagged commit, so it must be in the commit that is tagged. Agent sessions cannot push workflow files.
+1. **Add the workflow.** Done: `.github/workflows/publish-platforms.yml` is on `master` (`e2f00bf`, same file name: npm and pub.dev name it). A tag push runs the workflow file of the tagged commit, so it must be in the commit that is tagged. With a `workflow`-scoped `gh` login an agent session pushes workflow files itself (`docs/instructions/ci-cd.md`, "Release setup on this machine"); the copy in `docs/todo/20261206/` was removed on 2026-12-07.
 2. **Secrets and registrations** as above. Maven needs all four secrets; npm needs `NPM_TOKEN` for the first publish.
 3. **CI green** on the head of pull request #62 (the head changes when the workflow is added).
 4. **Merge** pull request #62, then `sh scripts/release.sh tag 1.5.0`: it tags the main repository and the Swift mirror, and the tag push starts `release.yml` (iOS) and `publish-platforms.yml` (the other platforms, behind the `release` approval).

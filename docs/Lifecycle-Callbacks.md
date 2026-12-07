@@ -4,7 +4,7 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
-### TODO: CI/CD rules: read the tag file first, release setup on this machine, pub.dev, local CI before GitHub CI (2026-12-07, branch `docs/ci-cd-release-rules`)
+### DONE: CI/CD rules: read the tag file first, release setup on this machine, pub.dev, local CI before GitHub CI (2026-12-07, branch `docs/ci-cd-release-rules`)
 
 **Prompt (verbatim).**
 
@@ -22,7 +22,7 @@ GitHub CI on 3f6ae278d	Still running; it is the gate for the merge
 
 Classification: tag `ci-cd`. Full text in `docs/instructions/ci-cd.md`, short lines in `AGENTS.md` (155 of 200 lines), the checklist in the skill `cyl-ci-wait`.
 
-Status: TODO.
+Status: DONE (2026-12-07). Rules written: `docs/instructions/ci-cd.md` (read in full first; local CI before GitHub CI; release setup on this machine; pub.dev), `AGENTS.md` (157 lines) and `cyl-ci-wait` step 0. Executed once: `gh` has the `workflow` scope; environment `release` exists with the owner as required reviewer; `ci.yml`, `release.yml` and `publish-platforms.yml` are on `master` and parse; the last workflow patch was applied in `ac20d68`; the stale `docs/todo/20261206` copies (`carthage-hidden-projects-ci.patch`, already in `ci.yml`; `publish-platforms.yml`, identical to the workflow) are removed. pub.dev: 1.5.0 is already published by hand, so step 1 is done; step 2, automated publishing on pub.dev, needs the owner's pub.dev login (no API).
 
 ### DONE: release environment and the workflow file on master (2026-12-07, branch `master`)
 
