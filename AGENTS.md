@@ -64,8 +64,10 @@ Owner, 2026-11-30. **Before you end a turn with a question or a request for conf
 
 ## CI and CD (tag: `ci-cd`)
 
-The full rule is [`docs/instructions/ci-cd.md`](docs/instructions/ci-cd.md); read it before you wait for CI, change a workflow, or push. Short form:
+The full rule is [`docs/instructions/ci-cd.md`](docs/instructions/ci-cd.md). **Read it in full before every CI or CD operation (owner, 2026-12-07)**, then act. Short form:
 
+- **Local CI before GitHub CI (owner, 2026-12-07):** every CI report is an Item / State table, the local row first, then GitHub CI with its commit SHA.
+- **Release setup on this machine (owner, 2026-12-07):** with a `workflow`-scoped `gh` login, create the `release` environment (owner as required reviewer) and add workflow files on `master` here; pub.dev: first version by hand (`dart pub publish`), then automated publishing on pub.dev (tag pattern `{{version}}`, no required environment), then `PUB_DEV_ENABLED=true` switches on the `pub-dev` job of `publish-platforms.yml`.
 - **Order for results (owner, 2026-12-01):** build on this machine first (`bash Tests/run-local-ci.sh <commit>`, fresh clone on APFS, your own simulator), then ask a related session (iOS jobs to `mac*`, others to `win*`), and wait for GitHub CI last. While you wait, run the local equivalent and fix every failure; watch the GitHub run of the head for up to one hour and keep fixing.
 - **Query CI through the GitHub MCP** (`actions_list`, `actions_get`, `get_job_logs`, `pull_request_read`, `actions_run_trigger`), never an unauthenticated `curl`; an answer without the expected field is UNKNOWN, never "green".
 - **Documents-only changes skip the CI jobs (owner, 2026-12-02):** documents are any Markdown file, `docs/` and `LICENSE`. The job `changes` runs `Tests/ci-changes.sh ci.yml`: `code=false` only when a commit of the head's history (any parent) has a green run and the head differs from it in documents only or not at all; test it with `Tests/test-ci-changes.sh`. Every other job has the job-level `if: needs.changes.outputs.code == 'true'`; concurrency is per macOS job, not on the workflow; no matrix jobs behind that `if`; never a skip marker in a commit message; never cancel the head's run or a documents-only run.
@@ -148,7 +150,7 @@ Owner, 2026-12-02. **Screenshots and other attachments are not committed to this
 | `reply-greeting` | The section above | Every reply |
 | `file-scope` | The section above | Before reading any file |
 | `ask-owner` | The section above | Before ending a turn with a question for the owner |
-| `ci-cd` | [`docs/instructions/ci-cd.md`](docs/instructions/ci-cd.md) | Whenever a task needs CI results, while you wait for them, and before merging |
+| `ci-cd` | [`docs/instructions/ci-cd.md`](docs/instructions/ci-cd.md) | In full, before every CI or CD operation (CI results, workflows, environments, tags, releases, publishing) |
 | `git` | [`.agents/skills/cyl-git/SKILL.md`](.agents/skills/cyl-git/SKILL.md) | In full, before any git operation |
 | `example` | [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md) | Before adding or changing an example screen, its tag list, tab bar or background |
 | `resources` | [`.agents/skills/cyl-resources/SKILL.md`](.agents/skills/cyl-resources/SKILL.md) | Before adding or changing an image or icon, or adding a port or example |

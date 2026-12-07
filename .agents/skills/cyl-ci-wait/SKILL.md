@@ -9,6 +9,7 @@ The rule is the `ci-cd` tag of `AGENTS.md` (section "While you wait"). When they
 
 ## Checklist
 
+0. Read `docs/instructions/ci-cd.md` in full first (owner, 2026-12-07), every time, then go on. Report local CI before GitHub CI in an Item / State table (that file, "Report local CI before GitHub CI").
 1. Push the commit (the job `remote` fetches it from GitHub), then note the head SHA.
 2. Run `bash Tests/run-local-ci.sh <sha>` in the background. It uses a fresh clone, clean derived data and its own simulators (`cyl-cdbe-*`); it prints `<job> exit=<code>` per job and `ALL DONE`. Logs: `$BASE/logs/<job>.log`.
 3. Read every job with a non-zero exit. Fix the cause, commit, push, run the failed job again. To tell whether your change caused it, run the same job on a clean `master`.
