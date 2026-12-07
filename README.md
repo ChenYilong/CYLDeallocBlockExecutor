@@ -59,7 +59,7 @@ Swift Package Manager (the core, `iOS 15+`; also for another package's `Package.
 ```swift
 // Package.swift
 dependencies: [
-    .package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.5.0"),
+    .package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.5.1"),
 ],
 targets: [
     .target(name: "YourTarget", dependencies: [
