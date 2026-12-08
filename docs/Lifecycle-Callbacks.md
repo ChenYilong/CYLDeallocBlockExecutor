@@ -4,7 +4,7 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
-### TODO: free RAM on macOS again, add Strata (2026-12-08, branch `chore/free-ram-strata`)
+### DONE: free RAM on macOS again, add Strata (2026-12-08, branch `chore/free-ram-strata`)
 
 **Prompt (verbatim).**
 
@@ -20,7 +20,7 @@ iTerm2 终端所有窗口。并保持后台活跃。
 
 **English translation.** Run the macOS chapter of `docs/Free-RAM.md` again. The request now also says "quit Strata", which the script did not do: add Strata (`/Applications/Strata.app`, `strata-desktop`) to the quit list and the document, run the chapter, then tell every Windows and macOS session that the simulators were restarted.
 
-Status: TODO.
+Status: DONE (2026-12-08, PR #68). Strata added to the quit list and the document. `Free-RAM.sh --yes --reset-lock` ran; the result is in the test record of `docs/Free-RAM.md`. One simulator (A228E2AA) was kept, because a `simctl launch --console-pty` process (pid 1532) was attached to it. The restart message was sent to the Windows and macOS sessions.
 
 ### DONE: free RAM on macOS, force-restart a busy simulator (2026-12-08, branch `chore/free-ram-macos`)
 
