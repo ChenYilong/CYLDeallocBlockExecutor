@@ -124,7 +124,7 @@ Owner rule for all platforms: write the code statically, then test everything in
 - [x] `CYLDeallocBlockExecutor/docs/assets/`: add labeled screenshots for the React Native and Flutter iOS runs. Done 2026-11-27 (table in Cross-Platform-API.md, round 18 rows 6 and 7).
 - [ ] Record the Windows session results in Cross-Platform-API.md when they arrive.
 - [ ] Write the Windows section of [Free-RAM.md](../../Free-RAM.md).
-- [ ] Run `macos-display.sh` once for real (never executed); run `free-ram-macos.sh --yes` once (only dry runs here).
+- [x] Run `macos-display.sh` once for real (never executed); run `free-ram-macos.sh --yes` once (only dry runs here). Done 2026-12-08: `Free-RAM.sh --yes --reset-lock` ran in full; `macos-display.sh` was replaced by `macos-display.swift` (PR #66).
 
 ## 5. Bugs and unverified fixes
 
