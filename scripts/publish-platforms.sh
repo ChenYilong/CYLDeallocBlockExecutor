@@ -20,7 +20,7 @@ ROOT="$PWD"
 PLATFORM="${1:-}"; VERSION="${2:-}"; MODE="${3:-dry-run}"
 REPO_URL="https://github.com/ChenYilong/CYLDeallocBlockExecutor"
 MAVEN_GROUP="${MAVEN_GROUP:-io.github.chenyilong}"
-NPM_RN="${NPM_NAME_REACT_NATIVE:-cyl-dealloc-block-executor}"
+NPM_RN="${NPM_NAME_REACT_NATIVE:-cyl-dealloc-block-executor-react-native}"
 NPM_MP="${NPM_NAME_MINI_PROGRAM:-cyl-dealloc-block-executor-miniprogram}"
 PUB_NAME="cyl_dealloc_block_executor"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/cyl-publish.XXXXXX")"
@@ -171,7 +171,7 @@ publish_android() {
 harmonyos() {
   cat << 'T'
 HarmonyOS (ohpm) is published by hand from a machine with DevEco Studio; there is no non-interactive path for the key passphrase.
-  1. cd HarmonyOS && hvigor/DevEco: build the HAR of the module `cyldeallocblockexecutor` (Build > Build Hap(s)/APP(s) > Build HAR(s)).
+  1. cd HarmonyOS && hvigor/DevEco: build the HAR of the module `cyldeallocblockexecutor` (its ohpm name is `cyl-dealloc-block-executor`) (Build > Build Hap(s)/APP(s) > Build HAR(s)).
   2. Set the version in HarmonyOS/cyldeallocblockexecutor/oh-package.json5 to the tag.
   3. ohpm publish <path>/cyldeallocblockexecutor.har   (needs ohpm config key_path and publish_id; see docs/Publishing-Platforms.md)
 T

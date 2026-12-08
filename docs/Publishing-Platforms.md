@@ -2,22 +2,22 @@
 
 iOS is published by the git tag: the SwiftPM source mirror `CYLDeallocBlockExecutor-Swift` is tagged by `scripts/release.sh tag` and the Release workflow, with the repository secret `SWIFT_MIRROR_TOKEN` (`SPM-Support`, `Release`). This document does the same for the other platforms: one release tag publishes every registry, with `scripts/publish-platforms.sh` and the workflow `docs/todo/20261206/publish-platforms.yml`, removed 2026-12-07: the workflow is `.github/workflows/publish-platforms.yml` on `master` (`e2f00bf`).
 
-**Status (2026-12-07): 1.5.0 is published** on Maven Central (`io.github.chenyilong:cyl-dealloc-block-executor-core` and `-android`), npm (`cyl-dealloc-block-executor`, `cyl-dealloc-block-executor-miniprogram`) and pub.dev (`cyl_dealloc_block_executor`, first version by hand); HarmonyOS is by hand and not done. Below, the text written before the first run is kept as it was. Publishing, registering names and creating secrets are the owner's. Registry versions can never be replaced. The scripts are in pull request #62 (branch `feat/platform-publish-master`, based on `master` after #58 to #60 were merged; the older branch `feat/platform-publish` holds the same text on the old base). The version to release is **1.5.0** (`master` has `feat` commits since 1.4.1); the tag also releases iOS.
+**Status (2026-12-07): 1.5.0 is published** on Maven Central (`io.github.chenyilong:cyl-dealloc-block-executor-core` and `-android`), npm (the React Native package, renamed `cyl-dealloc-block-executor-react-native` from 1.5.1 on, see CHANGELOG.md; and `cyl-dealloc-block-executor-miniprogram`) and pub.dev (`cyl_dealloc_block_executor`, first version by hand); HarmonyOS is by hand and not done. Below, the text written before the first run is kept as it was. Publishing, registering names and creating secrets are the owner's. Registry versions can never be replaced. The scripts are in pull request #62 (branch `feat/platform-publish-master`, based on `master` after #58 to #60 were merged; the older branch `feat/platform-publish` holds the same text on the old base). The version to release is **1.5.0** (`master` has `feat` commits since 1.4.1); the tag also releases iOS.
 
 ## What is published where
 
 | Platform | Registry | Package | Secrets |
 | --- | --- | --- | --- |
 | Android | Maven Central (Central Portal) | `io.github.chenyilong:cyl-dealloc-block-executor-core` and `…-android` | 4, below |
-| React Native | npm | `cyl-dealloc-block-executor` | none after the first publish (OIDC); `NPM_TOKEN` for the first one |
+| React Native | npm | `cyl-dealloc-block-executor-react-native` | none after the first publish (OIDC); `NPM_TOKEN` for the first one |
 | Mini Program | npm | `cyl-dealloc-block-executor-miniprogram` | same as above |
 | Flutter | pub.dev | `cyl_dealloc_block_executor` | none (OIDC); the first version by hand |
-| HarmonyOS | OpenHarmony third-party library center (ohpm) | HAR `cyldeallocblockexecutor` | none in CI: by hand (below) |
+| HarmonyOS | OpenHarmony third-party library center (ohpm) | HAR of the module `cyldeallocblockexecutor`, ohpm name `cyl-dealloc-block-executor` | none in CI: by hand (below) |
 | iOS | SwiftPM tag and mirror | `CYLDeallocBlockExecutor-Swift` | `SWIFT_MIRROR_TOKEN` (exists) |
 
 "Gradle" users consume the Android package from Maven Central, so no Gradle key is needed: the Gradle Plugin Portal is only for Gradle plugins (keys `gradle.publish.key` and `gradle.publish.secret`), and this library is not one. JitPack keeps working from the tag with no key (`jitpack.yml`, coordinates `com.github.ChenYilong:…`). CocoaPods trunk is read-only since 2026-12-02 (`Release`).
 
-Names checked on 2026-12-06 (free means the registry answered 404): npm `cyl-dealloc-block-executor`, `cyl-dealloc-block-executor-miniprogram` and `cyl-dealloc-block-executor-harmonyos` free; pub.dev `cyl_dealloc_block_executor` free; Maven Central path `io/github/chenyilong/` free. Names can be taken by anyone before you register: do it first.
+Names checked on 2026-12-06 (free means the registry answered 404): npm `cyl-dealloc-block-executor-miniprogram` and `cyl-dealloc-block-executor-harmonyos` free; pub.dev `cyl_dealloc_block_executor` free; Maven Central path `io/github/chenyilong/` free. Names can be taken by anyone before you register: do it first.
 
 ## Secrets to create in GitHub
 
@@ -100,7 +100,7 @@ The sibling repository CYLTabBarController already publishes to Maven Central un
    6. Check it on your own computer before running the workflow: `NPM_TOKEN=npm_xxx; npm whoami --registry https://registry.npmjs.org --//registry.npmjs.org/:_authToken=$NPM_TOKEN` prints your user name when the token is valid.
    7. GitHub: Actions > **Publish platforms** > the run of tag `1.5.0` > **Re-run failed jobs** (or Run workflow with tag `1.5.0`). Both npm jobs should now print `+ <name>@1.5.0`; a platform that already has the version prints "already published" and is skipped.
 
-   **If it still says E403:** the package name may be taken by somebody else (open `https://www.npmjs.com/package/cyl-dealloc-block-executor` and `…-miniprogram`: a 404 page means free); a scoped name like `@chenyilong/…` is the safe alternative (set `NPM_NAME_REACT_NATIVE` and `NPM_NAME_MINI_PROGRAM`, and use `--access public`, which the script passes). If npm shows a notice that tokens bypassing 2FA are being restricted for direct publishing (it did in the first run), use the trusted publisher of step 3 for later versions; the first version still needs the token.
+   **If it still says E403:** the package name may be taken by somebody else (open `https://www.npmjs.com/package/cyl-dealloc-block-executor-react-native` and `…-miniprogram`: a 404 page means free); a scoped name like `@chenyilong/…` is the safe alternative (set `NPM_NAME_REACT_NATIVE` and `NPM_NAME_MINI_PROGRAM`, and use `--access public`, which the script passes). If npm shows a notice that tokens bypassing 2FA are being restricted for direct publishing (it did in the first run), use the trusted publisher of step 3 for later versions; the first version still needs the token.
 2. First release: the package does not exist yet, so a trusted publisher cannot be configured. The workflow publishes with `NPM_TOKEN`.
 3. After the first publish, on npmjs.com > the package > Settings > Trusted Publisher: GitHub Actions, user `ChenYilong`, repository `CYLDeallocBlockExecutor`, workflow file `publish-platforms.yml`, environment `release`. Then delete `NPM_TOKEN`. The configuration expires if no publish succeeds within 2 days. Needs npm 11.5.1 or later and Node 22.14 or later (the job uses Node 24), GitHub-hosted runners, and `repository.url` equal to the GitHub repository (the script writes it). Source: https://docs.npmjs.com/trusted-publishers. Do not give `actions/setup-node` a `registry-url`: it sets `NODE_AUTH_TOKEN` and defeats the OIDC login.
 4. The scripts publish from a temporary copy: version from the tag, `private` removed, `files` limited (React Native: `src`, `typings`; Mini Program: the runtime files and `typings`; no tests or examples).

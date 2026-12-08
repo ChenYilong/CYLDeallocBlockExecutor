@@ -1,5 +1,5 @@
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { CYLLifecycleBridge, LifecycleEvent, dispatchTouchStart } from 'cyldeallocblockexecutor';
+import { CYLLifecycleBridge, LifecycleEvent, dispatchTouchStart } from 'cyl-dealloc-block-executor';
 import EntryAbility from '../entryability/EntryAbility';
 import { AbilityConstant, ConfigurationConstant } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
