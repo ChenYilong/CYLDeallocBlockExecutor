@@ -109,6 +109,8 @@ try {
     Close-App 'TextExpander' { [string]$_.Path -like '*\TextExpander\*' }
     Close-App 'OpenCode' { $_.ProcessName -like 'opencode*' }
     Close-App 'MiniMax Code' { $_.ProcessName -like 'MiniMax*' }
+    # Strata installs per user (strata-desktop.exe in %USERPROFILE%\Strata); match the name and the folder.
+    Close-App 'Strata' { $_.ProcessName -like 'strata*' -or [string]$_.Path -like '*\Strata\*' }
     # Keyword apps are matched by process name and program path, never by command line.
     Close-App 'apps with "baidu"' { "$($_.ProcessName) $($_.Path)" -match 'baidu' }
     Close-App 'apps with "copilot"' { "$($_.ProcessName) $($_.Path)" -match 'copilot' }

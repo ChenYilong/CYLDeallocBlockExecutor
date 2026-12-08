@@ -102,7 +102,7 @@ Start with [`Free-RAM.ps1`](../Free-RAM.ps1) in the repository root. The scripts
 | Script | What it does |
 | :-- | :-- |
 | [`Free-RAM.ps1`](../Free-RAM.ps1) | The entry point. Passes all its options to the main script |
-| [`free-ram-windows.ps1`](../scripts/free-ram/free-ram-windows.ps1) | The main script. Quits Bionic and `llama-server`, Obsidian, Android Studio, Chrome, Edge, TextExpander, OpenCode, MiniMax Code, every app whose name or path has "baidu", "copilot" or "jetbrains", and OneDrive; closes all File Explorer windows and restarts Explorer. When the shared lock allows it, also quits WeChat DevTools and WeChat mini programs, watchman and the Gradle / Kotlin daemons, shuts down idle emulators, and resets the lock. Can then restart the emulators you need |
+| [`free-ram-windows.ps1`](../scripts/free-ram/free-ram-windows.ps1) | The main script. Quits Bionic and `llama-server`, Obsidian, Android Studio, Chrome, Edge, TextExpander, OpenCode, MiniMax Code, Strata, every app whose name or path has "baidu", "copilot" or "jetbrains", and OneDrive; closes all File Explorer windows and restarts Explorer. When the shared lock allows it, also quits WeChat DevTools and WeChat mini programs, watchman and the Gradle / Kotlin daemons, shuts down idle emulators, and resets the lock. Can then restart the emulators you need |
 | [`restart-emulator-windows.ps1`](../scripts/free-ram/restart-emulator-windows.ps1) | Forces a restart of one Android or HarmonyOS emulator, also when it is busy, hung or blocked by a stale lock, and waits until it has booted |
 | [`windows-display.ps1`](../scripts/free-ram/windows-display.ps1) | Dims every display to nearly black (DDC/CI for external monitors, WMI for laptop panels), and restores it |
 

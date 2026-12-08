@@ -2393,3 +2393,11 @@ Sweep: every `Status: TODO` entry in this file up to 2026-12-07 already has a la
 - Rows 2, 8 and 13 pass; rows 1 and 9 pass for Android (and Flutter in row 1); row 3 is blocked because the HarmonyOS emulator cannot start with about 4 GB free on C:. React Native, HarmonyOS and Mini Program parts of row 1, and React Native in row 9 (finding F12), were not run.
 - Scene rotation (entry of 2026-12-02): CI runs 47983978734, 48013150174 and 48013895643 on `master` print 12 `INFO scene rotation seen: true` lines, all after 0.1 or 0.2 s, from portrait (1) to landscape (3). All fast: consistent with the slow-rotation cause, not a proof of it. No failure of the two tests in these runs.
 - Package-name entry: status updated (code done; publishing waits for the owner).
+
+## Task log: quit Strata in the Windows free-RAM script (2026-12-09)
+
+Status: **DONE** (dry run only, see below).
+
+Prompt (verbatim, owner): "检查脚本，需要加入关闭strata 进程的要求". In English: check the script and add quitting the Strata process.
+
+The macOS script already quits Strata (PR #68); the Windows script did not. `scripts/free-ram/free-ram-windows.ps1` now closes Strata, matched by process name (`strata*`) or by its per-user folder (`%USERPROFILE%\Strata`, `strata-desktop.exe`), like the other apps (ask the window to close, then force after 5 seconds). Checked: parses in PowerShell 7 and Windows PowerShell 5.1, still plain ASCII, and the root `Free-RAM.ps1` dry run lists "close Strata (strata-desktop x1)". Not run with `-Yes`, because a real run also stops the emulators and Gradle daemons of other sessions.
