@@ -19,7 +19,7 @@ What each step does:
 
 | Step | Action |
 | :-- | :-- |
-| `apps` | Quits CleanMyMac, WeChat DevTools (mini programs), DevEco Studio (HarmonyOS IDE), Obsidian, Xcode (the IDE only; `xcodebuild` keeps running), Android Studio, Chrome, OneDrive, DeepL, Typeless, Bionic, OpenCode, MiniMax Code, TextExpander, Llama, and every app whose name or bundle ID contains "baidu", "copilot" (or "coplit") or "jetbrains". It asks each app to quit first, then signals what is left. Never iTerm2, Terminal, Claude or Finder |
+| `apps` | Quits CleanMyMac, WeChat DevTools (mini programs), DevEco Studio (HarmonyOS IDE), Obsidian, Strata, Xcode (the IDE only; `xcodebuild` keeps running), Android Studio, Chrome, OneDrive, DeepL, Typeless, Bionic, OpenCode, MiniMax Code, TextExpander, Llama, and every app whose name or bundle ID contains "baidu", "copilot" (or "coplit") or "jetbrains". It asks each app to quit first, then signals what is left. Never iTerm2, Terminal, Claude or Finder |
 | `tools` | Stops Android and HarmonyOS emulators, `hdc`, watchman, `llama-server`, opencode, and Gradle, Kotlin, hvigor and Metro daemons |
 | `simulators` | Shuts down every idle simulator, then boots the ones that were running again, at most two (`--max-sims`). A simulator is **active** while an `xcodebuild`, `xctest`, `simctl` or `axe` process names it; active ones are kept unless you name them in `--force-restart` |
 | `lock` | Shows the lock; with `--reset-lock`, removes it |
@@ -186,7 +186,7 @@ To run it on Windows, follow the [Windows](#windows) section above; on macOS, fo
 
 The owner's request, in English. When asking, the owner stated that no simulator was being debugged.
 
-1. Quit: WeChat DevTools (mini programs), the HarmonyOS emulator, the React Native watchman, Gradle, Obsidian, Android Studio, the Android emulator, Chrome, all Finder windows, apps with "baidu", OneDrive, DeepL, Typeless, apps with "Copilot", apps with "jetbrains", Bionic, OpenCode, MiniMax Code, TextExpander and `llama-server`.
+1. Quit: WeChat DevTools (mini programs), the HarmonyOS emulator, the React Native watchman, Gradle, Obsidian, Strata, Android Studio, the Android emulator, Chrome, all Finder windows, apps with "baidu", OneDrive, DeepL, Typeless, apps with "Copilot", apps with "jetbrains", Bionic, OpenCode, MiniMax Code, TextExpander and `llama-server`.
 2. Shut down or suspend inactive simulators. Inactive means that no session is using it for debugging.
 3. Lower the brightness of every display to nearly black, and reset the simulator lock.
 4. macOS part: quit CleanMyMac, WeChat DevTools and the HarmonyOS IDE, the HarmonyOS emulator, Gradle, Obsidian, Xcode, Android Studio, the Android emulator and Chrome; restart Finder and close all its windows; shut down inactive simulators; restart the iOS simulators and keep at most two; mirror all displays; reduce transparency; hide every iTerm2 window and keep iTerm2 running.

@@ -62,7 +62,7 @@ wanted() {
 # --- Applications ------------------------------------------------------------------------------------------------
 
 # Bundle names (without .app) to quit, matched case-insensitively against the whole name.
-APP_NAMES='wechatwebdevtools|wechatdevtools|微信开发者工具|deveco-studio|devecostudio|android studio|obsidian|xcode|xcode-beta|google chrome|onedrive|deepl|typeless|cleanmymac.*|bionic|opencode|minimax code|minimax|textexpander|llama'
+APP_NAMES='wechatwebdevtools|wechatdevtools|微信开发者工具|deveco-studio|devecostudio|android studio|obsidian|strata|xcode|xcode-beta|google chrome|onedrive|deepl|typeless|cleanmymac.*|bionic|opencode|minimax code|minimax|textexpander|llama'
 # Keywords: an app is quit when its bundle name or bundle identifier contains one ("coplit" is a common misspelling).
 APP_KEYWORDS='baidu|copilot|coplit|jetbrains'
 # Never quit, whatever the lists above say.
