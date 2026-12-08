@@ -105,6 +105,7 @@ Start with [`Free-RAM.ps1`](../Free-RAM.ps1) in the repository root. The scripts
 | [`free-ram-windows.ps1`](../scripts/free-ram/free-ram-windows.ps1) | The main script. Quits Bionic and `llama-server`, Obsidian, Android Studio, Chrome, Edge, TextExpander, OpenCode, MiniMax Code, Strata, every app whose name or path has "baidu", "copilot" or "jetbrains", and OneDrive; closes all File Explorer windows and restarts Explorer. When the shared lock allows it, also quits WeChat DevTools and WeChat mini programs, watchman and the Gradle / Kotlin daemons, shuts down idle emulators, and resets the lock. Can then restart the emulators you need |
 | [`restart-emulator-windows.ps1`](../scripts/free-ram/restart-emulator-windows.ps1) | Forces a restart of one Android or HarmonyOS emulator, also when it is busy, hung or blocked by a stale lock, and waits until it has booted |
 | [`windows-display.ps1`](../scripts/free-ram/windows-display.ps1) | Dims every display to nearly black (DDC/CI for external monitors, WMI for laptop panels), and restores it |
+| [`move-to-d-windows.ps1`](../scripts/free-ram/move-to-d-windows.ps1) | Frees disk space on C:. Moves the Ollama models (`OLLAMA_MODELS`, default `C:\ollama-models`), LM Studio (`~\.lmstudio`), Downloads and Chrome's cache folders (never the profile) to `D:\CMoved`, and leaves a junction at each old path. With `-OneDrive`, also moves every OneDrive for Business folder except `Documents\GitHub` to `D:\OneDrive-moved` |
 
 ### Run it
 
@@ -113,7 +114,24 @@ Start with [`Free-RAM.ps1`](../Free-RAM.ps1) in the repository root. The scripts
 3. Apply: add `-Yes`. Add `-Force` only when you are sure that the lock's owner is not debugging.
 4. To restart the emulators your task needs in the same run, add for example `-RestartAvd <AVD name> -Port 5556 -Headless -ReadOnly -RestartHarmony "<instance name>"`. List the names with `emulator -list-avds` and DevEco's `Emulator.exe -list`.
 5. Add `-Dim` to darken the displays, or run `windows-display.ps1 -Yes`. To **restore**, run `powershell -ExecutionPolicy Bypass -File .\scripts\free-ram\windows-display.ps1 -Restore -Yes`. Keep this line at hand before you dim: the screen will be dark.
-6. Tell the other sessions (Windows and macOS) that the emulators were restarted, so a session that waited can start its emulator debugging again.
+6. To free disk space on C: as well, add `-FreeDisk` (and `-OneDrive` for the OneDrive folders). Preview it first without `-Yes`.
+7. Tell the other sessions (Windows and macOS) that the emulators were restarted, so a session that waited can start its emulator debugging again.
+
+### Free disk space on C:
+
+`-FreeDisk` also quits Ollama and LM Studio, then runs `move-to-d-windows.ps1` after the apps and Explorer windows are closed. You can run it alone too:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\free-ram\move-to-d-windows.ps1            # preview
+powershell -ExecutionPolicy Bypass -File .\scripts\free-ram\move-to-d-windows.ps1 -Yes       # models, Downloads, Chrome caches
+powershell -ExecutionPolicy Bypass -File .\scripts\free-ram\move-to-d-windows.ps1 -OneDrive -Yes
+```
+
+How each folder moves: `robocopy /MOVE` to the target, check that the target has the same file count and bytes, then delete the empty source and make a junction there. Programs keep using the old path (`OLLAMA_MODELS=C:\ollama-models` still works). A folder is **skipped** when its program is running, when it is already a junction, when it contains a junction, when the target already holds files, or when the target drive lacks space. On a mismatch no junction is made and both halves stay for a check by hand.
+
+**OneDrive warning.** OneDrive does not follow junctions. The next time it runs, it treats each moved folder as deleted and removes it from the cloud (to its recycle bin, kept 93 days); the files themselves are safe on D:. Folders that still hold cloud-only files are skipped: start OneDrive, download them (right-click, "Always keep on this device"), quit OneDrive, and run again. OneDrive marks its own folders as reparse points, so the script recognises a moved folder by its link type (`Junction`), not by that attribute.
+
+To undo one folder: delete the junction (`cmd /c rmdir "<old path>"`, which does not touch the target), then `robocopy "<target>" "<old path>" /E /MOVE`.
 
 ### Force-restart one emulator
 
@@ -136,6 +154,8 @@ The script asks the emulator to quit, force-stops its process tree, restarts the
 | `-RestartAvd`, `-Port`, `-Headless`, `-ReadOnly` | Restart this Android emulator afterwards |
 | `-RestartHarmony <instance>` | Restart this HarmonyOS emulator afterwards |
 | `-Dim` | Dim the displays at the end |
+| `-FreeDisk` | Quit Ollama and LM Studio, and move LLM models, Downloads and Chrome caches from C: to `D:\CMoved` with junctions |
+| `-OneDrive` | With `-FreeDisk`: also move the OneDrive folders except `Documents\GitHub` (they stop syncing) |
 | `-Sdk`, `-DevEco`, `-LockPath` | Android SDK (default `ANDROID_HOME`), DevEco Studio folder, shared lock folder (default `C:\w\heavy.lock`) |
 
 ### Rules and limits

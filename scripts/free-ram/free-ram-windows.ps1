@@ -4,8 +4,11 @@
 #
 # Usage: free-ram-windows.ps1 [-Yes] [-Force] [-Keep <serial|AVD|instance>]...
 #          [-RestartAvd <name> [-Port 5554] [-Headless] [-ReadOnly]] [-RestartHarmony <name>] [-Dim]
+#          [-FreeDisk [-OneDrive]]
 #
 # -Force means: you checked that nobody is debugging, so ignore the shared lock.
+# -FreeDisk also quits Ollama and LM Studio and runs move-to-d-windows.ps1: LLM models, Downloads and
+# Chrome caches move to D: with a junction left on C:. -OneDrive adds the OneDrive folders (not Documents\GitHub).
 # See docs/Free-RAM.md. This file stays plain ASCII for Windows PowerShell 5.1.
 [CmdletBinding()]
 param(
@@ -18,6 +21,8 @@ param(
     [switch]$ReadOnly,
     [string]$RestartHarmony,
     [switch]$Dim,
+    [switch]$FreeDisk,
+    [switch]$OneDrive,
     [string]$Sdk = $(if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { "$env:LOCALAPPDATA\Android\Sdk" }),
     [string]$DevEco = "$env:ProgramFiles\Huawei\DevEco Studio",
     [string]$LockPath = 'C:\w\heavy.lock'
@@ -115,6 +120,11 @@ try {
     Close-App 'apps with "baidu"' { "$($_.ProcessName) $($_.Path)" -match 'baidu' }
     Close-App 'apps with "copilot"' { "$($_.ProcessName) $($_.Path)" -match 'copilot' }
     Close-App 'apps with "jetbrains"' { "$($_.ProcessName) $($_.Path)" -match 'jetbrains' }
+    if ($FreeDisk) {
+        # Their model folders move to D:; a running server would hold the files open.
+        Close-App 'Ollama' { $_.ProcessName -in @('ollama', 'ollama app') }
+        Close-App 'LM Studio' { $_.ProcessName -in @('LM Studio', 'lms') }
+    }
 
     $oneDrive = Get-Process OneDrive -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($oneDrive -and $oneDrive.Path) {
@@ -187,6 +197,15 @@ try {
         Get-Process explorer -ErrorAction SilentlyContinue | Stop-Process -Force
         Start-Sleep -Seconds 6
         if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
+    }
+
+    # --- Disk space: after the apps and Explorer windows are closed, so no folder is held open.
+    if ($FreeDisk) {
+        $m = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'move-to-d-windows.ps1'))
+        if ($Yes) { $m += '-Yes' }
+        if ($OneDrive) { $m += '-OneDrive' }
+        & powershell.exe @m
+        if ($LASTEXITCODE) { Write-Host "Disk move failed (exit $LASTEXITCODE)." }
     }
 
     # --- Restart the emulator(s) this task needs.
