@@ -2396,8 +2396,10 @@ Sweep: every `Status: TODO` entry in this file up to 2026-12-07 already has a la
 
 ## Task log: quit Strata in the Windows free-RAM script (2026-12-09)
 
-Status: **DONE** (dry run only, see below).
+Status: **DONE**: dry run, then one real run (see below).
 
 Prompt (verbatim, owner): "检查脚本，需要加入关闭strata 进程的要求". In English: check the script and add quitting the Strata process.
 
-The macOS script already quits Strata (PR #68); the Windows script did not. `scripts/free-ram/free-ram-windows.ps1` now closes Strata, matched by process name (`strata*`) or by its per-user folder (`%USERPROFILE%\Strata`, `strata-desktop.exe`), like the other apps (ask the window to close, then force after 5 seconds). Checked: parses in PowerShell 7 and Windows PowerShell 5.1, still plain ASCII, and the root `Free-RAM.ps1` dry run lists "close Strata (strata-desktop x1)". Not run with `-Yes`, because a real run also stops the emulators and Gradle daemons of other sessions.
+The macOS script already quits Strata (PR #68); the Windows script did not. `scripts/free-ram/free-ram-windows.ps1` now closes Strata, matched by process name (`strata*`) or by its per-user folder (`%USERPROFILE%\Strata`, `strata-desktop.exe`), like the other apps (ask the window to close, then force after 5 seconds). Checked: parses in PowerShell 7 and Windows PowerShell 5.1, still plain ASCII, and the root `Free-RAM.ps1` dry run lists "close Strata (strata-desktop x1)". Not run with `-Yes` at first, because a real run also stops the emulators and Gradle daemons of other sessions.
+
+Real run (same day, on the owner's order "powershell -ExecutionPolicy Bypass -File .\Free-RAM.ps1 -Yes", from this branch, lock free, no `-Force`): "close Strata (strata-desktop x1)"; 3 seconds later no Strata process was left. The same run closed WeChat DevTools (6 processes), shut down the Android emulator `CYL_Second_API_37` (no lock was held for it) and restarted Explorer; free RAM 32.3 GB to 38.5 GB, lock released. The other Windows sessions were told.
