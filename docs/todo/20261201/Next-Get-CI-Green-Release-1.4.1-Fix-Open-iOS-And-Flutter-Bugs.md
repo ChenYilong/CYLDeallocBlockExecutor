@@ -77,13 +77,13 @@ All other remote branches have no commit that `master` lacks [V]: 100%. Delete t
 
 ### Release, dependencies and CI
 
-- [ ] TODO Items of section 0.
-- [ ] TODO Move CYLTabBarController and CYLSearchViewController to one URL and `from:` tag; never both URLs in one dependency graph.
-- [ ] TODO Decide the dependents' URL (main or mirror) and make README, Usage-iOS and Release agree.
-- [ ] TODO Read the `INFO scene rotation seen` lines in CI for the flaky lifecycle test ([task log](../../Lifecycle-Callbacks.md)).
-- [ ] TODO Confirm the documents-only CI rule on real GitHub runs ([ci-cd.md](../../instructions/ci-cd.md)).
+- [x] TODO Items of section 0. Done except the owner-only line (section 8).
+- [x] TODO Move CYLTabBarController and CYLSearchViewController to one URL and `from:` tag; never both URLs in one dependency graph. Done: both use `https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git` `from: "1.4.0"` (CYLTabBarController tag 1.101.1, CYLSearchViewController `master`, checked 2026-12-09). Gate 5 is closed.
+- [x] TODO Decide the dependents' URL (main or mirror) and make README, Usage-iOS and Release agree. Done 2026-12-09: the dependents already use the mirror (the owner's mirror decision of 2026-12-03). README, Usage-iOS and Release now say that a graph with CYLTabBarController or CYLSearchViewController uses the mirror URL, and never both URLs.
+- [x] TODO Read the `INFO scene rotation seen` lines in CI for the flaky lifecycle test ([task log](../../Lifecycle-Callbacks.md)). Done 2026-12-09: CI run 48013895643, job "Lifecycle tests (debug)", both swizzle orders: `scene rotation seen: true, after 0.1 s, orientation now 3`, then `PASS viewWillTransition with size`; 105 / 105 each.
+- [x] TODO Confirm the documents-only CI rule on real GitHub runs ([ci-cd.md](../../instructions/ci-cd.md)). Done 2026-12-09: run 47657606012 (docs-only push `bae8217`) ran only `changes` and skipped the 10 other jobs in 11 s; run 48042247842 (merge of #68, same files as the green PR head) took 21 s. Run 47653173466 (docs-only `52702bf`) ran in full, as designed: its parent added a workflow file that had no green run yet.
 - [ ] TODO Protect `master` and choose the required checks (owner).
-- [ ] TODO Remaining SwiftPM points: Carthage downloads, CocoaPods `:tag` consumer, folding a section again, repository share (see `release/1.4.1`).
+- [x] TODO Remaining SwiftPM points: Carthage downloads, CocoaPods `:tag` consumer, folding a section again, repository share (see `release/1.4.1`). Done: Carthage downloads none (2026-12-06, option A); `:tag` consumer built (1.4.0, 2026-12-05) and an Objective-C app ran with 1.5.2 (2026-12-09, ran on an own iOS 17.5 simulator: the screen turned green, so the dealloc block ran; on iOS 27.2 the test app does not start ("UIScene life cycle is required"), a defect of the test app, not of the library); folding again checked 2026-12-05; repository share: the mirror at 1.5.2 is 140 KB of history and a 116 KB checkout of 11 files (2026-12-09). Only the metadata row stays open (not possible in SwiftPM).
 - [ ] TODO Is a 2.0.0 line still planned? The event-constant removal shipped inside 1.4.0 as a breaking change.
 - [ ] TODO Consumers define their own event-name constants (Android, Mini Program).
 - [ ] TODO [LICENSE](../../../LICENSE) copyright line names another project (deliberately not edited; owner).
@@ -94,9 +94,9 @@ All other remote branches have no commit that `master` lacks [V]: 100%. Delete t
 - [ ] TODO Rive Engine API page with Loop ON; badge pause while scrolling.
 - [ ] TODO React Native iOS memory warning (Simulator.app or a device).
 - [ ] TODO Trackpad or pointer scroll for `didTouchOutside` on iPad.
-- [ ] TODO Test iOS 15, 16, 18 and the landscape Example UI.
+- [ ] TODO Test iOS 15, 16, 18 and the landscape Example UI. Checked 2026-12-09: the Example (clean build of `5a4e1f9`) launches on an own iOS 17.5 simulator (iPhone 15 Pro) with the three sections and the tab bar. Blocked: the iOS 15.0 runtime is "not supported on hosts after macOS 14.99" (this Mac has macOS 27.3); iOS 16 and 18 runtimes are not installed (downloads need the owner's OK). Landscape not checked.
 - [ ] TODO Look at the system launch screen; build the Flutter and React Native iOS launch screens.
-- [ ] TODO Check Objective-C consumers through CocoaPods.
+- [x] TODO Check Objective-C consumers through CocoaPods. Done 2026-12-09: an Objective-C app (`Tests/SPMConsumers/.ObjCApp` with the package reference removed) with `pod 'CYLDeallocBlockExecutor', :git => …, :tag => '1.5.2'`, `use_frameworks!`, CocoaPods 1.17.0: `pod install`, simulator build, launch on an own iOS 27.2 simulator (ran on an own iOS 17.5 simulator: the screen turned green, so the dealloc block ran; on iOS 27.2 the test app does not start ("UIScene life cycle is required"), a defect of the test app, not of the library).
 - [x] DONE 2026-12-08: `Free-RAM.sh --yes --reset-lock` ran in full; `macos-display.sh` was replaced by `macos-display.swift` (PR #66).
 
 ### Android and HarmonyOS (Windows or any machine)
@@ -111,11 +111,13 @@ All other remote branches have no commit that `master` lacks [V]: 100%. Delete t
 
 - [ ] TODO Check the React Native example's first page after the launch screen with Metro running.
 - [ ] TODO Replace the Flutter example's template application ID and release signing before any store build (`Flutter/example/android/app/build.gradle.kts`).
-- [ ] TODO Mini Program round 19 row 8: the CYLTabBarController wrapper forwards none of the three events.
+- [x] TODO Mini Program round 19 row 8: the CYLTabBarController wrapper forwards none of the three events. Done in CYLTabBarController 1.100.5 (read in the source, [1.100.6 requests](../20261206/CYLTabBarController-1.100.6-Requests.md)); not run in WeChat DevTools: UNVERIFIED.
 - [ ] TODO Plus-button animation and a tab selected while paused: never observed.
 - [x] Port `didTouchOutside` and `appDidBecomeActiveOnScreen` to the five ports, if the owner decides so. **Done 2026-12-05 (pull request 57); Android, HarmonyOS, Mini Program and real devices unverified.**
 
 ### Tooling
+
+- [ ] TODO (new, 2026-12-09) `Tests/SPMConsumers/.ObjCApp` has no scene life cycle, so on iOS 27 it exits at launch ("UIScene life cycle is required"). CI only builds it. Add a scene manifest and a scene delegate so it can run on iOS 27.
 
 - [ ] TODO Free-RAM scripts: the restart tests were not rerun after the rebase onto `master`; the root `Free-RAM.ps1` had only a dry run ([Free-RAM.md](../../Free-RAM.md)). They close applications: read the document first.
 
@@ -131,14 +133,14 @@ No GitHub issue is open. "Source" below means seen in the source code, not repro
 | iOS: lifecycle and custom blocks share one key space, so one replaces the other; ports differ [source] | No decision | Decide, then fix with tests | Separate key spaces, or document it | [new findings](../../learn-codebase/learn-codebase-2026-11-29-mac/01-new-findings.md) |
 | Flutter M1: under `MaterialApp`, `viewDidAppear` fires after the first frame of a push [source] | **Fixed 2026-12-05 (PR #59).** Before: No reason recorded | Fix with M2 | Read the animation status after the first frame | [new findings](../../learn-codebase/learn-codebase-2026-11-29-mac/01-new-findings.md) |
 | Flutter M2: a pop before the push ends sends `viewDidAppear` after `viewDidDisappear` [source] | **Fixed 2026-12-05 (PR #59).** Before: None documented | Fix with M1 | Clear the pending appear flag in will-disappear | same |
-| Android M3: `Android/scripts/gradle.sh` picks Gradle 9.9.2, which cannot apply AGP 8.13 [source] | None documented | Fix the script | Use the wrapper (8.14.3) with JDK 17 | same |
+| Android M3: `Android/scripts/gradle.sh` picks Gradle 9.9.2, which cannot apply AGP 8.13 [source] | **Fixed (checked 2026-12-09):** the script runs the wrapper (8.14.3) with JDK 17+; local CI `android` passed on 2026-12-08. Before: None documented | Fix the script | Use the wrapper (8.14.3) with JDK 17 | same |
 | iOS test script F14: `set -e` can exit before the missing-result crash report [source] | **Fixed 2026-12-05 (PR #59).** Before: Left to macOS | macOS | First check whether `simctl` returns non-zero | [findings](../../learn-codebase/learn-codebase-2026-11-29/09-findings.md) |
 | iOS Example F17: reads an ivar through the unretained owner in dealloc; `didReceiveMemoryWarning` omits `super` [source] | **Fixed 2026-12-05 (PR #59).** Before: Left to macOS | macOS | Capture the value first; call `super` | same |
 | React Native host forwards memory trim from `RUNNING_LOW`; the Android binding needs `RUNNING_CRITICAL` [source] | Earlier `RUNNING_LOW` report unexplained | Reproduce | Compare on a fresh process, then align the level | same |
 | HarmonyOS U1: the demo may attach the window too late (demo only) | Not seen in the recorded run | Check | Order the window load and attach | [unverified](../../learn-codebase/learn-codebase-2026-11-29-mac/03-unverified.md) |
 | Android U2: `LifecycleRegistry.of` scans every registry | Cost not measured | Measure first | Index by owner if it matters | same |
-| Documents: score text says 41 rows / 205 cells, tables may have 42 rows | None documented | Recount | Fix the text | [Cross-Platform-API.md](../../Cross-Platform-API.md) |
-| Objective-C: old headers and `CYLDeallocSelfCallback`, `CYLDeallocExecutorBlock` unavailable; cancel returns YES only if removed | Accepted change in the Swift port | None | Document for upgraders | [Usage-iOS.md](../../Usage-iOS.md) |
+| Documents: score text says 41 rows / 205 cells, tables may have 42 rows | **Fixed 2026-12-09:** recounted 43 rows, 215 cells (19 `N/A`, no `TODO`); text and progress row 12 updated. Before: None documented | Recount | Fix the text | [Cross-Platform-API.md](../../Cross-Platform-API.md) |
+| Objective-C: old headers and `CYLDeallocSelfCallback`, `CYLDeallocExecutorBlock` unavailable; cancel returns YES only if removed | Accepted change in the Swift port. **Documented 2026-12-09** in [Usage-iOS.md](../../Usage-iOS.md) (headers and types were there; the cancel return value is added, compared with tag 1.3.0) | None | Document for upgraders | [Usage-iOS.md](../../Usage-iOS.md) |
 
 ### Limits by design (documented, no fix planned)
 

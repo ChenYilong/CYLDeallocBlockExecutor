@@ -8,7 +8,7 @@ Android (Kotlin), Flutter (Dart), React Native (TypeScript), HarmonyOS (ArkTS), 
 
 ## Score
 
-Score = 100 × (scored cells that are not `TODO`) ÷ (all scored cells). 41 rows × 5 platforms = 205 cells (145 before design v5); the iOS column is the reference and is not scored. A per-platform score is shown beside the total so each platform's progress is visible.
+Score = 100 × (scored cells that are not `TODO`) ÷ (all scored cells). 43 rows × 5 platforms = 215 cells (205 before the two screen-focus rows of 2026-12-05, 145 before design v5); the iOS column is the reference and is not scored. A per-platform score is shown beside the total so each platform's progress is visible.
 
 A cell counts only when it has evidence:
 
@@ -34,6 +34,7 @@ A cell counts only when it has evidence:
 | 9 | Design v5 implemented: Android core + binding (core 36 / 36, binding 11 / 11, Gradle), React Native (46 / 46, `node --test`), HarmonyOS (42 / 42), Mini Program (41 / 41); 2 `N/A` window rows each on Flutter and React Native. Flutter is written statically (`flutter test` not run here): its 8 cells stay `TODO`. iOS written statically, not compiled | 39 / 39 | 31 / 39 | 39 / 39 | 39 / 39 | 39 / 39 | 187 / 195 | 96 |
 | 10 | Debug log, dealloc observer and well-known event names (2 rows × 5 platforms): Android core 39 / 39, React Native 49 / 49, HarmonyOS 45 / 45, Mini Program 44 / 44; Flutter and iOS written statically, not run (Flutter's 2 cells stay `TODO`) | 41 / 41 | 31 / 41 | 41 / 41 | 41 / 41 | 41 / 41 | 195 / 205 | 95 |
 | 11 | Flutter run: `flutter test` 42 / 42 and `flutter analyze` no issues (Flutter 3.47.9, APFS mirror `/tmp/xpr/cyl-flutter-m`, files from `origin/master`); the 10 Flutter cells that waited for a run now count | 41 / 41 | 41 / 41 | 41 / 41 | 41 / 41 | 41 / 41 | 205 / 205 | 100 |
+| 12 | Recount (2026-12-09): the screen-focus rows `appDidBecomeActiveOnScreen` and `didTouchOutside` (pull request 57) are in the table, so it has 43 rows. Each of their cells names an API and a host test that runs in CI: Android `ScreenFocusTest.kt`, Flutter `screen_focus_test.dart`, React Native, HarmonyOS and Mini Program `focus.test.*`. Device runs are still UNVERIFIED (the cells say so). 19 cells are `N/A` with a reason, none is `TODO` | 43 / 43 | 43 / 43 | 43 / 43 | 43 / 43 | 43 / 43 | 215 / 215 | 100 |
 
 ## Progress
 

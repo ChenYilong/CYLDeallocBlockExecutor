@@ -101,20 +101,20 @@ Percentage = progress to "merged and verified". "review" = not measurable until 
 
 ### Release
 
-- [ ] CI green on the head; if no run appears, check githubstatus, then run `ci.yml` by hand.
+- [x] CI green on the head; if no run appears, check githubstatus, then run `ci.yml` by hand. Done: 1.4.1 was released on a green head; `master` CI run 48042247842 is green (2026-12-09).
 - [x] Merge #55 (owner). Tag 1.4.1 (owner). Verify as in section 1. Done 2026-12-05.
-- [ ] After the release, update the consumers' pins where they use commits ([Merge-Readiness-PR36.md](../../Merge-Readiness-PR36.md) §12).
+- [x] After the release, update the consumers' pins where they use commits ([Merge-Readiness-PR36.md](../../Merge-Readiness-PR36.md) §12). Done: CYLTabBarController 1.101.1 and CYLSearchViewController `master` require `CYLDeallocBlockExecutor-Swift` `from: "1.4.0"`, not a commit (checked 2026-12-09).
 
 ### CI and quality
 
-- [ ] Re-read SonarCloud on `master` after the merge and triage what is left (vulnerabilities first). Keep the deprecated `cyl_` shims: accept their naming issues.
+- [x] Re-read SonarCloud on `master` after the merge and triage what is left (vulnerabilities first). Keep the deprecated `cyl_` shims: accept their naming issues. Done 2026-12-09: see "SonarCloud triage" at the end of this file.
 - [ ] Protect `master` and choose required checks (owner).
 
 ### SwiftPM
 
-- [ ] Fold the expanded tag section again on a simulator (not tested).
-- [ ] Test a CocoaPods consumer with `:git` and `:tag`.
-- [ ] Decide on the Carthage download cost (bug table).
+- [x] Fold the expanded tag section again on a simulator (not tested). Done 2026-12-05: Liquid Glass and flat fold back to three rows ([SPM-Support.md](../../SPM-Support.md), "macOS checks on the Example split").
+- [x] Test a CocoaPods consumer with `:git` and `:tag`. Done: `:tag => '1.4.0'` built on 2026-12-05 ([SPM-Support.md](../../SPM-Support.md)); an Objective-C app with `:tag => '1.5.2'` ran on 2026-12-09 (ran on an own iOS 17.5 simulator: the screen turned green, so the dealloc block ran; on iOS 27.2 the test app does not start ("UIScene life cycle is required"), a defect of the test app, not of the library).
+- [x] Decide on the Carthage download cost (bug table). Done 2026-12-06 (owner's option A): the Example project moved to a hidden folder, so Carthage resolves no Swift packages; CI checks it (job `Carthage`, step "Carthage downloaded no Swift packages").
 - [x] When tab bar mirror 1.100.3 is published, check product names, default trait and flat design sources. Done 2026-12-06 at 1.100.5: default trait `Lottie`, flat design sources in the `CYLTabBarController` target.
 
 ### Platforms (from the [2026-11-26 handoff](../20261104/Next-Merge-Open-PRs-Release-1.4.0-Run-Mini-Program-DevTools.md); not rechecked on 2026-12-04 unless said)
@@ -123,10 +123,10 @@ Percentage = progress to "merged and verified". "review" = not measurable until 
 - [ ] Real-device runs on every platform.
 - [ ] HarmonyOS: system delivery of the memory level (DevEco Profiler); arm64 emulator.
 - [ ] iOS: Rive with Loop ON, badge pause, React Native iOS memory warning, round 19 iOS rows.
-- [ ] The events `appDidBecomeActiveOnScreen` and `didTouchOutside` exist on iOS only (see decisions).
-- [ ] Per-tag system glass and the fold control request to CollectionViewClassifyMenu: not sent. The fold control is now the library default; check whether the request is still needed.
-- [ ] Mini Program round 19 row 8 (gap M11): the fix belongs in CYLTabBarController.
-- [ ] Free-RAM: Windows section of [Free-RAM.md](../../Free-RAM.md); one real run of the macOS scripts.
+- [x] The events `appDidBecomeActiveOnScreen` and `didTouchOutside` exist on iOS only (see decisions). Done 2026-12-05: ported to the five ports (pull request 57), with host tests; device runs UNVERIFIED.
+- [x] Per-tag system glass and the fold control request to CollectionViewClassifyMenu: not sent. The fold control is now the library default; check whether the request is still needed. Not needed: the owner chose the default Liquid Glass for the Example (2026-12-05).
+- [x] Mini Program round 19 row 8 (gap M11): the fix belongs in CYLTabBarController. Done in CYLTabBarController 1.100.5: its wrapper forwards theme, resize and memory warning ([1.100.6 requests](../20261206/CYLTabBarController-1.100.6-Requests.md)). Read in the source, not run in WeChat DevTools: UNVERIFIED.
+- [x] Free-RAM: Windows section of [Free-RAM.md](../../Free-RAM.md); one real run of the macOS scripts. Done: the Windows chapter exists; macOS ran for real 2026-12-08 (PR #66, PR #68).
 - [ ] Open the app screens below iOS 26 again after the SwiftPM change (last runs: iOS 17.5 on 2026-11-30; iOS 15, 16, 18 never).
 
 ### Hygiene
@@ -215,3 +215,19 @@ Owner: commit everything uncommitted, put it in the pull request with this hando
 
 - Android M3 (`Android/scripts/gradle.sh`) and Flutter M1 / M2 are fixed in source, not run; see the task log in `docs/Lifecycle-Callbacks.md`. TODO run `flutter test` in `Flutter/` and add the M1 / M2 test.
 - TODO (blocked): the five-library Android Kotlin merge task; blockers are in the same task log.
+
+## SonarCloud triage (2026-12-09)
+
+Read through the public API (`api/issues/search`, project `ChenYilong_CYLDeallocBlockExecutor`, analysis of 2026-12-08): 283 open issues, 0 bugs, 18 vulnerabilities, 265 code smells, 0 security hotspots. Most code smells are in `scripts/free-ram` (102; `shell:S7688` "use `[[`" is the largest rule with 83).
+
+| Vulnerability | Count | Decision |
+| :-- | --: | :-- |
+| `javascript:S5852` regular expression with exponential backtracking, `Tests/check-no-dependencies.mjs` | 1 | **Fixed 2026-12-09:** the pubspec section is read line by line. The check passes; a planted `http:` dependency still fails it |
+| `githubactions:S7637` unpinned action, `publish-platforms.yml` (`dart-lang/setup-dart@v1`) | 1 | **Fixed 2026-12-09:** pinned to `2286a0c0` (v1.8.2, the commit `v1` points to) |
+| `jssecurity:S5144`, `S5145`, `S5146`, `S6109` in `MiniProgram/example/no-happy-eyeballs-proxy.mjs` | 5 | Accepted, not changed: a local forward proxy for WeChat DevTools that listens on 127.0.0.1 only; forwarding any target is its job. An allowlist could break DevTools, and it cannot be tested here (owner's Windows tool). Mark "Safe" in SonarCloud (owner's login) |
+| `kotlin:S7204` no obfuscation, `xml:S5332` clear-text traffic, `xml:S6358` backup, in the Android and Flutter examples and the binding's debug manifest | 8 | Accepted: examples and a debug manifest, never published. The Flutter example's store-build TODO (application ID, signing) stays open |
+| `text:S8569` no Gradle lock file (`Android/build.gradle.kts`, React Native example) | 2 | Open, owner decision: lock files change how dependencies are updated |
+| `githubactions:S8550` `flutter pub get` without a lock file, `ci.yml` | 1 | Accepted: a Dart package does not commit `pubspec.lock` (Dart convention) |
+
+Code smells were not triaged one by one. The deprecated `cyl_` shims keep their naming issues (`swift:S100`, 6), as decided.
+

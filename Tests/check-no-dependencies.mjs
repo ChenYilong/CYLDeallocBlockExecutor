@@ -22,10 +22,18 @@ forbid(core, withoutLineComments(read(core), '//'), /^\s*(implementation|api|com
 
 // pubspec: the only entry under `dependencies:` is the Flutter SDK.
 const pubspec = 'Flutter/pubspec.yaml';
-const section = read(pubspec).match(/^dependencies:[^\n]*\n((?:(?:[ \t]+[^\n]*)?\n)*)/m);
-if (!section) problems.push(`${pubspec}: no dependencies section found`);
+// Line by line, not one regular expression: the section is every indented or blank line after `dependencies:`
+// (a nested optional group inside `*` backtracks exponentially, SonarCloud javascript:S5852).
+const pubspecLines = read(pubspec).split('\n');
+const start = pubspecLines.findIndex((l) => l.startsWith('dependencies:'));
+if (start < 0) problems.push(`${pubspec}: no dependencies section found`);
 else {
-  const entries = section[1].split('\n').filter((l) => l.trim() && !l.trim().startsWith('#')).map((l) => l.trimEnd());
+  const entries = [];
+  for (const l of pubspecLines.slice(start + 1)) {
+    if (!l.trim()) continue;
+    if (!/^[ \t]/.test(l)) break;
+    if (!l.trim().startsWith('#')) entries.push(l.trimEnd());
+  }
   if (entries.join('|') !== '  flutter:|    sdk: flutter') problems.push(`${pubspec}: dependencies are not only the Flutter SDK: ${entries.join(' ')}`);
 }
 

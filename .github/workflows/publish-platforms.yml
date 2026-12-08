@@ -111,7 +111,7 @@ jobs:
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
           fetch-depth: 0
-      - uses: dart-lang/setup-dart@v1       # also creates the pub.dev credentials from the OIDC token; pin to a commit when reviewing
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2; also creates the pub.dev credentials from the OIDC token
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
           channel: stable
