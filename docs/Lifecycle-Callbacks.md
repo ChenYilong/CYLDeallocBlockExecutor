@@ -4,7 +4,7 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
-### TODO: continue the open TODOs of every document in `docs/` (2026-12-09, branch `docs/continue-todos`)
+### DONE: continue the open TODOs of every document in `docs/` (2026-12-09, branch `docs/continue-todos`)
 
 **Prompt (verbatim).** 遍历寻找docs目录里的所有文档，找到todo，继续完成todo
 
@@ -17,7 +17,24 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 4. One test batch on this Mac: local CI; an Objective-C app through CocoaPods with `:git` and `:tag => '1.5.2'`; folding the tag section again on an own simulator; check which iOS runtimes exist (no downloads without asking).
 5. Owner decisions, real devices and Windows items stay open and are listed.
 
-Status: TODO.
+Status: DONE (2026-12-09, PR #69). The item lines in `docs/todo/20261104` and `docs/todo/20261201` carry the evidence.
+
+| Item | Result |
+| :-- | :-- |
+| Checked off | 26 TODO lines and 3 bug-table rows, each with evidence (among them the merge chain, 1.4.0, PR #28/#31/#32, Windows Free-RAM, Mini Program row 8 (source only, UNVERIFIED in DevTools), screen-focus ports, consumer pins, fold again, Carthage). One new TODO: the Objective-C test app needs a scene life cycle |
+| SwiftPM gate 5 and the dependents' URL | Closed: CYLTabBarController 1.101.1 and CYLSearchViewController `master` use the `-Swift` mirror `from: "1.4.0"`. README, Usage-iOS and Release now say so |
+| Documents-only CI rule | Confirmed on real runs 47657606012 (skipped, 11 s) and 48042247842 (21 s); 47653173466 ran in full as designed |
+| Scene rotation lines | `scene rotation seen: true, after 0.1 s` in both orders of run 48013895643; 105 / 105 |
+| Android M3 | Already fixed: the script runs the wrapper 8.14.3 |
+| Cross-Platform-API row count | 43 rows, 215 cells, 19 `N/A`, no `TODO` (progress row 12) |
+| Usage-iOS upgrader note | The cancel return value differs from 1.3.0 (compared with the tag's source) |
+| `pod lib lint` | Passed (1.5.2, iOS) |
+| Objective-C app through CocoaPods, `:tag => '1.5.2'` | `pod install`, build, and on iOS 17.5 a green screen (the dealloc block ran). On iOS 27.2 the test app exits: it has no scene life cycle (new TODO) |
+| iOS versions | Example launches on iOS 17.5. iOS 15 runtime unsupported on macOS 27; 16 and 18 not installed |
+| SonarCloud | 18 vulnerabilities triaged: 2 fixed (regex in `Tests/check-no-dependencies.mjs`, `setup-dart` pinned), 13 accepted with reasons, 2 Gradle lock files and 1 owner note open |
+| Local CI on `b55c57e` | 14 of 15 jobs passed (lifecycle Debug and Release, Example, Carthage, Flutter, Android, Node, consumers, SwiftPM). `remote` was stopped by hand after its fetch of this repository from GitHub hung twice (27 min; usually 2 min, the network was slow). The GitHub job "SPM remote consumer" runs the same check |
+
+Still open (owner): protect `master`, 2.0.0 plan, LICENSE line, the shared key space of lifecycle and custom blocks, the section 7 and 8 questions of the 2026-12-01 handoff, Gradle lock files, marking the proxy findings "Safe" in SonarCloud. Devices and Windows: real devices on every platform, HarmonyOS memory level and arm64, Android below 12, React Native iOS memory warning, Rive Loop ON and badge pause (CYLTabBarController screens), HarmonyOS lock files and `Free-RAM.ps1` (sent to the Windows session).
 
 ### DONE: free RAM on macOS again, add Strata (2026-12-08, branch `chore/free-ram-strata`)
 
