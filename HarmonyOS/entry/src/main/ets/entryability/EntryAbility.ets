@@ -2,7 +2,7 @@ import { AbilityConstant, Configuration, ConfigurationConstant, UIAbility, Want 
 import { BusinessError } from '@kit.BasicServicesKit';
 import { window } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { applicationDidBecomeActive } from 'cyldeallocblockexecutor';
+import { applicationDidBecomeActive } from 'cyl-dealloc-block-executor';
 
 export default class EntryAbility extends UIAbility {
   static win: window.Window | undefined = undefined;

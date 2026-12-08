@@ -6,6 +6,6 @@
   "author": "ChenYilong",
   "license": "MIT",
   "dependencies": {
-    "cyldeallocblockexecutor": "file:../cyldeallocblockexecutor"
+    "cyl-dealloc-block-executor": "file:../cyldeallocblockexecutor"
   }
 }

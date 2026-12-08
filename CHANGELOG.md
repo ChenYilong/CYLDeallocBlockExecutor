@@ -1,0 +1,21 @@
+# Changelog
+
+## Package names (owner's order 2026-12-08, release after 1.5.1)
+
+Package names are uniform across the ChenYilong libraries: the base is the iOS pod name, "cyl" prepended if missing. Registries cannot rename a package, so the new names are published as new packages and the old ones are deprecated. Only names changed; no code changed.
+
+| Registry | Old name | New name |
+| :-- | :-- | :-- |
+| npm (React Native) | `cyl-dealloc-block-executor` (1.5.0, 1.5.1) | `cyl-dealloc-block-executor-react-native` |
+| ohpm (HarmonyOS) | `cyldeallocblockexecutor` (never published) | `cyl-dealloc-block-executor` |
+
+Unchanged: pub.dev `cyl_dealloc_block_executor`, Maven `io.github.chenyilong:cyl-dealloc-block-executor-core` and `-android`, npm `cyl-dealloc-block-executor-miniprogram` and `-harmonyos`.
+
+Migration:
+
+- React Native: `npm uninstall cyl-dealloc-block-executor && npm install cyl-dealloc-block-executor-react-native`, and change every import from `'cyl-dealloc-block-executor'` to `'cyl-dealloc-block-executor-react-native'`. The old package gets `npm deprecate cyl-dealloc-block-executor "Renamed to cyl-dealloc-block-executor-react-native"`.
+- HarmonyOS: a project that vendors the module `cyldeallocblockexecutor` changes its `oh-package.json5` dependency key and its `.ets` import specifier from `cyldeallocblockexecutor` to `cyl-dealloc-block-executor`; the module folder and `module.json5` name stay `cyldeallocblockexecutor`.
+
+## 1.5.1, 1.5.0
+
+See the GitHub releases.

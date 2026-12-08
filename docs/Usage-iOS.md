@@ -13,7 +13,7 @@ Reference / 参考: [Lifecycle-Callbacks.md](Lifecycle-Callbacks.md) (design / �
 
 ```swift
 // Swift Package Manager, in Package.swift
-.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.5.1")
+.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.5.2")
 // and in the target
 .product(name: "CYLDeallocBlockExecutor", package: "CYLDeallocBlockExecutor")
 ```
