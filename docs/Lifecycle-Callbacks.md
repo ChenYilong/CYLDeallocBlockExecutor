@@ -1410,6 +1410,8 @@ Acceptance (100, pass 60): the failing runs' logs read and the failing lines quo
 
 **To read from CI:** the four `INFO scene rotation seen` lines (two launches, debug and release). Above 2 s confirms the slow rotation directly; all fast means the fix is consistent with the cause but does not prove it. run (30).
 
+Update (2026-12-09): read from three green `master` runs; see the task log of 2026-12-09 below.
+
 Status: TODO.
 
 ## Design (reviewed by the advisor, 2026-11-22)
@@ -2283,7 +2285,7 @@ Repair: fix the secrets, then Actions > Publish platforms > Run workflow with ta
 
 ## Task log: package-name consistency (2026-12-08)
 
-Status: **IN PROGRESS** (package names changed; acceptance and publishing pending). Branch `chore/package-names`, version 1.5.2.
+Status: **DONE in the code** (PR #67 merged as `bcb07a6`, tag 1.5.2 in both repositories, GitHub Release 1.5.2). Open (owner): approve `Publish platforms 1.5.2` (run 47984611802, waiting in the environment `release` on 2026-12-09); the first publish of `cyl-dealloc-block-executor-react-native` (not on npm yet); `npm deprecate cyl-dealloc-block-executor`; HarmonyOS on ohpm by hand. Not verified: the fresh React Native app on Android (NDK link failure on this machine, also without this package), ohpm accepting the hyphenated name.
 
 Prompt (verbatim, owner, abridged to the rules for this repository):
 
@@ -2292,3 +2294,15 @@ Prompt (verbatim, owner, abridged to the rules for this repository):
 Confirmed first: `ReactNative/package.json` has the peer dependency `react-native` (optional) and the sources under `src/`, so `cyl-dealloc-block-executor` was the React Native package.
 
 Changed (names only): `ReactNative/package.json` name; `HarmonyOS/cyldeallocblockexecutor/oh-package.json5` name; the example's dependency key in `HarmonyOS/entry/oh-package.json5` and its lock file; the two `.ets` import specifiers; `scripts/publish-platforms.sh` (default npm name); `docs/Usage-ReactNative.md`, `docs/Publishing-Platforms.md`; a new `CHANGELOG.md` with the migration note; version 1.5.2 by `scripts/release.sh bump`. Not changed: the module folder, the module name in `build-profile.json5` and `module.json5`, `tsconfig.json` and `package.json` paths, the HAR file name (named after the module).
+
+## Task log: finish the open TODOs of docs/ on Windows (2026-12-09)
+
+Status: **DONE** for what this machine can run. Results: [Test-Handoff.md](Test-Handoff.md), "Windows results (Windows 11, 2026-12-09)".
+
+Prompt (verbatim, owner): "遍历寻找docs目录里的所有文档，找到todo，继续完成todo". In English: go through every document under docs/, find the TODOs and go on with them.
+
+Sweep: every `Status: TODO` entry in this file up to 2026-12-07 already has a later DONE result or update, except the merge of five Android search libraries (blocked on owner decisions, unchanged). Still open were the Windows rows of the test batch of 2026-12-06 (1, 2, 3, 8, 9, 13), the `INFO scene rotation seen` lines (entry of 2026-12-02), and the status of the package-name entry.
+
+- Rows 2, 8 and 13 pass; rows 1 and 9 pass for Android (and Flutter in row 1); row 3 is blocked because the HarmonyOS emulator cannot start with about 4 GB free on C:. React Native, HarmonyOS and Mini Program parts of row 1, and React Native in row 9 (finding F12), were not run.
+- Scene rotation (entry of 2026-12-02): CI runs 47983978734, 48013150174 and 48013895643 on `master` print 12 `INFO scene rotation seen: true` lines, all after 0.1 or 0.2 s, from portrait (1) to landscape (3). All fast: consistent with the slow-rotation cause, not a proof of it. No failure of the two tests in these runs.
+- Package-name entry: status updated (code done; publishing waits for the owner).

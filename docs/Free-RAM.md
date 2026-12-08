@@ -166,6 +166,7 @@ The script asks the emulator to quit, force-stops its process tree, restarts the
 | Cleanup run on the shared lock, without `-Force`, lock free | Closed WeChat DevTools (7 processes), stopped 3 Gradle / Kotlin processes, restarted Explorer, restarted the HarmonyOS emulator (PID 28316 to 33460), released the lock; free RAM 34 GB to 43.5 GB. The Android restart **failed**: the old emulator still held the log file, so the new one did not start. Fixed afterwards |
 | Android restart after that fix, run 1: no emulator running | Booted |
 | Run 2: restart the emulator that run 1 started, with `adb shell` attached | The shell ended, no old process survived, `sys.boot_completed` was 1, the lock was released |
+| Root `Free-RAM.ps1`, real run on `master` `5a4e1f9` (2026-12-09), lock free, without `-Force`, after the two sessions that were busy answered "go" | Dry run first, then `-Yes`: stopped 9 Gradle / Kotlin processes, shut down the Android emulators `CYL_Second_API_37` and `Medium_Phone_API_37.0`, restarted Explorer, released the lock; free RAM 21.9 GB to 42.1 GB. One warning ("PID 14192 could not be terminated", the emulator's `qemu` child); 5 seconds later no emulator process was left. The HarmonyOS emulator was not running (C: was too full to start it). No emulator restarted (none was asked for) |
 
 The restart cases from the stale lock to the HarmonyOS `hdc shell` case used a separate test lock (`-LockPath`), so the shared lock of a working session was not changed. The cleanup run and the two runs after the fix used the shared lock while it was free.
 

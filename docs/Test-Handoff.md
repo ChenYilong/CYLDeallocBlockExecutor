@@ -247,6 +247,21 @@ Run by the Mac session in fresh APFS worktrees. The branch heads had moved since
 
 Notes: row 11's second run also prints the final "Mirror master is at" line after the concurrent-run message; that is harmless. `fix/example-default-glass` and `feat/spm-split-example` had both moved on from the SHAs in the table above.
 
+### Windows results (Windows 11, 2026-12-09)
+
+Run by the Windows session on `master` `5a4e1f9` (every branch named in the rows is merged). Android emulator `emulator-5556` (Medium Phone, API 37). Each emulator check sets `adb shell log` markers between the steps, so each event can be placed against its step.
+
+| # | Result | Evidence |
+| :-- | :-- | :-- |
+| 1 | **PASS** for Android and Flutter; React Native, HarmonyOS and Mini Program **not run** | Android example: launch, then Home and return twice: `appDidBecomeActiveOnScreen` once after each return, none at launch. A tap on the fourth button (outside the owner, the first button) logged `didTouchOutside`; a tap on the owner did not. Flutter example: the same two returns gave one `appDidBecomeActiveOnScreen` each, none at launch. A tap on the app bar logged `didTouchOutside`; a tap on a list row (the owner) did not. |
+| 2 | **PASS** | Copy of `HarmonyOS/` (the script `build-har.sh` is macOS only: `rsync` and DevEco paths), `ohpm install --all`, then hvigor `assembleHar` for `cyldeallocblockexecutor` and `assembleHap` for `entry`: both `BUILD SUCCESSFUL`, no ArkTS error. New warning since the 1.5.2 rename: `Missing module info for local modules 'cyl-dealloc-block-executor'` (the package name is no longer the module name). `ohpm install` left both `oh-package-lock.json5` files unchanged. |
+| 3 | **Blocked** | The Mate 70 Pro emulator does not start: its `Emulator.log` says "No enough space to start Emulator" (C: had about 4 GB free). |
+| 8 | **PASS** | `flutter test`: 50 passed; `flutter analyze`: no issues (Flutter 3.50.0). On the emulator, the `replace` button gave `willMoveToParent`, `didMoveToParent`, `viewWillDisappear`, `viewDidDisappear`, `didLeaveScreen`, teardown, and no `viewDidAppear` after `viewDidDisappear`. |
+| 9 | **PASS** for the Android binding; React Native **not run** | Android example, fresh process, after Home: no `didReceiveMemoryWarning` after `RUNNING_LOW`, one after `RUNNING_CRITICAL`. Same in 3 runs with markers, with Home pressed 10 s and 3 s after launch. A first run without markers showed two warnings; it was not reproduced, and with no markers its cause is unknown. F12 is still open: the React Native example was not built (a fresh React Native app failed to link on this machine's NDK on 2026-12-08). |
+| 13 | **PASS** | `cd HarmonyOS && npm test`: 53 / 53 on Node 22.23.5. With a temporary test (deleted afterwards), the fake `off` fails with "off('noSuchEvent') without a matching on()" for a name that was never registered. |
+
+The first Flutter launch after a force-stop took about 20 s on this emulator before the first event. The checks above waited for it.
+
 ### Blocked or skipped (not in the batch)
 
 - Android U2 (`LifecycleRegistry.of` scans every registry): a performance question; measure first.
