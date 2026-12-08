@@ -4,7 +4,7 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
-### TODO: read the memory tag files in full before memory operations; a default claude-mem check; record the device-name fix (2026-12-09, branch `docs/continue-todos`)
+### DONE: read the memory tag files in full before memory operations; a default claude-mem check; record the device-name fix (2026-12-09, branch `docs/continue-todos`)
 
 **Prompt (verbatim).** 其他session报错UserPromptSubmit says: claude-mem worker unreachable for 6 consecutive hooks — memory features are degraded, but your prompts are not blocked. Run npx claude-mem restart; if it keeps failing, run npx claude-mem doctor.
 检查claude-mem运行状态
@@ -20,7 +20,15 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 3. Run the default check once and record the result, redacted.
 4. Privacy (public repository): no host name, device ID, local path, port or token; scan the staged diff with the patterns of `docs/learn-codebase/README.md` 4.2 and 4.3.
 
-Status: TODO.
+Status: DONE (2026-12-09).
+
+| Item | Result |
+| :-- | :-- |
+| claude-mem state | Healthy: `/api/health` ok and initialized, under 10 ms; sync `lastError` empty, mutations, prompts and summaries drained to 0, observations still uploading; Bun on `PATH`; no new spawn failure since 2026-12-06. The other session's "unreachable" is not explained by the logs: the worker restart of the device-name fix and its start-up, or a busy worker (about 60 % CPU while uploading). No restart, no marker deleted |
+| Classification | A `memory` rule. AGENTS.md would pass 200 lines with the fix record, so the record and the check went into a new `docs/instructions/memory.md`; AGENTS.md got two bullets and a References row, `instructions.md` one line, a new skill `cyl-memory` |
+| Run once in this task | Read in full before the work: the `memory` section of AGENTS.md and `docs/learn-codebase/README.md` (245 lines) |
+| Default check | `scripts/check-claude-mem.py` (Python standard library, macOS and Windows, read-only, prints no name, ID, path or token). Run on this Mac: worker PASS, sync PASS (pending 22,326 to 22,288 in 20 s), device name PASS, device ID PASS, host name WARN (not ASCII), Bun PASS; exit 0. Against a fake settings file with a non-ASCII name and a closed port: three FAIL lines, exit 1 |
+| Fix record | `docs/instructions/memory.md`, section 4: symptom, cause (ISO-8859-1 header values, the host name as default), false leads (iTerm2, the device ID), steps, side effects, lasting risk, the owner's decision to keep the code fix local |
 
 ### DONE: read the example tag files in full before example work; dependents use the `-Swift` mirrors; slim the slow sync (2026-12-09, branch `docs/continue-todos`)
 
