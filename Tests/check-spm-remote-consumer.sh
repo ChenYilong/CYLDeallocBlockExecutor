@@ -57,8 +57,27 @@ final class RemoteConsumerTests: XCTestCase {
 }
 TST
 cd "$WORK"
+# The cold fetch of this repository's full URL hung twice on 2026-12-09 (27 minutes, no output). It cannot use the
+# -Swift mirror, because an unreleased commit exists only here. So each resolve gets CYL_RESOLVE_TIMEOUT seconds
+# (default 600) and one retry with a new clone folder. Plain bash, because a CI runner may have no `timeout`.
+resolve_cold() {
+  rm -rf "$WORK/spm"
+  xcodebuild -resolvePackageDependencies -clonedSourcePackagesDirPath "$WORK/spm" -disablePackageRepositoryCache &
+  local pid=$!
+  ( trap 'kill "$s" 2> /dev/null' TERM; sleep "${CYL_RESOLVE_TIMEOUT:-600}" & s=$!; wait "$s"
+    echo "resolve: no result after ${CYL_RESOLVE_TIMEOUT:-600} s, stopping it" >&2; kill -TERM "$pid" 2> /dev/null ) &
+  local watchdog=$! rc=0
+  wait "$pid" || rc=$?
+  kill -TERM "$watchdog" 2> /dev/null || true
+  wait "$watchdog" 2> /dev/null || true
+  return "$rc"
+}
 START="$(date +%s)"
-xcodebuild -resolvePackageDependencies -clonedSourcePackagesDirPath "$WORK/spm" -disablePackageRepositoryCache
+if ! resolve_cold; then
+  echo "resolve: first attempt failed, retrying once" >&2
+  START="$(date +%s)"
+  resolve_cold
+fi
 echo "Resolved cold in $(( $(date +%s) - START )) s"
 REPO_KB="$(du -sk "$WORK"/spm/repositories/CYLDeallocBlockExecutor-* | awk '{s+=$1} END {print s}')"
 CHECKOUT_KB="$(du -sk "$WORK/spm/checkouts/CYLDeallocBlockExecutor" | awk '{print $1}')"

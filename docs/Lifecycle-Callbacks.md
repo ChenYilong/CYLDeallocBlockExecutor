@@ -4,7 +4,7 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
-### TODO: read the example tag files in full before example work; dependents use the `-Swift` mirrors; slim the slow sync (2026-12-09, branch `docs/continue-todos`)
+### DONE: read the example tag files in full before example work; dependents use the `-Swift` mirrors; slim the slow sync (2026-12-09, branch `docs/continue-todos`)
 
 **Prompt (verbatim).** 找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：
 
@@ -17,7 +17,19 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 2. Run once now: read the `example` tag in full (AGENTS.md section, the skill, `instructions.md` lines 60-128); list the `-Swift` mirrors; find every script that fetches a library repository.
 3. Fix only what the evidence shows: the local CI job `remote` (a cold SwiftPM resolve of this repository's full URL) hung twice on 2026-12-09; bound it with a timeout and one retry. Do not change React Native (on CocoaPods by the owner's decision of 2026-12-04).
 
-Status: TODO.
+Status: DONE (2026-12-09).
+
+| Item | Result |
+| :-- | :-- |
+| Classification | An `example` rule. AGENTS.md (161 lines after the change) and `instructions.md` (130) stay under 200, so nothing moved to `docs/instructions/` |
+| Rule: read the tag files first | AGENTS.md `example` section and its References row ("In full, before any example operation"), item 0 of `cyl-example-demo`, a line in "Dependencies" of `instructions.md` |
+| Rule: mirrors, not libraries | Same three files. The five `-Swift` mirrors are listed (from the owner's public repositories, 2026-12-09); the reason cites CYLTabBarController issue #826, comment 7513145974 (703 MB against 2.8 MB) |
+| Run once in this task | Read in full: the AGENTS.md `example` section, `cyl-example-demo/SKILL.md`, `instructions.md` lines 60-128. Then searched every script, port and project file for a fetch of a sibling library |
+| Sync scripts | **No script in this repository fetches a sibling library.** The iOS Example already takes `CYLTabBarController-Swift` (from 1.100.6) and `CollectionViewClassifyMenu-Swift` (from 1.0.1); the other ports use no sibling library; React Native stays on CocoaPods (owner, 2026-12-04). Nothing was switched to a mirror, because nothing used a library repository |
+| The slow fetch | The local CI job `remote` (`Tests/check-spm-remote-consumer.sh`) clones this repository's full URL; it must, because an unreleased commit is not in the mirror (tags only). It hung twice on 2026-12-09 (27 min). Now each cold resolve has `CYL_RESOLVE_TIMEOUT` seconds (default 600) and one retry, in plain bash (no `timeout` on CI runners). shellcheck clean |
+| Test of the limit | A fake `xcodebuild` that hangs: stopped after 2 s, the retry passed. Real run on `c39aa63`: both attempts reached 600 s and the job stopped with "resolve: no result after 600 s" (GitHub served the clone too slowly on this Mac that day); no `git` or `xcodebuild` process was left. The job now fails loudly in 20 minutes instead of hanging |
+
+Still open: the `remote` job's real pass on this Mac waits for a faster GitHub connection (GitHub CI runs the same check).
 
 ### DONE: continue the open TODOs of every document in `docs/` (2026-12-09, branch `docs/continue-todos`)
 
@@ -50,6 +62,8 @@ Status: DONE (2026-12-09, PR #69). The item lines in `docs/todo/20261104` and `d
 | Local CI on `b55c57e` | 14 of 15 jobs passed (lifecycle Debug and Release, Example, Carthage, Flutter, Android, Node, consumers, SwiftPM). `remote` was stopped by hand after its fetch of this repository from GitHub hung twice (27 min; usually 2 min, the network was slow). The GitHub job "SPM remote consumer" runs the same check |
 
 Still open (owner): protect `master`, 2.0.0 plan, LICENSE line, the shared key space of lifecycle and custom blocks, the section 7 and 8 questions of the 2026-12-01 handoff, Gradle lock files, marking the proxy findings "Safe" in SonarCloud. Devices and Windows: real devices on every platform, HarmonyOS memory level and arm64, Android below 12, React Native iOS memory warning, Rive Loop ON and badge pause (CYLTabBarController screens), HarmonyOS lock files and `Free-RAM.ps1` (sent to the Windows session).
+
+Update (2026-12-09, Windows session, on PR #70, branch `win/test-batch-rows`, not merged yet): HarmonyOS lock files: done, unchanged after `ohpm install` (`7f27160`). `Free-RAM.ps1`: done, a real run on the owner's order (`ff40d96`, recorded in `docs/Free-RAM.md` on that branch): dry run first, then `-Yes` without `-Force`; it stopped 9 Gradle daemons and 2 Android emulators, free RAM 21.9 to 42.1 GB. Mini Program round 19 row 8 in WeChat DevTools: still not run; DevTools needs the owner's QR login (automation got `APPID_ERROR`, then "Login is required"; two QR codes expired).
 
 ### DONE: free RAM on macOS again, add Strata (2026-12-08, branch `chore/free-ram-strata`)
 
