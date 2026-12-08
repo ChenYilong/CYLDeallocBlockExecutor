@@ -4,6 +4,24 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
+### TODO: read the memory tag files in full before memory operations; a default claude-mem check; record the device-name fix (2026-12-09, branch `docs/continue-todos`)
+
+**Prompt (verbatim).** 其他session报错UserPromptSubmit says: claude-mem worker unreachable for 6 consecutive hooks — memory features are degraded, but your prompts are not blocked. Run npx claude-mem restart; if it keeps failing, run npx claude-mem doctor.
+检查claude-mem运行状态
+找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：
+
+执行memoey 操作前，必须全文阅读memory 对应的tag文件。再进行memory操作。写到instructions相关文档. 将我们本次的修复作为一个默认的检查项，检查。详细记录修复过程。
+
+**English translation.** Another session reported: "claude-mem worker unreachable for 6 consecutive hooks — memory features are degraded, but your prompts are not blocked. Run npx claude-mem restart; if it keeps failing, run npx claude-mem doctor." Check claude-mem's running state. Find this project's instruction files (root agent / Claude files, `instructions.md`; classify first; if a root file would pass 200 lines, use a fitting file in `docs/instructions/`) and skill files; create a file if none fits; English only; and in this task carry out once: before a memory operation, read the memory tag files in full, then do the memory operation. Write it into the instruction documents. Make this session's fix (the claude-mem cloud sync failure on a non-ASCII device name) a default check, run the check, and record the fix process in detail.
+
+**Plan (advisor).**
+1. Status check, read-only: worker health, sync status, Bun on PATH, logs. No restart, no deleted markers.
+2. Rules: a `memory` bullet and References row in AGENTS.md; the full check and fix record in a new `docs/instructions/memory.md` (AGENTS.md would pass 200 lines); a new skill `cyl-memory`; a line in `instructions.md`. Append only.
+3. Run the default check once and record the result, redacted.
+4. Privacy (public repository): no host name, device ID, local path, port or token; scan the staged diff with the patterns of `docs/learn-codebase/README.md` 4.2 and 4.3.
+
+Status: TODO.
+
 ### DONE: read the example tag files in full before example work; dependents use the `-Swift` mirrors; slim the slow sync (2026-12-09, branch `docs/continue-todos`)
 
 **Prompt (verbatim).** 找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：
