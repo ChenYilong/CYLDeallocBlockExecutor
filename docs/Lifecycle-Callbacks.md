@@ -4,6 +4,21 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
+### TODO: read the example tag files in full before example work; dependents use the `-Swift` mirrors; slim the slow sync (2026-12-09, branch `docs/continue-todos`)
+
+**Prompt (verbatim).** 找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：
+
+执行example 操作前，必须全文阅读example 对应的tag文件。再进行example操作。修复同步脚本：使用镜像 瘦身spm替换cocoapods：否则可能出现以下问题: 同步脚本正在拉取 CYLTabBarController 的源码，仓库大，比较慢，已经跑了十几分钟。我等它完成，脚本结束时会收到通知。你应当在编写example过程中，以及core依赖的子组件中，依赖镜像而非直接使用库本身。在本项目中 镜像库的格式为 库名-Swift ，请在 https://github.com/repos?q=contributed-by%3A%40me++visibility%3Apublic+-Swift  所在仓库中寻找相关镜像库。具体参考评论https://github.com/ChenYilong/CYLTabBarController/issues/826
+
+**English translation.** Find this project's instruction files (the root agent / Claude files and `instructions.md`; first decide where the content below belongs; if a root file would pass 200 lines, put it in a fitting file in `docs/instructions/`) and the skill files; create a file if none fits, so the write succeeds; write in English only; and in this task, carry out the instruction below once: before any example operation, read the example's tag files in full, then do the example work. Fix the sync scripts: use the mirrors, slim SwiftPM instead of CocoaPods; otherwise a sync script fetching the large CYLTabBarController source can run for more than ten minutes. When writing examples, and for the sub-components the core depends on, depend on the mirrors, not on the libraries themselves. In this project a mirror is named `<library name>-Swift`; find them among the owner's public repositories. Reference: CYLTabBarController issue #826, comment 7513145974.
+
+**Plan (advisor).**
+1. Classification: an `example` rule. AGENTS.md has 157 lines, so the rule goes into its `example` section and the References row; the checklist into `.agents/skills/cyl-example-demo/SKILL.md`; the mirror rule into the dependencies section of `instructions.md`. Append only.
+2. Run once now: read the `example` tag in full (AGENTS.md section, the skill, `instructions.md` lines 60-128); list the `-Swift` mirrors; find every script that fetches a library repository.
+3. Fix only what the evidence shows: the local CI job `remote` (a cold SwiftPM resolve of this repository's full URL) hung twice on 2026-12-09; bound it with a timeout and one retry. Do not change React Native (on CocoaPods by the owner's decision of 2026-12-04).
+
+Status: TODO.
+
 ### DONE: continue the open TODOs of every document in `docs/` (2026-12-09, branch `docs/continue-todos`)
 
 **Prompt (verbatim).** 遍历寻找docs目录里的所有文档，找到todo，继续完成todo
