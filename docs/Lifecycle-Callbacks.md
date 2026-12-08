@@ -4,6 +4,21 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
+### TODO: continue the open TODOs of every document in `docs/` (2026-12-09, branch `docs/continue-todos`)
+
+**Prompt (verbatim).** 遍历寻找docs目录里的所有文档，找到todo，继续完成todo
+
+**English translation.** Go through every document in `docs/`, find the TODOs, and go on finishing them.
+
+**Plan (advisor).**
+1. Mark the stale items done, with the date and the evidence: `docs/todo/20261104`, `docs/todo/20261201` (both files). Never delete a line. Task-log `TODO` headings that already have a DONE result below stay as history.
+2. Read-only checks through the GitHub MCP: SwiftPM gate 5 (CYLTabBarController and CYLSearchViewController on one URL and a `from:` version), the documents-only CI rule on real runs, the `INFO scene rotation seen` lines.
+3. Fixes in this repository: Android M3 (`Android/scripts/gradle.sh`, check first), the row count in `Cross-Platform-API.md`, the upgrader note in `Usage-iOS.md`, `pod lib lint`.
+4. One test batch on this Mac: local CI; an Objective-C app through CocoaPods with `:git` and `:tag => '1.5.2'`; folding the tag section again on an own simulator; check which iOS runtimes exist (no downloads without asking).
+5. Owner decisions, real devices and Windows items stay open and are listed.
+
+Status: TODO.
+
 ### DONE: free RAM on macOS again, add Strata (2026-12-08, branch `chore/free-ram-strata`)
 
 **Prompt (verbatim).**
