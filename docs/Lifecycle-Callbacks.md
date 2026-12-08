@@ -26,12 +26,12 @@ Status: DONE (2026-12-09, PR #69). The item lines in `docs/todo/20261104` and `d
 | Documents-only CI rule | Confirmed on real runs 47657606012 (skipped, 11 s) and 48042247842 (21 s); 47653173466 ran in full as designed |
 | Scene rotation lines | `scene rotation seen: true, after 0.1 s` in both orders of run 48013895643; 105 / 105 |
 | Android M3 | Already fixed: the script runs the wrapper 8.14.3 |
-| Cross-Platform-API row count | 43 rows, 215 cells, 19 `N/A`, no `TODO` (progress row 12) |
+| Cross-Platform-API row count | 43 rows, 215 cells, 19 `N/A`, no `TODO` (progress row 12). The 10 screen-focus cells now name their host tests, which passed in local CI on `b55c57e` (Android `ScreenFocusTest` 2 / 2, Flutter, React Native, HarmonyOS, Mini Program) |
 | Usage-iOS upgrader note | The cancel return value differs from 1.3.0 (compared with the tag's source) |
 | `pod lib lint` | Passed (1.5.2, iOS) |
 | Objective-C app through CocoaPods, `:tag => '1.5.2'` | `pod install`, build, and on iOS 17.5 a green screen (the dealloc block ran). On iOS 27.2 the test app exits: it has no scene life cycle (new TODO) |
 | iOS versions | Example launches on iOS 17.5. iOS 15 runtime unsupported on macOS 27; 16 and 18 not installed |
-| SonarCloud | 18 vulnerabilities triaged: 2 fixed (regex in `Tests/check-no-dependencies.mjs`, `setup-dart` pinned), 13 accepted with reasons, 2 Gradle lock files and 1 owner note open |
+| SonarCloud | 18 vulnerabilities triaged: 2 fixed (regex in `Tests/check-no-dependencies.mjs`, `setup-dart` pinned), 14 accepted with reasons (5 of them, the local DevTools proxy, need the owner to mark them "Safe"), 2 open (Gradle lock files, owner decision) |
 | Local CI on `b55c57e` | 14 of 15 jobs passed (lifecycle Debug and Release, Example, Carthage, Flutter, Android, Node, consumers, SwiftPM). `remote` was stopped by hand after its fetch of this repository from GitHub hung twice (27 min; usually 2 min, the network was slow). The GitHub job "SPM remote consumer" runs the same check |
 
 Still open (owner): protect `master`, 2.0.0 plan, LICENSE line, the shared key space of lifecycle and custom blocks, the section 7 and 8 questions of the 2026-12-01 handoff, Gradle lock files, marking the proxy findings "Safe" in SonarCloud. Devices and Windows: real devices on every platform, HarmonyOS memory level and arm64, Android below 12, React Native iOS memory warning, Rive Loop ON and badge pause (CYLTabBarController screens), HarmonyOS lock files and `Free-RAM.ps1` (sent to the Windows session).

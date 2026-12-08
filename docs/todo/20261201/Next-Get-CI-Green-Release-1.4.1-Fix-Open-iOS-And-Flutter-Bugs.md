@@ -167,14 +167,14 @@ No GitHub issue is open. "Source" below means seen in the source code, not repro
 
 | Question | Note |
 | :-- | :-- |
-| Merge #55 and release 1.4.1? | Needed to make `master` green |
-| Main repository URL or mirror URL for dependents? | Documents disagree |
+| Merge #55 and release 1.4.1? | Needed to make `master` green. **Done 2026-12-05:** merged, tagged, released |
+| Main repository URL or mirror URL for dependents? | Documents disagree. **Decided:** the mirror (owner, 2026-12-03); both dependents use it, and the documents agree since PR #69 (2026-12-09) |
 | Keep a 2.0.0 plan? | 1.4.0 already carried a breaking removal |
 | Which checks are required; protect `master`? | Unprotected on 2026-12-04 |
-| Port the two screen-focus events? | Today N/A in the table |
+| Port the two screen-focus events? | Today N/A in the table. **Done 2026-12-05** (pull request 57), host tests on every port |
 | Re-evaluate system-owned views after navigation transitions? | Earlier advice: not yet |
 | Delete merged and superseded branches? | Review section 3 first |
-| Ask CollectionViewClassifyMenu for a per-tag glass API? | May be superseded: the pinned version already has per-tag glass (see `instructions.md`) |
+| Ask CollectionViewClassifyMenu for a per-tag glass API? | May be superseded: the pinned version already has per-tag glass (see `instructions.md`). **Superseded 2026-12-05:** the owner chose the library's default Liquid Glass |
 | Full-screen launch picture on Android and HarmonyOS? | Needs new in-app splash code; not added |
 | Images or a resource bundle in a published package? | Needs owner approval |
 

@@ -297,3 +297,16 @@ Reported by that session from read-only checks; **not re-checked here**. They up
 Update 2026-12-06: "This library by `:path`, committed link `.example-packages/`" is now a folder reference to that link in the Example project; the tab bar reference names the trait `Lottie`, so that builds and `Package.resolved` keep Lottie.
 
 **Correction and fix, T3 Carthage row (2026-12-06, owner's option A).** The row "after it none" above was wrong: the earlier check only searched Carthage's own cache folder. GitHub run 47620540477 (empty snapshot before, four new `SourcePackages` folders of about 920 MB inside `carthage build`) and a local run (192 to 196 folders) showed that Carthage lists every Xcode project it finds (`ProjectLocator.locate`, Carthage 0.40.0; it skips hidden folders, package contents, `Carthage/Checkouts` and submodules) and `xcodebuild -list` resolves each one's packages. Fix: the Example project is now `.examples/CYLDeallocBlockExecutor-Example.xcodeproj` (`projectDirPath = ".."`, so `$(SRCROOT)` is unchanged), TestDemo is `.examples/CYLTabBarControllerTestDemo`, the Objective-C consumer is `Tests/SPMConsumers/.ObjCApp`. Checked on a fresh clone: `carthage build` left every `SourcePackages/workspace-state.json` unchanged (184 folders before and after, none new). Example builds and launches (Lottie loaded, no `Conflicting identity`), TestDemo builds through the project and the workspace, `Tests/check-spm-consumers.sh` passes. Cost: Finder and Xcode's open dialog hide dot folders. Not applied: the `ci.yml` path and the failing Carthage step, which need workflow scope (`docs/todo/20261206/carthage-hidden-projects-ci.patch`); until then GitHub's `SPM + Example build` fails at the old path.
+
+## Update (2026-12-09)
+
+The "Still open" row of the 2026-12-02 update is closed:
+
+| Item | Now |
+| :-- | :-- |
+| Gate 5, every dependent on one URL and a `from:` tag | Done: CYLTabBarController 1.101.1 and CYLSearchViewController `master` require `CYLDeallocBlockExecutor-Swift` `from: "1.4.0"` |
+| Source mirror (C1) | Exists and is tagged with every release (`release.sh tag`); at `1.5.2` a full clone is 140 KB of history and a 116 KB checkout of 11 files |
+| `COCOAPODS_TRUNK_TOKEN` | Not needed: trunk is read-only since 2026-12-02 and the Release workflow no longer publishes to it |
+
+Also checked today: `pod lib lint` passes for 1.5.2, and an Objective-C app with `:tag => '1.5.2'` installs, builds and runs on iOS 17.5 (the dealloc block ran).
+
