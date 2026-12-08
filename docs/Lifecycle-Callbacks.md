@@ -4,6 +4,24 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
+### DONE: free RAM on macOS again, add Strata (2026-12-08, branch `chore/free-ram-strata`)
+
+**Prompt (verbatim).**
+
+全英文处理本任务：在docs文档中找到或者新建文件，名字为全英文释放RAM文档。区分windows和macos章节，如果windows和macos章节已经存在并且含有内容则直接阅读文档执行匹配本机的章节。如果章节内容缺失则将你以下执行的脚本相关放进根目录的脚本文件，名字为全英文释放RAM。要求脚本放根目录，文档是一个给开发者开的如何手动调用刚刚那个提到的脚本。如果一个脚本不够用可以在脚本文件夹创建多个脚本，文档采用相对文件路径链接的方式指出脚本位置：开发者会按照该文档找到脚本手动运行。写完后你自己调试一边脚本运行，重点测试的是在模拟器被占用的情况下依然能强制该模拟器重启。
+
+你记录到该文档的任务是：  
+
+我确定没有模拟器在调试，关闭以下进程，完成后向所有windows 和macos上的session发送消息 模拟器已经重启，如果在等待模拟器来调试可以重新开始模拟器调试：关闭微信小程序和 关闭鸿蒙模拟器 关闭，关闭ReactNative watchman，关闭graddle 关闭obsidian  关闭 strata ，关闭android studio 关闭android模拟器，关闭Chrome 关闭所有finder 窗口。包含baidu关键词的app， 关闭oneDeive，关闭deepl，关闭typeless， 关闭包含 Coplit关键词的app。 关闭jetbrains关键词的app，关闭不活跃的模拟器，不活跃的意思是没有session正在使用模拟器调试。 不活跃的模拟器让他休眠或者关掉。关闭bionic 关闭opencode ，关闭minimax code。关闭textExpander 。调低所有显示器显示亮度接近为全黑。重置模拟器锁。关闭
+llama-server。
+  本次插入的是macos章节 ，关闭CleanMyMac 关闭微信小程序和鸿蒙ide 关闭鸿蒙模拟器 关闭graddle 关闭obsidian 关闭xcode 关闭android studio 关闭android模拟器，关闭Chrome 重启finder 关闭所有finder 窗口。关闭不活跃的模拟器，不活跃的意思是没有session正在使用模拟器调试。重启iOS模拟器，仅保留最多两个模拟器。不活跃的模拟器让他休眠或者关掉. 将多块屏幕均使用镜像方式显示。
+操作系统，降低透明度。隐藏
+iTerm2 终端所有窗口。并保持后台活跃。
+
+**English translation.** Run the macOS chapter of `docs/Free-RAM.md` again. The request now also says "quit Strata", which the script did not do: add Strata (`/Applications/Strata.app`, `strata-desktop`) to the quit list and the document, run the chapter, then tell every Windows and macOS session that the simulators were restarted.
+
+Status: DONE (2026-12-08, PR #68). Strata added to the quit list and the document. `Free-RAM.sh --yes --reset-lock` ran; the result is in the test record of `docs/Free-RAM.md`. One simulator (A228E2AA) was kept, because a `simctl launch --console-pty` process (pid 1532) was attached to it. The restart message was sent to the Windows and macOS sessions.
+
 ### DONE: free RAM on macOS, force-restart a busy simulator (2026-12-08, branch `chore/free-ram-macos`)
 
 **Prompt (verbatim).**
