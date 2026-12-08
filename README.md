@@ -68,6 +68,8 @@ targets: [
 ]
 ```
 
+If your package graph also contains CYLTabBarController or CYLSearchViewController, use the source mirror instead: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git", from: "1.5.2")`, with `package: "CYLDeallocBlockExecutor-Swift"` in the product. Both of them depend on the mirror (CYLTabBarController 1.101.1 and CYLSearchViewController `master`, checked 2026-12-09). One graph must name only one of the two URLs: both URLs together give duplicate targets. The mirror has the same files and tags and downloads about 120 KB instead of about 40 MB.
+
 Example app: open `.examples/CYLDeallocBlockExecutor-Example.xcodeproj` (a hidden folder, so that Carthage does not resolve its packages; in Finder press ⇧⌘. or run `open .examples/CYLDeallocBlockExecutor-Example.xcodeproj`) and run the scheme `CYLDeallocBlockExecutor-Example`.
 
 | 中文 | English |

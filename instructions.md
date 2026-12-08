@@ -16,6 +16,7 @@ Read this file before reading or writing files in this repository. It inherits t
 - `.agents/skills/cyl-ci-wait/SKILL.md`: what to do while you wait for CI: run `Tests/run-local-ci.sh`, fix failures (the `ci-cd` tag of `AGENTS.md`).
 - `.agents/skills/cyl-git/SKILL.md`: read in full before any git operation; git pulls over HTTP/1.1 (the `git` tag of `AGENTS.md`).
 - `docs/Lifecycle-Callbacks.md`: the task log, the API design and the score.
+- `docs/instructions/memory.md`: the full `memory` rule (owner, 2026-12-09): read the memory tag files in full before any claude-mem operation, the default check `scripts/check-claude-mem.py`, and the fix record of the non-ASCII device name. Checklist: `.agents/skills/cyl-memory/SKILL.md`.
 
 ## Working rules
 
@@ -126,3 +127,5 @@ Category: testing. Read this before every simulator run.
 - Owner, 2026-12-04: Flutter's iOS example opts in to Flutter's Swift Package Manager support (`enable-swift-package-manager: true`); React Native stays as it is, on CocoaPods (no SwiftPM path yet). With no native iOS plugin, Flutter adds no package to the Xcode project (checked with Flutter 3.47.9).
 - CocoaPods-to-SwiftPM migration, dependency problems (owner, 2026-12-04): ask the advisor; create a new repository that supports SwiftPM only if needed, that is, when no version of the dependency supports SwiftPM. A tag or release of such a repository stays with the owner (`ask-owner`).
 - The link is committed because `carthage build` and `xcodebuild -list` resolve the project's packages from a plain checkout; without it they fail.
+- **Mirrors, not libraries (owner, 2026-12-09):** examples, and the sub-components the core depends on, use the source mirror `<library name>-Swift` of a sibling library, never the library repository (the owner's public repositories whose name ends in `-Swift`; on 2026-12-09: `CYLTabBarController-Swift`, `CYLDeallocBlockExecutor-Swift`, `CYLSearchViewController-Swift`, `CYLTableViewPlaceHolder-Swift`, `CollectionViewClassifyMenu-Swift`). A mirror holds `Package.swift`, the sources, LICENSE and README only, and gets the same tags as its library. Reason: CYLTabBarController issue #826 (comment 7513145974): a SwiftPM resolve of the library repository downloaded 703 MB, the mirror 2.8 MB. One URL per dependency graph: never the library URL and its mirror together. Sync and test scripts follow the same rule; the only exception is a check of an unreleased commit of this repository (the mirror has tags only), which then needs a timeout (see `Tests/check-spm-remote-consumer.sh`).
+- **Read first (owner, 2026-12-09):** before any example operation, read the `example` section of `AGENTS.md`, the skill `cyl-example-demo` and these example sections in full.

@@ -9,6 +9,7 @@ The same rule is in `instructions.md` ("Example demo: sectioned lists use the Cl
 
 ## Checklist
 
+0. (owner, 2026-12-09) Before any example operation, read this file, the `example` section of `AGENTS.md` and the example sections of `instructions.md` in full. Then start.
 1. Does the screen need sections (grouped rows)? If not, stop; this rule does not apply. Scroll-test lists of the Android, Flutter, React Native, HarmonyOS and Mini Program examples stay as they are.
 2. Build one `CYLTagListView`: one tag per row (main title and icon), one section per group, a title on every section header.
 3. Fold: `defaultVisibleRows = 3` (the example's maximum), the fold control shows "More" / "Less" with its built-in icon.
@@ -52,3 +53,4 @@ The full rule is in `instructions.md` ("Example tag: Liquid Glass first"). When 
 - Owner, 2026-12-04: Flutter's iOS example opts in to Flutter's Swift Package Manager support (`enable-swift-package-manager: true`); React Native stays as it is, on CocoaPods (no SwiftPM path yet). With no native iOS plugin, Flutter adds no package to the Xcode project (checked with Flutter 3.47.9).
 - CocoaPods-to-SwiftPM migration, dependency problems (owner, 2026-12-04): ask the advisor; create a new repository that supports SwiftPM only if needed, that is, when no version of the dependency supports SwiftPM. A tag or release of such a repository stays with the owner (`ask-owner`).
 - The link is committed because `carthage build` and `xcodebuild -list` resolve the project's packages from a plain checkout; without it they fail.
+- (owner, 2026-12-09) Mirrors, not libraries: a sibling library comes from `https://github.com/ChenYilong/<library name>-Swift.git` with a `from:` version, in examples, sync scripts and the core's sub-components. Never the library repository (CYLTabBarController issue #826: 703 MB against 2.8 MB). One URL per dependency graph. Exception: a check of an unreleased commit of this repository, with a timeout.

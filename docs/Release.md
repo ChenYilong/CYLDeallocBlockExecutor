@@ -28,6 +28,8 @@ The Carthage XCFramework (`scripts/release.sh xcframework`, then `gh release upl
 
 The tag is the release: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.5.2")`. Do not move or delete a published tag.
 
+Dependents use the mirror URL `https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git` with `from:` (CYLTabBarController 1.101.1 and CYLSearchViewController `master` do, checked 2026-12-09), so every graph names one URL. That is why a release always tags both repositories (`release.sh tag`). An app that uses only this library may use either URL, but not both.
+
 ## No CocoaPods publishing (2026-12-04)
 
 Trunk is read-only since 2026-12-02 and stays at 1.4.0; the release flow runs no `pod` command. The podspec stays (CocoaPods users take later versions by git tag, and `Tests/check-spm-podspec-parity.sh` compares it); its `s.version` is still the version source.

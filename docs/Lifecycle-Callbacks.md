@@ -4,6 +4,93 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
+### DONE: read the memory tag files in full before memory operations; a default claude-mem check; record the device-name fix (2026-12-09, branch `docs/continue-todos`)
+
+**Prompt (verbatim).** 其他session报错UserPromptSubmit says: claude-mem worker unreachable for 6 consecutive hooks — memory features are degraded, but your prompts are not blocked. Run npx claude-mem restart; if it keeps failing, run npx claude-mem doctor.
+检查claude-mem运行状态
+找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：
+
+执行memoey 操作前，必须全文阅读memory 对应的tag文件。再进行memory操作。写到instructions相关文档. 将我们本次的修复作为一个默认的检查项，检查。详细记录修复过程。
+
+**English translation.** Another session reported: "claude-mem worker unreachable for 6 consecutive hooks — memory features are degraded, but your prompts are not blocked. Run npx claude-mem restart; if it keeps failing, run npx claude-mem doctor." Check claude-mem's running state. Find this project's instruction files (root agent / Claude files, `instructions.md`; classify first; if a root file would pass 200 lines, use a fitting file in `docs/instructions/`) and skill files; create a file if none fits; English only; and in this task carry out once: before a memory operation, read the memory tag files in full, then do the memory operation. Write it into the instruction documents. Make this session's fix (the claude-mem cloud sync failure on a non-ASCII device name) a default check, run the check, and record the fix process in detail.
+
+**Plan (advisor).**
+1. Status check, read-only: worker health, sync status, Bun on PATH, logs. No restart, no deleted markers.
+2. Rules: a `memory` bullet and References row in AGENTS.md; the full check and fix record in a new `docs/instructions/memory.md` (AGENTS.md would pass 200 lines); a new skill `cyl-memory`; a line in `instructions.md`. Append only.
+3. Run the default check once and record the result, redacted.
+4. Privacy (public repository): no host name, device ID, local path, port or token; scan the staged diff with the patterns of `docs/learn-codebase/README.md` 4.2 and 4.3.
+
+Status: DONE (2026-12-09).
+
+| Item | Result |
+| :-- | :-- |
+| claude-mem state | Healthy: `/api/health` ok and initialized, under 10 ms; sync `lastError` empty, mutations, prompts and summaries drained to 0, observations still uploading; Bun on `PATH`; no new spawn failure since 2026-12-06. The other session's "unreachable" is not explained by the logs: the worker restart of the device-name fix and its start-up, or a busy worker (about 60 % CPU while uploading). No restart, no marker deleted |
+| Classification | A `memory` rule. AGENTS.md would pass 200 lines with the fix record, so the record and the check went into a new `docs/instructions/memory.md`; AGENTS.md got two bullets and a References row, `instructions.md` one line, a new skill `cyl-memory` |
+| Run once in this task | Read in full before the work: the `memory` section of AGENTS.md and `docs/learn-codebase/README.md` (245 lines) |
+| Default check | `scripts/check-claude-mem.py` (Python standard library, macOS and Windows, read-only, prints no name, ID, path or token). Run on this Mac: worker PASS, sync PASS (pending 22,326 to 22,288 in 20 s), device name PASS, device ID PASS, host name WARN (not ASCII), Bun PASS; exit 0. Against a fake settings file with a non-ASCII name and a closed port: three FAIL lines, exit 1 |
+| Fix record | `docs/instructions/memory.md`, section 4: symptom, cause (ISO-8859-1 header values, the host name as default), false leads (iTerm2, the device ID), steps, side effects, lasting risk, the owner's decision to keep the code fix local |
+
+### DONE: read the example tag files in full before example work; dependents use the `-Swift` mirrors; slim the slow sync (2026-12-09, branch `docs/continue-todos`)
+
+**Prompt (verbatim).** 找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：
+
+执行example 操作前，必须全文阅读example 对应的tag文件。再进行example操作。修复同步脚本：使用镜像 瘦身spm替换cocoapods：否则可能出现以下问题: 同步脚本正在拉取 CYLTabBarController 的源码，仓库大，比较慢，已经跑了十几分钟。我等它完成，脚本结束时会收到通知。你应当在编写example过程中，以及core依赖的子组件中，依赖镜像而非直接使用库本身。在本项目中 镜像库的格式为 库名-Swift ，请在 https://github.com/repos?q=contributed-by%3A%40me++visibility%3Apublic+-Swift  所在仓库中寻找相关镜像库。具体参考评论https://github.com/ChenYilong/CYLTabBarController/issues/826
+
+**English translation.** Find this project's instruction files (the root agent / Claude files and `instructions.md`; first decide where the content below belongs; if a root file would pass 200 lines, put it in a fitting file in `docs/instructions/`) and the skill files; create a file if none fits, so the write succeeds; write in English only; and in this task, carry out the instruction below once: before any example operation, read the example's tag files in full, then do the example work. Fix the sync scripts: use the mirrors, slim SwiftPM instead of CocoaPods; otherwise a sync script fetching the large CYLTabBarController source can run for more than ten minutes. When writing examples, and for the sub-components the core depends on, depend on the mirrors, not on the libraries themselves. In this project a mirror is named `<library name>-Swift`; find them among the owner's public repositories. Reference: CYLTabBarController issue #826, comment 7513145974.
+
+**Plan (advisor).**
+1. Classification: an `example` rule. AGENTS.md has 157 lines, so the rule goes into its `example` section and the References row; the checklist into `.agents/skills/cyl-example-demo/SKILL.md`; the mirror rule into the dependencies section of `instructions.md`. Append only.
+2. Run once now: read the `example` tag in full (AGENTS.md section, the skill, `instructions.md` lines 60-128); list the `-Swift` mirrors; find every script that fetches a library repository.
+3. Fix only what the evidence shows: the local CI job `remote` (a cold SwiftPM resolve of this repository's full URL) hung twice on 2026-12-09; bound it with a timeout and one retry. Do not change React Native (on CocoaPods by the owner's decision of 2026-12-04).
+
+Status: DONE (2026-12-09).
+
+| Item | Result |
+| :-- | :-- |
+| Classification | An `example` rule. AGENTS.md (161 lines after the change) and `instructions.md` (130) stay under 200, so nothing moved to `docs/instructions/` |
+| Rule: read the tag files first | AGENTS.md `example` section and its References row ("In full, before any example operation"), item 0 of `cyl-example-demo`, a line in "Dependencies" of `instructions.md` |
+| Rule: mirrors, not libraries | Same three files. The five `-Swift` mirrors are listed (from the owner's public repositories, 2026-12-09); the reason cites CYLTabBarController issue #826, comment 7513145974 (703 MB against 2.8 MB) |
+| Run once in this task | Read in full: the AGENTS.md `example` section, `cyl-example-demo/SKILL.md`, `instructions.md` lines 60-128. Then searched every script, port and project file for a fetch of a sibling library |
+| Sync scripts | **No script in this repository fetches a sibling library.** The iOS Example already takes `CYLTabBarController-Swift` (from 1.100.6) and `CollectionViewClassifyMenu-Swift` (from 1.0.1); the other ports use no sibling library; React Native stays on CocoaPods (owner, 2026-12-04). Nothing was switched to a mirror, because nothing used a library repository |
+| The slow fetch | The local CI job `remote` (`Tests/check-spm-remote-consumer.sh`) clones this repository's full URL; it must, because an unreleased commit is not in the mirror (tags only). It hung twice on 2026-12-09 (27 min). Now each cold resolve has `CYL_RESOLVE_TIMEOUT` seconds (default 600) and one retry, in plain bash (no `timeout` on CI runners). shellcheck clean |
+| Test of the limit | A fake `xcodebuild` that hangs: stopped after 2 s, the retry passed. Real run on `c39aa63`: both attempts reached 600 s and the job stopped with "resolve: no result after 600 s" (GitHub served the clone too slowly on this Mac that day); no `git` or `xcodebuild` process was left. The job now fails loudly in 20 minutes instead of hanging |
+
+Still open: the `remote` job's real pass on this Mac waits for a faster GitHub connection (GitHub CI runs the same check).
+
+### DONE: continue the open TODOs of every document in `docs/` (2026-12-09, branch `docs/continue-todos`)
+
+**Prompt (verbatim).** 遍历寻找docs目录里的所有文档，找到todo，继续完成todo
+
+**English translation.** Go through every document in `docs/`, find the TODOs, and go on finishing them.
+
+**Plan (advisor).**
+1. Mark the stale items done, with the date and the evidence: `docs/todo/20261104`, `docs/todo/20261201` (both files). Never delete a line. Task-log `TODO` headings that already have a DONE result below stay as history.
+2. Read-only checks through the GitHub MCP: SwiftPM gate 5 (CYLTabBarController and CYLSearchViewController on one URL and a `from:` version), the documents-only CI rule on real runs, the `INFO scene rotation seen` lines.
+3. Fixes in this repository: Android M3 (`Android/scripts/gradle.sh`, check first), the row count in `Cross-Platform-API.md`, the upgrader note in `Usage-iOS.md`, `pod lib lint`.
+4. One test batch on this Mac: local CI; an Objective-C app through CocoaPods with `:git` and `:tag => '1.5.2'`; folding the tag section again on an own simulator; check which iOS runtimes exist (no downloads without asking).
+5. Owner decisions, real devices and Windows items stay open and are listed.
+
+Status: DONE (2026-12-09, PR #69). The item lines in `docs/todo/20261104` and `docs/todo/20261201` carry the evidence.
+
+| Item | Result |
+| :-- | :-- |
+| Checked off | 26 TODO lines and 3 bug-table rows, each with evidence (among them the merge chain, 1.4.0, PR #28/#31/#32, Windows Free-RAM, Mini Program row 8 (source only, UNVERIFIED in DevTools), screen-focus ports, consumer pins, fold again, Carthage). One new TODO: the Objective-C test app needs a scene life cycle |
+| SwiftPM gate 5 and the dependents' URL | Closed: CYLTabBarController 1.101.1 and CYLSearchViewController `master` use the `-Swift` mirror `from: "1.4.0"`. README, Usage-iOS and Release now say so |
+| Documents-only CI rule | Confirmed on real runs 47657606012 (skipped, 11 s) and 48042247842 (21 s); 47653173466 ran in full as designed |
+| Scene rotation lines | `scene rotation seen: true, after 0.1 s` in both orders of run 48013895643; 105 / 105 |
+| Android M3 | Already fixed: the script runs the wrapper 8.14.3 |
+| Cross-Platform-API row count | 43 rows, 215 cells, 19 `N/A`, no `TODO` (progress row 12). The 10 screen-focus cells now name their host tests, which passed in local CI on `b55c57e` (Android `ScreenFocusTest` 2 / 2, Flutter, React Native, HarmonyOS, Mini Program) |
+| Usage-iOS upgrader note | The cancel return value differs from 1.3.0 (compared with the tag's source) |
+| `pod lib lint` | Passed (1.5.2, iOS) |
+| Objective-C app through CocoaPods, `:tag => '1.5.2'` | `pod install`, build, and on iOS 17.5 a green screen (the dealloc block ran). On iOS 27.2 the test app exits: it has no scene life cycle (new TODO) |
+| iOS versions | Example launches on iOS 17.5. iOS 15 runtime unsupported on macOS 27; 16 and 18 not installed |
+| SonarCloud | 18 vulnerabilities triaged: 2 fixed (regex in `Tests/check-no-dependencies.mjs`, `setup-dart` pinned), 14 accepted with reasons (5 of them, the local DevTools proxy, need the owner to mark them "Safe"), 2 open (Gradle lock files, owner decision) |
+| Local CI on `b55c57e` | 14 of 15 jobs passed (lifecycle Debug and Release, Example, Carthage, Flutter, Android, Node, consumers, SwiftPM). `remote` was stopped by hand after its fetch of this repository from GitHub hung twice (27 min; usually 2 min, the network was slow). The GitHub job "SPM remote consumer" runs the same check |
+
+Still open (owner): protect `master`, 2.0.0 plan, LICENSE line, the shared key space of lifecycle and custom blocks, the section 7 and 8 questions of the 2026-12-01 handoff, Gradle lock files, marking the proxy findings "Safe" in SonarCloud. Devices and Windows: real devices on every platform, HarmonyOS memory level and arm64, Android below 12, React Native iOS memory warning, Rive Loop ON and badge pause (CYLTabBarController screens), HarmonyOS lock files and `Free-RAM.ps1` (sent to the Windows session).
+
+Update (2026-12-09, Windows session, on PR #70, branch `win/test-batch-rows`, not merged yet): HarmonyOS lock files: done, unchanged after `ohpm install` (`7f27160`). `Free-RAM.ps1`: done, a real run on the owner's order (`ff40d96`, recorded in `docs/Free-RAM.md` on that branch): dry run first, then `-Yes` without `-Force`; it stopped 9 Gradle daemons and 2 Android emulators, free RAM 21.9 to 42.1 GB. Mini Program round 19 row 8 in WeChat DevTools: still not run; DevTools needs the owner's QR login (automation got `APPID_ERROR`, then "Login is required"; two QR codes expired).
+
 ### DONE: free RAM on macOS again, add Strata (2026-12-08, branch `chore/free-ram-strata`)
 
 **Prompt (verbatim).**

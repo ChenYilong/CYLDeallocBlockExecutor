@@ -9,6 +9,8 @@ Every rule below has a tag. The final table lists the reference document of each
 - **Before running `/claude-mem:learn-codebase` (or any request to learn or re-read this codebase), read [`docs/learn-codebase/README.md`](docs/learn-codebase/README.md) in full.**
 - It explains where to write the notes, how to configure `CLAUDE_MEM_MEMORY_WATCH_ROOTS` on a new computer, and how to remove private information before committing the notes.
 - This repository is public: never write local paths, user names, e-mail addresses or credentials into the notes.
+- **Read first (owner, 2026-12-09):** before any memory operation (claude-mem worker, settings, cloud sync, watch roots, learn-codebase, memory records or notes), read in full this section, [`docs/instructions/memory.md`](docs/instructions/memory.md) and [`docs/learn-codebase/README.md`](docs/learn-codebase/README.md). Then do the memory operation.
+- **Default check:** run `python3 -I scripts/check-claude-mem.py` at the start of every memory operation and after a claude-mem update (worker, sync, ASCII device name, device ID, host name, Bun). The fix record of 2026-12-09 (sync failed on a non-ASCII device name) is in `memory.md`, section 4; the checklist in [`.agents/skills/cyl-memory/SKILL.md`](.agents/skills/cyl-memory/SKILL.md).
 
 ## Reply greeting (tag: `reply-greeting`)
 
@@ -96,6 +98,10 @@ Owner, 2026-12-02. **Before any git operation, read [`.agents/skills/cyl-git/SKI
 
 **Target names (2026-12-04):** no target of an example project has the name of a target in a Swift package it depends on (name the app target `<Name>-App`). Xcode 26.6 gave both one intermediates folder and failed with `Multiple commands produce`; Xcode 27.2 did not, so a green local build does not clear it. Check after adding or renaming a target or a package.
 
+**Read the tag files first (owner, 2026-12-09):** before any example operation (code, project file, dependency, resource, screenshot or run of an example), read in full this section, [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md) and the example sections of [`instructions.md`](instructions.md) (from "Example demo" to the end of "Dependencies"). Then do the example work.
+
+**Mirrors, not libraries (owner, 2026-12-09):** examples, and the sub-components the core depends on, take a sibling library through its source mirror `<library name>-Swift` (`https://github.com/ChenYilong/<library name>-Swift.git`, a `from:` version), never the library repository itself: a library repository is large and a sync or resolve of it can run for more than ten minutes. The mirrors (2026-12-09): `CYLTabBarController-Swift`, `CYLDeallocBlockExecutor-Swift`, `CYLSearchViewController-Swift`, `CYLTableViewPlaceHolder-Swift`, `CollectionViewClassifyMenu-Swift`. Background: CYLTabBarController issue #826 (703 MB before, 2.8 MB through the mirror). Details: `instructions.md`, "Dependencies".
+
 Added 2026-11-30. For every example that shows a tag list or a CYLTabBar:
 
 - Both show **Liquid Glass first**. A switch in the example changes them to flat and back; every launch starts with glass.
@@ -147,11 +153,12 @@ Owner, 2026-12-02. **Screenshots and other attachments are not committed to this
 | Tag | Reference | When to read it |
 | :-- | :-- | :-- |
 | `memory` | [`docs/learn-codebase/README.md`](docs/learn-codebase/README.md) | Required before running learn-codebase |
+| `memory` | [`docs/instructions/memory.md`](docs/instructions/memory.md), [`.agents/skills/cyl-memory/SKILL.md`](.agents/skills/cyl-memory/SKILL.md) | In full, before any memory operation (with the section above and the learn-codebase guide) |
 | `reply-greeting` | The section above | Every reply |
 | `file-scope` | The section above | Before reading any file |
 | `ask-owner` | The section above | Before ending a turn with a question for the owner |
 | `ci-cd` | [`docs/instructions/ci-cd.md`](docs/instructions/ci-cd.md) | In full, before every CI or CD operation (CI results, workflows, environments, tags, releases, publishing) |
 | `git` | [`.agents/skills/cyl-git/SKILL.md`](.agents/skills/cyl-git/SKILL.md) | In full, before any git operation |
-| `example` | [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md) | Before adding or changing an example screen, its tag list, tab bar or background |
+| `example` | [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md) | In full, before any example operation (with the `example` section above and the example sections of `instructions.md`) |
 | `resources` | [`.agents/skills/cyl-resources/SKILL.md`](.agents/skills/cyl-resources/SKILL.md) | Before adding or changing an image or icon, or adding a port or example |
 | `assets` | The section above | Before adding, loading or checking a screenshot or any other attachment |
