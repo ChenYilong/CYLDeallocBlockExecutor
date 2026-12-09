@@ -6,4 +6,4 @@ const log = require('./log');
 const types = require('./types');
 const controller = require('./controller');
 
-module.exports = Object.assign({}, registry, center, log, types, controller);
+module.exports = Object.assign({}, registry, center, log, types, controller); // NOSONAR: no object spread, the es6 compile of WeChat DevTools does not support it

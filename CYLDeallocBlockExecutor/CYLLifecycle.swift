@@ -322,7 +322,7 @@ extension NSObject {
      *     }
      */
     public func cylPerformLifecycle(_ event: CYLLifecycleEvent, info: CYLLifecycleInfo = CYLLifecycleInfo(),
-                                     callSuper: () -> Void, body: () -> Void = {}) {
+                                     callSuper: () -> Void, body: () -> Void = { /* no work of the override by default */ }) {
         guard let model = cylCallbackModel(create: true) else { return }
         let outermost = !model.isPerforming(event)
         let hooked = self is UIViewController

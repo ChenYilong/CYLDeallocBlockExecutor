@@ -13,7 +13,8 @@ type Sub = { remove(): void } | (() => void) | void;
  * Every source is optional; a missing source leaves its events unfired.
  */
 export interface PlatformSources {
-  platform?: 'ios' | 'android' | string;
+  /** `'ios'`, `'android'` or another `Platform.OS` value. */
+  platform?: string;
   /** `AppState`: `memoryWarning` (iOS only) and `change` (`appDidBecomeActiveOnScreen`). */
   appState?: {
     currentState?: string | null;
@@ -107,7 +108,7 @@ const mounted = new Set<{ rootTouchStart(event?: TouchStart): void }>();
  * touch hears `didTouchOutside` (the owner's handler runs first: touch events bubble from the touched view to the root).
  */
 export function dispatchTouchStart(event?: TouchStart): void {
-  for (const controller of [...mounted]) controller.rootTouchStart(event);
+  for (const controller of [...mounted]) controller.rootTouchStart(event); // NOSONAR: a snapshot, a callback may add or remove entries during the loop
 }
 
 export class LifecycleController<T extends object> {
@@ -294,32 +295,34 @@ export class LifecycleController<T extends object> {
     }
   }
 
+  private subscribeAppState(appState: NonNullable<PlatformSources['appState']>): void {
+    this.lastAppState = appState.currentState ?? 'active';
+    // Not yet active on a cold start: that first `active` is the launch, not a return.
+    this.hasBeenActive = this.lastAppState === 'active';
+    this.removers.set(
+      'active',
+      toRemove(
+        appState.addEventListener('change', (state) => {
+          const was = this.lastAppState;
+          this.lastAppState = state;
+          if (state !== 'active' || was === 'active') return;
+          const isReturn = this.hasBeenActive;
+          this.hasBeenActive = true;
+          if (isReturn && this.onScreen) this.around('appDidBecomeActiveOnScreen');
+        }),
+      ),
+    );
+    // "On screen" follows the appear events, so listen to the navigation too.
+    this.subscribeFor('viewDidAppear');
+  }
+
   private subscribeFor(event: LifecycleEvent): void {
     const name = LifecycleController.eventSource[event];
     if (!name || !this.attached || this.detached || this.removers.has(name)) return;
     const s = this.sources;
     switch (name) {
       case 'active':
-        if (s.appState) {
-          this.lastAppState = s.appState.currentState ?? 'active';
-          // Not yet active on a cold start: that first `active` is the launch, not a return.
-          this.hasBeenActive = this.lastAppState === 'active';
-          this.removers.set(
-            name,
-            toRemove(
-              s.appState.addEventListener('change', (state) => {
-                const was = this.lastAppState;
-                this.lastAppState = state;
-                if (state !== 'active' || was === 'active') return;
-                const isReturn = this.hasBeenActive;
-                this.hasBeenActive = true;
-                if (isReturn && this.onScreen) this.around('appDidBecomeActiveOnScreen');
-              }),
-            ),
-          );
-          // "On screen" follows the appear events, so listen to the navigation too.
-          this.subscribeFor('viewDidAppear');
-        }
+        if (s.appState) this.subscribeAppState(s.appState);
         break;
       case 'navigation':
         if (s.navigation) this.subscribeNavigation(s.navigation);
@@ -394,7 +397,7 @@ export class LifecycleController<T extends object> {
 
   private dimensionsChanged(w: { width: number; height: number; fontScale?: number }): void {
     const size = { width: w.width, height: w.height };
-    if (!this.lastSize || this.lastSize.width !== size.width || this.lastSize.height !== size.height) {
+    if (this.lastSize?.width !== size.width || this.lastSize?.height !== size.height) {
       this.lastSize = size;
       this.around('viewWillTransition', { size });
     }

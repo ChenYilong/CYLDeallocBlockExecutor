@@ -37,7 +37,7 @@ export class LifecycleCenter {
 
   /** True while any observed scroll source is dragging or decelerating. */
   static get isUserScrolling(): boolean {
-    for (const ref of [...LifecycleCenter.scrolling]) {
+    for (const ref of [...LifecycleCenter.scrolling]) { // NOSONAR: a snapshot, a callback may add or remove entries during the loop
       if (ref.deref() === undefined) LifecycleCenter.scrolling.delete(ref);
     }
     return LifecycleCenter.scrolling.size > 0;
@@ -115,7 +115,7 @@ export class LifecycleCenter {
   static dispatchDealloc(description: string): void {
     const info: LifecycleInfo = { event: null, timing: 'end', isDealloc: true };
     LifecycleLog.log(() => `dealloc ${description}`);
-    for (const o of [...LifecycleCenter.deallocObservers]) o.callback(description, info);
+    for (const o of [...LifecycleCenter.deallocObservers]) o.callback(description, info); // NOSONAR: a snapshot, a callback may add or remove entries during the loop
   }
 
   /** For tests: removes every observer and forgets the scroll state. */
@@ -141,7 +141,7 @@ export class LifecycleCenter {
   static dispatch(owner: object, event: LifecycleEvent | null, custom: string | undefined, timing: LifecycleTiming, info: LifecycleInfo): void {
     if (event === 'scrollWillBeginDragging') LifecycleCenter.scrolling.add(new WeakRef(owner));
     if (event === 'scrollDidEndScrolling') {
-      for (const ref of [...LifecycleCenter.scrolling]) {
+      for (const ref of [...LifecycleCenter.scrolling]) { // NOSONAR: a snapshot, a callback may add or remove entries during the loop
         const o = ref.deref();
         if (o === undefined || o === owner) LifecycleCenter.scrolling.delete(ref);
       }

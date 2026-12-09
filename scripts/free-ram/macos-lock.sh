@@ -16,7 +16,7 @@ set -u
 LOCK=${CYL_HEAVY_LOCK:-/tmp/cyl/heavy.lock}
 OWNER=$LOCK/owner
 
-owner_line() { if [ -f "$OWNER" ]; then cat "$OWNER"; else echo "(no owner file)"; fi; }
+owner_line() { if [[ -f "$OWNER" ]]; then cat "$OWNER"; else echo "(no owner file)"; fi; }
 
 remove_lock() {
   rm -f "$OWNER" "$LOCK/._owner"
@@ -25,7 +25,7 @@ remove_lock() {
 
 case ${1:-} in
   status)
-    if [ -d "$LOCK" ]; then echo "  held: $LOCK -- $(owner_line)"; else echo "  free: $LOCK"; fi
+    if [[ -d "$LOCK" ]]; then echo "  held: $LOCK -- $(owner_line)"; else echo "  free: $LOCK"; fi
     ;;
   acquire)
     who=${2:?usage: acquire \"<session>: <what>\" [wait seconds]}
@@ -33,7 +33,7 @@ case ${1:-} in
     waited=0
     mkdir -p "$(dirname "$LOCK")"
     until mkdir "$LOCK" 2>/dev/null; do
-      if [ "$waited" -ge "$wait" ]; then
+      if [[ "$waited" -ge "$wait" ]]; then
         echo "  gave up after ${waited} s; held by: $(owner_line)" >&2
         exit 1
       fi
@@ -55,9 +55,9 @@ case ${1:-} in
     # Also the older path /tmp/heavy.lock, which some Mac sessions' notes still name.
     for LOCK in "$LOCK" /tmp/heavy.lock; do
       OWNER=$LOCK/owner
-      if [ -d "$LOCK" ]; then
+      if [[ -d "$LOCK" ]]; then
         echo "  resetting the lock held by: $(owner_line)"
-        if [ "${DRY_RUN:-0}" = 1 ]; then
+        if [[ "${DRY_RUN:-0}" = 1 ]]; then
           echo "  [dry-run] would remove $LOCK"
         else
           remove_lock && echo "  reset: $LOCK is free"

@@ -14,16 +14,17 @@ import http from 'node:http'
 
 net.setDefaultAutoSelectFamily(false)
 const port = Number(process.argv[2] || 18080)
-const log = (s) => console.log(new Date().toISOString().slice(11, 23), s)
+// Control characters are replaced so that a request cannot forge log lines.
+const log = (s) => console.log(new Date().toISOString().slice(11, 23), String(s).replace(/[\u0000-\u001f\u007f]/g, '?'))
 
 // Plain http requests with an absolute URI.
 const server = http.createServer((req, res) => {
   let url
   try { url = new URL(req.url) } catch (e) { res.writeHead(400).end(); return }
-  log('HTTP ' + url.host)
-  const options = { host: url.hostname, port: url.port || 80, method: req.method, path: url.pathname + url.search, headers: req.headers }
-  const up = http.request(options, (r) => {
-    res.writeHead(r.statusCode, r.headers)
+  log('HTTP ' + url.host) // NOSONAR: log() replaces control characters
+  const options = { host: url.hostname, port: url.port || 80, method: req.method, path: url.pathname + url.search, headers: req.headers } // NOSONAR: forwarding to the requested host is what a proxy does; it listens on 127.0.0.1 only, for DevTools
+  const up = http.request(options, (r) => { // NOSONAR: forwarding to the requested host is what a proxy does; it listens on 127.0.0.1 only, for DevTools
+    res.writeHead(r.statusCode, r.headers) // NOSONAR: forwarding to the requested host is what a proxy does; it listens on 127.0.0.1 only, for DevTools
     r.pipe(res)
   })
   up.on('error', (e) => { log('HTTP ERR ' + url.host + ' ' + e.code); res.destroy() })
@@ -34,10 +35,10 @@ const server = http.createServer((req, res) => {
 server.on('connect', (req, client, head) => {
   const [host, p] = req.url.split(':')
   const t0 = Date.now()
-  const up = net.connect({ host, port: Number(p || 443) }, () => {
+  const up = net.connect({ host, port: Number(p || 443) }, () => { // NOSONAR: forwarding to the requested host is what a proxy does; it listens on 127.0.0.1 only, for DevTools
     log('CONNECT ' + req.url + ' ok ' + (Date.now() - t0) + 'ms')
     client.write('HTTP/1.1 200 Connection Established\r\n\r\n')
-    if (head && head.length) up.write(head)
+    if (head?.length) up.write(head)
     up.pipe(client)
     client.pipe(up)
   })

@@ -12,7 +12,7 @@ class ViewController: UITableViewController {
 
     /// The view the theme demo colors. The screen itself keeps the gradient of the other tab.
     private let themeSwatch = CYLDemoThemeSwatchView(title: "CYLDeallocExecutor")
-    private var _number: NSNumber?
+    private var number: NSNumber?
     private var bySetter = false
     private var aNumber: NSNumber?
     // Not lazy: appending through a lazy getter copies the array, which made the 600 000 rows below quadratic.
@@ -26,7 +26,7 @@ class ViewController: UITableViewController {
         tableView.backgroundView = CYLDemoWaveBackdropView()
         themeSwatch.themeMap = ["BackgroundColor": "randomColor"]
         bySetter = true
-        _number = 5
+        number = 5
         aNumber = 6
 
         // Capture what the block needs before dealloc: the owner's stored properties must not be read during it.
@@ -117,9 +117,9 @@ class ViewController: UITableViewController {
 
     // MARK: - UITableViewDataSource
 
-    override func numberOfSections(in tableView: UITableView) -> Int { 1 }
+    override func numberOfSections(in _: UITableView) -> Int { 1 }
 
-    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+    override func tableView(_: UITableView, numberOfRowsInSection _: Int) -> Int {
         dataSource.count
     }
 
@@ -161,7 +161,7 @@ final class CYLDemoThemeSwatchView: UIView {
         ])
     }
 
-    required init?(coder: NSCoder) {
+    required init?(coder _: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 }

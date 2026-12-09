@@ -27,22 +27,23 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/cyl-publish.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 usage() { sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
-[ -n "$PLATFORM" ] || usage
+[[ -n "$PLATFORM" ]] || usage
 printf '%s' "$VERSION" | grep -E -q '^[0-9]+\.[0-9]+\.[0-9]+$' || usage
 case "$MODE" in dry-run|--publish) ;; *) usage ;; esac
-PUBLISH=false; [ "$MODE" = "--publish" ] && PUBLISH=true
+PUBLISH=false; [[ "$MODE" = "--publish" ]] && PUBLISH=true
 
 # The tag is the release: it must equal s.version and, for an upload, exist on origin (the same gate as the Release workflow).
 if $PUBLISH; then
   sh scripts/release.sh check-tag "$VERSION"
 else
-  [ "$(sh scripts/release.sh version)" = "$VERSION" ] || { echo "error: $VERSION is not s.version ($(sh scripts/release.sh version))" >&2; exit 1; }
+  [[ "$(sh scripts/release.sh version)" = "$VERSION" ]] || { echo "error: $VERSION is not s.version ($(sh scripts/release.sh version))" >&2; exit 1; }
 fi
 
 need_secret() { # name, how to run by hand
-  eval "value=\${$1:-}"
-  if [ -z "$value" ]; then
-    echo "error: the repository secret $1 is not set. Run by hand: $2" >&2
+  local name=$1
+  eval "value=\${$name:-}"
+  if [[ -z "$value" ]]; then
+    echo "error: the repository secret $name is not set. Run by hand: $2" >&2
     exit 1
   fi
 }
@@ -71,6 +72,7 @@ JS
   case "$dir" in
     ReactNative) cp "$ROOT/docs/Usage-ReactNative.md" "$out/README.md" ;;
     MiniProgram) cp "$ROOT/docs/Usage-MiniProgram.md" "$out/README.md" ;;
+    *) ;;
   esac
   echo "$out"
 }
@@ -100,11 +102,11 @@ console.log(`relative imports checked: ${checked}, missing: ${missing}`);
 process.exit(missing ? 1 : 0);
 JS
   $PUBLISH || { echo "dry run: nothing uploaded"; return 0; }
-  if [ -n "${NODE_AUTH_TOKEN:-${NPM_TOKEN:-}}" ]; then
+  if [[ -n "${NODE_AUTH_TOKEN:-${NPM_TOKEN:-}}" ]]; then
     # A token (the first publish, or a fallback). Written to a temporary npmrc, never to the repository.
     printf '//registry.npmjs.org/:_authToken=%s\n' "${NODE_AUTH_TOKEN:-$NPM_TOKEN}" > "$WORK/npmrc"
     (cd "$out" && npm publish --userconfig "$WORK/npmrc" --access public)
-  elif [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+  elif [[ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]]; then
     # GitHub OIDC (npm trusted publishing): needs the permission id-token: write, npm 11.5.1 or later, and NO registry-url in setup-node.
     (cd "$out" && npm publish --access public)
   else
@@ -128,7 +130,7 @@ publish_flutter() {
   (cd "$out" && flutter pub get > /dev/null && flutter pub publish --dry-run)
   $PUBLISH || { echo "dry run: nothing uploaded"; return 0; }
   # pub.dev accepts only a package that exists already (the first version is published by hand) and a GitHub OIDC token.
-  [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ] || { echo "error: pub.dev publishing needs the GitHub OIDC token (workflow with id-token: write). By hand: cd <staged dir> && dart pub publish" >&2; exit 1; }
+  [[ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]] || { echo "error: pub.dev publishing needs the GitHub OIDC token (workflow with id-token: write). By hand: cd <staged dir> && dart pub publish" >&2; exit 1; }
   (cd "$out" && dart pub publish --force)
 }
 
@@ -136,7 +138,7 @@ publish_flutter() {
 publish_android() {
   echo "== Maven Central $MAVEN_GROUP:cyl-dealloc-block-executor-{core,android}:$VERSION"
   local path="${MAVEN_GROUP//./\/}/cyl-dealloc-block-executor-core/$VERSION/cyl-dealloc-block-executor-core-$VERSION.pom"
-  if [ "$(curl -s -o /dev/null -w '%{http_code}' -I "https://repo1.maven.org/maven2/$path")" = "200" ]; then
+  if [[ "$(curl -s -o /dev/null -w '%{http_code}' -I "https://repo1.maven.org/maven2/$path")" = "200" ]]; then
     echo "already published: $MAVEN_GROUP $VERSION"; return 0
   fi
   if $PUBLISH; then
@@ -144,7 +146,8 @@ publish_android() {
     need_secret MAVEN_CENTRAL_PASSWORD "see docs/Publishing-Platforms.md (Maven Central)"
     need_secret SIGNING_KEY "see docs/Publishing-Platforms.md (signing key)"
     need_secret SIGNING_PASSWORD "see docs/Publishing-Platforms.md (signing key)"
-    export ORG_GRADLE_PROJECT_signingInMemoryKey="$SIGNING_KEY" ORG_GRADLE_PROJECT_signingInMemoryKeyPassword="$SIGNING_PASSWORD"
+    # Gradle reads these exact property names (ORG_GRADLE_PROJECT_<property>), so they cannot be ALL_CAPS.
+    export ORG_GRADLE_PROJECT_signingInMemoryKey="$SIGNING_KEY" ORG_GRADLE_PROJECT_signingInMemoryKeyPassword="$SIGNING_PASSWORD" # NOSONAR
   fi
   rm -rf Android/build/central-staging
   (cd Android && VERSION="$VERSION" ./gradlew --console=plain -PmavenGroup="$MAVEN_GROUP" \
@@ -163,7 +166,7 @@ publish_android() {
   for _ in $(seq 1 30); do
     state="$(curl -fsS --request POST --header "Authorization: Bearer $auth" "https://central.sonatype.com/api/v1/publisher/status?id=$deployment")"
     echo "$state" | grep -o '"deploymentState":"[A-Z_]*"' || true
-    case "$state" in *'"FAILED"'*) echo "$state" >&2; exit 1 ;; *'"VALIDATED"'*|*'"PUBLISHING"'*|*'"PUBLISHED"'*) break ;; esac
+    case "$state" in *'"FAILED"'*) echo "$state" >&2; exit 1 ;; *'"VALIDATED"'*|*'"PUBLISHING"'*|*'"PUBLISHED"'*) break ;; *) ;; esac
     sleep 10
   done
 }
@@ -185,6 +188,6 @@ case "$PLATFORM" in
   harmonyos)     harmonyos ;;
   all)           failed=""
                  for p in android react-native mini-program flutter; do bash "$0" "$p" "$VERSION" "$MODE" || failed="$failed $p"; done
-                 [ -z "$failed" ] || { echo "FAILED:$failed" >&2; exit 1; } ;;
+                 [[ -z "$failed" ]] || { echo "FAILED:$failed" >&2; exit 1; } ;;
   *) usage ;;
 esac

@@ -9,6 +9,6 @@ public enum Swift6Consumer {
         object.cylWillDealloc(callback: { _, identifier, info in
             _ = identifier != cylDeallocCallbackIllegalIdentifier && info.isDealloc
         })
-        return viewController.cylAddLifecycleCallback(for: .viewDidLoad) { _, _, _ in }
+        return viewController.cylAddLifecycleCallback(for: .viewDidLoad) { _, _, _ in /* compiling the call is the test */ }
     }
 }

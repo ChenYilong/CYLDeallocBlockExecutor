@@ -9,7 +9,7 @@ import type { Insets } from './types.ts';
 
 /** The real platform sources. Pass `navigation` and `safeAreaInsets` when the screen has them. */
 export function createNativeSources(extra: {
-  navigation?: PlatformSources['navigation'];
+  navigation?: NonNullable<PlatformSources['navigation']>;
   safeAreaInsets?: { get(): Insets; subscribe(listener: (insets: Insets) => void): { remove(): void } | (() => void) };
 } = {}): PlatformSources {
   return {
@@ -35,7 +35,7 @@ export function createNativeSources(extra: {
  */
 export function useLifecycle<T extends object>(
   owner: T,
-  extra?: Parameters<typeof createNativeSources>[0] & { navigationMode?: ControllerOptions['navigation'] },
+  extra?: NonNullable<Parameters<typeof createNativeSources>[0]> & { navigationMode?: ControllerOptions['navigation'] },
 ) {
   const current = useRef<LifecycleController<T> | null>(null);
   const registry = LifecycleRegistry.of(owner);

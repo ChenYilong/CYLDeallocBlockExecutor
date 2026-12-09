@@ -204,7 +204,7 @@ export class LifecycleController<T extends object> {
   /** `onAreaChange(oldValue, newValue)` of the root component. */
   onAreaChange(_old: Rect, area: Rect): void {
     const size = { width: area.width, height: area.height };
-    const resized = !this.lastSize || this.lastSize.width !== size.width || this.lastSize.height !== size.height;
+    const resized = this.lastSize?.width !== size.width || this.lastSize?.height !== size.height;
     this.lastSize = size;
     if (resized) this.around('viewWillTransition', { size });
     this.around('viewDidLayoutSubviews');
@@ -213,7 +213,7 @@ export class LifecycleController<T extends object> {
   /** The window avoid areas changed (system bars, cutout, keyboard excluded). */
   avoidAreaChanged(insets: Insets): void {
     const p = this.lastInsets;
-    if (p && p.top === insets.top && p.left === insets.left && p.bottom === insets.bottom && p.right === insets.right) return;
+    if (p?.top === insets.top && p.left === insets.left && p.bottom === insets.bottom && p.right === insets.right) return;
     this.lastInsets = insets;
     this.around('viewSafeAreaInsetsDidChange', { previousInsets: p });
   }
