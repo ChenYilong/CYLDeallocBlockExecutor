@@ -29,42 +29,46 @@ function Get-Stat([string]$Path) {
 }
 function Test-Link($Item) { $Item.LinkType -in @('Junction', 'SymbolicLink') }
 
-# Move one folder and leave a junction; $Apps are process names that must not be running.
+function Get-FileList([string]$Path) { @(Get-ChildItem -LiteralPath $Path -Recurse -Force -File -ErrorAction SilentlyContinue) }
+
+# Why $Src cannot move now, or $null when it can. $Apps are process names that must not be running.
+function Get-MoveBlocker([string]$Src, [string]$Dst, [string[]]$Apps, [object[]]$Files) {
+    $running = if ($Apps.Count) { @(Get-Process -Name $Apps -ErrorAction SilentlyContinue) } else { @() }
+    if ($running.Count) { return "running: $(($running.ProcessName | Sort-Object -Unique) -join ', ')" }
+    # 0x1000 Offline, 0x400000 RecallOnDataAccess: a cloud-only placeholder; copying it would need OneDrive.
+    $cloud = @($Files | Where-Object { [int]$_.Attributes -band 0x401000 })
+    if ($cloud.Count) { return "$($cloud.Count) cloud-only files; download them in OneDrive first" }
+    if (@(Get-ChildItem -LiteralPath $Src -Recurse -Force -Directory -ErrorAction SilentlyContinue | Where-Object { Test-Link $_ }).Count) { return 'contains a junction or symlink' }
+    if ((Test-Path -LiteralPath $Dst) -and (Get-FileList $Dst).Count) { return "target is not empty: $Dst" }
+    $gb = [Math]::Round((($Files | Measure-Object Length -Sum).Sum) / 1GB, 2)
+    if ($gb -gt (Get-FreeDiskGB $Dst) - 5) { return "not enough space on $($Dst.Substring(0, 2)) for $gb GB" }
+    return $null
+}
+
+# Move one folder and leave a junction. Messages go to the output stream (shown on the console).
 function Move-Folder([string]$Src, [string]$Dst, [string[]]$Apps = @()) {
-    if (-not (Test-Path -LiteralPath $Src)) { Write-Host "  missing: $Src"; return }
+    if (-not (Test-Path -LiteralPath $Src)) { Write-Output "  missing: $Src"; return }
     $item = Get-Item -LiteralPath $Src -Force
     # OneDrive folders are reparse points too (the cloud filter): only a real junction or symlink counts as moved.
-    if (Test-Link $item) { Write-Host "  already moved: $Src -> $($item.Target)"; return }
-    $running = if ($Apps.Count) { @(Get-Process -Name $Apps -ErrorAction SilentlyContinue) } else { @() }
-    if ($running.Count) { Write-Host "  skip (running: $(($running.ProcessName | Sort-Object -Unique) -join ', ')): $Src"; return }
-    $files = @(Get-ChildItem -LiteralPath $Src -Recurse -Force -File -ErrorAction SilentlyContinue)
-    # 0x1000 Offline, 0x400000 RecallOnDataAccess: a cloud-only placeholder; copying it would need OneDrive.
-    $cloud = @($files | Where-Object { [int]$_.Attributes -band 0x401000 })
-    if ($cloud.Count) { Write-Host "  skip ($($cloud.Count) cloud-only files; download them in OneDrive first): $Src"; return }
-    if (@(Get-ChildItem -LiteralPath $Src -Recurse -Force -Directory -ErrorAction SilentlyContinue | Where-Object { Test-Link $_ }).Count) {
-        Write-Host "  skip (contains a junction or symlink): $Src"; return
-    }
-    if ((Test-Path -LiteralPath $Dst) -and @(Get-ChildItem -LiteralPath $Dst -Recurse -Force -File -ErrorAction SilentlyContinue).Count) {
-        Write-Host "  skip (target is not empty): $Dst"; return
-    }
+    if (Test-Link $item) { Write-Output "  already moved: $Src -> $($item.Target)"; return }
+    $files = Get-FileList $Src
+    $blocker = Get-MoveBlocker $Src $Dst $Apps $files
+    if ($blocker) { Write-Output "  skip ($blocker): $Src"; return }
     $gb = [Math]::Round((($files | Measure-Object Length -Sum).Sum) / 1GB, 2)
-    if ($gb -gt (Get-FreeDiskGB $Dst) - 5) { Write-Host "  skip (not enough space on $($Dst.Substring(0, 2)) for $gb GB): $Src"; return }
-    if (-not $Yes) { Write-Host "[dry-run] move $Src ($gb GB) -> $Dst and leave a junction"; return }
+    if (-not $Yes) { Write-Output "[dry-run] move $Src ($gb GB) -> $Dst and leave a junction"; return }
 
-    Write-Host "+ move $Src ($gb GB) -> $Dst"
+    Write-Output "+ move $Src ($gb GB) -> $Dst"
     $before = Get-Stat $Src
     $readOnly = [bool]($item.Attributes -band [IO.FileAttributes]::ReadOnly)
     & robocopy.exe $Src $Dst /E /MOVE /COPY:DAT /DCOPY:DAT /R:1 /W:1 /NFL /NDL /NP /NJH /NJS | Out-Null
-    if ($LASTEXITCODE -ge 8) { Write-Host "  robocopy failed (exit $LASTEXITCODE); check $Src and $Dst by hand"; return }
+    if ($LASTEXITCODE -ge 8) { Write-Output "  robocopy failed (exit $LASTEXITCODE); check $Src and $Dst by hand"; return }
     $after = Get-Stat $Dst
-    if ($before -ne $after) { Write-Host "  MISMATCH: before [$before], on target [$after]; no junction made, check by hand"; return }
-    if (Test-Path -LiteralPath $Src) {
-        if (@(Get-ChildItem -LiteralPath $Src -Recurse -Force -File -ErrorAction SilentlyContinue).Count) { Write-Host "  files left in $Src; no junction made"; return }
-        Remove-Item -LiteralPath $Src -Recurse -Force
-    }
+    if ($before -ne $after) { Write-Output "  MISMATCH: before [$before], on target [$after]; no junction made, check by hand"; return }
+    if ((Test-Path -LiteralPath $Src) -and (Get-FileList $Src).Count) { Write-Output "  files left in $Src; no junction made"; return }
+    if (Test-Path -LiteralPath $Src) { Remove-Item -LiteralPath $Src -Recurse -Force }
     New-Item -ItemType Junction -Path $Src -Target $Dst | Out-Null
     if ($readOnly) { & attrib.exe +r $Src /L | Out-Null } # shell folders such as Downloads keep their look
-    Write-Host "  done [$after]"
+    Write-Output "  done [$after]"
 }
 
 Write-Host "Free disk before: C: $(Get-FreeDiskGB 'C:') GB, $($Dest.Substring(0, 2)) $(Get-FreeDiskGB $Dest) GB"
