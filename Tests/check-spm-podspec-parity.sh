@@ -7,7 +7,8 @@ PKG="$ROOT/Package.swift"
 SPEC="$ROOT/CYLDeallocBlockExecutor.podspec"
 fail=0
 check() { # name, package value, podspec value
-  if [[ "$2" == "$3" ]]; then echo "OK   $1: $2"; else echo "FAIL $1: Package.swift '$2', podspec '$3'" >&2; fail=1; fi
+  local name=$1 package=$2 podspec=$3
+  if [[ "$package" == "$podspec" ]]; then echo "OK   $name: $package"; else echo "FAIL $name: Package.swift '$package', podspec '$podspec'" >&2; fail=1; fi
 }
 pkg_ios="$(sed -n 's/.*\.iOS(\.v\([0-9]*\)).*/\1/p' "$PKG" | head -1)"
 spec_ios="$(sed -n "s/.*s\.platform *= *:ios, *'\([0-9]*\)\(\.[0-9]*\)*'.*/\1/p" "$SPEC" | head -1)"

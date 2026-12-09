@@ -58,7 +58,8 @@ case "mirror", "unmirror":
     let on = arguments.first == "mirror"
     let main = CGMainDisplayID()
     let done = configureMirroring { display in
-        on ? (display == main ? nil : main) : kCGNullDirectDisplay
+        guard on else { return kCGNullDirectDisplay }
+        return display == main ? nil : main
     }
     sleep(2)
     print(done ? "  \(on ? "mirroring" : "separate displays") applied" : "  error: the display configuration was refused")
@@ -76,7 +77,14 @@ case "dim":
         // Some external monitors accept the call but report no brightness: that is not proof they were dimmed.
         let verified = accepted && brightness(display) != nil
         if accepted && !verified { missed += 1 }
-        let note = verified ? "" : accepted ? " -- NOT verified: check the monitor, or use its buttons" : " -- NOT dimmed: use the monitor's buttons"
+        let note: String
+        if verified {
+            note = ""
+        } else if accepted {
+            note = " -- NOT verified: check the monitor, or use its buttons"
+        } else {
+            note = " -- NOT dimmed: use the monitor's buttons"
+        }
         print("  \(describe(display))\(note)")
     }
     if missed > 0 { print("  \(missed) display(s) not confirmed dimmed") }

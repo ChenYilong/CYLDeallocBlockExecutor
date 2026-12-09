@@ -84,11 +84,11 @@ CHECKOUT_KB="$(du -sk "$WORK/spm/checkouts/CYLDeallocBlockExecutor" | awk '{prin
 echo "repositories/ of this package: $((REPO_KB / 1024)) MB; checkouts/: $((CHECKOUT_KB / 1024)) MB"
 xcodebuild build -scheme RemoteConsumer -destination 'generic/platform=iOS Simulator' \
   -clonedSourcePackagesDirPath "$WORK/spm" -derivedDataPath "$WORK/dd"
-if [ -n "$UDID" ]; then
+if [[ -n "$UDID" ]]; then
   xcodebuild test -scheme RemoteConsumer -destination "id=$UDID" \
     -clonedSourcePackagesDirPath "$WORK/spm" -derivedDataPath "$WORK/dd"
 fi
-if [ -n "${CYL_MAX_REPOSITORY_MB:-}" ] && [ $((REPO_KB / 1024)) -gt "$CYL_MAX_REPOSITORY_MB" ]; then
+if [[ -n "${CYL_MAX_REPOSITORY_MB:-}" ]] && [[ $((REPO_KB / 1024)) -gt "$CYL_MAX_REPOSITORY_MB" ]]; then
   echo "FAIL: repositories/ is larger than $CYL_MAX_REPOSITORY_MB MB" >&2
   exit 1
 fi

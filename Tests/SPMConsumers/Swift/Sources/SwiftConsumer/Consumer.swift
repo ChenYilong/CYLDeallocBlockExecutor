@@ -14,6 +14,6 @@ public enum Consumer {
         return ran
     }
     public static func lifecycleApiCompiles(_ viewController: UIViewController) -> UInt {
-        viewController.cylAddLifecycleCallback(for: .viewDidLoad) { _, _, _ in }
+        viewController.cylAddLifecycleCallback(for: .viewDidLoad) { _, _, _ in /* compiling the call is the test */ }
     }
 }

@@ -159,7 +159,7 @@ final class CYLDemoMenuViewController: UIViewController {
     }
 
     /// Tapping a tag does what tapping the old log cell did: toggle the theme, then show the log (the Log tab).
-    private func tapItem(at indexPath: IndexPath) {
+    private func tapItem() {
         bySetter.toggle()
         if bySetter {
             view.themeMap = ["BackgroundColor": "randomColor"]
@@ -219,7 +219,7 @@ extension CYLDemoMenuViewController: CYLMenuDataSource {
         UIImage(systemName: CYLDemoMenuViewController.sections[indexPath.section].items[indexPath.item].symbol)
     }
 
-    func menuItemIsSelectable(at indexPath: IndexPath) -> Bool {
+    func menuItemIsSelectable(at _: IndexPath) -> Bool {
         false
     }
 
@@ -230,11 +230,11 @@ extension CYLDemoMenuViewController: CYLMenuDataSource {
 
 extension CYLDemoMenuViewController: CYLMenuDelegate {
 
-    func menu(_ menu: Any, didSelectItemAt indexPath: IndexPath) {
-        tapItem(at: indexPath)
+    func menu(_: Any, didSelectItemAt _: IndexPath) {
+        tapItem()
     }
 
-    func menu(_ menu: Any, didLongPressItemAt indexPath: IndexPath) {
+    func menu(_: Any, didLongPressItemAt indexPath: IndexPath) {
         showSubtitle(at: indexPath)
     }
 }
@@ -249,7 +249,7 @@ final class CYLDemoSubtitleViewController: UIViewController, UIPopoverPresentati
         super.init(nibName: nil, bundle: nil)
     }
 
-    required init?(coder: NSCoder) {
+    required init?(coder _: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
@@ -274,8 +274,8 @@ final class CYLDemoSubtitleViewController: UIViewController, UIPopoverPresentati
         preferredContentSize = CGSize(width: width, height: height)
     }
 
-    func adaptivePresentationStyle(for controller: UIPresentationController,
-                                   traitCollection: UITraitCollection) -> UIModalPresentationStyle {
+    func adaptivePresentationStyle(for _: UIPresentationController,
+                                   traitCollection _: UITraitCollection) -> UIModalPresentationStyle {
         .none
     }
 }
@@ -322,7 +322,7 @@ final class CYLDemoWaveBackdropView: UIView {
                                                object: nil)
     }
 
-    required init?(coder: NSCoder) {
+    required init?(coder _: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 

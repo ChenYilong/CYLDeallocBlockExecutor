@@ -18,6 +18,7 @@ import urllib.request
 DATA_DIR = os.environ.get("CLAUDE_MEM_DATA_DIR") or os.path.join(os.path.expanduser("~"), ".claude-mem")
 SETTINGS = os.path.join(DATA_DIR, "settings.json")
 results = []
+DEVICE_NAME = "device name"
 
 
 def report(level, name, detail):
@@ -75,11 +76,11 @@ else:
 # 3. The device name must be printable ASCII (HTTP header values; the 2026-12-09 fix).
 name = settings.get("CLAUDE_MEM_CLOUD_SYNC_DEVICE_NAME")
 if name is None:
-    report("PASS", "device name", "not set")
+    report("PASS", DEVICE_NAME, "not set")
 elif printable_ascii(name):
-    report("PASS", "device name", f"printable ASCII ({len(name)} characters)")
+    report("PASS", DEVICE_NAME, f"printable ASCII ({len(name)} characters)")
 else:
-    report("FAIL", "device name", "contains characters outside printable ASCII; fix: docs/instructions/memory.md, section 4")
+    report("FAIL", DEVICE_NAME, "contains characters outside printable ASCII; fix: docs/instructions/memory.md, section 4")
 
 # 4. The device ID is set. Never change, delete or print it.
 device_id = settings.get("CLAUDE_MEM_CLOUD_SYNC_DEVICE_ID")
@@ -93,6 +94,12 @@ report("PASS" if printable_ascii(host) else "WARN", "host name",
 # 6. Bun, which a hook needs to start the worker again.
 bun = shutil.which("bun") or next((p for p in (os.path.join(os.path.expanduser("~"), ".bun", "bin", "bun"),) if os.path.exists(p)), None)
 bun_setting = any(k in settings for k in ("BUN", "BUN_PATH", "BUN_INSTALL"))
-report("PASS" if bun or bun_setting else "WARN", "bun", "found" if bun else ("set in settings" if bun_setting else "not on PATH: a dead worker cannot be started again by a hook"))
+if bun:
+    bun_detail = "found"
+elif bun_setting:
+    bun_detail = "set in settings"
+else:
+    bun_detail = "not on PATH: a dead worker cannot be started again by a hook"
+report("PASS" if bun or bun_setting else "WARN", "bun", bun_detail)
 
 sys.exit(1 if "FAIL" in results else 0)

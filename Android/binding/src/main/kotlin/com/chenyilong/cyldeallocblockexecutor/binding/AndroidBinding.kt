@@ -254,7 +254,7 @@ object AndroidBinding {
             synchronized(AndroidBinding) { activities.remove(activity); controllers.remove(activity) }
         }
 
-        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) { /* no lifecycle event maps to it */ }
     }
 
     private val fragmentCallbacks = object : FragmentManager.FragmentLifecycleCallbacks() {
