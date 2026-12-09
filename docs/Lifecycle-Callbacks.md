@@ -2393,3 +2393,17 @@ Sweep: every `Status: TODO` entry in this file up to 2026-12-07 already has a la
 - Rows 2, 8 and 13 pass; rows 1 and 9 pass for Android (and Flutter in row 1); row 3 is blocked because the HarmonyOS emulator cannot start with about 4 GB free on C:. React Native, HarmonyOS and Mini Program parts of row 1, and React Native in row 9 (finding F12), were not run.
 - Scene rotation (entry of 2026-12-02): CI runs 47983978734, 48013150174 and 48013895643 on `master` print 12 `INFO scene rotation seen: true` lines, all after 0.1 or 0.2 s, from portrait (1) to landscape (3). All fast: consistent with the slow-rotation cause, not a proof of it. No failure of the two tests in these runs.
 - Package-name entry: status updated (code done; publishing waits for the owner).
+
+## Task log: fix the static analysis issues, check with local CI (2026-12-09)
+
+Status: TODO.
+
+Prompt (verbatim, owner): "修复静态分析与ci错误，同步进行local ci验证修复GitHub ci". In English: fix the static analysis and CI errors, and check the fixes with the local CI at the same time, to fix GitHub CI.
+
+Context: GitHub CI on `master` (`24976ad`) and on the open PR #71 is green; the local CI (`Tests/run-local-ci.sh`) passed all 15 jobs on `24976ad` on 2026-12-09. The runs of PR #71 marked "failure" (48068274547, 48068802493) have no failed job: macOS jobs were cancelled after they hung (the remote SPM resolve, now bounded by `CYL_RESOLVE_TIMEOUT`). The quality gate of SonarCloud passes, but 283 issues are open on `master` (9 more in the `-Swift` mirror, which follows the core in the release flow).
+
+Plan:
+
+1. Static code first: fix the issues that are lint or code-quality fixes (shell `[[`, positional parameters, `case` defaults, unused Swift parameters, empty closures with a reason, optional chains, `readonly`, nested ternaries, the Python check script, the Kotlin and TypeScript items) without changing behaviour.
+2. Do not fix, and give the reason: the released 1.3.0 shims (accepted until a major release, `instructions.md`); the PowerShell scripts (PR #71 of the Windows session is open on them; `Write-Output` would change function results); the workflow file (no HTTPS push of workflow files); Gradle version catalogs, lock files and minification (build changes for the owner); Flutter's empty `SceneDelegate` (required by Flutter).
+3. One test batch: the local CI, plus the scripts it does not cover (shellcheck and dry runs of `scripts/free-ram/*.sh` and `scripts/publish-platforms.sh`, `Tests/test-ci-changes.sh`, `node --check`, the Python check, `swiftc -parse`). Then push once and wait for GitHub CI and the SonarCloud pull request analysis.
