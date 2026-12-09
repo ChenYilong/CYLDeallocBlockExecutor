@@ -2441,3 +2441,13 @@ Plan:
 - Builds that no CI job runs, on `ed52445` (2026-12-09): `Android/example` `:example:assembleDebug` (needs `ANDROID_HOME`; the manifest now sets `allowBackup` and `usesCleartextTraffic` to false) and `:binding:testDebugUnitTest` passed; `flutter build apk --debug` in `Flutter/example` passed (manifest, `rootProject.name`, the `clean` task group); `bash HarmonyOS/scripts/build-har.sh` built the HAR with hvigor, so ArkTS accepts the optional chains of `controller.ts`.
 - PowerShell (22 issues): fixed by the Windows session on PR #71 (`f815f76`).
 - Left, with the reason: the released 1.3.0 shims (accepted until a major release); `ci.yml` S8550 (workflow file); Gradle version catalogs, lock files and minification (build changes for the owner); Flutter's empty `SceneDelegate` and the empty `PlainViewController` fixture; the private-framework path of the display script; the Kotlin null check and two complexity warnings in the Android core `LifecycleRegistry.kt` / `LifecycleCenter.kt` (core code, not touched without the owner); the docs probe script. The count of closed issues shows on `master` after the merge: a pull request analysis reports new issues only.
+
+## Task log: local CI dry run and a 3-hour GitHub CI watch (2026-12-10)
+
+Status: TODO (started 2026-12-10, on `master` `97299d8`).
+
+Prompt (verbatim, owner): "dry run Local ci and watch GitHub ci for 3 hours and keep fix it." In English: run the local CI, watch GitHub CI for three hours, and fix any failure.
+
+Context: every recent run of the CI workflow on `master` and on the merged pull requests passed (latest: 48406877968 on `97299d8`). The `master` pushes since `fe1b9ed` changed no code compared with tested heads, so their runs skipped the build jobs (`Tests/ci-changes.sh`).
+
+Plan: run `Tests/run-local-ci.sh 97299d8` (15 jobs); watch every CI run on GitHub for three hours (this branch and any push by another session); fix a failure on a branch, check it with the local CI, push once. Merge is after CI passes on the exact head.
