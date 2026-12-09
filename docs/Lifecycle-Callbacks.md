@@ -2418,7 +2418,7 @@ Update (2026-12-09, SonarCloud): the macOS session reported 22 open SonarCloud i
 
 ## Task log: fix the static analysis issues, check with local CI (2026-12-09)
 
-Status: code **DONE** on PR #72 (`292f111`, `70d06c2`); the GitHub CI watch runs until about 19:30 (result below when it ends); merge is the owner's.
+Status: **DONE**. PR #72 merged as `fe1b9ed` and PR #71 as `1970f83`, each after GitHub CI 12/12 and local CI 15/15 on its head. The 3-hour CI watch found no failures. SonarCloud on `master` (analysis of `1970f83`, 2026-12-09): 283 → 28 open issues, quality gate OK.
 
 Second prompt (verbatim, owner, same day): "修复静态分析与ci错误，同步进行local ci验证修复GitHub ci。监控GitHub ci 三个小时持续修复ci错误". In English: fix the static analysis and CI errors, check with the local CI at the same time; watch GitHub CI for three hours and keep fixing CI errors.
 
