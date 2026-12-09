@@ -230,7 +230,7 @@ extension CYLDemoMenuViewController: CYLMenuDataSource {
 
 extension CYLDemoMenuViewController: CYLMenuDelegate {
 
-    func menu(_: Any, didSelectItemAt indexPath: IndexPath) {
+    func menu(_: Any, didSelectItemAt _: IndexPath) {
         tapItem()
     }
 
