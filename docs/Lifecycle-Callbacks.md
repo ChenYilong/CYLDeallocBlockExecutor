@@ -2394,6 +2394,28 @@ Sweep: every `Status: TODO` entry in this file up to 2026-12-07 already has a la
 - Scene rotation (entry of 2026-12-02): CI runs 47983978734, 48013150174 and 48013895643 on `master` print 12 `INFO scene rotation seen: true` lines, all after 0.1 or 0.2 s, from portrait (1) to landscape (3). All fast: consistent with the slow-rotation cause, not a proof of it. No failure of the two tests in these runs.
 - Package-name entry: status updated (code done; publishing waits for the owner).
 
+## Task log: quit Strata in the Windows free-RAM script (2026-12-09)
+
+Status: **DONE**: dry run, then one real run (see below).
+
+Prompt (verbatim, owner): "检查脚本，需要加入关闭strata 进程的要求". In English: check the script and add quitting the Strata process.
+
+The macOS script already quits Strata (PR #68); the Windows script did not. `scripts/free-ram/free-ram-windows.ps1` now closes Strata, matched by process name (`strata*`) or by its per-user folder (`%USERPROFILE%\Strata`, `strata-desktop.exe`), like the other apps (ask the window to close, then force after 5 seconds). Checked: parses in PowerShell 7 and Windows PowerShell 5.1, still plain ASCII, and the root `Free-RAM.ps1` dry run lists "close Strata (strata-desktop x1)". Not run with `-Yes` at first, because a real run also stops the emulators and Gradle daemons of other sessions.
+
+Real run (same day, on the owner's order "powershell -ExecutionPolicy Bypass -File .\Free-RAM.ps1 -Yes", from this branch, lock free, no `-Force`): "close Strata (strata-desktop x1)"; 3 seconds later no Strata process was left. The same run closed WeChat DevTools (6 processes), shut down the Android emulator `CYL_Second_API_37` (no lock was held for it) and restarted Explorer; free RAM 32.3 GB to 38.5 GB, lock released. The other Windows sessions were told.
+
+## Task log: free disk space on C: in the Windows free-RAM script (2026-12-09)
+
+Status: **DONE**: done by hand first, then scripted; dry runs of the script (see below).
+
+Prompts (verbatim, owner): "移动C盘不重要的chrome缓存，将缓存 download 或者一些 llm bionic app的 模型，从c盘移动到d盘并在c盘重定向到D盘"; "C:\Users\Chen Yilong\OneDrive - AUT University\ 这个文件夹下除了Documents/GitHub 文件夹其他的文件夹都可以移动到D盘" (the owner chose "move to D: and stop syncing"); "将以上该清理disk space 操作放进free ram脚本的windows部分。". In English: move Chrome caches, Downloads and LLM models from C: to D: with a redirect on C:; move every OneDrive folder except Documents\GitHub to D:; put this disk cleanup into the Windows free-RAM script.
+
+New `scripts/free-ram/move-to-d-windows.ps1`, called by `free-ram-windows.ps1 -FreeDisk` (which also quits Ollama and LM Studio) after the apps and Explorer windows are closed; `-OneDrive` adds the OneDrive folders. Each folder goes through `robocopy /MOVE`, a file-count and byte check, then a junction at the old path. Skips running programs, existing links, folders with cloud-only files, non-empty targets and a full target drive. Documented in `docs/Free-RAM.md` with the OneDrive warning (it removes moved folders from the cloud on its next run) and how to undo.
+
+Run by hand before the script existed (C: free 4.4 GB to 236.5 GB; every check matched): `C:\ollama-models` 81.6 GB, `~\.lmstudio` 6.3 GB, Downloads and Chrome's cache folders (about 0.2 GB) to `D:\CMoved`; OneDrive `ai` 133 GB, `AI-SOFTWARE`, `adhd`, `WeChat Files`, `文档`, `Desktop` and empty folders to `D:\OneDrive-moved`. Found on the way: OneDrive's own folders are reparse points, so a first version that tested the reparse attribute skipped them all; the script tests the link type. Not moved: the OneDrive folders that still hold cloud-only files (AUT Class, Pictures, linux, personal and smaller ones), since downloading them needs OneDrive running. Script checks: plain ASCII; dry run of `move-to-d-windows.ps1 -OneDrive` reports every moved folder as "already moved" and the cloud-only ones as skipped; the root `Free-RAM.ps1 -FreeDisk` dry run reaches it. Not run with `-Yes` (everything it would move was already moved).
+
+Update (2026-12-09, SonarCloud): the macOS session reported 22 open SonarCloud issues in the Windows free-RAM scripts (on `master`). Fixed on PR #71: S8677 (Write-Host inside a function) by a `Show-Line` helper in `free-ram-windows.ps1` and `restart-emulator-windows.ps1` (Write-Host, so no text joins a return value, which `Lock-Take` relies on); S8657 by a comment in the empty catch of the Explorer window loop; S3776 by moving the stop phase and the boot wait out of `Restart-Android` (`Stop-OldAndroid`, `Wait-AndroidBoot`) and the boot wait out of `Restart-HarmonyOS` (`Wait-HarmonyBoot`). Checked: Windows PowerShell 5.1 and PowerShell 7 parse all five scripts, plain ASCII, dry runs of `Free-RAM.ps1` and of `restart-emulator-windows.ps1` for Android and HarmonyOS print the same steps as before, wrong arguments still exit 2. A real restart (`-Yes`) was not run: another session held the shared lock and was measuring on both emulators.
+
 ## Task log: fix the static analysis issues, check with local CI (2026-12-09)
 
 Status: code **DONE** on PR #72 (`292f111`, `70d06c2`); the GitHub CI watch runs until about 19:30 (result below when it ends); merge is the owner's.
