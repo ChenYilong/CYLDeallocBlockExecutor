@@ -29,12 +29,15 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
+# Console text only: Write-Host, so it never becomes part of a function's return value.
+function Show-Line([string]$Text) { Write-Host $Text }
+
 function Get-FreeGB { [Math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB, 1) }
 
 function Invoke-Step([string]$What, [scriptblock]$Action) {
-    if (-not $Yes) { Write-Host "[dry-run] $What"; return }
-    Write-Host "+ $What"
-    try { & $Action | Out-Null } catch { Write-Host "  warning: $($_.Exception.Message)" }
+    if (-not $Yes) { Show-Line "[dry-run] $What"; return }
+    Show-Line "+ $What"
+    try { & $Action | Out-Null } catch { Show-Line "  warning: $($_.Exception.Message)" }
 }
 
 # Never stopped, whatever a keyword matches: this script and its parents, terminals, agent sessions,
@@ -55,7 +58,7 @@ function Get-Target([scriptblock]$Match) {
 # Ask windows to close, wait, then force the rest.
 function Close-App([string]$Label, [scriptblock]$Match) {
     $found = Get-Target $Match
-    if ($found.Count -eq 0) { Write-Host "  not running: $Label"; return }
+    if ($found.Count -eq 0) { Show-Line "  not running: $Label"; return }
     $names = ($found | Group-Object ProcessName | ForEach-Object { "$($_.Name) x$($_.Count)" }) -join ', '
     Invoke-Step "close $Label ($names)" {
         $asked = $false
@@ -63,15 +66,15 @@ function Close-App([string]$Label, [scriptblock]$Match) {
         if ($asked) { Start-Sleep -Seconds 5 }
         foreach ($p in (Get-Target $Match)) {
             try { Stop-Process -Id $p.Id -Force -ErrorAction Stop }
-            catch { if (Get-Process -Id $p.Id -ErrorAction SilentlyContinue) { Write-Host "  could not stop $($p.ProcessName) ($($p.Id)): $($_.Exception.Message)" } }
+            catch { if (Get-Process -Id $p.Id -ErrorAction SilentlyContinue) { Show-Line "  could not stop $($p.ProcessName) ($($p.Id)): $($_.Exception.Message)" } }
         }
         Start-Sleep -Seconds 1
         $left = Get-Target $Match
-        if ($left.Count) { Write-Host "  still running: $(($left.ProcessName | Sort-Object -Unique) -join ', ')" }
+        if ($left.Count) { Show-Line "  still running: $(($left.ProcessName | Sort-Object -Unique) -join ', ')" }
     }
 }
 
-Write-Host "Free RAM before: $(Get-FreeGB) GB"
+Show-Line "Free RAM before: $(Get-FreeGB) GB"
 
 # --- Shared emulator lock: take it first, so a waiting session cannot start a build half way through.
 $owner = 'free-ram-windows'
@@ -80,13 +83,13 @@ $lockedByOther = $false
 $tookLock = $false
 if (Test-Path -LiteralPath $LockPath) {
     $held = "$(Get-Content -LiteralPath $lockFile -Raw -ErrorAction SilentlyContinue)".Trim() # empty when there is no owner file
-    Write-Host "Shared lock is held by: $held"
-    if (-not $Force) { $lockedByOther = $true; Write-Host 'Without -Force: emulators, WeChat DevTools, Gradle and the lock are left alone.' }
+    Show-Line "Shared lock is held by: $held"
+    if (-not $Force) { $lockedByOther = $true; Show-Line 'Without -Force: emulators, WeChat DevTools, Gradle and the lock are left alone.' }
 }
 if (-not $lockedByOther) {
-    if (-not $Yes) { Write-Host "[dry-run] reset the shared emulator lock and hold it while this script runs ($LockPath)" }
+    if (-not $Yes) { Show-Line "[dry-run] reset the shared emulator lock and hold it while this script runs ($LockPath)" }
     else {
-        Write-Host "+ reset the shared emulator lock and hold it while this script runs ($LockPath)"
+        Show-Line "+ reset the shared emulator lock and hold it while this script runs ($LockPath)"
         $parent = Split-Path $LockPath
         if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Force $parent | Out-Null }
         try {
@@ -97,7 +100,7 @@ if (-not $lockedByOther) {
         }
         catch {
             $lockedByOther = $true
-            Write-Host "  could not take the lock, treating it as held by another session: $($_.Exception.Message)"
+            Show-Line "  could not take the lock, treating it as held by another session: $($_.Exception.Message)"
         }
     }
 }
@@ -130,7 +133,7 @@ try {
     if ($oneDrive -and $oneDrive.Path) {
         Invoke-Step 'close OneDrive (its own /shutdown command)' { Start-Process -FilePath $oneDrive.Path -ArgumentList '/shutdown'; Start-Sleep -Seconds 6 }
     }
-    else { Write-Host '  not running: OneDrive' }
+    else { Show-Line '  not running: OneDrive' }
 
     if (-not $lockedByOther) {
         # --- WeChat DevTools and the WeChat mini program runtime (the chat app itself stays open).
@@ -145,7 +148,7 @@ try {
                 foreach ($d in $daemons) { Stop-Process -Id $d.ProcessId -Force -ErrorAction SilentlyContinue }
             }
         }
-        else { Write-Host '  not running: Gradle daemons' }
+        else { Show-Line '  not running: Gradle daemons' }
 
         # --- Idle emulators: every running one that -Keep does not name.
         $adb = Join-Path $Sdk 'platform-tools\adb.exe'
@@ -160,10 +163,10 @@ try {
                 if ($line -match '-port\s+(\d+)') { $groups[$name].Serial = "emulator-$($Matches[1])" }
             }
         }
-        if ($groups.Count -eq 0) { Write-Host '  not running: Android emulators' }
+        if ($groups.Count -eq 0) { Show-Line '  not running: Android emulators' }
         foreach ($name in @($groups.Keys)) {
             $g = $groups[$name]
-            if ($Keep -contains $name -or ($g.Serial -and $Keep -contains $g.Serial)) { Write-Host "  keep Android emulator: $name"; continue }
+            if ($Keep -contains $name -or ($g.Serial -and $Keep -contains $g.Serial)) { Show-Line "  keep Android emulator: $name"; continue }
             if ($name -eq $RestartAvd) { continue }
             Invoke-Step "shut down idle Android emulator $name (PIDs $($g.Ids -join ', '))" {
                 if ($g.Serial -and (Test-Path -LiteralPath $adb)) { Start-Process -FilePath $adb -ArgumentList @('-s', $g.Serial, 'emu', 'kill') -WindowStyle Hidden; Start-Sleep -Seconds 5 }
@@ -176,7 +179,7 @@ try {
         $keptIds = @()
         foreach ($p in $harmony) {
             $name = if ([string]$p.CommandLine -match '-hvd\s+(?:"([^"]+)"|(\S+))') { "$($Matches[1])$($Matches[2])" } else { '' }
-            if ($name -and ($Keep -contains $name -or $name -eq $RestartHarmony)) { Write-Host "  keep HarmonyOS emulator: $name"; $keptIds += $p.ProcessId }
+            if ($name -and ($Keep -contains $name -or $name -eq $RestartHarmony)) { Show-Line "  keep HarmonyOS emulator: $name"; $keptIds += $p.ProcessId }
         }
         foreach ($p in $harmony) {
             # Helpers have no -hvd argument: a helper of a kept emulator stays with it.
@@ -186,13 +189,13 @@ try {
                 if (Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue) { & "$env:SystemRoot\System32\taskkill.exe" /PID $p.ProcessId /T /F *> $null }
             }
         }
-        if ($harmony.Count -eq 0) { Write-Host '  not running: HarmonyOS emulators' }
+        if ($harmony.Count -eq 0) { Show-Line '  not running: HarmonyOS emulators' }
     }
 
     # --- File Explorer: close its windows, then restart the shell.
     Invoke-Step 'close all File Explorer windows and restart Explorer' {
         $shell = New-Object -ComObject Shell.Application
-        foreach ($window in @($shell.Windows())) { try { $window.Quit() } catch {} }
+        foreach ($window in @($shell.Windows())) { try { $window.Quit() } catch { <# a window that is closing already throws; the Explorer restart below ends it anyway #> } }
         Start-Sleep -Seconds 2
         Get-Process explorer -ErrorAction SilentlyContinue | Stop-Process -Force
         Start-Sleep -Seconds 6
@@ -205,25 +208,25 @@ try {
         if ($Yes) { $m += '-Yes' }
         if ($OneDrive) { $m += '-OneDrive' }
         & powershell.exe @m
-        if ($LASTEXITCODE) { Write-Host "Disk move failed (exit $LASTEXITCODE)." }
+        if ($LASTEXITCODE) { Show-Line "Disk move failed (exit $LASTEXITCODE)." }
     }
 
     # --- Restart the emulator(s) this task needs.
     $restart = Join-Path $PSScriptRoot 'restart-emulator-windows.ps1'
     $common = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $restart, '-NoLock', '-Sdk', $Sdk, '-DevEco', $DevEco)
     if ($Yes) { $common += '-Yes' }
-    if ($lockedByOther -and ($RestartAvd -or $RestartHarmony)) { Write-Host 'Not restarting emulators: the lock is held by another session.' }
+    if ($lockedByOther -and ($RestartAvd -or $RestartHarmony)) { Show-Line 'Not restarting emulators: the lock is held by another session.' }
     else {
         if ($RestartAvd) {
             $a = $common + @('-Avd', $RestartAvd, '-Port', "$Port")
             if ($Headless) { $a += '-Headless' }
             if ($ReadOnly) { $a += '-ReadOnly' }
             & powershell.exe @a
-            if ($LASTEXITCODE) { Write-Host "Android restart failed (exit $LASTEXITCODE)." }
+            if ($LASTEXITCODE) { Show-Line "Android restart failed (exit $LASTEXITCODE)." }
         }
         if ($RestartHarmony) {
             & powershell.exe @($common + @('-Harmony', "`"$RestartHarmony`""))
-            if ($LASTEXITCODE) { Write-Host "HarmonyOS restart failed (exit $LASTEXITCODE)." }
+            if ($LASTEXITCODE) { Show-Line "HarmonyOS restart failed (exit $LASTEXITCODE)." }
         }
     }
 
@@ -235,18 +238,18 @@ try {
 
     if ($Yes) {
         Start-Sleep -Seconds 8
-        if (Get-Process llama-server -ErrorAction SilentlyContinue) { Write-Host 'WARNING: llama-server started again. Quit the program that launches it.' }
-        else { Write-Host 'llama-server: not running.' }
+        if (Get-Process llama-server -ErrorAction SilentlyContinue) { Show-Line 'WARNING: llama-server started again. Quit the program that launches it.' }
+        else { Show-Line 'llama-server: not running.' }
     }
 }
 finally {
     if ($tookLock -and ([string](Get-Content -LiteralPath $lockFile -Raw -ErrorAction SilentlyContinue)) -like "$owner*") {
         Remove-Item -LiteralPath $lockFile
         [IO.Directory]::Delete($LockPath) # not recursive: fails if anything else is inside
-        Write-Host 'Shared emulator lock released: it is free now.'
+        Show-Line 'Shared emulator lock released: it is free now.'
     }
 }
 
-Write-Host "Free RAM now: $(Get-FreeGB) GB"
-if (-not $Yes) { Write-Host 'Dry run: nothing was changed. Add -Yes to act.' }
-else { Write-Host 'Next: tell the other sessions (Windows and macOS) that the emulators were restarted.' }
+Show-Line "Free RAM now: $(Get-FreeGB) GB"
+if (-not $Yes) { Show-Line 'Dry run: nothing was changed. Add -Yes to act.' }
+else { Show-Line 'Next: tell the other sessions (Windows and macOS) that the emulators were restarted.' }
