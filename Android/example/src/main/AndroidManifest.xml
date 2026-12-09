@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
         android:name=".ExampleApp"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:icon="@mipmap/cyl_ic_launcher"
         android:label="CYLLifecycle"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">

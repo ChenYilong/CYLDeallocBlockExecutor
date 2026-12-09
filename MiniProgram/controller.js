@@ -187,12 +187,12 @@ class LifecycleController {
     const inside = this.touchInside !== undefined && this.touchInside === (event && (event.timestamp !== undefined ? event.timestamp : event.timeStamp));
     this.touchInside = undefined;
     if (inside || this.covered || this.detached) return;
-    this.around('didTouchOutside', { touchedView: event && event.target });
+    this.around('didTouchOutside', { touchedView: event && event.target }); // NOSONAR: no `?.` here, WeChat DevTools drops a module that uses it (test/syntax.test.js)
   }
 
   onResize(size) {
     // The system's onResize / pageLifetimes.resize event nests the size: { deviceOrientation, size: { windowWidth, ... } }.
-    if (size && size.size && typeof size.size === 'object') size = size.size;
+    if (size && size.size && typeof size.size === 'object') size = size.size; // NOSONAR: no `?.` here, WeChat DevTools drops a module that uses it (test/syntax.test.js)
     this.around('viewWillTransition', { size: { width: (size.windowWidth != null ? size.windowWidth : size.width), height: (size.windowHeight != null ? size.windowHeight : size.height) } });
   }
 

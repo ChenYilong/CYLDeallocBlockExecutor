@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const root = new URL('../', import.meta.url);
-const read = (path) => readFileSync(fileURLToPath(new URL(path, root)), 'utf8').replace(/\r/g, '');
+const read = (path) => readFileSync(fileURLToPath(new URL(path, root)), 'utf8').replaceAll('\r', '');
 const problems = [];
 const forbid = (path, text, pattern) => {
   for (const line of text.split('\n')) if (pattern.test(line)) problems.push(`${path}: ${line.trim()}`);

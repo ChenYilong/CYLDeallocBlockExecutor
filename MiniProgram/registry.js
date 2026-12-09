@@ -3,7 +3,10 @@ const { LifecycleLog } = require('./log');
 const { allTimings } = require('./types');
 const cylWeakRef = (o) => (typeof WeakRef === 'function' ? new WeakRef(o) : { deref: () => o });
 
-const kindOf = (e       )       => (e.event !== null ? 'lifecycle' : e.custom !== undefined ? 'custom' : 'dealloc');
+const kindOf = (e       )        => {
+  if (e.event !== null) return 'lifecycle';
+  return e.custom !== undefined ? 'custom' : 'dealloc';
+};
 
 /** Options of `addCustomCallback`. A named interface (not an inline type), so ArkTS accepts an object literal for it. */
 

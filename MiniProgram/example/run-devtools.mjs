@@ -24,8 +24,8 @@ function findCli() {
   if (process.env.WECHAT_DEVTOOLS_CLI) return process.env.WECHAT_DEVTOOLS_CLI
   const candidates = process.platform === 'win32'
     ? [
-        path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Tencent', '微信web开发者工具', 'cli.bat'),
-        path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Tencent', '微信web开发者工具', 'cli.bat'),
+        path.join(process.env['ProgramFiles(x86)'] || String.raw`C:\Program Files (x86)`, 'Tencent', '微信web开发者工具', 'cli.bat'),
+        path.join(process.env.ProgramFiles || String.raw`C:\Program Files`, 'Tencent', '微信web开发者工具', 'cli.bat'),
       ]
     : ['/Applications/wechatwebdevtools.app/Contents/MacOS/cli']
   const found = candidates.find((p) => fs.existsSync(p))
@@ -66,13 +66,15 @@ async function launch() {
       // Until the first page is registered, reLaunch throws "Cannot destructure property 'rawPath' of
       // 't.getPageMetaByWebviewId(...)' as it is null". automator.launch sleeps 5 s; a cold project needs longer, so poll.
       for (let wait = 0; wait < 60; wait++) {
-        const current = await connected.currentPage().catch(() => null)
-        if (current && current.path) { console.log('stage: first page ready: ' + current.path); break }
-        await sleep(1000)
+        const current = await connected.currentPage().catch(() => null) // NOSONAR: polling, one try after the other
+        if (current?.path) { console.log('stage: first page ready: ' + current.path); break }
+        await sleep(1000) // NOSONAR: polling, one try after the other
       }
       await sleep(1000)
       return connected
-    } catch (e) { await sleep(1000) }
+    } catch { // DevTools is not listening yet: wait and try again
+      await sleep(1000) // NOSONAR: polling, one try after the other
+    }
   }
   throw new Error('could not connect to DevTools automation on port ' + port)
 }
@@ -101,7 +103,7 @@ mini.on('console', (msg) => {
   const text = (msg.args || []).join(' ')
   const m = /^CYL EVENT \d+ (\S+)(?: size=(\S+))?/.exec(text)
   if (m) events.push(m[1])
-  if (m && m[2]) sizes.push(m[2])
+  if (m?.[2]) sizes.push(m[2])
 })
 const mark = () => events.length
 const since = (i) => events.slice(i)
@@ -172,7 +174,7 @@ try {
   // so drive the controller with the same call the system callback makes.
   // themeChanged ignores an unchanged theme, so send the opposite of the one the page recorded at onLoad.
   const info = await mini.callWxMethod('getAppBaseInfo').catch(() => ({}))
-  const nextTheme = info && info.theme === 'dark' ? 'light' : 'dark'
+  const nextTheme = info?.theme === 'dark' ? 'light' : 'dark'
   i = mark()
   await callOnCurrentPage('cylTheme', nextTheme)
   await sleep(300)
@@ -188,7 +190,7 @@ try {
   const resize = since(i)
   console.log('resize events:', resize.join(', '))
   check('onResize -> viewWillTransition', resize.includes('viewWillTransition'), '(forwarded call, not a real rotation)')
-  check('viewWillTransition carries the nested system size', sizes[sizes.length - 1] === '812x375', 'size=' + sizes[sizes.length - 1])
+  check('viewWillTransition carries the nested system size', sizes.at(-1) === '812x375', 'size=' + sizes.at(-1))
 
   // Unload: reLaunch closes every page, so the index page gets onUnload.
   i = mark()

@@ -8,8 +8,8 @@ export type LogSink = (message: string) => void;
  *   LifecycleLog.sink = (message) => myLogger(message); // your own destination
  */
 export class LifecycleLog {
-  static enabled = false;
-  static sink: LogSink = (message) => console.log(message);
+  static enabled = false; // NOSONAR: a setting that callers change (`LifecycleLog.enabled = true`), so it cannot be readonly
+  static sink: LogSink = (message) => console.log(message); // NOSONAR: a setting that callers change (`LifecycleLog.enabled = true`), so it cannot be readonly
 
   static log(message: () => string): void {
     if (LifecycleLog.enabled) LifecycleLog.sink(`[CYLLifecycle] ${message()}`);
@@ -21,6 +21,6 @@ export class LifecycleLog {
     const o = owner as { constructor?: { name?: string }; name?: unknown; id?: unknown };
     const type = o.constructor?.name ?? typeof owner;
     const tag = o.name ?? o.id;
-    return tag === undefined ? type : `${type}(${String(tag)})`;
+    return tag === undefined ? type : `${type}(${String(tag)})`; // NOSONAR: `name` and `id` are strings or numbers by convention; an object prints as itself
   }
 }

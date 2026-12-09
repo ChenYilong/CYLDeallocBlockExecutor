@@ -27,13 +27,13 @@ for devices in json.load(sys.stdin)["devices"].values():
             print("%s\t%s\t%s" % (d["udid"], d["state"], d["name"]))' "${1:-}"
 }
 
-sim_state() { sim_devices | awk -F'\t' -v u="$1" '$1==u {print $2}'; }
-sim_name() { sim_devices | awk -F'\t' -v u="$1" '$1==u {print $3}'; }
+sim_state() { local udid=$1; sim_devices | awk -F'\t' -v u="$udid" '$1==u {print $2}'; }
+sim_name() { local udid=$1; sim_devices | awk -F'\t' -v u="$udid" '$1==u {print $3}'; }
 
 # This shell and its parents: they are never signalled, even when their command line names a simulator.
 own_pids() {
   local p=$$
-  while [ -n "$p" ] && [ "$p" -gt 1 ]; do
+  while [[ -n "$p" ]] && [[ "$p" -gt 1 ]]; do
     echo "$p"
     p=$(ps -o ppid= -p "$p" | tr -d ' ')
   done
@@ -55,24 +55,24 @@ sim_clients() {
     case "$args" in
       *"$udid"*) echo "$pid" ;;
       *"platform=iOS Simulator"*"name=$name,"* | *"platform=iOS Simulator"*"name=$name")
-        [ "${comm##*/}" = xcodebuild ] && echo "$pid" ;;
+        [[ "${comm##*/}" = xcodebuild ]] && echo "$pid" ;;
     esac
   done
 }
 
-sim_is_active() { [ -n "$(sim_clients "$1")" ]; }
+sim_is_active() { local udid=$1; [[ -n "$(sim_clients "$udid")" ]]; }
 
 sim_describe_clients() {
-  local pid
-  for pid in $(sim_clients "$1"); do
+  local udid=$1 pid
+  for pid in $(sim_clients "$udid"); do
     echo "      pid $pid: $(ps -o args= -p "$pid" | cut -c1-150)"
   done
 }
 
 sim_wait_state() { # udid state seconds
-  local i=0
-  while [ "$i" -lt "$3" ]; do
-    [ "$(sim_state "$1")" = "$2" ] && return 0
+  local udid=$1 state=$2 seconds=$3 i=0
+  while [[ "$i" -lt "$seconds" ]]; do
+    [[ "$(sim_state "$udid")" = "$state" ]] && return 0
     sleep 1
     i=$((i + 1))
   done
@@ -80,17 +80,17 @@ sim_wait_state() { # udid state seconds
 }
 
 sim_launchd_pid() {
-  local pid comm
+  local udid=$1 pid comm
   ps -axo pid=,comm= | while read -r pid comm; do
-    [ "${comm##*/}" = launchd_sim ] || continue
-    case "$(ps -o args= -p "$pid")" in *"Devices/$1/"*) echo "$pid" ;; esac
+    [[ "${comm##*/}" = launchd_sim ]] || continue
+    case "$(ps -o args= -p "$pid")" in *"Devices/$udid/"*) echo "$pid" ;; esac
   done
 }
 
 # Shuts one device down, escalating when it does not obey: simctl, then its own launchd_sim process.
 sim_shutdown() {
   local udid=$1 pid
-  [ "$(sim_state "$udid")" = Shutdown ] && return 0
+  [[ "$(sim_state "$udid")" = Shutdown ]] && return 0
   run_timeout 40 xcrun simctl shutdown "$udid" >/dev/null 2>&1
   sim_wait_state "$udid" Shutdown 10 && return 0
   for pid in $(sim_launchd_pid "$udid"); do
@@ -102,30 +102,30 @@ sim_shutdown() {
 
 sim_boot() {
   local udid=$1
-  [ "$(sim_state "$udid")" = Booted ] || run_timeout 60 xcrun simctl boot "$udid" || return 1
+  [[ "$(sim_state "$udid")" = Booted ]] || run_timeout 60 xcrun simctl boot "$udid" || return 1
   run_timeout 300 xcrun simctl bootstatus "$udid" -b >/dev/null || return 1
-  [ "$(sim_state "$udid")" = Booted ]
+  [[ "$(sim_state "$udid")" = Booted ]]
 }
 
 # Restarts a simulator even while it is in use: the processes using it are stopped first.
 sim_force_restart() {
   local udid=$1 pids pid before after
-  if [ -z "$(sim_state "$udid")" ]; then
+  if [[ -z "$(sim_state "$udid")" ]]; then
     echo "  error: no simulator $udid" >&2
     return 1
   fi
   echo "  force restart $udid ($(sim_name "$udid"))"
   pids=$(sim_clients "$udid")
-  if [ -n "$pids" ]; then
+  if [[ -n "$pids" ]]; then
     sim_describe_clients "$udid"
-    if [ "$DRY_RUN" = 1 ]; then
+    if [[ "$DRY_RUN" = 1 ]]; then
       echo "    [dry-run] would stop the processes above, shut the device down and boot it"
       return 0
     fi
     for pid in $pids; do kill -TERM "$pid" 2>/dev/null; done
     sleep 3
     for pid in $(sim_clients "$udid"); do kill -9 "$pid" 2>/dev/null; done
-  elif [ "$DRY_RUN" = 1 ]; then
+  elif [[ "$DRY_RUN" = 1 ]]; then
     echo "    [dry-run] would shut the device down and boot it"
     return 0
   fi
@@ -138,7 +138,7 @@ sim_force_restart() {
   if sim_boot "$udid"; then
     after=$(sim_launchd_pid "$udid" | tr '\n' ' ')
     # Booted alone is no proof: the device's launchd_sim must be a new process.
-    if [ -n "$before" ] && [ "$before" = "$after" ]; then
+    if [[ -n "$before" ]] && [[ "$before" = "$after" ]]; then
       echo "  error: $udid still runs the old launchd_sim ($before)" >&2
       return 1
     fi
@@ -149,7 +149,7 @@ sim_force_restart() {
   fi
 }
 
-in_list() { case ",$1," in *",$2,"*) return 0 ;; esac; return 1; }
+in_list() { local list=$1 item=$2; case ",$list," in *",$item,"*) return 0 ;; esac; return 1; }
 
 sim_list() {
   local udid state name
@@ -166,13 +166,15 @@ sim_list() {
 # Shuts down every idle simulator, then restarts the ones wanted afterwards, with at most $max running.
 sim_cleanup() {
   local keep="" restart="" max=2 running=0 udid state name booted chosen="" force="${FORCE_RESTART:-}"
-  while [ $# -gt 0 ]; do
-    case $1 in
+  local option
+  while [[ $# -gt 0 ]]; do
+    option=$1
+    case $option in
       --keep) keep=$2; shift ;;
       --restart) restart=$2; shift ;;
       --max) max=$2; shift ;;
       --dry-run) DRY_RUN=1 ;;
-      *) echo "unknown option: $1" >&2; return 2 ;;
+      *) echo "unknown option: $option" >&2; return 2 ;;
     esac
     shift
   done
@@ -192,14 +194,14 @@ sim_cleanup() {
     running=$((running + 1))
   done
   # Without --restart, the idle simulators that were running are the candidates to restart.
-  if [ -z "$restart" ]; then
+  if [[ -z "$restart" ]]; then
     restart=$(echo "$booted" | cut -f1 | tr '\n' ',')
   fi
   for udid in $(echo "$booted" | cut -f1); do
     in_list "$force" "$udid" && continue
     in_list "$keep" "$udid" && continue
     sim_is_active "$udid" && continue
-    if [ "$DRY_RUN" = 1 ]; then
+    if [[ "$DRY_RUN" = 1 ]]; then
       echo "  [dry-run] would shut down idle $udid $(sim_name "$udid")"
     elif sim_shutdown "$udid"; then
       echo "  shut down idle $udid $(sim_name "$udid")"
@@ -208,7 +210,7 @@ sim_cleanup() {
     fi
   done
   for udid in $(echo "$restart" | tr ',' ' '); do
-    [ "$running" -ge "$max" ] && break
+    [[ "$running" -ge "$max" ]] && break
     in_list "$force" "$udid" && continue
     in_list "$keep" "$udid" && continue
     sim_is_active "$udid" && continue
@@ -216,7 +218,7 @@ sim_cleanup() {
     running=$((running + 1))
   done
   for udid in $chosen; do
-    if [ "$DRY_RUN" = 1 ]; then
+    if [[ "$DRY_RUN" = 1 ]]; then
       echo "  [dry-run] would boot $udid $(sim_name "$udid")"
     elif sim_boot "$udid"; then
       echo "  restarted $udid $(sim_name "$udid")"
@@ -224,7 +226,7 @@ sim_cleanup() {
       echo "  error: $udid did not boot" >&2
     fi
   done
-  if [ "$running" -gt "$max" ]; then
+  if [[ "$running" -gt "$max" ]]; then
     echo "  warning: $running simulators stay running (more than $max) because they are in use or kept"
   fi
   state=$(sim_devices Booted)
@@ -232,9 +234,9 @@ sim_cleanup() {
   echo "  running simulators now: $name"
 }
 
-if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+if [[ "${BASH_SOURCE[0]}" = "$0" ]]; then
   command=${1:-}
-  [ $# -gt 0 ] && shift
+  [[ $# -gt 0 ]] && shift
   # Run by hand: a dry run unless --yes is given anywhere on the command line.
   DRY_RUN=1
   args=()
@@ -245,11 +247,11 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
       *) args+=("$arg") ;;
     esac
   done
-  [ "$command" != list ] && [ "$DRY_RUN" = 1 ] && echo "Dry run: nothing is changed. Add --yes to act."
+  [[ "$command" != list ]] && [[ "$DRY_RUN" = 1 ]] && echo "Dry run: nothing is changed. Add --yes to act."
   case $command in
     list) sim_list ;;
     force-restart)
-      [ ${#args[@]} -gt 0 ] || { echo "usage: $0 force-restart <UDID>... [--yes]" >&2; exit 2; }
+      [[ ${#args[@]} -gt 0 ]] || { echo "usage: $0 force-restart <UDID>... [--yes]" >&2; exit 2; }
       status=0
       for udid in "${args[@]}"; do
         sim_force_restart "$udid" || status=1

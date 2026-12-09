@@ -31,7 +31,7 @@ new_sim() { # name -> UDID, booted
   xcrun simctl bootstatus "$udid" -b > /dev/null 2>&1
   echo "$udid"
 }
-drop_sim() { xcrun simctl shutdown "$1" > /dev/null 2>&1; xcrun simctl delete "$1" > /dev/null 2>&1; }
+drop_sim() { local udid=$1; xcrun simctl shutdown "$udid" > /dev/null 2>&1; xcrun simctl delete "$udid" > /dev/null 2>&1; }
 
 job shellcheck bash -c 'shellcheck Tests/*.sh scripts/release.sh'
 job node bash -c 'set -e; node Tests/check-no-dependencies.mjs; (cd ReactNative && node --test "test/*.test.ts"); (cd HarmonyOS && node --import ./test/register.mjs --test "test/*.test.ts"); (cd MiniProgram && node --test "test/*.test.js")'
@@ -47,10 +47,10 @@ sp_list() { # every SourcePackages folder of the Carthage and the default Xcode 
 }
 sp_check() { # list file taken before the build: fail on SourcePackages folders created since (a missing Carthage cache is only noted)
   local cache="$HOME/Library/Caches/org.carthage.CarthageKit/DerivedData" new
-  [ -d "$cache" ] || echo "note: $cache does not exist"
+  [[ -d "$cache" ]] || echo "note: $cache does not exist"
   new="$(sp_list | grep -vxFf "$1" || true)"
   echo "new SourcePackages folders: ${new:-none}"
-  [ -z "$new" ] || { echo "error: Carthage resolved Swift packages"; return 1; }
+  [[ -z "$new" ]] || { echo "error: Carthage resolved Swift packages" >&2; return 1; }
 }
 sp_list > "$BASE/sp-before.txt"
 job carthage bash -c 'set -e; carthage build --no-skip-current --use-xcframeworks --platform iOS; ls Carthage/Build/CYLDeallocBlockExecutor.xcframework'
@@ -62,10 +62,10 @@ if U=$(new_sim cyl-cdbe-lifecycle); then
   for c in debug release; do job "lifecycle-$c" env CYL_TEST_CONFIGURATION=$c bash Tests/run-lifecycle-tests.sh "$U"; done
   drop_sim "$U"
 else echo "lifecycle: simulator create failed"; fi
-if [ -d "$HOME/Library/Android/sdk" ]; then
+if [[ -d "$HOME/Library/Android/sdk" ]]; then
   job android env JAVA_HOME="${CYL_JAVA_HOME:-$HOME/develop/jdk/jdk-17.0.21+9/Contents/Home}" ANDROID_HOME="$HOME/Library/Android/sdk" bash -c 'cd Android && ./gradlew :core:test :binding:testDebugUnitTest --console=plain'
 else echo "android: no SDK at the default place"; fi
 FLUTTER="${FLUTTER:-$HOME/develop/flutter/bin/flutter}"
-if [ -x "$FLUTTER" ]; then job flutter bash -c 'set -e; cd Flutter; "$0" pub get; "$0" analyze; "$0" test' "$FLUTTER"; else echo "flutter: not found"; fi
+if [[ -x "$FLUTTER" ]]; then job flutter bash -c 'set -e; cd Flutter; "$0" pub get; "$0" analyze; "$0" test' "$FLUTTER"; else echo "flutter: not found"; fi
 echo "own simulators left: $(xcrun simctl list devices | grep -c cyl-cdbe-)"
 echo ALL DONE
