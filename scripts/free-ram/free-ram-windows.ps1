@@ -195,7 +195,7 @@ try {
     # --- File Explorer: close its windows, then restart the shell.
     Invoke-Step 'close all File Explorer windows and restart Explorer' {
         $shell = New-Object -ComObject Shell.Application
-        foreach ($window in @($shell.Windows())) { try { $window.Quit() } catch { <# a window that is closing already throws; the Explorer restart below ends it anyway #> } }
+        foreach ($window in @($shell.Windows())) { try { $window.Quit() } catch { Write-Verbose "Explorer window already closing (the restart below ends it): $($_.Exception.Message)" } }
         Start-Sleep -Seconds 2
         Get-Process explorer -ErrorAction SilentlyContinue | Stop-Process -Force
         Start-Sleep -Seconds 6
