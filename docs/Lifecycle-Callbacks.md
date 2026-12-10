@@ -2480,7 +2480,7 @@ Plan: write the three files; read `docs/instructions/ci-cd.md` in full; push and
 
 ## Task log: advisor review after the green local dry run (2026-12-10)
 
-Status: TODO (started 2026-12-10, on PR #76).
+Status: **DONE** (2026-12-10, PR #76). The rule is written and was applied once.
 
 Prompt (verbatim, owner): "找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：执行ci 操作前，必须全文阅读ci cd 对应的tag文件。再进行ci 操作。 dry run local 结束全绿后，请advisor 进行review 本pr，如果没有advisor 就让默认模型进行comments … 之后再让默认模型基于review feedback 进行代码修改并回复review" (the pasted text of an empty GitHub comments panel in the middle of the prompt is left out).
 
@@ -2489,4 +2489,17 @@ In English: find the instruction and skill files, decide where the rule belongs 
 Classification: tag `ci-cd`, step 6 of "Local CI dry run with every CI operation, result on the pull request" in `docs/instructions/ci-cd.md`; short form in `AGENTS.md` (166 lines); checklist step 14 in `.agents/skills/cyl-ci-wait/SKILL.md`.
 
 Plan: read `docs/instructions/ci-cd.md` in full; push; local dry run on the head and its comment; when green, advisor review posted on PR #76; fix the accepted findings and reply to each.
+
+### Result: review rule written and applied once (2026-12-10)
+
+- Written in English: step 6 in `docs/instructions/ci-cd.md`, the short form in `AGENTS.md`, step 14 in `.agents/skills/cyl-ci-wait/SKILL.md`.
+- Applied on PR #76:
+  - `docs/instructions/ci-cd.md` was read in full before each push.
+  - Local dry run on `a61f892`: 15 / 15 passed in about 16 min, posted as a comment. GitHub CI on the same head: `changes (documents only?)` and SonarCloud passed, and the build jobs were skipped (documents only).
+  - The advisor then reviewed the pull request, posted as a COMMENT review (the author cannot approve or request changes) with four findings:
+    1. Execute bit: checked, `Tests/run-local-ci.sh` is `100644` in git, so the sentence stays.
+    2. Line 18 contradicted step 4: line 18 now means only that the local CI cannot run.
+    3. Step 6 had no end: one review per pull request, again only when the fixes change code.
+    4. Workflow-file push: through the `workflow`-scoped `gh` login, with the `docs/todo/` patch as the fallback.
+  - Findings 2 to 4 were fixed in one commit, and each review comment got a reply. The fixes change documents only, so under finding 3 there is no second review.
 
