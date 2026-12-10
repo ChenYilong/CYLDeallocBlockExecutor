@@ -2478,3 +2478,15 @@ Plan: write the three files; read `docs/instructions/ci-cd.md` in full; push and
   - GitHub CI on `f4de8a4`: `changes (documents only?)` and SonarCloud passed, and the 10 build jobs were skipped (documents only). GitHub CI reported no failure, so there was nothing for the local CI to have missed and no change to `ci.yml`.
 - This DONE commit gets its own dry run and comment on PR #76.
 
+## Task log: advisor review after the green local dry run (2026-12-10)
+
+Status: TODO (started 2026-12-10, on PR #76).
+
+Prompt (verbatim, owner): "找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：执行ci 操作前，必须全文阅读ci cd 对应的tag文件。再进行ci 操作。 dry run local 结束全绿后，请advisor 进行review 本pr，如果没有advisor 就让默认模型进行comments … 之后再让默认模型基于review feedback 进行代码修改并回复review" (the pasted text of an empty GitHub comments panel in the middle of the prompt is left out).
+
+In English: find the instruction and skill files, decide where the rule belongs (a file of `docs/instructions/` when the root agent files would pass 200 lines), write it in English, and apply it once in this task. The rule: read the `ci-cd` tag file in full before a CI operation; when the local dry run is all green, the advisor reviews the pull request (without an advisor, the default model writes the review comments); then the default model changes the code based on the review and replies to the review.
+
+Classification: tag `ci-cd`, step 6 of "Local CI dry run with every CI operation, result on the pull request" in `docs/instructions/ci-cd.md`; short form in `AGENTS.md` (166 lines); checklist step 14 in `.agents/skills/cyl-ci-wait/SKILL.md`.
+
+Plan: read `docs/instructions/ci-cd.md` in full; push; local dry run on the head and its comment; when green, advisor review posted on PR #76; fix the accepted findings and reply to each.
+

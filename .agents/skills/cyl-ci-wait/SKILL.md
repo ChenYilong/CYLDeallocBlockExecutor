@@ -24,6 +24,7 @@ The rule is the `ci-cd` tag of `AGENTS.md` (section "While you wait"). When they
 11. After every push, and when a pull request is closed or merged, check for stale runs and stop them or tell the owner (`docs/instructions/ci-cd.md`, "Stale runs"). "Superseded" never includes the head's run.
 12. Post the local dry run as a pull request comment, one per tested head: commit SHA, macOS and Xcode versions, the `<job> exit=<code> <time>` lines, the total and the fixes between runs (`docs/instructions/ci-cd.md`, "Local CI dry run with every CI operation"). Keep fixing until every local job passes, before GitHub CI reports.
 13. When a GitHub job fails, find why its local job (table below) did not: a step only in `ci.yml`, a tool or runner version, an environment variable, the network. Say it in a pull request comment, and change `ci.yml` and `Tests/run-local-ci.sh` in one commit so they check the same things.
+14. When the local dry run of the head is all green, ask the advisor (without one, the default model) to review the pull request; post the review on it (summary plus one comment per finding with file, line and fix, or "no findings"). Fix each accepted finding, push (steps 2 and 12 run again), and reply to every review comment with the commit SHA or the reason it was not taken (`docs/instructions/ci-cd.md`, step 6).
 
 ## Jobs and where they run
 
