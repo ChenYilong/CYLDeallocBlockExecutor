@@ -2456,3 +2456,16 @@ Plan: run `Tests/run-local-ci.sh 97299d8` (15 jobs); watch every CI run on GitHu
 
 - Local CI (`Tests/run-local-ci.sh 97299d8`): 15 / 15 jobs passed in 8.5 min (shellcheck, node, guards, consumers, spm, remote, spm-release, carthage, carthage-no-packages, example, flutter-ios, lifecycle-debug, lifecycle-release, android, flutter); no own simulator left. The first start failed with "Permission denied" because the script has no execute bit; run it with `bash Tests/run-local-ci.sh`.
 - GitHub CI, polled every 2 minutes for three hours: two runs, both passed: 48407458238 (PR #74, `2afae88`) and 48421782724 (`master` `43fc528`, the merge of PR #74). Both were documents-only, so the build jobs were skipped by `Tests/ci-changes.sh`; the code on `master` is the code that passed the full CI on PR #72 and PR #71. No other branch was pushed.
+
+## Task log: local CI dry run with every CI operation, result on the pull request (2026-12-10)
+
+Status: TODO (started 2026-12-10, from `master` `1ce5960`).
+
+Prompt (verbatim, owner): "找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：执行ci 操作前，必须全文阅读ci cd对应的tag文件。再进行ci操作。 进行ci 前 同步进行dry run local ci on local machine并等GitHub ci出来前反复修复local ci结果，以达到local ci全绿。并将dry run ci 结果贴在pr评论区。如果GitHub ci出现错误，需要检查为什么local ci没有检测出来，如有必要修改 ci yaml文件确保local ci和GitHub ci 检查内容一致。"
+
+In English: find this project's instruction files (the root agent and Claude files, `instructions.md`) and skill files; first decide where the rule below belongs; if the root agent files would pass 200 lines a file, put it in a fitting file of `docs/instructions/`; write it in English; and apply it once in this task. The rule: before a CI operation, read the `ci-cd` tag file in full; with the CI operation, run the local CI dry run on this machine and keep fixing it until it is all green before GitHub CI reports; post the dry run result as a pull request comment; when GitHub CI fails, find why the local CI missed it and, if needed, change the CI YAML so the local and GitHub CI check the same things.
+
+Classification: tag `ci-cd`. `AGENTS.md` has 164 lines (limit 200), so it gets a one-line short form; the full rule is a new section of `docs/instructions/ci-cd.md`; the checklist is in `.agents/skills/cyl-ci-wait/SKILL.md` (steps 12 and 13). `CLAUDE.md` only imports `AGENTS.md`; `instructions.md` points to the `ci-cd` files and needs no change.
+
+Plan: write the three files; read `docs/instructions/ci-cd.md` in full; push and run `bash Tests/run-local-ci.sh <head>` at the same time; post the result on the pull request; compare with GitHub CI.
+

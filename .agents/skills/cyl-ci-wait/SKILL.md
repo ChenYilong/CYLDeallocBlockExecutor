@@ -22,6 +22,8 @@ The rule is the `ci-cd` tag of `AGENTS.md` (section "While you wait"). When they
 9. Never skip CI: no skip marker in a commit message, no job disabled to get a green check.
 10. Git pulls over HTTP/1.1 (tag `git`; read `.agents/skills/cyl-git/SKILL.md` in full before running git): `git -c http.version=HTTP/1.1 …`. HTTP/2 cancels the stream when the large CYLTabBarController repository is downloaded (`pod install`, `swift package resolve`, the `example` and `remote` jobs).
 11. After every push, and when a pull request is closed or merged, check for stale runs and stop them or tell the owner (`docs/instructions/ci-cd.md`, "Stale runs"). "Superseded" never includes the head's run.
+12. Post the local dry run as a pull request comment, one per tested head: commit SHA, macOS and Xcode versions, the `<job> exit=<code> <time>` lines, the total and the fixes between runs (`docs/instructions/ci-cd.md`, "Local CI dry run with every CI operation"). Keep fixing until every local job passes, before GitHub CI reports.
+13. When a GitHub job fails, find why its local job (table below) did not: a step only in `ci.yml`, a tool or runner version, an environment variable, the network. Say it in a pull request comment, and change `ci.yml` and `Tests/run-local-ci.sh` in one commit so they check the same things.
 
 ## Jobs and where they run
 
