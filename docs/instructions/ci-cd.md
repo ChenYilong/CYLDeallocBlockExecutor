@@ -17,6 +17,16 @@ Every report about CI gives the local result first and the GitHub result second,
 - The GitHub row names the commit SHA and says what the run decides (for example the gate for the merge).
 - No local run (for example a documents-only change): say so in the local row and why, never leave the row out.
 
+## Local CI dry run with every CI operation, result on the pull request (owner, 2026-12-10)
+
+Before any CI operation, read this file in full (see the top of this file), then:
+
+1. **Start the local dry run with the push.** When you push a commit that CI will test, or start or re-run a GitHub run, start `bash Tests/run-local-ci.sh <sha>` on this machine at the same time, on the same commit (fresh clone on APFS, your own simulators). Run it with `bash`: the script has no execute bit.
+2. **Make it all green before GitHub CI reports.** While GitHub CI is queued or running, read every local job with a non-zero exit, fix the cause, push, and run the dry run again on the new head. Repeat until every job prints `exit=0`. A job that fails only because of the network or this machine is run again; if it still cannot pass, the comment says which job and why.
+3. **Post the result on the pull request.** Post the dry run as a comment on the pull request, one comment per tested head: the commit SHA, macOS and Xcode versions, one line per job (`<job> exit=<code> <time>`, as the script prints it), the total (for example "15 / 15 passed in 8.5 min"), and what was fixed between runs. A push without a pull request records the same result in the task log.
+4. **Documents-only heads.** GitHub CI skips the build jobs for a documents-only head (section "Documents-only changes skip the CI jobs"); the local dry run still runs, so the comment shows the code of the head passes. That skip is expected and is not a difference between local and GitHub CI.
+5. **When GitHub CI fails, find why the local CI did not.** Compare the failed GitHub job with its local job (table in `.agents/skills/cyl-ci-wait/SKILL.md`): a job or step that is only in `ci.yml`, a different tool or runner version, an environment variable, a cache, the network. Write the cause in a pull request comment. When the two check different things, change `.github/workflows/ci.yml` and `Tests/run-local-ci.sh` in the same commit so that they run the same checks (a workflow file needs the `workflow`-scoped `gh` login; without it, leave a patch in `docs/todo/`). A failure that only the GitHub runner can show (runner not acquired, a hosted-service outage) needs no change; say so in the comment.
+
 ## Release setup on this machine (owner, 2026-12-07)
 
 When the GitHub CLI login has the `workflow` scope (`gh auth status` lists `workflow`), do these steps on this machine with `gh`; do not leave them to the owner as a patch or a browser task:
