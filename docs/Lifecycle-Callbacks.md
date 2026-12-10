@@ -2444,10 +2444,15 @@ Plan:
 
 ## Task log: local CI dry run and a 3-hour GitHub CI watch (2026-12-10)
 
-Status: TODO (started 2026-12-10, on `master` `97299d8`).
+Status: **DONE** (2026-12-10, 10:17 to 13:17 NZDT). Nothing failed, so nothing needed a fix.
 
 Prompt (verbatim, owner): "dry run Local ci and watch GitHub ci for 3 hours and keep fix it." In English: run the local CI, watch GitHub CI for three hours, and fix any failure.
 
 Context: every recent run of the CI workflow on `master` and on the merged pull requests passed (latest: 48406877968 on `97299d8`). The `master` pushes since `fe1b9ed` changed no code compared with tested heads, so their runs skipped the build jobs (`Tests/ci-changes.sh`).
 
 Plan: run `Tests/run-local-ci.sh 97299d8` (15 jobs); watch every CI run on GitHub for three hours (this branch and any push by another session); fix a failure on a branch, check it with the local CI, push once. Merge is after CI passes on the exact head.
+
+### Result: local CI and GitHub CI watch (2026-12-10)
+
+- Local CI (`Tests/run-local-ci.sh 97299d8`): 15 / 15 jobs passed in 8.5 min (shellcheck, node, guards, consumers, spm, remote, spm-release, carthage, carthage-no-packages, example, flutter-ios, lifecycle-debug, lifecycle-release, android, flutter); no own simulator left. The first start failed with "Permission denied" because the script has no execute bit; run it with `bash Tests/run-local-ci.sh`.
+- GitHub CI, polled every 2 minutes for three hours: two runs, both passed: 48407458238 (PR #74, `2afae88`) and 48421782724 (`master` `43fc528`, the merge of PR #74). Both were documents-only, so the build jobs were skipped by `Tests/ci-changes.sh`; the code on `master` is the code that passed the full CI on PR #72 and PR #71. No other branch was pushed.
