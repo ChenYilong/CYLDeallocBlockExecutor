@@ -2459,7 +2459,7 @@ Plan: run `Tests/run-local-ci.sh 97299d8` (15 jobs); watch every CI run on GitHu
 
 ## Task log: local CI dry run with every CI operation, result on the pull request (2026-12-10)
 
-Status: TODO (started 2026-12-10, from `master` `1ce5960`).
+Status: **DONE** (2026-12-10, PR #76). The rule is written and was applied once on PR #76.
 
 Prompt (verbatim, owner): "找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：执行ci 操作前，必须全文阅读ci cd对应的tag文件。再进行ci操作。 进行ci 前 同步进行dry run local ci on local machine并等GitHub ci出来前反复修复local ci结果，以达到local ci全绿。并将dry run ci 结果贴在pr评论区。如果GitHub ci出现错误，需要检查为什么local ci没有检测出来，如有必要修改 ci yaml文件确保local ci和GitHub ci 检查内容一致。"
 
@@ -2468,4 +2468,13 @@ In English: find this project's instruction files (the root agent and Claude fil
 Classification: tag `ci-cd`. `AGENTS.md` has 164 lines (limit 200), so it gets a one-line short form; the full rule is a new section of `docs/instructions/ci-cd.md`; the checklist is in `.agents/skills/cyl-ci-wait/SKILL.md` (steps 12 and 13). `CLAUDE.md` only imports `AGENTS.md`; `instructions.md` points to the `ci-cd` files and needs no change.
 
 Plan: write the three files; read `docs/instructions/ci-cd.md` in full; push and run `bash Tests/run-local-ci.sh <head>` at the same time; post the result on the pull request; compare with GitHub CI.
+
+### Result: rule written and applied once (2026-12-10)
+
+- Written in English: the full rule in `docs/instructions/ci-cd.md` (section "Local CI dry run with every CI operation, result on the pull request"), the short form in `AGENTS.md` (165 lines), the checklist in `.agents/skills/cyl-ci-wait/SKILL.md` (steps 12 and 13).
+- Applied on PR #76:
+  - `docs/instructions/ci-cd.md` was read in full before the push.
+  - `bash Tests/run-local-ci.sh f4de8a4` started with the push: 15 / 15 passed in about 16 min, with nothing to fix. The result was posted as a pull request comment.
+  - GitHub CI on `f4de8a4`: `changes (documents only?)` and SonarCloud passed, and the 10 build jobs were skipped (documents only). GitHub CI reported no failure, so there was nothing for the local CI to have missed and no change to `ci.yml`.
+- This DONE commit gets its own dry run and comment on PR #76.
 
