@@ -4,7 +4,7 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
-### TODO: web page lifecycle on Android: page events, page owner, document scope, WebView binding (2026-12-12, branch `feat/webview-support`)
+### DONE: web page lifecycle on Android: page events, page owner, document scope, WebView binding (2026-12-12, branch `feat/webview-support`)
 
 **Prompt (verbatim, the owner's rule of 2026-12-12 in CYLWebViewController, `docs/instructions/lifecycle.md`).** webview 里面的网页加载生命周期， 视觉展示， 包括进度应使用 cylplaceholder 库， 如有必要修改，  cylplaceholder 库里的样式以满足该项目需求。
 最优解为使用CYLSearch库，协调webview搜索（CYLSearchBarView），以及加载进度提示（使用 cylplaceholder 库HUD）， 以及webview加载异常（使用 cylplaceholder 库异常页面展示），以及webiew支持下拉刷新（使用 cylplaceholder 库CYLRefresh），
@@ -15,15 +15,64 @@ webview 里面的网页加载生命周期 ， html JS 生命周期， 应通过C
 
 **Task text from the CYLWebViewController session that started this work (an agent's brief, not the owner's words; local paths and machine settings left out).** You work on the sibling library CYLDeallocBlockExecutor for the benefit of CYLWebViewController. [Worktree, build and lock instructions for the local machine: left out, they name local paths.] READ FIRST, in full: that repository's AGENTS.md / CLAUDE.md / instructions.md and the docs/instructions files they mark as read-in-full (behavioral, and git before any git operation), plus the skill files they name for your kind of change. Follow them (task record in docs with the prompt and a 100/60 rubric, bilingual or English as they require, CYL naming, commit format "git cz" style English-only with the author line, stage exact paths, never commit lock files or ._ files). Why: read docs/instructions/lifecycle.md of CYLWebViewController (the owner's rules of 2026-12-12, verbatim prompt included; quote that prompt in your task record) and the sections "Inventory" and "Gaps to close in the libraries" of its docs/Lifecycle.md (READ ONLY). Scope: the ANDROID part of the library only, in its core (published code), with unit tests, public API comments in the repository's style, and its docs updated; add rows for the other platforms as TODO in whatever parity/status table that repository keeps — do not port to iOS/HarmonyOS/Flutter/React Native/mini program in this task, and say so in the task record. Keep changes additive (no renames, no behaviour change for existing users). [...] Git and PR: commit in your worktree. Before pushing, run "gh pr list --state open" in that repo: if it shows MORE THAN TWO open pull requests, that repository's rule says to ask the owner first — then DO NOT push and DO NOT open a PR; leave the commits in the worktree and report it. Otherwise push the branch and open a DRAFT pull request against the default branch. Never claim something you did not run. Your task: add what CYLDeallocBlockExecutor lacks to manage the lifecycle of a web page and of its HTML/JavaScript (lifecycle.md rule 5): (1) named lifecycle events for a web page in the core (JVM) module, following how the existing LifecycleEvent names are defined: page started, page committed/visible if the existing model has a fitting slot, page finished, page failed, page left (navigation away, reload, or the web view destroyed) — and JavaScript-side scopes: a "document" scope that ends when the page is left; (2) in the Android binding module (where AndroidBinding and observeScrolling live), a binding for android.webkit.WebView: a function/class that gives each loaded page its own owner object, posts those events from WebViewClient callbacks WITHOUT replacing the app's WebViewClient (offer methods the app's client forwards to: onPageStarted, onPageFinished, onReceivedError, doUpdateVisitedHistory or equivalent, and onDestroy), and runs the page owner's dealloc blocks (runDealloc) when the page is left. Read how CYLWebViewController uses the library today: CYLWebViewPageLifecycle.kt of its Android core (READ ONLY) — the new API should let that file shrink to a thin use of yours; say in your report how. Unit tests on the JVM for the event order and that page-scoped blocks run exactly once on navigation, reload and destroy.
 
-**Plan.**
-1. Core (`Android/core`, JVM): five events appended to `LifecycleEvent` (`webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail`, `webPageDidLeave`), a page owner (`WebPage`), scopes for the JavaScript side (`WebPageScope`, the built-in `document` scope ends when the page is left) and the state machine `WebPageController`, with no Android type.
-2. Binding (`Android/binding`): `AndroidBinding.observeWebView(webView)` returns a `WebViewPageBinding` whose methods the app's own `WebViewClient` forwards to; the client is never replaced.
-3. JVM tests for the event order and for page-scoped blocks that run exactly once on navigation, reload and destroy; Robolectric tests for the binding.
-4. Documents: `Usage-Android.md`, `Cross-Platform-API.md` (the other platforms `TODO`), this record with a rubric (100 points, pass at 60).
+**Scope.** Android only: the core (`Android/core`, published as `cyl-dealloc-block-executor-core`) and the binding (`Android/binding`). **Not ported in this task: iOS, HarmonyOS, Flutter, React Native, the Mini Program**; their cells are `TODO` in [Cross-Platform-API.md](Cross-Platform-API.md), "Web page events". Additive: no name changed, no existing behaviour changed (the 49 earlier core tests and 14 earlier binding tests pass unchanged).
 
-**Scope.** Android only. iOS, HarmonyOS, Flutter, React Native and the Mini Program are not ported in this task; their cells are `TODO`.
+**Outside files read (`file-scope`, approved by the advisor, read only).** Three files of the CYLWebViewController checkout: its lifecycle rule (`docs/instructions/lifecycle.md`), two sections of its `docs/Lifecycle.md` ("Inventory", "Gaps to close in the libraries") and the class that does this work by hand today (`CYLWebViewPageLifecycle.kt` of its Android core).
 
-Status: TODO (2026-12-12).
+**Decisions.**
+- **Enum members, not custom event names.** The five events are appended to `LifecycleEvent`. [Observing-and-Debugging.md](Observing-and-Debugging.md) says the library ships no component event names since 2.0.0; that rule is about components of other libraries (badges, animations). A web page is a platform object, as a scroll view is, and the task asked for names "following how the existing LifecycleEvent names are defined". Cost: the Android enum has five names the iOS enum does not have yet (the comment on the enum says so), and an app with an exhaustive `when` over `LifecycleEvent` and no `else` gets a compile error until it adds a branch.
+- **The state machine is in the core**, with no Android type (`WebPageController`), as `LifecycleController` is; the binding only forwards values. That is what makes the JVM tests possible.
+- **Every `onPageStarted` is a new page.** A redirect that a web view reports as a second start gives a second page; merging the two would keep the first document's cleanups waiting when a load is interrupted by a real navigation. Recorded as a rule and tested.
+- **A reload is inferred:** a page that starts at the address the page before it shows (after history updates) has `isReload` true and leaves the page before with `reload`; `doUpdateVisitedHistory(isReload = true)` also sets it. A link to the same address therefore counts as a reload.
+- **A main-document failure with no open load starts a page first**, so every failure belongs to a page that started and the document before it is released.
+- **No script is injected and no JavaScript interface is added** by the library: the app's bridge calls `document.addCleanup`, `scope(name)` and `endScope(name)`.
+
+**New public API.** Core: `LifecycleEvent.webPageDidStart`, `.webPageDidCommit`, `.webPageDidFinish`, `.webPageDidFail`, `.webPageDidLeave`; `LifecycleInfo.webPage`; `WebPage` (`index`, `url`, `isReload`, `isStarted`, `isCommitted`, `isFinished`, `isFailed`, `error`, `isLeft`, `leaveReason`, `registry`, `document`, `scope(name)`, `endScope(name)`, `openScopeNames`, `WebPage.DOCUMENT`); `WebPageScope` (`page`, `name`, `registry`, `isEnded`, `cleanupCount`, `addCleanup`, `cancelCleanup`); `WebPageError`; `WebPageLeaveReason` (`navigation`, `reload`, `destroyed`); `WebPageController` (`registry`, `currentPage`, `isDestroyed`, `pageStarted`, `pageCommitted`, `pageFinished`, `pageFailed`, `historyUpdated`, `destroy`, `WebPageController.events`). Binding: `AndroidBinding.observeWebView(webView, owner = null)`, `WebViewPageBinding` (`pages`, `registry`, `currentPage`, `isDestroyed`, `onPageStarted`, `onPageCommitVisible`, `onPageFinished`, `onReceivedError` (two overloads), `doUpdateVisitedHistory`, `onDestroy`).
+
+**How the consumer's class becomes thin.** Each member of `CYLWebViewPageLifecycle` maps to one call:
+
+| Today, by hand | With this API |
+| :-- | :-- |
+| `CYLWebViewPage(index)` | `WebPage` (`index`: 0 before the first load, one more per start) |
+| `currentPage`, `isDestroyed` | `WebPageController.currentPage`, `.isDestroyed` (or the same on `WebViewPageBinding`) |
+| `pageCleanupCount` | `currentPage.document.cleanupCount` (0 after destroy) |
+| `addPageCleanup(key, cleanup)`, with "runs at once and returns 0 after destroy" | `currentPage.document.addCleanup(key, cleanup)` (the same rule) |
+| `cancelPageCleanup(identifier)` | `currentPage.document.cancelCleanup(identifier = …)` |
+| `pageStarted()`: `runDealloc()`, then a new page | `pageStarted(url)` / `onPageStarted(url)` |
+| `destroy()` | `destroy()` / `onDestroy()` |
+
+The class can keep its names and delegate each to the line on the right, or the activity can use `AndroidBinding.observeWebView(webView)` directly; it also gets the events, the failure and finish rules and the named scopes, which it does not have today.
+
+Status: DONE (2026-12-12), **not pushed**: the repository had three open pull requests (#77, #78, #79) and its rule asks the owner before a fourth, so the commits stay on the branch `feat/webview-support` in the session's worktree. No pull request, no GitHub CI run, no local CI script run beyond the Android job's command.
+
+| Item | Result |
+| :-- | :-- |
+| Build and tests | `./gradlew :core:test :binding:testDebugUnitTest --console=plain` (the command of the CI job `android`), Windows, Gradle wrapper 8.14.3, JDK 17: BUILD SUCCESSFUL. Core 65 / 65 (16 new, `WebPageControllerTest`), binding 18 / 18 (4 new, `WebViewPagesTest`, Robolectric 4.14.1, SDK 34 runtime) |
+| Event order | Tested on the JVM: start, commit, finish; `beforeSuper` then `afterSuper`; page blocks, then host blocks, then global observers (once) |
+| Exactly once | Tested on the JVM for a navigation, a reload and the destruction: a named-scope cleanup, a document cleanup and a page teardown block each run once, after `webPageDidLeave` and before the next `webPageDidStart`; a second `destroy()` and later callbacks do nothing |
+| Not run | A real `WebView` on a device or an emulator (the callback order is taken from the platform documentation); the read of `WebResourceError`'s code and text (the object cannot be created in a host test); `Tests/run-local-ci.sh`; the example app (unchanged) |
+
+**Rubric (100 points, pass at 60).**
+
+| Criterion | Points | Score | Evidence |
+| :-- | --: | --: | :-- |
+| Named web page events in the core, appended, existing names stable | 15 | 15 | `Types.kt`; test "theNewEventsAreAppendedAfterTheReleasedOnes" |
+| One owner object per page; its blocks run exactly once on navigation, reload and destroy | 20 | 20 | the three tests named under "Exactly once" |
+| A `document` scope for the JavaScript side that ends when the page is left; named scopes | 10 | 10 | "namedScopesEndByHandOnceAndWithThePageBeforeTheDocumentScope", "cleanupsReplaceByKeyCancelAndCount" |
+| WebView binding that does not replace the app's client, with the forward methods | 15 | 13 | `WebViewPagesTest` (4 tests); 2 points off: the `WebResourceError` read is not exercised |
+| JVM unit tests for the event order and the once rule | 15 | 15 | 16 core tests, all passed |
+| API comments in the repository's style; usage and parity documents; other platforms `TODO` | 10 | 10 | KDoc on every public member; `Usage-Android.md` (bilingual); `Cross-Platform-API.md` "Web page events"; `CHANGELOG.md` |
+| Additive: no rename, no behaviour change, earlier tests pass | 5 | 5 | 49 + 14 earlier tests pass unchanged |
+| Checked with a real WebView on a device or an emulator | 5 | 0 | not run |
+| Pushed, pull request, CI | 5 | 0 | not pushed (three open pull requests) |
+| **Total** | **100** | **88** | pass (60) |
+
+**TODO.**
+- Owner: allow a fourth open pull request, or merge one; then push `feat/webview-support` and open the draft pull request, with the local CI run and its comment (`ci-cd`).
+- Run the binding against a real `WebView` (emulator): a load, a redirect, a link to an unreachable host, a reload, `pushState`, back and forward; correct the rules if the observed order differs.
+- Port to iOS (`WKNavigationDelegate`; a Mac session), HarmonyOS (`Web` component), Flutter, React Native and the Mini Program (`web-view`), and recount the score (222 / 250 = 89 until then).
+- `onReceivedHttpError` and `onRenderProcessGone` are not mapped.
+- CYLWebViewController: pin the commit once it is pushed and reduce `CYLWebViewPageLifecycle` to the table above.
 
 ### DONE: read the memory tag files in full before memory operations; a default claude-mem check; record the device-name fix (2026-12-09, branch `docs/continue-todos`)
 

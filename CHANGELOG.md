@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Android: web page lifecycle. Core: `LifecycleEvent.webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail`, `webPageDidLeave` (appended), `LifecycleInfo.webPage`, `WebPage`, `WebPageScope`, `WebPageError`, `WebPageLeaveReason`, `WebPageController`. Binding: `AndroidBinding.observeWebView(webView, owner)`, `WebViewPageBinding`. Additive; the other platforms are `TODO` ([docs/Cross-Platform-API.md](docs/Cross-Platform-API.md), "Web page events").
+
 ## Package names (owner's order 2026-12-08, release after 1.5.1)
 
 Package names are uniform across the ChenYilong libraries: the base is the iOS pod name, "cyl" prepended if missing. Registries cannot rename a package, so the new names are published as new packages and the old ones are deprecated. Only names changed; no code changed.

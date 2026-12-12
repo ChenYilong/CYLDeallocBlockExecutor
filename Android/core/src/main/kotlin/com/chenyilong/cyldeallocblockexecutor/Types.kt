@@ -1,6 +1,9 @@
 package com.chenyilong.cyldeallocblockexecutor
 
-/** The events a block can be added to. Names match the iOS `CYLLifecycleEvent`. */
+/**
+ * The events a block can be added to. Names match the iOS `CYLLifecycleEvent`, except the web page events at the end,
+ * which Android has first (the other platforms: `docs/Cross-Platform-API.md`, "Web page events").
+ */
 enum class LifecycleEvent {
     viewDidLoad,
     viewWillAppear,
@@ -29,6 +32,19 @@ enum class LifecycleEvent {
     // Screen-focus events (UNVERIFIED on a device, 2026-12-05).
     appDidBecomeActiveOnScreen,
     didTouchOutside,
+
+    // Web page events (2026-12-12), appended so the existing names stay stable. Fired by `WebPageController` on the page
+    // (a `WebPage`) and forwarded to the controller's host; `info.webPage` is the page.
+    /** A page starts to load in a web view (a navigation or a reload). The page before it has been left. */
+    webPageDidStart,
+    /** The page's document replaced the one before it and its content starts to show (`onPageCommitVisible`). */
+    webPageDidCommit,
+    /** The page finished loading. Once per page; never after `webPageDidFail`. */
+    webPageDidFinish,
+    /** The page's main document failed to load; `info.webPage?.error` says why. Once per page. */
+    webPageDidFail,
+    /** The page goes away: a navigation, a reload or the destruction of the web view (`info.webPage?.leaveReason`). Its scopes end and its teardown blocks run right after. */
+    webPageDidLeave,
 }
 
 /**
@@ -74,6 +90,8 @@ data class LifecycleInfo(
     val customEvent: String? = null,
     /** Custom events: what the poster passed along. */
     val userInfo: Map<String, Any?>? = null,
+    /** Web page events: the page the event is about (its address, state, error and leave reason). */
+    val webPage: WebPage? = null,
 )
 
 /** A block: the owner, its own identifier and the info. */
