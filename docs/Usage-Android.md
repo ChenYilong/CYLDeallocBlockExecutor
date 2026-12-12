@@ -59,3 +59,39 @@ registry.cancelAllLifecycleCallbacks(LifecycleEvent.viewWillAppear)   // blocks 
 registry.setManualLifecycleDispatch(true, setOf(LifecycleEvent.viewDidLayoutSubviews), setOf(LifecycleTiming.end))
 registry.invokeLifecycleCallbacks(LifecycleEvent.viewDidLayoutSubviews, LifecycleTiming.end)
 ```
+
+## Web pages / 网页（WebView）
+
+| 中文 | English |
+|:--|:--|
+| `WebView` 里每个加载的页面都有自己的 owner 对象 `WebPage`（刷新也算新页面）。页面事件有五个：`webPageDidStart`、`webPageDidCommit`、`webPageDidFinish`、`webPageDidFail`、`webPageDidLeave`；`info.webPage` 是对应页面（地址 `url`、`isReload`、`error`、`leaveReason`）。页面离开（导航、刷新、WebView 销毁）时，先触发 `webPageDidLeave`，再结束它的作用域，最后执行它的销毁块，各执行一次。 | Every page a `WebView` loads has its own owner object, a `WebPage` (a reload is a new page). Five events: `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail`, `webPageDidLeave`; `info.webPage` is the page (`url`, `isReload`, `error`, `leaveReason`). When a page is left (a navigation, a reload, the destruction of the web view), `webPageDidLeave` fires, then its scopes end, then its teardown blocks run, each once. |
+| 本库不会设置或替换你的 `WebViewClient`：由你自己的 client 把回调转发给 `AndroidBinding.observeWebView(webView)` 返回的 `WebViewPageBinding`（同名方法）。`onPageCommitVisible` 与 `doUpdateVisitedHistory` 可选：不转发前者就没有 `webPageDidCommit`，不转发后者则页面地址不随重定向、锚点、`pushState` 更新。 | The library never sets or replaces your `WebViewClient`: your own client forwards its callbacks to the `WebViewPageBinding` that `AndroidBinding.observeWebView(webView)` returns (methods of the same names). `onPageCommitVisible` and `doUpdateVisitedHistory` are optional: without the first there is no `webPageDidCommit`; without the second the page's address does not follow redirects, fragments and `pushState`. |
+| HTML / JavaScript 一侧：为页面文档保存的原生状态（脚本通过桥注册的监听、定时器等）注册到 `currentPage.document`，文档作用域在页面离开时结束。脚本里更早结束的部分（挂载后又卸载的组件）可用具名作用域 `page.scope(name)`，由 `page.endScope(name)` 结束；未结束的具名作用域随页面结束，先于文档作用域。本库不向页面注入脚本，也不添加 JavaScript 接口：由应用自己的桥调用这些方法。 | The HTML / JavaScript side: native state kept for the page's document (listeners a script registered through a bridge, timers) is registered on `currentPage.document`; the document scope ends when the page is left. A part of the script that ends earlier (a component that is mounted and unmounted) uses a named scope, `page.scope(name)`, ended by `page.endScope(name)`; named scopes still open end with the page, before the document scope. The library injects no script and adds no JavaScript interface: the app's own bridge calls these methods. |
+| 规则：每次 `onPageStarted` 都是新页面（重定向若被报告为第二次开始，也是第二个页面）；`webPageDidFinish` 每页一次，失败后不再触发（WebView 会为错误页再报一次“完成”）；只有主文档失败才算页面失败，子资源失败忽略；当前页面已完成后才报告的主文档失败属于一次未报告开始的加载，会先开始一个新页面；起始地址与上一页面当前地址相同的页面记为刷新。核心类 `WebPageController` 不含 Android 类型，可在 JVM 上直接使用和测试。未在真机或模拟器上用真实 WebView 验证。 | Rules: every `onPageStarted` is a new page (a redirect reported as a second start is a second page); `webPageDidFinish` fires once per page and never after a failure (a web view reports "finished" for its error page too); only a failure of the main document fails the page, a sub-resource is ignored; a main-document failure reported after the current page finished belongs to a load whose start was not reported, so a new page is started for it first; a page that starts at the address the page before it shows counts as a reload. The core class `WebPageController` has no Android type and can be used and tested on the JVM. Not verified with a real WebView on a device or an emulator. |
+
+```kotlin
+val pages = AndroidBinding.observeWebView(webView, owner = activity)   // owner: onDestroy() runs with the activity's teardown
+
+webView.webViewClient = object : WebViewClient() {                      // your client; the library sets none
+    override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) = pages.onPageStarted(url)
+    override fun onPageCommitVisible(view: WebView, url: String?) = pages.onPageCommitVisible(url)
+    override fun onPageFinished(view: WebView, url: String?) = pages.onPageFinished(url)
+    override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+        pages.onReceivedError(request, error)
+    }
+    override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) = pages.doUpdateVisitedHistory(url, isReload)
+}
+
+// Every page of this web view
+LifecycleRegistry.of(webView).addLifecycleCallback<WebView>(LifecycleEvent.webPageDidFail) { _, _, info ->
+    showError(info.webPage?.error)
+}
+
+// The current page only: released when it is left (navigation, reload, destroy)
+pages.currentPage.document.addCleanup(key = "listener.resize") { bridge.removeListener("resize") }
+pages.currentPage.scope("player").addCleanup { player.release() }
+pages.currentPage.endScope("player")                                    // the script unmounted its player
+LifecycleRegistry.of(pages.currentPage).addDeallocCallback<WebPage> { page, _, _ -> log("left ${page.url}") }
+
+pages.onDestroy()                                                       // before webView.destroy()
+```
