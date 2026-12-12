@@ -16,7 +16,8 @@ Chinese first, English second in every pair; code is written once. Details are i
 2. [平台与文档 / Platforms and documents](#平台与文档--platforms-and-documents)
 3. [各平台基本用法 / Basic use per platform](#各平台基本用法--basic-use-per-platform)
 4. [应用场景：CYLTabBarController 换肤 / Scenario: skin switching in CYLTabBarController](#应用场景cyltabbarcontroller-换肤--scenario-skin-switching-in-cyltabbarcontroller)
-5. [运行 Demo / Run the demo](#运行-demo--run-the-demo)
+5. [给集成方的 Skill / Skill for integrators](#给集成方的-skill--skill-for-integrators)
+6. [运行 Demo / Run the demo](#运行-demo--run-the-demo)
 
 ## 与其他框架的区别 / Differences
 
@@ -133,6 +134,13 @@ Page(withLifecycle({ onLoad() { this.cylController.registry.addDeallocCallback((
 ```
 
 [docs/Usage-MiniProgram.md](docs/Usage-MiniProgram.md)
+
+## 给集成方的 Skill / Skill for integrators
+
+| 中文 | English |
+|:--|:--|
+| 第三方（应用或库）要集成本库，可以把 [docs/skills/cyl-dealloc-block-executor-integration/SKILL.md](docs/skills/cyl-dealloc-block-executor-integration/SKILL.md) 交给自己的 AI 编程助手。它总结了 CYLTabBarController、CollectionViewClassifyMenu、CYLTableViewPlaceHolder 和 CYLSearchViewController 怎样使用本库：依赖哪个地址、带 key 的 block、屏幕事件、各平台的安装与接入、已知坑和自检清单。 | A third party (an app or a library) that integrates this library can give [docs/skills/cyl-dealloc-block-executor-integration/SKILL.md](docs/skills/cyl-dealloc-block-executor-integration/SKILL.md) to its AI coding assistant. It sums up how CYLTabBarController, CollectionViewClassifyMenu, CYLTableViewPlaceHolder and CYLSearchViewController use this library: which URL to depend on, keyed blocks, screen events, install and host wiring per platform, known pitfalls and a self-check list. |
+| Claude Code：把该文件夹复制到你项目的 `.claude/skills/cyl-dealloc-block-executor-integration/`（其他助手按各自的 skills / 规则目录放置），然后说“按这个 skill 集成 CYLDeallocBlockExecutor”。 | Claude Code: copy the folder to `.claude/skills/cyl-dealloc-block-executor-integration/` in your project (other assistants: their own skills or rules folder), then say "integrate CYLDeallocBlockExecutor with this skill". |
 
 ## 应用场景：CYLTabBarController 换肤 / Scenario: skin switching in CYLTabBarController
 

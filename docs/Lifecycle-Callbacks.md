@@ -2469,3 +2469,11 @@ Classification: tag `ci-cd`. `AGENTS.md` has 164 lines (limit 200), so it gets a
 
 Plan: write the three files; read `docs/instructions/ci-cd.md` in full; push and run `bash Tests/run-local-ci.sh <head>` at the same time; post the result on the pull request; compare with GitHub CI.
 
+
+## Task log: a skill for third-party integrators (2026-12-12)
+
+Status: **DONE** in documents; the sister projects were read, not run.
+
+Prompt (verbatim, owner): "学习 本项目如何应用在CYLTabBar cvcm cylplaceholder cylsearchviewController 生成人供第三方使用的skills 文件，生成新的skills文件到docs文件夹，并更新readme告知集成方如何使用该skills来集成本仓库。" and, later: "advisor 继续 学习 本项目如何应用在CYLTabBar cvcm cylplaceholder cylsearchviewController 生成人供第三方使用的skills 文件，生成新的skills文件到docs文件夹，并更新readme告知集成方如何使用该skills来集成本仓库。 commit push 创建分支"
+
+Result: [docs/skills/cyl-dealloc-block-executor-integration/SKILL.md](skills/cyl-dealloc-block-executor-integration/SKILL.md) and the README section "Skill for integrators", on the branch `docs/integrator-skill` (from `master`, no pull request). Read, shallow and read only: CYLTabBarController `e11f6a0`, CollectionViewClassifyMenu `c8e913f`, CYLTableViewPlaceHolder `d153254`, CYLSearchViewController `1732df5`. CYLTabBarController and CYLSearchViewController call the library (keyed lifecycle blocks, screen events) and depend on the SwiftPM mirror; the other two reach it through CYLTabBarController-Swift. The URL rule in the skill is the one already on `master` (mirror when the graph holds CYLTabBarController or CYLSearchViewController).
