@@ -217,8 +217,8 @@ Add-Line 'Nothing is deleted. Keep the copy that a program still opens, and move
 if ($sorted.Count) {
     Add-Line ''
     Add-Line '## Move the cold folders to D: (preview first, then add -Yes; close the programs that use them)'
-    $paths = ($sorted | Select-Object -First $Top | ForEach-Object { "'$($_.Path)'" }) -join ','
-    Add-Line "powershell -ExecutionPolicy Bypass -File .\scripts\free-ram\move-to-d-windows.ps1 -Folder $paths"
+    $paths = ($sorted | Select-Object -First $Top | ForEach-Object { $_.Path }) -join ','
+    Add-Line "powershell -ExecutionPolicy Bypass -File .\scripts\free-ram\move-to-d-windows.ps1 -Folder `"$paths`""
 }
 if ($Out) {
     [IO.File]::WriteAllLines($Out, $lines.ToArray())

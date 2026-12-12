@@ -120,10 +120,11 @@ if ($Gradle -and $gradleHome.StartsWith('C:', [StringComparison]::OrdinalIgnoreC
 }
 
 # --- Folders named with -Folder, for example the cold folders that find-cold-files-windows.ps1 lists.
-foreach ($f in $Folder) {
+# powershell.exe -File passes -Folder a,b as ONE string: split it at a comma that starts a drive path.
+foreach ($f in @($Folder | ForEach-Object { $_ -split ',(?=[A-Za-z]:\\)' })) {
     $full = [IO.Path]::GetFullPath($f).TrimEnd('\')
     if ($full.Length -le 3 -or $full -match '^(?i)C:\\(Windows|Program Files|Program Files \(x86\)|ProgramData|Users)$') { Write-Output "  refused: $full"; continue }
-    Move-Folder $full (Join-Path $Dest ('Cold\' + ($full.Substring(3) -replace '[\\/:]+', '__'))) @()
+    Move-Folder $full (Join-Path $Dest ('Cold\' + ($full.Substring(3) -replace '[\\/:]+', '__'))) @() ([Regex]::Escape($full))
 }
 
 # --- OneDrive for Business, opt-in.
