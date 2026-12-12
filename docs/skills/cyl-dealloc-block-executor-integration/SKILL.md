@@ -6,8 +6,9 @@ description: "Integrate CYLDeallocBlockExecutor (dealloc blocks, UIViewControlle
 # Integrating CYLDeallocBlockExecutor
 
 Written for third parties (an app, or a library of your own). Source of truth, in this order: the code, `docs/`, then `README.md` of
-<https://github.com/ChenYilong/CYLDeallocBlockExecutor>. Written on 2026-12-12 from reading the four sister projects at the commits
-named below; their code changes, so check a name in the code before you rely on it.
+<https://github.com/ChenYilong/CYLDeallocBlockExecutor>. Written on 2026-12-12 against `master` of this library (tag 1.5.2) and the four sister projects at these commits: CYLTabBarController `e11f6a0`,
+CollectionViewClassifyMenu `c8e913f`, CYLTableViewPlaceHolder `d153254`, CYLSearchViewController `1732df5`. Code changes: check a name in
+the code before you rely on it. Links to this library's documents are absolute, because this folder is copied into your project.
 
 ## 1. Decide before you write code
 
@@ -24,7 +25,7 @@ named below; their code changes, so check a name in the code before you rely on 
 
 | You are | Use | Why |
 | :-- | :-- | :-- |
-| A library, or an app whose graph also contains CYLTabBarController or CYLSearchViewController | `https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git`, `from: "1.5.2"` (the newest tag on 2026-12-12; `from: "1.4.0"` also resolves, to the newest 1.x) | Owner's decision (README, "SwiftPM", and `docs/Release.md`): CYLTabBarController and CYLSearchViewController depend on this mirror (read in their `Package.swift`; CYLTableViewPlaceHolder and CollectionViewClassifyMenu reach it through CYLTabBarController-Swift). It holds only `Package.swift`, the sources and `LICENSE` (about 120 KB cold; the main repository is about 40 MB cold, measured 2026-12-02/03). Same files as the tag. One URL in the graph, or SwiftPM sees two packages. |
+| A library, or an app whose graph also contains CYLTabBarController or CYLSearchViewController | `https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git`, `from: "1.5.2"` (the newest tag on 2026-12-12; `from: "1.4.0"` also resolves, to the newest 1.x) | Owner's decision ([README](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/README.md), "SwiftPM", and [docs/Release.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/Release.md)): CYLTabBarController and CYLSearchViewController depend on this mirror (read in their `Package.swift`; CYLTableViewPlaceHolder and CollectionViewClassifyMenu reach it through CYLTabBarController-Swift). It holds only `Package.swift`, the sources and `LICENSE` (about 120 KB cold; the main repository is about 40 MB cold, measured 2026-12-02/03). Same files as the tag. One URL in the graph, or SwiftPM sees two packages. |
 | A stand-alone app | `https://github.com/ChenYilong/CYLDeallocBlockExecutor.git`, `from: "1.5.2"` | What the README gives; the mirror also works and is cheaper. |
 
 ```swift
@@ -39,8 +40,11 @@ With the main URL the package name in the product line is `CYLDeallocBlockExecut
 - Xcode: File > Add Package Dependencies, choose the product `CYLDeallocBlockExecutor`.
 - Swift: `import CYLDeallocBlockExecutor`. Objective-C: `@import Foundation;` then `@import CYLDeallocBlockExecutor;`
   (the 1.3.0 selectors keep their names; the old headers are gone).
-- **CocoaPods:** the trunk is read-only since 2026-12-02 and lists 1.4.0 at most. Use `:git` with a `:tag` or `:commit`
-  (the CYLTableViewPlaceHolder Flutter example pins `:commit`; the CollectionViewClassifyMenu Example Podfile uses an unversioned `pod`, which only works while the trunk lists a version). A `:tag` consumer is untested on 1.4.1 (SPM-Support.md).
+- **CocoaPods:** the trunk is read-only since 2026-12-02 and stays at 1.4.0 ([docs/Release.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/Release.md)). Take a later version by git tag:
+  `pod 'CYLDeallocBlockExecutor', :git => 'https://github.com/ChenYilong/CYLDeallocBlockExecutor.git', :tag => '1.5.2'`.
+  Reported in [docs/SPM-Support.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/SPM-Support.md) (2026-12-05 checks): `pod lib lint` passes for 1.5.2 and an Objective-C app with that `:tag`
+  installs, builds and runs on iOS 17.5 (the dealloc block ran). The CollectionViewClassifyMenu Example Podfile uses an unversioned
+  `pod`, which only works while the trunk lists a version; do not copy that.
 - Carthage: see `Cartfile`; it builds from source.
 
 ### The calls, as the four sister projects use them
@@ -68,12 +72,12 @@ contents.cylAddLifecycleCallback(for: .viewDidDisappear, key: "yourapp.leave") {
 
 Which project shows which idea (read the file, then copy the idea, not the project's names):
 
-| Project | What it uses this library for | Where to read |
+| Project | What it uses this library for | Where to read (repository: path) |
 | :-- | :-- | :-- |
-| CYLTabBarController | Its core controller adds keyed `viewWillAppear`, `viewDidAppear`, `viewWillDisappear`, `viewDidDisappear` blocks; the tab bar adds a keyed `.end` layout block; the example counts dealloc callbacks through `cylWillDealloc(key:)`; custom events `cyl.badge.*` | `CYLTabBarController/Swift/CYLTabBarController+CYLLifeCycle.swift`, `CYLTabBar+CYLImplementation.swift`, `docs/Lifecycle-Library.md` |
-| CYLSearchViewController | Focus when the bar appears (`didEnterScreen`, `appDidBecomeActiveOnScreen`), hide the keyboard on `didTouchOutside` (only while editing), leave on the contents' `viewDidDisappear`; each behaviour is a keyed block cancelled when the option is turned off | `Sources/CYLSearchBar/CYLSearchBarView.swift`, `CYLSearchController.swift` |
-| CYLTableViewPlaceHolder | Depends on it through CYLTabBarController-Swift (its `CYLAnimatedItem` engines); tests that one library copy is in the graph. In the code read for this skill, its own placeholder code (`UITableView+CYLTableViewPlaceHolder.swift`) did not call the library | `Package.swift` (regression guard), `Tests/` |
-| CollectionViewClassifyMenu | Depends on it through CYLTabBarController's `CYLAnimatedItem` product; its Mini Program, HarmonyOS and Android ports carry the library as a vendored copy or a dependency | `Package.swift`, `harmony/cyldeallocblockexecutor/VENDORED.md` |
+| CYLTabBarController | Its core controller adds keyed `viewWillAppear`, `viewDidAppear`, `viewWillDisappear`, `viewDidDisappear` blocks; the tab bar adds a keyed `.end` layout block; the example counts dealloc callbacks through `cylWillDealloc(key:)`; custom events `cyl.badge.*` | CYLTabBarController: `CYLTabBarController/Swift/CYLTabBarController+CYLLifeCycle.swift`, `CYLTabBar+CYLImplementation.swift`, `docs/Lifecycle-Library.md` (in CYLTabBarController) |
+| CYLSearchViewController | Focus when the bar appears (`didEnterScreen`, `appDidBecomeActiveOnScreen`), hide the keyboard on `didTouchOutside` (only while editing), leave on the contents' `viewDidDisappear`; each behaviour is a keyed block cancelled when the option is turned off | CYLSearchViewController: `Sources/CYLSearchBar/CYLSearchBarView.swift`, `CYLSearchController.swift` |
+| CYLTableViewPlaceHolder | Depends on it through CYLTabBarController-Swift (its `CYLAnimatedItem` engines); tests that one library copy is in the graph. In the code read for this skill, its own placeholder code (`UITableView+CYLTableViewPlaceHolder.swift`) did not call the library | CYLTableViewPlaceHolder: `Package.swift` (regression guard), `Tests/` |
+| CollectionViewClassifyMenu | Depends on it through CYLTabBarController's `CYLAnimatedItem` product; its Mini Program, HarmonyOS and Android ports carry the library as a vendored copy or a dependency | CollectionViewClassifyMenu: `Package.swift`, `harmony/cyldeallocblockexecutor/VENDORED.md` |
 
 ### Rules that avoid the known bugs
 
@@ -94,15 +98,15 @@ Which project shows which idea (read the file, then copy the idea, not the proje
 ## 3. Other platforms
 
 All six platforms share the model, the event names and the `owner` / identifier / key rules. Per-platform detail:
-`docs/Usage-<Platform>.md`; every function and its test evidence: `docs/Cross-Platform-API.md`.
+[Usage-iOS / Android / Flutter / ReactNative / HarmonyOS / MiniProgram](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/) (`docs/Usage-<Platform>.md`); every function and its test evidence: [Cross-Platform-API.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/Cross-Platform-API.md).
 
-| Platform | Install (as in the repository docs) | Host wiring you must add |
+| Platform | Install (from `docs/Usage-<Platform>.md` of this library, master, 1.5.x) | Host wiring you must add |
 | :-- | :-- | :-- |
-| Android (Kotlin) | JitPack: `com.github.ChenYilong.CYLDeallocBlockExecutor:cyl-dealloc-block-executor-core:<tag or commit>` and `…:cyl-dealloc-block-executor-android:<tag or commit>`; add `maven("https://jitpack.io")` to the repositories (the sister projects limit it with `includeGroup("com.github.ChenYilong")`) | `AndroidBinding.install(application)` once in `Application.onCreate`. The stock binding gives configuration, memory and layout events to Activities only. A block that captures its owner leaks |
-| Flutter (Dart) | git dependency on the `Flutter/` folder (`path: Flutter`, `ref:` a commit to pin); not on pub.dev | `with CYLLifecycleMixin<Page>` on the `State`; give the mixin your `RouteObserver` or appear events do not fire |
-| React Native (TypeScript) | `file:` dependency on a clone's `ReactNative/` folder (no root `package.json`; not on npm); add the folder to Metro `watchFolders` | `useLifecycle(owner)`; appear events need the navigation object; an unstable `navigation` value remounts and runs teardown blocks; Android memory warnings need host forwarding |
-| HarmonyOS (ArkTS) | source in `HarmonyOS/`; ohpm cannot install a git dependency, so the sister projects keep a vendored copy and a sync script with a `--check` | Forward `aboutToAppear`, `onPageShow` and the others to the `LifecycleController`; `viewWillTransition` needs a forwarded `onAreaChange` |
-| WeChat Mini Program | copy `MiniProgram/` into the project and `require` it (the sister projects vendor it as `cyl-dealloc-block-executor`) | Wrap the page with `withLifecycle`; blocks added in `onLoad` miss the load events; no layout events; component lifetimes are not wrapped |
+| Android (Kotlin) | Maven Central since 1.5.0: `io.github.chenyilong:cyl-dealloc-block-executor-core:1.5.0` and `io.github.chenyilong:cyl-dealloc-block-executor-android:1.5.0` (JitPack `com.github.ChenYilong.CYLDeallocBlockExecutor:…:<tag or commit>` still works; then add `maven("https://jitpack.io")`) | `AndroidBinding.install(application)` once in `Application.onCreate`. The stock binding gives configuration, memory and layout events to Activities only. A block that captures its owner leaks |
+| Flutter (Dart) | pub.dev since 1.5.0: `cyl_dealloc_block_executor: ^1.5.0` (git dependency on the `Flutter/` folder also works) | `with CYLLifecycleMixin<Page>` on the `State`; give the mixin your `RouteObserver` or appear events do not fire |
+| React Native (TypeScript) | npm since 1.5.0: `npm install cyl-dealloc-block-executor-react-native` (TypeScript source, `main` is `src/index.ts`; whether Metro compiles it from `node_modules` is not verified in a host app) | `useLifecycle(owner)`; appear events need the navigation object; an unstable `navigation` value remounts and runs teardown blocks; Android memory warnings need host forwarding |
+| HarmonyOS (ArkTS) | source in `HarmonyOS/`, HAR scaffolding in `HarmonyOS/cyldeallocblockexecutor`; no ohpm package is documented. CYLTabBarController keeps a vendored copy with a sync script and a `--check` | Forward `aboutToAppear`, `onPageShow` and the others to the `LifecycleController`; `viewWillTransition` needs a forwarded `onAreaChange`; ArkTS strict rules may reject `any`, `in` and object spread |
+| WeChat Mini Program | npm since 1.5.0: `npm install cyl-dealloc-block-executor-miniprogram`, then Tools > Build npm in WeChat DevTools and `require` it (not verified on a real device); or copy `MiniProgram/` | Wrap the page with `withLifecycle`; blocks added in `onLoad` miss the load events; no layout events; component lifetimes are not wrapped |
 
 ## 4. Check your integration
 
@@ -114,7 +118,7 @@ All six platforms share the model, the event names and the `owner` / identifier 
 4. Switch the feature off: its keyed blocks are cancelled (`cylCancelLifecycleCallback(key:)` returns `true`).
 5. Build with warnings as errors for the iOS Simulator; for an Objective-C consumer, build once with `@import CYLDeallocBlockExecutor;`.
 6. Do not claim real-device behaviour: the repository's own evidence is emulator and simulator runs (see
-   `docs/Cross-Platform-API.md`).
+   [Cross-Platform-API.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/Cross-Platform-API.md)).
 
 ## 5. If something is missing
 
