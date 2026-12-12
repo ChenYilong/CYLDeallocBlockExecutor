@@ -370,6 +370,6 @@ The score stays 95 / 100.
 
 - The two Example pins point at commits that were unmerged when section 9 was written; move to merged commits (section 9.2). Their current state was not rechecked.
 - `master` is still not protected.
-- Gap M11 (Mini Program round 19 row 8): the fix belongs in CYLTabBarController; its current state was not checked.
+- Gap M11 (Mini Program round 19 row 8): the fix belongs in CYLTabBarController; its current state was not checked. **Checked 2026-12-06** in the 1.100.5 sources: the three events are forwarded and the vendored copy has the `onResize` fix; the DevTools row was not run.
 - [PR #39](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/39) (Example UI) is open. This score does not cover it or the code of PR #38.
 - A trial merge before #38 was merged showed that this section's change, #38 and #39 conflicted with each other only in [Lifecycle-Callbacks.md](Lifecycle-Callbacks.md), where each adds task-log entries. #39 needs the same resolution: keep all entries.

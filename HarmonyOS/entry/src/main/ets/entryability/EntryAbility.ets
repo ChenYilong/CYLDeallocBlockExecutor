@@ -2,6 +2,7 @@ import { AbilityConstant, Configuration, ConfigurationConstant, UIAbility, Want 
 import { BusinessError } from '@kit.BasicServicesKit';
 import { window } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
+import { applicationDidBecomeActive } from 'cyl-dealloc-block-executor';
 
 export default class EntryAbility extends UIAbility {
   static win: window.Window | undefined = undefined;
@@ -19,11 +20,26 @@ export default class EntryAbility extends UIAbility {
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
+    // Load the page only after the window is stored: Index.aboutToAppear attaches only if EntryAbility.win is already set.
+    // UNVERIFIED (static, 2026-12-06): not compiled or run; see docs/Test-Handoff.md, batch row 3.
+    // The guard loads the page exactly once, whichever branch runs first (a throw in the first callback cannot load it twice).
+    let loaded = false;
+    const load = (): void => {
+      if (!loaded) {
+        loaded = true;
+        EntryAbility.loadPage(windowStage);
+      }
+    };
     windowStage.getMainWindow().then((win: window.Window) => {
       EntryAbility.win = win;
+      load();
     }).catch((err: BusinessError) => {
       hilog.error(0x0000, 'CYL', 'getMainWindow failed %{public}s', JSON.stringify(err));
+      load();
     });
+  }
+
+  private static loadPage(windowStage: window.WindowStage): void {
     windowStage.loadContent('pages/Index', (err) => {
       if (err.code) {
         hilog.error(0x0000, 'CYL', 'loadContent failed %{public}s', JSON.stringify(err));
@@ -38,6 +54,18 @@ export default class EntryAbility extends UIAbility {
   static deliverMemoryLevel(level: number): void {
     hilog.info(0x0000, 'CYL', 'deliverMemoryLevel level=%{public}d', level);
     if (EntryAbility.memoryHook !== undefined) EntryAbility.memoryHook(level);
+  }
+
+  private wasInBackground: boolean = false;
+
+  onBackground(): void {
+    this.wasInBackground = true;
+  }
+
+  onForeground(): void {
+    // Not at launch: only a return from the background is an activation.
+    if (this.wasInBackground) applicationDidBecomeActive();
+    this.wasInBackground = false;
   }
 
   onMemoryLevel(level: AbilityConstant.MemoryLevel): void {

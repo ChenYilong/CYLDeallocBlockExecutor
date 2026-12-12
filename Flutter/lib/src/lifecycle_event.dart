@@ -31,6 +31,10 @@ enum LifecycleEvent {
   scrollWillBeginDragging,
   scrollDidEndDragging,
   scrollDidEndScrolling,
+
+  // Screen-focus events (UNVERIFIED on a device, 2026-12-05).
+  appDidBecomeActiveOnScreen,
+  didTouchOutside,
 }
 
 /// When a block runs relative to the framework's own implementation.

@@ -56,6 +56,9 @@ mixin CYLLifecycleMixin<W extends StatefulWidget> on State<W> {
   bool _decelerating = false;
 
   Brightness? _lastBrightness;
+  AppLifecycleState? _lastAppState;
+  // False on a cold start that is not yet `resumed`: that first `resumed` is the launch, not a return.
+  bool _hasBeenResumed = false;
   double? _lastTextScale;
   EdgeInsets? _lastPadding;
   Size? _lastSize;
@@ -65,6 +68,7 @@ mixin CYLLifecycleMixin<W extends StatefulWidget> on State<W> {
     LifecycleEvent.viewWillTransition,
     LifecycleEvent.traitCollectionDidChange,
     LifecycleEvent.didReceiveMemoryWarning,
+    LifecycleEvent.appDidBecomeActiveOnScreen,
   };
 
   /// Whether the `WidgetsBindingObserver` is attached (it is added when the first
@@ -86,6 +90,8 @@ mixin CYLLifecycleMixin<W extends StatefulWidget> on State<W> {
       _lastPadding = _padding(view);
       _lastSize = view.physicalSize / view.devicePixelRatio;
     }
+    _lastAppState = WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed;
+    _hasBeenResumed = _lastAppState == AppLifecycleState.resumed;
     _binding = _BindingObserver(this);
     WidgetsBinding.instance.addObserver(_binding!);
   }
@@ -322,6 +328,19 @@ mixin CYLLifecycleMixin<W extends StatefulWidget> on State<W> {
     }
   }
 
+  // MARK: touches outside
+
+  /// Wraps [child] so that a pointer down outside it fires `didTouchOutside` (a `TapRegion`; it needs the
+  /// `TapRegionSurface` that `WidgetsApp`, `MaterialApp` and `CupertinoApp` provide).
+  Widget touchOutsideLifecycle({required Widget child}) => TapRegion(
+        // The child's whole bounds are inside, also where nothing in it is hit-testable; other widgets still get the touch.
+        behavior: HitTestBehavior.translucent,
+        onTapOutside: (_) {
+          if (!_disposed) _fireEvent(LifecycleEvent.didTouchOutside);
+        },
+        child: child,
+      );
+
   // MARK: layout
 
   /// Wraps [child] so that the layout events fire around its layout.
@@ -371,6 +390,18 @@ class _RouteListener with RouteAware {
 class _BindingObserver with WidgetsBindingObserver {
   _BindingObserver(this._state);
   final CYLLifecycleMixin<StatefulWidget> _state;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final was = _state._lastAppState;
+    _state._lastAppState = state;
+    if (state != AppLifecycleState.resumed || was == AppLifecycleState.resumed) return;
+    final isReturn = _state._hasBeenResumed;
+    _state._hasBeenResumed = true;
+    if (isReturn && _state._onScreen) {
+      _state._fireEvent(LifecycleEvent.appDidBecomeActiveOnScreen);
+    }
+  }
 
   @override
   void didChangeMetrics() {

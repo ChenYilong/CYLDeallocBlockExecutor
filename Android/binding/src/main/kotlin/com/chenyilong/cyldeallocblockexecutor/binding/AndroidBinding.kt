@@ -6,8 +6,10 @@ import android.content.ComponentCallbacks2
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewTreeObserver
+import android.view.Window
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentManager
@@ -31,6 +33,11 @@ object AndroidBinding {
     private val controllers = WeakHashMap<Any, LifecycleController<*>>()
     private val activities = WeakHashMap<Activity, Boolean>()
     private var installed: Application? = null
+    private var startedActivities = 0
+    private var wasInBackground = false
+    private var activating = false
+    private val touchWatchers = WeakHashMap<View, MutableList<LifecycleController<Any>>>()
+    private val wrappedWindows = WeakHashMap<Window, Boolean>()
 
     /** The controller of an `Activity` or `Fragment`, created on first use. */
     @Synchronized
@@ -117,6 +124,49 @@ object AndroidBinding {
         }
     }
 
+    /**
+     * Reports `didTouchOutside` on [owner]'s controller when a touch begins in [window] outside [view] (`dispatchTouchEvent`,
+     * `ACTION_DOWN`). The window's callback is wrapped once and every event is passed on unchanged. UNVERIFIED on a device.
+     */
+    fun observeTouchOutside(owner: Any, view: View, window: Window) {
+        val controller = controllerOf(owner)
+        val watchers = touchWatchers.getOrPut(view) { mutableListOf() }
+        if (controller !in watchers) watchers.add(controller)
+        if (wrappedWindows.put(window, true) == true) return
+        val original = window.callback ?: return
+        window.callback = object : Window.Callback by original {
+            override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) touchBegan(window, event.rawX, event.rawY)
+                return original.dispatchTouchEvent(event)
+            }
+        }
+    }
+
+    private fun touchBegan(window: Window, x: Float, y: Float) {
+        val origin = IntArray(2)
+        // A copy: a block may add or remove observations.
+        for ((view, watchers) in touchWatchers.entries.toList().map { it.key to it.value.toList() }) {
+            if (view.rootView !== window.decorView || !view.isShown) continue
+            view.getLocationOnScreen(origin)
+            val inside = x >= origin[0] && x < origin[0] + view.width && y >= origin[1] && y < origin[1] + view.height
+            if (!inside) watchers.forEach { it.touchedOutside() }
+        }
+    }
+
+    /** The app came back from the background and [activity] resumed: tell it and its resumed fragments. */
+    private fun reportActivation(activity: Activity) {
+        controllerOf(activity).appBecameActive()
+        if (activity !is FragmentActivity) return
+        fun walk(manager: FragmentManager) {
+            for (f in manager.fragments) {
+                if (!f.isResumed || f.isHidden) continue
+                controllerOf(f).appBecameActive()
+                walk(f.childFragmentManager)
+            }
+        }
+        walk(activity.supportFragmentManager)
+    }
+
     private fun snapshot(activity: Activity): ConfigSnapshot = snapshot(activity.resources.configuration)
 
     private fun snapshot(c: Configuration): ConfigSnapshot {
@@ -153,6 +203,10 @@ object AndroidBinding {
         }
 
         override fun onActivityStarted(activity: Activity) {
+            if (startedActivities++ == 0 && wasInBackground) {
+                wasInBackground = false
+                activating = true
+            }
             val controller = controllerOf(activity)
             controller.start()
             val decor = activity.window.decorView
@@ -168,6 +222,11 @@ object AndroidBinding {
             val controller = controllerOf(activity)
             controller.resume()
             val decor = activity.window.decorView
+            if (activating) {
+                activating = false
+                // Posted: the fragments resume after this callback.
+                decor.post { reportActivation(activity) }
+            }
             decor.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
                 override fun onPreDraw(): Boolean {
                     if (decor.viewTreeObserver.isAlive) decor.viewTreeObserver.removeOnPreDrawListener(this)
@@ -185,6 +244,9 @@ object AndroidBinding {
                 if (vto.isAlive) vto.removeOnGlobalLayoutListener(l)
             }
             controllerOf(activity).stop()
+            if (startedActivities > 0) startedActivities--
+            // A configuration change recreates the activity without leaving the foreground.
+            if (startedActivities == 0 && !activity.isChangingConfigurations) wasInBackground = true
         }
 
         override fun onActivityDestroyed(activity: Activity) {
@@ -192,7 +254,7 @@ object AndroidBinding {
             synchronized(AndroidBinding) { activities.remove(activity); controllers.remove(activity) }
         }
 
-        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) { /* no lifecycle event maps to it */ }
     }
 
     private val fragmentCallbacks = object : FragmentManager.FragmentLifecycleCallbacks() {

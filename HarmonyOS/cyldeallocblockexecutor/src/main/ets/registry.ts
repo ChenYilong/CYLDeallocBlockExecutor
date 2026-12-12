@@ -16,7 +16,10 @@ interface Entry {
 }
 
 type Kind = 'lifecycle' | 'custom' | 'dealloc';
-const kindOf = (e: Entry): Kind => (e.event !== null ? 'lifecycle' : e.custom !== undefined ? 'custom' : 'dealloc');
+const kindOf = (e: Entry): Kind => {
+  if (e.event !== null) return 'lifecycle';
+  return e.custom !== undefined ? 'custom' : 'dealloc';
+};
 
 /** Options of `addCustomCallback`. A named interface (not an inline type), so ArkTS accepts an object literal for it. */
 export interface CustomOptions {

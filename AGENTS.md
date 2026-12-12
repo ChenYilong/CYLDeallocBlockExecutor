@@ -9,6 +9,8 @@ Every rule below has a tag. The final table lists the reference document of each
 - **Before running `/claude-mem:learn-codebase` (or any request to learn or re-read this codebase), read [`docs/learn-codebase/README.md`](docs/learn-codebase/README.md) in full.**
 - It explains where to write the notes, how to configure `CLAUDE_MEM_MEMORY_WATCH_ROOTS` on a new computer, and how to remove private information before committing the notes.
 - This repository is public: never write local paths, user names, e-mail addresses or credentials into the notes.
+- **Read first (owner, 2026-12-09):** before any memory operation (claude-mem worker, settings, cloud sync, watch roots, learn-codebase, memory records or notes), read in full this section, [`docs/instructions/memory.md`](docs/instructions/memory.md) and [`docs/learn-codebase/README.md`](docs/learn-codebase/README.md). Then do the memory operation.
+- **Default check:** run `python3 -I scripts/check-claude-mem.py` at the start of every memory operation and after a claude-mem update (worker, sync, ASCII device name, device ID, host name, Bun). The fix record of 2026-12-09 (sync failed on a non-ASCII device name) is in `memory.md`, section 4; the checklist in [`.agents/skills/cyl-memory/SKILL.md`](.agents/skills/cyl-memory/SKILL.md).
 
 ## Reply greeting (tag: `reply-greeting`)
 
@@ -64,8 +66,11 @@ Owner, 2026-11-30. **Before you end a turn with a question or a request for conf
 
 ## CI and CD (tag: `ci-cd`)
 
-The full rule is [`docs/instructions/ci-cd.md`](docs/instructions/ci-cd.md); read it before you wait for CI, change a workflow, or push. Short form:
+The full rule is [`docs/instructions/ci-cd.md`](docs/instructions/ci-cd.md). **Read it in full before every CI or CD operation (owner, 2026-12-07)**, then act. Short form:
 
+- **Local CI before GitHub CI (owner, 2026-12-07):** every CI report is an Item / State table, the local row first, then GitHub CI with its commit SHA.
+- **Local dry run with every CI operation (owner, 2026-12-10):** start `bash Tests/run-local-ci.sh <sha>` with the push, fix until every job passes before GitHub CI reports, and post the result as a pull request comment. When GitHub CI fails, find why the local CI missed it and make `ci.yml` and `Tests/run-local-ci.sh` check the same things.
+- **Release setup on this machine (owner, 2026-12-07):** with a `workflow`-scoped `gh` login, create the `release` environment (owner as required reviewer) and add workflow files on `master` here; pub.dev: first version by hand (`dart pub publish`), then automated publishing on pub.dev (tag pattern `{{version}}`, no required environment), then `PUB_DEV_ENABLED=true` switches on the `pub-dev` job of `publish-platforms.yml`.
 - **Order for results (owner, 2026-12-01):** build on this machine first (`bash Tests/run-local-ci.sh <commit>`, fresh clone on APFS, your own simulator), then ask a related session (iOS jobs to `mac*`, others to `win*`), and wait for GitHub CI last. While you wait, run the local equivalent and fix every failure; watch the GitHub run of the head for up to one hour and keep fixing.
 - **Query CI through the GitHub MCP** (`actions_list`, `actions_get`, `get_job_logs`, `pull_request_read`, `actions_run_trigger`), never an unauthenticated `curl`; an answer without the expected field is UNKNOWN, never "green".
 - **Documents-only changes skip the CI jobs (owner, 2026-12-02):** documents are any Markdown file, `docs/` and `LICENSE`. The job `changes` runs `Tests/ci-changes.sh ci.yml`: `code=false` only when a commit of the head's history (any parent) has a green run and the head differs from it in documents only or not at all; test it with `Tests/test-ci-changes.sh`. Every other job has the job-level `if: needs.changes.outputs.code == 'true'`; concurrency is per macOS job, not on the workflow; no matrix jobs behind that `if`; never a skip marker in a commit message; never cancel the head's run or a documents-only run.
@@ -93,6 +98,10 @@ Owner, 2026-12-02. **Before any git operation, read [`.agents/skills/cyl-git/SKI
 **Dependencies (owner, 2026-12-04):** The iOS Example and CI take dependencies through Swift Package Manager with versions (`from:`), never CocoaPods, and the README shows no CocoaPods demo. Details: the skill `cyl-example-demo`, "Dependencies". Flutter's iOS example opts in to Flutter's Swift Package Manager support (`enable-swift-package-manager: true`); React Native stays as it is, on CocoaPods (no SwiftPM path yet). CocoaPods-to-SwiftPM migration, dependency problems (owner, 2026-12-04): ask the advisor; create a new repository that supports SwiftPM only if needed, that is, when no version of the dependency supports SwiftPM.
 
 **Target names (2026-12-04):** no target of an example project has the name of a target in a Swift package it depends on (name the app target `<Name>-App`). Xcode 26.6 gave both one intermediates folder and failed with `Multiple commands produce`; Xcode 27.2 did not, so a green local build does not clear it. Check after adding or renaming a target or a package.
+
+**Read the tag files first (owner, 2026-12-09):** before any example operation (code, project file, dependency, resource, screenshot or run of an example), read in full this section, [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md) and the example sections of [`instructions.md`](instructions.md) (from "Example demo" to the end of "Dependencies"). Then do the example work.
+
+**Mirrors, not libraries (owner, 2026-12-09):** examples, and the sub-components the core depends on, take a sibling library through its source mirror `<library name>-Swift` (`https://github.com/ChenYilong/<library name>-Swift.git`, a `from:` version), never the library repository itself: a library repository is large and a sync or resolve of it can run for more than ten minutes. The mirrors (2026-12-09): `CYLTabBarController-Swift`, `CYLDeallocBlockExecutor-Swift`, `CYLSearchViewController-Swift`, `CYLTableViewPlaceHolder-Swift`, `CollectionViewClassifyMenu-Swift`. Background: CYLTabBarController issue #826 (703 MB before, 2.8 MB through the mirror). Details: `instructions.md`, "Dependencies".
 
 Added 2026-11-30. For every example that shows a tag list or a CYLTabBar:
 
@@ -145,11 +154,12 @@ Owner, 2026-12-02. **Screenshots and other attachments are not committed to this
 | Tag | Reference | When to read it |
 | :-- | :-- | :-- |
 | `memory` | [`docs/learn-codebase/README.md`](docs/learn-codebase/README.md) | Required before running learn-codebase |
+| `memory` | [`docs/instructions/memory.md`](docs/instructions/memory.md), [`.agents/skills/cyl-memory/SKILL.md`](.agents/skills/cyl-memory/SKILL.md) | In full, before any memory operation (with the section above and the learn-codebase guide) |
 | `reply-greeting` | The section above | Every reply |
 | `file-scope` | The section above | Before reading any file |
 | `ask-owner` | The section above | Before ending a turn with a question for the owner |
-| `ci-cd` | [`docs/instructions/ci-cd.md`](docs/instructions/ci-cd.md) | Whenever a task needs CI results, while you wait for them, and before merging |
+| `ci-cd` | [`docs/instructions/ci-cd.md`](docs/instructions/ci-cd.md) | In full, before every CI or CD operation (CI results, workflows, environments, tags, releases, publishing) |
 | `git` | [`.agents/skills/cyl-git/SKILL.md`](.agents/skills/cyl-git/SKILL.md) | In full, before any git operation |
-| `example` | [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md) | Before adding or changing an example screen, its tag list, tab bar or background |
+| `example` | [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md) | In full, before any example operation (with the `example` section above and the example sections of `instructions.md`) |
 | `resources` | [`.agents/skills/cyl-resources/SKILL.md`](.agents/skills/cyl-resources/SKILL.md) | Before adding or changing an image or icon, or adding a port or example |
 | `assets` | The section above | Before adding, loading or checking a screenshot or any other attachment |

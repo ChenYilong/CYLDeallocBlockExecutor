@@ -9,7 +9,7 @@ import type { Insets } from './types.ts';
 
 /** The real platform sources. Pass `navigation` and `safeAreaInsets` when the screen has them. */
 export function createNativeSources(extra: {
-  navigation?: PlatformSources['navigation'];
+  navigation?: NonNullable<PlatformSources['navigation']>;
   safeAreaInsets?: { get(): Insets; subscribe(listener: (insets: Insets) => void): { remove(): void } | (() => void) };
 } = {}): PlatformSources {
   return {
@@ -35,7 +35,7 @@ export function createNativeSources(extra: {
  */
 export function useLifecycle<T extends object>(
   owner: T,
-  extra?: Parameters<typeof createNativeSources>[0] & { navigationMode?: ControllerOptions['navigation'] },
+  extra?: NonNullable<Parameters<typeof createNativeSources>[0]> & { navigationMode?: ControllerOptions['navigation'] },
 ) {
   const current = useRef<LifecycleController<T> | null>(null);
   const registry = LifecycleRegistry.of(owner);
@@ -49,6 +49,8 @@ export function useLifecycle<T extends object>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [owner, extra?.navigation, extra?.safeAreaInsets, extra?.navigationMode]);
   const onLayout = useCallback((event?: unknown) => current.current?.onLayout(event), []);
+  // Spread onto the owner's view for `didTouchOutside`; the root view calls `dispatchTouchStart`.
+  const onTouchStart = useCallback((event?: Parameters<LifecycleController<T>['onTouchStart']>[0]) => current.current?.onTouchStart(event), []);
   // [EN] Spread onto a ScrollView / FlatList: the controller fires the scroll moments (scrollWillBeginDragging …
   //      scrollDidEndScrolling) that `LifecycleCenter.whileUserScrolls` listens to. [CN] 展开到 ScrollView / FlatList 上。
   const scrollHandlers = useRef({
@@ -59,5 +61,5 @@ export function useLifecycle<T extends object>(
   }).current;
   // [EN] Tell the controller the screen is visible or not (didEnterScreen / didLeaveScreen). [CN] 通知屏幕可见性。
   const setScreenVisible = useCallback((visible: boolean) => current.current?.setScreenVisible(visible), []);
-  return { registry, onLayout, scrollHandlers, setScreenVisible };
+  return { registry, onLayout, onTouchStart, scrollHandlers, setScreenVisible };
 }

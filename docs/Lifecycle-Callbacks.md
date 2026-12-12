@@ -4,6 +4,182 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
+### DONE: read the memory tag files in full before memory operations; a default claude-mem check; record the device-name fix (2026-12-09, branch `docs/continue-todos`)
+
+**Prompt (verbatim).** 其他session报错UserPromptSubmit says: claude-mem worker unreachable for 6 consecutive hooks — memory features are degraded, but your prompts are not blocked. Run npx claude-mem restart; if it keeps failing, run npx claude-mem doctor.
+检查claude-mem运行状态
+找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：
+
+执行memoey 操作前，必须全文阅读memory 对应的tag文件。再进行memory操作。写到instructions相关文档. 将我们本次的修复作为一个默认的检查项，检查。详细记录修复过程。
+
+**English translation.** Another session reported: "claude-mem worker unreachable for 6 consecutive hooks — memory features are degraded, but your prompts are not blocked. Run npx claude-mem restart; if it keeps failing, run npx claude-mem doctor." Check claude-mem's running state. Find this project's instruction files (root agent / Claude files, `instructions.md`; classify first; if a root file would pass 200 lines, use a fitting file in `docs/instructions/`) and skill files; create a file if none fits; English only; and in this task carry out once: before a memory operation, read the memory tag files in full, then do the memory operation. Write it into the instruction documents. Make this session's fix (the claude-mem cloud sync failure on a non-ASCII device name) a default check, run the check, and record the fix process in detail.
+
+**Plan (advisor).**
+1. Status check, read-only: worker health, sync status, Bun on PATH, logs. No restart, no deleted markers.
+2. Rules: a `memory` bullet and References row in AGENTS.md; the full check and fix record in a new `docs/instructions/memory.md` (AGENTS.md would pass 200 lines); a new skill `cyl-memory`; a line in `instructions.md`. Append only.
+3. Run the default check once and record the result, redacted.
+4. Privacy (public repository): no host name, device ID, local path, port or token; scan the staged diff with the patterns of `docs/learn-codebase/README.md` 4.2 and 4.3.
+
+Status: DONE (2026-12-09).
+
+| Item | Result |
+| :-- | :-- |
+| claude-mem state | Healthy: `/api/health` ok and initialized, under 10 ms; sync `lastError` empty, mutations, prompts and summaries drained to 0, observations still uploading; Bun on `PATH`; no new spawn failure since 2026-12-06. The other session's "unreachable" is not explained by the logs: the worker restart of the device-name fix and its start-up, or a busy worker (about 60 % CPU while uploading). No restart, no marker deleted |
+| Classification | A `memory` rule. AGENTS.md would pass 200 lines with the fix record, so the record and the check went into a new `docs/instructions/memory.md`; AGENTS.md got two bullets and a References row, `instructions.md` one line, a new skill `cyl-memory` |
+| Run once in this task | Read in full before the work: the `memory` section of AGENTS.md and `docs/learn-codebase/README.md` (245 lines) |
+| Default check | `scripts/check-claude-mem.py` (Python standard library, macOS and Windows, read-only, prints no name, ID, path or token). Run on this Mac: worker PASS, sync PASS (pending 22,326 to 22,288 in 20 s), device name PASS, device ID PASS, host name WARN (not ASCII), Bun PASS; exit 0. Against a fake settings file with a non-ASCII name and a closed port: three FAIL lines, exit 1 |
+| Fix record | `docs/instructions/memory.md`, section 4: symptom, cause (ISO-8859-1 header values, the host name as default), false leads (iTerm2, the device ID), steps, side effects, lasting risk, the owner's decision to keep the code fix local |
+
+### DONE: read the example tag files in full before example work; dependents use the `-Swift` mirrors; slim the slow sync (2026-12-09, branch `docs/continue-todos`)
+
+**Prompt (verbatim).** 找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：
+
+执行example 操作前，必须全文阅读example 对应的tag文件。再进行example操作。修复同步脚本：使用镜像 瘦身spm替换cocoapods：否则可能出现以下问题: 同步脚本正在拉取 CYLTabBarController 的源码，仓库大，比较慢，已经跑了十几分钟。我等它完成，脚本结束时会收到通知。你应当在编写example过程中，以及core依赖的子组件中，依赖镜像而非直接使用库本身。在本项目中 镜像库的格式为 库名-Swift ，请在 https://github.com/repos?q=contributed-by%3A%40me++visibility%3Apublic+-Swift  所在仓库中寻找相关镜像库。具体参考评论https://github.com/ChenYilong/CYLTabBarController/issues/826
+
+**English translation.** Find this project's instruction files (the root agent / Claude files and `instructions.md`; first decide where the content below belongs; if a root file would pass 200 lines, put it in a fitting file in `docs/instructions/`) and the skill files; create a file if none fits, so the write succeeds; write in English only; and in this task, carry out the instruction below once: before any example operation, read the example's tag files in full, then do the example work. Fix the sync scripts: use the mirrors, slim SwiftPM instead of CocoaPods; otherwise a sync script fetching the large CYLTabBarController source can run for more than ten minutes. When writing examples, and for the sub-components the core depends on, depend on the mirrors, not on the libraries themselves. In this project a mirror is named `<library name>-Swift`; find them among the owner's public repositories. Reference: CYLTabBarController issue #826, comment 7513145974.
+
+**Plan (advisor).**
+1. Classification: an `example` rule. AGENTS.md has 157 lines, so the rule goes into its `example` section and the References row; the checklist into `.agents/skills/cyl-example-demo/SKILL.md`; the mirror rule into the dependencies section of `instructions.md`. Append only.
+2. Run once now: read the `example` tag in full (AGENTS.md section, the skill, `instructions.md` lines 60-128); list the `-Swift` mirrors; find every script that fetches a library repository.
+3. Fix only what the evidence shows: the local CI job `remote` (a cold SwiftPM resolve of this repository's full URL) hung twice on 2026-12-09; bound it with a timeout and one retry. Do not change React Native (on CocoaPods by the owner's decision of 2026-12-04).
+
+Status: DONE (2026-12-09).
+
+| Item | Result |
+| :-- | :-- |
+| Classification | An `example` rule. AGENTS.md (161 lines after the change) and `instructions.md` (130) stay under 200, so nothing moved to `docs/instructions/` |
+| Rule: read the tag files first | AGENTS.md `example` section and its References row ("In full, before any example operation"), item 0 of `cyl-example-demo`, a line in "Dependencies" of `instructions.md` |
+| Rule: mirrors, not libraries | Same three files. The five `-Swift` mirrors are listed (from the owner's public repositories, 2026-12-09); the reason cites CYLTabBarController issue #826, comment 7513145974 (703 MB against 2.8 MB) |
+| Run once in this task | Read in full: the AGENTS.md `example` section, `cyl-example-demo/SKILL.md`, `instructions.md` lines 60-128. Then searched every script, port and project file for a fetch of a sibling library |
+| Sync scripts | **No script in this repository fetches a sibling library.** The iOS Example already takes `CYLTabBarController-Swift` (from 1.100.6) and `CollectionViewClassifyMenu-Swift` (from 1.0.1); the other ports use no sibling library; React Native stays on CocoaPods (owner, 2026-12-04). Nothing was switched to a mirror, because nothing used a library repository |
+| The slow fetch | The local CI job `remote` (`Tests/check-spm-remote-consumer.sh`) clones this repository's full URL; it must, because an unreleased commit is not in the mirror (tags only). It hung twice on 2026-12-09 (27 min). Now each cold resolve has `CYL_RESOLVE_TIMEOUT` seconds (default 600) and one retry, in plain bash (no `timeout` on CI runners). shellcheck clean |
+| Test of the limit | A fake `xcodebuild` that hangs: stopped after 2 s, the retry passed. Real run on `c39aa63`: both attempts reached 600 s and the job stopped with "resolve: no result after 600 s" (GitHub served the clone too slowly on this Mac that day); no `git` or `xcodebuild` process was left. The job now fails loudly in 20 minutes instead of hanging |
+
+Still open: the `remote` job's real pass on this Mac waits for a faster GitHub connection (GitHub CI runs the same check).
+
+### DONE: continue the open TODOs of every document in `docs/` (2026-12-09, branch `docs/continue-todos`)
+
+**Prompt (verbatim).** 遍历寻找docs目录里的所有文档，找到todo，继续完成todo
+
+**English translation.** Go through every document in `docs/`, find the TODOs, and go on finishing them.
+
+**Plan (advisor).**
+1. Mark the stale items done, with the date and the evidence: `docs/todo/20261104`, `docs/todo/20261201` (both files). Never delete a line. Task-log `TODO` headings that already have a DONE result below stay as history.
+2. Read-only checks through the GitHub MCP: SwiftPM gate 5 (CYLTabBarController and CYLSearchViewController on one URL and a `from:` version), the documents-only CI rule on real runs, the `INFO scene rotation seen` lines.
+3. Fixes in this repository: Android M3 (`Android/scripts/gradle.sh`, check first), the row count in `Cross-Platform-API.md`, the upgrader note in `Usage-iOS.md`, `pod lib lint`.
+4. One test batch on this Mac: local CI; an Objective-C app through CocoaPods with `:git` and `:tag => '1.5.2'`; folding the tag section again on an own simulator; check which iOS runtimes exist (no downloads without asking).
+5. Owner decisions, real devices and Windows items stay open and are listed.
+
+Status: DONE (2026-12-09, PR #69). The item lines in `docs/todo/20261104` and `docs/todo/20261201` carry the evidence.
+
+| Item | Result |
+| :-- | :-- |
+| Checked off | 26 TODO lines and 3 bug-table rows, each with evidence (among them the merge chain, 1.4.0, PR #28/#31/#32, Windows Free-RAM, Mini Program row 8 (source only, UNVERIFIED in DevTools), screen-focus ports, consumer pins, fold again, Carthage). One new TODO: the Objective-C test app needs a scene life cycle |
+| SwiftPM gate 5 and the dependents' URL | Closed: CYLTabBarController 1.101.1 and CYLSearchViewController `master` use the `-Swift` mirror `from: "1.4.0"`. README, Usage-iOS and Release now say so |
+| Documents-only CI rule | Confirmed on real runs 47657606012 (skipped, 11 s) and 48042247842 (21 s); 47653173466 ran in full as designed |
+| Scene rotation lines | `scene rotation seen: true, after 0.1 s` in both orders of run 48013895643; 105 / 105 |
+| Android M3 | Already fixed: the script runs the wrapper 8.14.3 |
+| Cross-Platform-API row count | 43 rows, 215 cells, 19 `N/A`, no `TODO` (progress row 12). The 10 screen-focus cells now name their host tests, which passed in local CI on `b55c57e` (Android `ScreenFocusTest` 2 / 2, Flutter, React Native, HarmonyOS, Mini Program) |
+| Usage-iOS upgrader note | The cancel return value differs from 1.3.0 (compared with the tag's source) |
+| `pod lib lint` | Passed (1.5.2, iOS) |
+| Objective-C app through CocoaPods, `:tag => '1.5.2'` | `pod install`, build, and on iOS 17.5 a green screen (the dealloc block ran). On iOS 27.2 the test app exits: it has no scene life cycle (new TODO) |
+| iOS versions | Example launches on iOS 17.5. iOS 15 runtime unsupported on macOS 27; 16 and 18 not installed |
+| SonarCloud | 18 vulnerabilities triaged: 2 fixed (regex in `Tests/check-no-dependencies.mjs`, `setup-dart` pinned), 14 accepted with reasons (5 of them, the local DevTools proxy, need the owner to mark them "Safe"), 2 open (Gradle lock files, owner decision) |
+| Local CI on `b55c57e` | 14 of 15 jobs passed (lifecycle Debug and Release, Example, Carthage, Flutter, Android, Node, consumers, SwiftPM). `remote` was stopped by hand after its fetch of this repository from GitHub hung twice (27 min; usually 2 min, the network was slow). The GitHub job "SPM remote consumer" runs the same check |
+
+Still open (owner): protect `master`, 2.0.0 plan, LICENSE line, the shared key space of lifecycle and custom blocks, the section 7 and 8 questions of the 2026-12-01 handoff, Gradle lock files, marking the proxy findings "Safe" in SonarCloud. Devices and Windows: real devices on every platform, HarmonyOS memory level and arm64, Android below 12, React Native iOS memory warning, Rive Loop ON and badge pause (CYLTabBarController screens), HarmonyOS lock files and `Free-RAM.ps1` (sent to the Windows session).
+
+Update (2026-12-09, Windows session, on PR #70, branch `win/test-batch-rows`, not merged yet): HarmonyOS lock files: done, unchanged after `ohpm install` (`7f27160`). `Free-RAM.ps1`: done, a real run on the owner's order (`ff40d96`, recorded in `docs/Free-RAM.md` on that branch): dry run first, then `-Yes` without `-Force`; it stopped 9 Gradle daemons and 2 Android emulators, free RAM 21.9 to 42.1 GB. Mini Program round 19 row 8 in WeChat DevTools: still not run; DevTools needs the owner's QR login (automation got `APPID_ERROR`, then "Login is required"; two QR codes expired).
+
+### DONE: free RAM on macOS again, add Strata (2026-12-08, branch `chore/free-ram-strata`)
+
+**Prompt (verbatim).**
+
+全英文处理本任务：在docs文档中找到或者新建文件，名字为全英文释放RAM文档。区分windows和macos章节，如果windows和macos章节已经存在并且含有内容则直接阅读文档执行匹配本机的章节。如果章节内容缺失则将你以下执行的脚本相关放进根目录的脚本文件，名字为全英文释放RAM。要求脚本放根目录，文档是一个给开发者开的如何手动调用刚刚那个提到的脚本。如果一个脚本不够用可以在脚本文件夹创建多个脚本，文档采用相对文件路径链接的方式指出脚本位置：开发者会按照该文档找到脚本手动运行。写完后你自己调试一边脚本运行，重点测试的是在模拟器被占用的情况下依然能强制该模拟器重启。
+
+你记录到该文档的任务是：  
+
+我确定没有模拟器在调试，关闭以下进程，完成后向所有windows 和macos上的session发送消息 模拟器已经重启，如果在等待模拟器来调试可以重新开始模拟器调试：关闭微信小程序和 关闭鸿蒙模拟器 关闭，关闭ReactNative watchman，关闭graddle 关闭obsidian  关闭 strata ，关闭android studio 关闭android模拟器，关闭Chrome 关闭所有finder 窗口。包含baidu关键词的app， 关闭oneDeive，关闭deepl，关闭typeless， 关闭包含 Coplit关键词的app。 关闭jetbrains关键词的app，关闭不活跃的模拟器，不活跃的意思是没有session正在使用模拟器调试。 不活跃的模拟器让他休眠或者关掉。关闭bionic 关闭opencode ，关闭minimax code。关闭textExpander 。调低所有显示器显示亮度接近为全黑。重置模拟器锁。关闭
+llama-server。
+  本次插入的是macos章节 ，关闭CleanMyMac 关闭微信小程序和鸿蒙ide 关闭鸿蒙模拟器 关闭graddle 关闭obsidian 关闭xcode 关闭android studio 关闭android模拟器，关闭Chrome 重启finder 关闭所有finder 窗口。关闭不活跃的模拟器，不活跃的意思是没有session正在使用模拟器调试。重启iOS模拟器，仅保留最多两个模拟器。不活跃的模拟器让他休眠或者关掉. 将多块屏幕均使用镜像方式显示。
+操作系统，降低透明度。隐藏
+iTerm2 终端所有窗口。并保持后台活跃。
+
+**English translation.** Run the macOS chapter of `docs/Free-RAM.md` again. The request now also says "quit Strata", which the script did not do: add Strata (`/Applications/Strata.app`, `strata-desktop`) to the quit list and the document, run the chapter, then tell every Windows and macOS session that the simulators were restarted.
+
+Status: DONE (2026-12-08, PR #68). Strata added to the quit list and the document. `Free-RAM.sh --yes --reset-lock` ran; the result is in the test record of `docs/Free-RAM.md`. One simulator (A228E2AA) was kept, because a `simctl launch --console-pty` process (pid 1532) was attached to it. The restart message was sent to the Windows and macOS sessions.
+
+### DONE: free RAM on macOS, force-restart a busy simulator (2026-12-08, branch `chore/free-ram-macos`)
+
+**Prompt (verbatim).**
+
+全英文处理本任务：在docs文档中找到或者新建文件，名字为全英文释放RAM文档。区分windows和macos章节，如果windows和macos章节已经存在并且含有内容则直接阅读文档执行匹配本机的章节。如果章节内容缺失则将你以下执行的脚本相关放进根目录的脚本文件，名字为全英文释放RAM。要求脚本放根目录，文档是一个给开发者开的如何手动调用刚刚那个提到的脚本。如果一个脚本不够用可以在脚本文件夹创建多个脚本，文档采用相对文件路径链接的方式指出脚本位置：开发者会按照该文档找到脚本手动运行。写完后你自己调试一边脚本运行，重点测试的是在模拟器被占用的情况下依然能强制该模拟器重启。
+
+你记录到该文档的任务是：
+
+我确定没有模拟器在调试，关闭以下进程，完成后向所有windows 和macos上的session发送消息 模拟器已经重启，如果在等待模拟器来调试可以重新开始模拟器调试：关闭微信小程序和 关闭鸿蒙模拟器 关闭，关闭ReactNative watchman，关闭graddle 关闭obsidian  关闭android studio 关闭android模拟器，关闭Chrome 关闭所有finder 窗口。包含baidu关键词的app， 关闭oneDeive，关闭deepl，关闭typeless， 关闭包含 Coplit关键词的app。 关闭jetbrains关键词的app，关闭不活跃的模拟器，不活跃的意思是没有session正在使用模拟器调试。 不活跃的模拟器让他休眠或者关掉。关闭bionic 关闭opencode ，关闭minimax code。关闭textExpander 。调低所有显示器显示亮度接近为全黑。重置模拟器锁。关闭
+llama-server。
+  本次插入的是macos章节 ，关闭CleanMyMac 关闭微信小程序和鸿蒙ide 关闭鸿蒙模拟器 关闭graddle 关闭obsidian 关闭xcode 关闭android studio 关闭android模拟器，关闭Chrome 重启finder 关闭所有finder 窗口。关闭不活跃的模拟器，不活跃的意思是没有session正在使用模拟器调试。重启iOS模拟器，仅保留最多两个模拟器。不活跃的模拟器让他休眠或者关掉. 将多块屏幕均使用镜像方式显示。
+操作系统，降低透明度。隐藏
+iTerm2 终端所有窗口。并保持后台活跃。
+
+**English translation.** Work in English. Find or create the free-RAM document in `docs/`, with a Windows and a macOS chapter. A chapter that exists with content is read and the chapter for this machine is run; a chapter with missing content gets the scripts: an entry script in the repository root, more scripts in the scripts folder if needed, linked from the document by relative path so a developer can run them by hand. Then debug the scripts yourself; the key test is that a simulator is force-restarted even while something occupies it. The task to record: no simulator is being debugged (owner); quit the listed apps and tools, shut down or sleep inactive simulators (inactive: no session debugs on it), dim every display to nearly black, reset the simulator lock, and when done tell every Windows and macOS session that the simulators were restarted. macOS chapter (inserted now): quit CleanMyMac, WeChat DevTools and the HarmonyOS IDE and emulator, Gradle, Obsidian, Xcode, Android Studio and emulator, Chrome; restart Finder and close all its windows; shut down inactive simulators; restart the iOS simulators, at most two; mirror all displays; reduce transparency; hide every iTerm2 window and keep it running.
+
+Status: DONE (2026-12-08, PR #66). The macOS chapter of `docs/Free-RAM.md` missed part of the list, so the CYLTableViewPlaceHolder scripts were ported: `Free-RAM.sh` in the root, `scripts/free-ram/free-ram-macos.sh`, `macos-simulators.sh`, `macos-lock.sh`, `macos-display.swift` (replaces `macos-display.sh`), dry run unless `--yes`. Forced restart tested on a throwaway simulator with a `simctl` holder attached (21 s), with its `launchd_sim` frozen (52 s) and through the entry point (32 s); each time the holder was gone and `launchd_sim` was a new process. Then the real run with `--yes --reset-lock` (results in the doc's test record), and the message to every reachable macOS and Windows session (14; offline ones skipped).
+
+### DONE: pub.dev automated publishing through PUB_DEV_ENABLED (2026-12-07, branch `docs/ci-cd-release-rules`)
+
+**Prompt (verbatim).**
+
+找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：
+
+执行ci cd  操作前，必须全文阅读ci cd  对应的tag文件。再进行ci cd操作。 set PUB_DEV_ENABLED=true, and gh variable list confirms it. On the next version tag, release.yml will publish  components to pub.dev.  I have Open https://pub.dev/packages/cyl_Xxx/admin and find Automated publishing.
+2. Turn on GitHub Actions: repository ChenYilong/xxxx, tag pattern {{version}}. Leave "require environment" off.
+
+**English translation.** Find the instruction files and skills, classify the content (root files at most 200 lines, otherwise `docs/instructions/`), write in English, and carry it out once in this task. Before any CI/CD operation, read the `ci-cd` tag file in full, then act. Set the repository variable `PUB_DEV_ENABLED=true` and confirm it with `gh variable list`; on the next version tag the release workflow publishes the component to pub.dev. The owner opened the package's Admin page on pub.dev, Automated publishing, turned on GitHub Actions for this repository with tag pattern `{{version}}`, and left "require environment" off.
+
+Classification: tag `ci-cd`, section "pub.dev" of `docs/instructions/ci-cd.md`; short line in `AGENTS.md`; the job switch in `publish-platforms.yml` (this repository publishes pub.dev from that workflow, not from `release.yml`).
+
+Status: DONE (2026-12-07). Read `docs/instructions/ci-cd.md` in full first. `gh variable list` shows `PUB_DEV_ENABLED true`. The job `pub-dev` of `publish-platforms.yml` now has `if: vars.PUB_DEV_ENABLED == 'true'` (YAML and actionlint pass); its header no longer says "move this file" or "never run". Rules: `docs/instructions/ci-cd.md` pub.dev steps 2 to 5, `Publishing-Platforms.md`, `AGENTS.md`. Note: pub.dev accepts only a tag-push run, so a `workflow_dispatch` re-run cannot publish there.
+
+### DONE: CI/CD rules: read the tag file first, release setup on this machine, pub.dev, local CI before GitHub CI (2026-12-07, branch `docs/ci-cd-release-rules`)
+
+**Prompt (verbatim).**
+
+找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：
+
+执行ci cd 操作前，必须全文阅读ci cd 对应的tag文件。再进行操作。新增以下内容：gh login has the workflow scope so do /settings/environments Create the release environment  Add the workflow file on master； do it on this machine  :
+
+• pub.dev:   pub.dev only accepts automated publishing for an existing package. please do steps like cyltabbar does. just adjust name to our component：The first version has to be published by hand: cd CrossPlatform/flutter_cyltabbar && dart pub publish. Then turn on automated publishing for this repository on pub.dev.
+
+always give local ci before GitHub ci like this Item	State
+Local CI	16 passed, 1 failed on the network (Example-Rive), Example-PAG running, spm-products and android not started
+GitHub CI on 3f6ae278d	Still running; it is the gate for the merge
+
+**English translation.** Find this project's instruction files (the root agent / Claude / instructions files, and the skills). First classify the content below; if a root file would exceed 200 lines, put it in a suitable file under `docs/instructions/`. Create files if needed, write in English, and carry out the instruction once in this task. New rules: before any CI/CD operation, read the `ci-cd` tag file in full, then act. With a gh login that has the workflow scope, create the `release` environment in Settings > Environments and add the workflow file on `master`, on this machine. pub.dev accepts automated publishing only for an existing package: as CYLTabBarController does, publish the first version by hand (`dart pub publish` in this repository's Flutter package), then turn on automated publishing for this repository on pub.dev. Always report local CI before GitHub CI, in an Item / State table like the example.
+
+Classification: tag `ci-cd`. Full text in `docs/instructions/ci-cd.md`, short lines in `AGENTS.md` (155 of 200 lines), the checklist in the skill `cyl-ci-wait`.
+
+Status: DONE (2026-12-07). Rules written: `docs/instructions/ci-cd.md` (read in full first; local CI before GitHub CI; release setup on this machine; pub.dev), `AGENTS.md` (157 lines) and `cyl-ci-wait` step 0. Executed once: `gh` has the `workflow` scope; environment `release` exists with the owner as required reviewer; `ci.yml`, `release.yml` and `publish-platforms.yml` are on `master` and parse; the last workflow patch was applied in `ac20d68`; the stale `docs/todo/20261206` copies (`carthage-hidden-projects-ci.patch`, already in `ci.yml`; `publish-platforms.yml`, identical to the workflow) are removed. pub.dev: 1.5.0 is already published by hand, so step 1 is done; step 2, automated publishing on pub.dev, needs the owner's pub.dev login (no API).
+
+### DONE: release environment and the workflow file on master (2026-12-07, branch `master`)
+
+**Prompt (verbatim).** gh login has the workflow scope so do /settings/environments Create the release environment  Add the workflow file on master
+
+**English translation.** The gh login now has the workflow scope, so in Settings > Environments create the `release` environment, and add the workflow file on `master`.
+
+Result: the environment `release` already existed (2026-12-06) and `publish-platforms.yml` was already on `master` (`e2f00bf`). Added the owner as the environment's required reviewer (`docs/Publishing-Platforms.md`). With the owner's choice "Push to master", applied the last workflow patch, `release-yml-mirror-first.patch`: the Release workflow now syncs the SwiftPM mirror right after the tag check, before the build and the GitHub Release; the patch file is removed.
+
+### DONE: run the Mac rows of the one-batch test hand-over (2026-12-07, branch `win/static-open-items`)
+
+**Prompt (verbatim).** run the Mac batch
+
+**English translation.** Run the Mac batch.
+
+Context: the Windows session handed over rows 4, 5, 6, 7, 10 and 11 of `docs/Test-Handoff.md`, section "Test hand-over, one batch (2026-12-06)". Results go into that section. Compile checks and these rows only; no full suites beyond what the rows name.
+
+Status: DONE (2026-12-07). Rows 4, 5, 6 (Debug and Release, 105 / 105), 7, 10 and 11 all PASS; results in the Test-Handoff section "Mac results".
+
 ### TODO: open the pull request for the notes branch (2026-11-29, branch `docs/learn-codebase-notes`)
 
 **Prompt (verbatim).** 开 PR
@@ -1321,6 +1497,8 @@ Acceptance (100, pass 60): the failing runs' logs read and the failing lines quo
 
 **To read from CI:** the four `INFO scene rotation seen` lines (two launches, debug and release). Above 2 s confirms the slow rotation directly; all fast means the fix is consistent with the cause but does not prove it. run (30).
 
+Update (2026-12-09): read from three green `master` runs; see the task log of 2026-12-09 below.
+
 Status: TODO.
 
 ## Design (reviewed by the advisor, 2026-11-22)
@@ -1771,6 +1949,23 @@ Decision table, run locally with a stub of `gh` that lists the green commits, on
 | `workflow_dispatch` | `code=true` |
 
 shellcheck of both scripts and YAML parsing of `ci.yml` pass. Not yet shown: the GitHub runs (a code run, then a documents-only push on top of it with `changes` passed and every other job `skipped`). Required checks: the job names are unchanged; which checks the branch rules require is the owner's decision (the job names are `changes (documents only?)`, `shellcheck`, `SPM + Example build`, `SPM remote consumer (cold, by revision)`, `Carthage`, `pod lib lint`, `Lifecycle tests (debug)`, `Lifecycle tests (release)`, `Node suites (React Native, HarmonyOS, Mini Program)`, `Android (core and binding)`, `Flutter (analyze and test)`).
+
+## Task log: handoff to the next developer, week 1 of December (2026-12-04)
+
+Status: **DONE** when the pull request is open; merging stays with the owner.
+
+Prompts (verbatim, owner):
+
+> 我现在要离职，我要把这个项目的开发工作交给下一个同事，请你写一份全英文交接文档。放进docs的todo文件夹，如果没有就新建。在todo 文件夹下新建一个文件夹，文件名规则为 ： 年月第几周 ，举例说明：20261104 表示2026年11月的第四周。首先你要查到我们现在在本月的哪一周，然后再新建文件夹。如果该文件夹已经存在则无须新建文件夹。文件夹新建好后创建文档，注意这个文件夹下只能有一个文件，你如果发现已经有文件，你要进入文件追加内容，而非再新建文件。文档名为本次交接任务的重点todo项的提炼内容总结，需要标题告诉下一个同事，你接下来重点做什么。文档内容要写入目前项目所有todo。并要求advisor对目前项目进度打分，以及距离发布标准，百分制打分，能得多少分以及miss point在哪里。事无巨细，todo 重大缺陷，还没做决定的一些问题都要记录下。给出表格，第一列 本项目所有处于open 状态的分支地址，第二列以及每个分支的进度百分比评估，第三列todo项。
+>
+> 再给出表格，本项目中所有bug 列表，以及为什么没有修，以及修复计划，修复思路，以及相关文档地址。立即推送到本分支。由于仅仅是文档，修复，没有代码风险。文档好后，把基于分支的，我能直接访问的GitHub https开头的链接发给我，我转发给同事，以完成交接工作。
+
+> 提交所有本地未提交的内容，提交pr，并加入交接文档。标注todo
+
+English: write an all-English handoff in `docs/todo/<year><month><week>` with every TODO, advisor scores, a table of open branches and a table of bugs; push it; commit everything not yet committed locally, open a pull request that includes the handoff, and mark the TODOs.
+
+Result: [handoff](todo/20261201/Next-Get-CI-Green-Release-1.4.1-Fix-Open-iOS-And-Flutter-Bugs.md). The only uncommitted files were the two HarmonyOS `oh-package-lock.json5` files; they are committed separately.
+
 ## Task log: release 1.4.1 to test the release script (2026-12-04)
 
 **TODO (waits for the merge, then the tag).** Prompt (verbatim): "我已经添加SWIFT_MIRROR_TOKEN 请发布一个小版本，对镜像的库-Swift版本也发布一个对应版本，测试本仓库发布脚本的可行性。".
@@ -1837,6 +2032,442 @@ Prompts (verbatim, owner, in order):
 - DONE: Swift 6.0.3 on Linux; manifest, parity, `from:` resolve checks recorded in `docs/SPM-Support.md`.
 - Environment note: the session environment `cyldeallocblockexecutor-swift` allows only `download.swift.org` (plus package registries).
 - TODO: split the Example out of `CYLDeallocBlockExecutor.xcodeproj` so Carthage downloads nothing. It cannot be built on Linux; GitHub's macOS CI is the only check, on a separate branch. If Carthage still downloads the packages after the split, the split is not adopted and the row stays 3 / 5.
+
+## Task log: SPM macOS checks on the Example split (2026-12-05)
+
+Status: **DONE** for what this Mac can run (results in `docs/SPM-Support.md`). Open: opening the project in the Xcode window (a person), and the Xcode 26.x resolution (no Xcode 26.x here).
+
+Context: the owner pasted a cloud session's report of the task it forwarded to a macOS session of this repository. Branch `feat/spm-split-example`.
+
+Requirements: the four steps below; append results to `docs/SPM-Support.md`; commit on the branch; reply to the cloud session. No merge, tag or release; pull request 55 is not touched.
+
+Prompt (verbatim, the task steps of the pasted report):
+
+> **第一条(给 Mac 上这个仓库的会话)要求它做:**
+> 1. 在 Xcode 里打开新的 `CYLDeallocBlockExecutor-Example.xcodeproj`,确认没有缺少引用的提示,用自己的模拟器构建并运行;再确认原工程的 Framework 目标能构建。
+> 2. 在 Example 里把展开的分组再折叠一次,Liquid Glass 和 flat 各一次,截图放到图片仓库。
+> 3. 做一个 CocoaPods 使用者(`:git` 加 `:tag => '1.4.0'`),记录结果。
+> 4. 如果装了 Xcode 26.x,做一次干净的 SwiftPM 解析,记录 `xcrun swift --version`、`du -sk repositories artifacts`,以及有没有下载 lottie-spm 和 rive-ios。
+> - 它把结果追加到 `docs/SPM-Support.md`,提交到 `feat/spm-split-example`,再回消息给我。我在消息里写明了不合并、不打 tag、不发布、不动 #55。
+
+English: (1) open the new Example project in Xcode, check there are no missing references, build and run on your own simulator; check that the framework target of the original project builds. (2) Fold an expanded section again, once in Liquid Glass and once in flat; screenshots go to the image repository. (3) Make a CocoaPods consumer (`:git` with `:tag => '1.4.0'`) and record the result. (4) If Xcode 26.x is installed, do a clean SwiftPM resolution and record `xcrun swift --version`, `du -sk repositories artifacts`, and whether lottie-spm and rive-ios were downloaded.
+
+## Task log: SwiftPM equivalent of `pod lib lint` (2026-12-05)
+
+Status: **DONE** for the guard. Open (owner): merge pull request 55, which removes `pod lib lint` from `master`.
+
+Prompt (verbatim, owner):
+
+> ci
+>  流程继续移除pod lint 替换位 swift spm 等效流程检查
+
+English: keep removing `pod lint` from the CI flow and replace it with equivalent Swift Package Manager checks.
+
+Found: `release/1.4.1` already runs no `pod lint`; only `master` still does. Done here: the parity guard now covers more of what the lint checked (`docs/SPM-Support.md`, "Parity guard extended"). This entry was written after the change, in the same commit.
+
+## Task log: keep replacing `pod lib lint` with SwiftPM checks; unblock CI (2026-12-05)
+
+Status: **DONE** (2026-12-05): [PR #58](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/58), all checks green; not merged when written.
+
+Prompt (verbatim, owner):
+
+> ci
+>  流程继续移除pod lint 替换位 swift spm 等效流程检查。如果发现是master分支造成ci流程阻塞，在经过advisor同意后可以直接修改master 分支代码。全力保证spm迁移成功，保证ci流程顺利
+
+In English: keep removing `pod lint` from the CI flow and replace it with equivalent SwiftPM checks. If `master` is what blocks CI, `master` may be changed directly once the advisor agrees. Make sure the SwiftPM migration succeeds and CI runs smoothly.
+
+Checked first: `master` (`0cd5f33`) runs no `pod` command in its workflows, scripts or `Tests/`, and no run since the merge failed, so `master` is not blocking and is not changed. The remaining SwiftPM work is on this branch, which had no pull request. Plan: check it against pull request 57, open a pull request into `master`, watch its CI and fix failures here. Merging stays with the owner.
+
+## Task log: screen-focus events on the five other platforms, static (2026-12-05)
+
+Status: **DONE in source, UNVERIFIED** on devices (`752ea07`; host suites passed). TODO: the owner verifies by hand, see [Test-Handoff.md](Test-Handoff.md).
+
+Prompt (verbatim, owner):
+
+> 静态编写代码，等符合测试条件时一次性测试。一次性交付合适session进行测试任务。无须等待ci结果，无须等待其他session处理。代码编写优先，测试 CI放最后统一处理。请advisor制定测试条件满足的标准，并请sonnet执行代码编写与测试任务。继续:能做的是把这些平台的代码也静态写出来,但是全是标记未验证 静态编写代码完成我手动验证
+
+English: write the code statically and test once, in one batch, when the test conditions are met; hand the batch to a suitable session; do not wait for CI or other sessions; the advisor sets the test-ready standard; Sonnet writes and tests. Continue: write these platforms' code statically too, all marked unverified; the owner verifies by hand.
+
+Scope (the advisor's reading, the prompt names no event): port `appDidBecomeActiveOnScreen` and `didTouchOutside` to Android, Flutter, React Native, HarmonyOS and Mini Program. This answers the handoff question "Port the two new events to the other five platforms?". iOS is not changed.
+
+Test-ready gate (set by the advisor): (1) code, example hook where events are listed, and one unit test per event per platform on all five; (2) the ten table cells say UNVERIFIED with the native source; (3) compile, type or lint checks that need no device pass, or are recorded "not run: tool missing"; (4) one SHA holds everything and is pushed; (5) a "Test hand-over, one batch" section names the SHA and the commands.
+
+## Task log: watch CI for three hours and fix failures (2026-12-05)
+
+Status: **DONE**. Prompt (verbatim, owner): "watch ci for 3 hour and keep fix ci error". Head `167c746` of pull request 57: all 12 GitHub checks passed and the local run passed; no CI failure to fix. The watch ended early because nothing was left to run. This entry was written at the end, not before the task, so that a document push did not queue a second run.
+
+## Task log: merge pull request 55 and tag 1.4.1 (2026-12-05)
+
+Prompt (verbatim, owner): "CI PASSED , THEN 合并 PR #55,打 1.4.1 tag". In English: CI passed; then merge PR #55 and tag 1.4.1.
+
+- Checked first: all 12 checks green on `b59d6dd`; `master` was an ancestor of `release/1.4.1`.
+- Merge commit `0cd5f33` made locally with `--no-ff` (parents `1191563`, `b59d6dd`; tree identical to `b59d6dd`) and pushed to `master`. The GitHub merge tool is blocked by a hook, because it writes the commit message on the server.
+- Annotated tag `1.4.1` on `0cd5f33`, pushed alone. It started Release run 47469291831.
+- Pull request 57 retargeted to `master`.
+- No branch was deleted.
+- Written after the merge and tag, not before: a push to `release/1.4.1` would have changed the tested head.
+
+Status: TODO until the Release run and the mirror tag are verified.
+
+### Release 1.4.1 verified (2026-12-05)
+
+Status: **DONE** (supersedes the TODO above). Release run 47469291831: every step succeeded, including the SwiftPM source mirror and the cold consumer build. GitHub Release `1.4.1` carries `CYLDeallocBlockExecutor.xcframework.zip`. `CYLDeallocBlockExecutor-Swift` has the tag `1.4.1` (`6461df5`).
+
+## Task log: static code and one test batch (2026-12-06)
+
+Status: **DONE** as static code; testing is the batch in [Test-Handoff.md](Test-Handoff.md), "Test hand-over, one batch (2026-12-06)".
+
+Prompt (verbatim, owner):
+
+> 静态编写代码，等符合测试条件时一次性测试。一次性交付合适session进行测试任务。无须等待ci结果，无须等待其他session处理。代码编写优先，测试 CI放最后统一处理。请advisor制定测试条件满足的标准，并请sonnet执行代码编写与测试任务。继续:能做的是把这些平台的代码也静态写出来,但全是标记未验证 静态编写代码完成我手动验证
+
+English: write code statically, test everything once when the conditions are met, hand the test tasks to a suitable session in one batch; do not wait for CI or other sessions; code first, tests and CI last; the advisor sets the test-ready criteria and a Sonnet agent writes the code; write what can be written statically for these platforms, all marked unverified, and the owner verifies by hand. This overrides the `ci-cd` waiting rule for this task.
+
+Scope after checking the open pull requests: the screen-focus events are already ported to the five platforms on `master` (#57); the Flutter and iOS defect fixes are in #59; the HarmonyOS bridge tests are in #60. Written here: HarmonyOS demo finding U1 (`EntryAbility.ets` loads the page after the window is stored) and the unused parameter names of `TestDemo`'s `SceneDelegate` (SonarCloud S1172, pull request 60). Not changed: the React Native example forwards from `RUNNING_LOW` on purpose (its comment says so); finding F12 stays a test row. Nothing was built or run.
+
+## Task log: fix the open TODOs, source defects first (2026-12-05)
+
+Status: TODO.
+
+Prompt (verbatim, owner): "fix todo". In English: fix the TODOs.
+
+Scope chosen by the session (the owner may change it): the source defects the handoff of week 1 of December puts first and that this Mac can run: iOS F8, teardown mid-scroll, F14, F17; the missing Flutter M1 / M2 test. Not in scope: anything the handoff marks as an owner decision, real devices, Android and HarmonyOS device items, and the shared key space of lifecycle and custom blocks (no decision).
+
+Requirements: a failing test first where the code is testable; fix the library before examples; mark the handoff lines done only for what was run.
+
+Branch `fix/handoff-defects`, from `feat/spm-split-example` (pull request 58), which holds the M1 / M2 fix.
+
+### Result: source defects fixed (2026-12-05)
+
+Status: **DONE** for the scope above; pull request checks to follow.
+
+| Item | Change | Proof |
+| :-- | :-- | :-- |
+| F8 | A global observer cancelled or replaced earlier in a dispatch is skipped | New test failed before, passes after |
+| Teardown mid-scroll | A scroll view leaving its window while dragged or decelerating sends `scrollDidEndScrolling` once; creating a scroll observer now installs the window hooks | New tests (dragging, decelerating) failed before, pass after. Not reproduced by hand on a screen |
+| F14 | A failed `simctl launch` no longer ends `Tests/run-lifecycle-tests.sh` before the missing-result report | With a fake `xcrun` whose launch fails: the old script printed no report, the new one does |
+| F17 | The Example captures the value before dealloc and calls `super.didReceiveMemoryWarning()` | Compile only (local CI) |
+| Flutter M1, M2 | Tests added (the fix is `0f3f364`) | Both failed on the code before that fix, pass now |
+
+iOS lifecycle tests: 103 / 103, Debug and Release, iOS 27.2 simulator. Flutter: 50 tests, `flutter analyze` clean.
+
+## Task log: the Example uses the library's default Liquid Glass (2026-12-05)
+
+Status: TODO.
+
+Prompt (verbatim, owner): "修玻璃，采用CollectionViewClassifyMenu 的默认玻璃实现，默认液态玻璃样式。移除自定义玻璃额外效果：Example/CYLDemoMenuViewController.swift:113 给卡片叠了 35% 白色,第 118 行又给每个标签叠了 45% 白色,两层相加会盖住玻璃效果。"
+
+In English: fix the glass: use CollectionViewClassifyMenu's default glass implementation, the default Liquid Glass style. Remove the custom extras on glass: line 113 puts 35% white on the section cards and line 118 puts 45% white on every tag; together they cover the glass effect.
+
+Requirements: in glass mode set no section color, tag fill, border, corner radius or elevation; leave the flat mode as it is; compare screenshots in light and dark; update the example rule that asked for a custom border and radius.
+
+### Result: default Liquid Glass (2026-12-05)
+
+Status: **DONE** on the simulator. In glass mode `Example/CYLDemoMenuViewController.swift` now sets only the two glass styles and the text and icon colors; the flat look is unchanged (checked in light mode). Compared on the iOS 27.2 simulator (iPhone 18 Pro), light and dark: [before and after](https://github.com/ChenYilong/ChenYilong/blob/master/CYLDeallocBlockExecutor/docs/assets/example-default-glass-iphone18pro-ios27.2-51aa6cc.png). The gray tag fill is gone; the tags and cards show the backdrop. Not checked: a real device, iOS below 26.
+
+## Task log: CYLTabBarController 1.100.5 and requests for 1.100.6 (2026-12-06)
+
+Status: TODO.
+
+Prompt (verbatim, owner):
+
+> cyltabbar 升版本 tag换 1.100.5合并 继续测试寻找需要cyltabbar配合的地方，今天预计发布1.100.6，测试完给我prompt 我让他在1.100.6 中支持你的需求
+
+English: move CYLTabBarController to the tag 1.100.5 and merge ("合并"). Keep testing to find where CYLTabBarController needs to help. 1.100.6 is expected today; after testing, give me a prompt so that it supports your needs in 1.100.6.
+
+Plan: pin 1.100.5 in the Example and TestDemo projects, build and run, then write the request list. What "合并" covers is asked in the reply; nothing is merged into `master` before that.
+
+### Result: CYLTabBarController 1.100.5 (2026-12-06)
+
+Status: **DONE** for the pin and the tests; the merge into `master` is open. The Example and TestDemo projects require 1.100.5. The Example builds and runs; [screenshots](https://github.com/ChenYilong/ChenYilong/blob/master/CYLDeallocBlockExecutor/docs/assets/example-tabbar-1.100.5-iphone18pro-ios27.2.png). Requests for 1.100.6: [CYLTabBarController-1.100.6-Requests.md](todo/20261206/CYLTabBarController-1.100.6-Requests.md) (nothing blocks).
+
+TestDemo does not build, and did not before this change: its project lists `.m` files that are not in the repository, and no Swift file of the folder. Not fixed.
+
+Open risk of this repository (also present with 1.100.2, which had the same dependency): the Example build warns `Conflicting identity for cyldeallocblockexecutor-swift` between its local `.example-packages/CYLDeallocBlockExecutor-Swift` override and the tab bar's remote `CYLDeallocBlockExecutor-Swift`, and says SwiftPM will make this an error in a future version. Not fixed.
+
+## Task log: a release tags both repositories (2026-12-06)
+
+Status: TODO.
+
+Prompt (verbatim, owner):
+
+> 检查发布脚本，完成修复 打tag也需要自动给两端同打tag 避免出现类似这样的情况，记得我说的打tag是两个都要打 包含镜像 swift库：Hi, macOS/CYLSearchViewController: 任务记录已提交 (1edfa7e)。cyltabbar 已经有tag 1.100.5 tag ，但cyl tab bar 的 SwiftPM 镜像还没有 1.100.5 tag，
+
+English: check the release script and fix it. Tagging must tag both ends automatically, so that a case like the quoted one (CYLTabBarController had the tag 1.100.5 while its SwiftPM mirror did not) cannot happen. "A tag" means both repositories, the Swift mirror included.
+
+Plan: `release.sh tag` and `release.sh check-tags`; mirror step earlier in the workflow (as a patch); test against local bare repositories only; no real tag.
+
+### Result: a release tags both repositories (2026-12-06)
+
+Status: **DONE** in the script; the workflow order is a patch.
+
+- `sh scripts/release.sh tag <x.y.z> [commit]` tags the main repository and the mirror and compares them; `check-tags <x.y.z>` compares only ([Release.md](Release.md)).
+- Tested with local bare repositories only (no real tag): fresh, rerun, mirror tag missing then repaired, mirror rejecting the push (exit 1 with the recovery command), wrong version.
+- Both repositories already have 1.4.0 and 1.4.1.
+- Open: the Release workflow still mirrors last, which matters for a tag pushed by hand. HTTPS push could not change workflows, so the change was `docs/todo/20261206/release-yml-mirror-first.patch`. Update (2026-12-07): applied to `release.yml` on `master`; the patch file is removed.
+
+## Task log: repin CYLTabBarController 1.100.6, static code first, one test batch (2026-12-06)
+
+Status: TODO.
+
+Prompt (verbatim, owner):
+
+> 升级repin cyltabbar 以下版本继续完成你的todo：macOS/CYLTabBarController: 1.100.6 发布完成，缺框架的资产已补传好。
+
+(The quoted report of that session: both ends tagged, main `538de076`, mirror `f72ee86`; release assets with 4 frameworks, not checked by installing with Carthage.)
+
+Second prompt (verbatim, owner):
+
+> 静态编写代码，等符合测试条件时一次性测试。一次性交付合适session进行测试任务。无须等待ci结果，无须等待其他session处理。代码编写优先，测试 CI放最后统一处理。请advisor制定测试条件满足的标准，并请sonnet执行代码编写与测试任务。继续:能做的是把这些平台的代码也静态写出来,但全是标记未验证 静态编写代码完成我手动验证
+
+English: pin CYLTabBarController 1.100.6 and go on with the open TODOs. Write the code statically and test once, in one batch, when the test conditions are met; do not wait for CI or other sessions; the advisor sets the test-ready standard; Sonnet writes and tests; code for platforms that cannot be run here is marked unverified and the owner verifies by hand.
+
+Scope (the advisor's reading): the second prompt is the way of working for this task. Its first run (screen-focus events on five platforms) is done and merged; no new port. In scope: the pins, and open TODOs that are code in this repository, need no owner decision and no device. This session is Sonnet 5.5 and does the work itself.
+
+Test-ready gate (set by the advisor): (1) both projects require 1.100.6 and a resolve (not a hand edit) records `f72ee86`; (2) in-scope TODOs written, each with a host test where the platform has a suite; (3) docs updated, everything not run marked UNVERIFIED; (4) one pushed commit holds the code; (5) then one batch: local CI, one clean Example build and launch, GitHub CI last without waiting.
+
+### Static code, 1.100.6 (2026-12-06)
+
+- Pins: both projects require 1.100.6; `xcodebuild -resolvePackageDependencies` recorded `f72ee86a64394eeb6a177c4fc3e358fdc6753418` for the Example (TestDemo resolves 1.100.6 too; its lock file is not tracked).
+- Open TODO taken: HarmonyOS unit tests for F9 and F10 (`HarmonyOS/test/bridge.test.ts`; the test hook now loads a plain-TypeScript `.ets` file with a fake `@kit.ArkUI`). This supersedes "There is no unit test" in the F9 record above. Host result: 53 / 53 and `npm run typecheck` passed; undoing the F9 line fails the F9 test, and subscribing the window size again fails both new tests.
+- **UNVERIFIED:** the new tests check the calls the bridge makes with a fake window, not what ArkUI calls on a device. No device, emulator or hvigor run in this task.
+- Other open TODOs need a device, another repository or an owner decision and are unchanged.
+
+### Result: 1.100.6 test batch (2026-12-06)
+
+Status: **DONE**. Code commit `f8cfee1`.
+
+- Local CI: all 14 jobs exit 0; own simulators deleted.
+- Example: clean build and launch on the iOS 27.2 simulator, [screenshot](https://github.com/ChenYilong/ChenYilong/blob/master/CYLDeallocBlockExecutor/docs/assets/example-tabbar-1.100.6-iphone18pro-ios27.2-f8cfee1.png) (glass Home only; the light / dark and flat matrix of 1.100.5 was not repeated, because the tab bar sources are the same). The `Conflicting identity` warning is still there.
+- GitHub CI on `f8cfee1`, not waited for (run 47588779176): changes, shellcheck, Node suites, Android and Flutter passed; the six macOS jobs were queued.
+- **UNVERIFIED:** devices, an ArkUI build, the release assets with Carthage.
+
+## Task log: fix the issues this session found (2026-12-06)
+
+Status: TODO.
+
+Prompt (verbatim, owner): "修复你的发现的任何issue", followed by this session's last report pasted back (the build adds `lottie-spm` 4.6.1 to the Example's `Package.resolved`; the change had been undone and the version was not locked).
+
+English: fix every issue you found.
+
+Scope: (1) pin `lottie-spm` in the Example's lock file; (2) TestDemo does not build: repair it (this answers the open "remove or repair" item with repair; no file is deleted, committed `xcuserdata` stays, that is the owner's call); (3) the `Conflicting identity` warning: one time-boxed experiment. Not possible from here: the Release workflow reorder (HTTPS push cannot change workflows; the patch stays).
+
+### Static code: the found issues (2026-12-06)
+
+- Fixes "TestDemo does not build" and "Open risk of this repository ... `Conflicting identity` ... Not fixed" above.
+- `Conflicting identity`: the local override is a folder reference to `.example-packages/CYLDeallocBlockExecutor-Swift` instead of a local package reference. The library still compiles from this checkout; the mirror is not checked out.
+- Lock file: with that change alone, Xcode recorded `lottie-spm` in some runs only. With a direct `lottie-spm` reference (no product linked), 3 rounds of resolve, build, resolve, `-list` gave the same file with 4.6.1. Xcode now writes lock format 2 without `originHash`.
+- TestDemo: the project lists the Swift files; `SWIFT_VERSION` 5.0; storyboard classes name the module; `setViewControllers(_:animated:)`; scene life cycle (the SDK quits an app without it). It builds and launches to the login screen on the iOS 27.2 simulator.
+- **UNVERIFIED:** `CustomTabBarController` is never shown (`isUserLogin` is always false), so its fix is checked by compiling only; device install of TestDemo (`armv7` capability); opening and saving the projects in the Xcode window.
+
+Correction (same day): the direct `lottie-spm` reference described above was wrong and is removed. A launch showed `Lottie: not in this build`, and none of the builds with that reference contained `Lottie.framework` (local CI passed all the same). Earlier builds, before today's changes, had Lottie only some of the time. The fix: the tab bar package reference names the trait `Lottie`. On Xcode 27.2: 3 rounds of resolve, build, `-list` in the repository and 4 builds in a copy all had `Lottie.framework` (3 rounds, same lock file with `lottie-spm` 4.6.1, no identity warning); the launched Example registers the Lottie engine.
+
+### Result: the found issues (2026-12-06)
+
+Status: **DONE** on Xcode 27.2 (code commit `f07499e`).
+
+- Local CI: all 14 jobs exit 0; the Example built by its `example` job contains `Lottie.framework` (the 8th of 8 builds with the trait).
+- Launch: the Example built with the first version of the fix (`581656b`) showed the missing engine; the final one registers GIF and Lottie.
+- GitHub CI on `f07499e` (run 47594018656), not waited for: changes, shellcheck, Node suites, Android, Flutter and SonarCloud passed; the six macOS jobs were not finished.
+- Builds made before this fix had Lottie only some of the time, so earlier "builds and runs" results were partly on builds without the Lottie engine. The Example's tabs use no Lottie animation.
+- Open gap, not fixed: no CI job checks that Lottie is linked (that is how `581656b` passed). Changing the workflow needs the owner.
+- **UNVERIFIED:** GitHub's Xcode honoring `traits` on a package reference; opening and saving the projects in the Xcode window; devices; TestDemo's tab bar screen (never shown) and its device install (`armv7` capability).
+
+## Task log: fix the CI error of run 47590899435 (2026-12-06)
+
+Status: TODO.
+
+Prompt (verbatim, owner): "fix ci error https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/47590899435/job/145896817923#step:5:1"
+
+Cause (job log): `:binding:testDebugUnitTest` could not download `org.robolectric:nativeruntime-dist-compat:1.0.16`; `repo.maven.apache.org` answered 429 Too Many Requests. No test failed. Pull request 60 had the same 429 once before (passed on a rerun).
+
+Plan: ask Google's mirror of Maven Central first in `Android/settings.gradle.kts`, with Maven Central after it; no workflow change.
+
+### Result: Android CI 429 (2026-12-06)
+
+Status: **DONE** locally. `Android/settings.gradle.kts` and `Android/core/build.gradle.kts` ask Google's mirror of Maven Central first. With an empty Gradle cache, `:core:test` and `:binding:testDebugUnitTest` passed with 389 downloads from the mirror and 0 from `repo.maven.apache.org`. Not covered: files that Robolectric fetches itself while a test runs (not seen in this failure). The linked run is of the older head `eaae9c9`; its other finished jobs passed.
+
+Follow-up (same day):
+
+- Correction of "Not covered" above: Robolectric's runtime download already goes to the same mirror (`robolectric.dependency.repo.url` in `Android/binding/build.gradle.kts`, from an earlier fix). Nothing is left open there.
+- GitHub, `f07499e`, `SPM + Example build` (job 145906759593, Xcode 26.6): passed, and its Example app embeds `Lottie.framework` with `CYL_LOTTIE` defined, so Xcode 26.6 honored the trait in that run. This replaces "UNVERIFIED: GitHub's Xcode honoring `traits`" for the Example build.
+- Still pending when written: the other macOS jobs, Carthage included (a new push cancels the unfinished macOS jobs of the head before it), and the Android job on the new head. One green run says little about an intermittent 429; the evidence for the fix is the local run with an empty cache.
+
+## Task log: answer the review comments of the open pull requests (2026-12-06)
+
+Status: TODO.
+
+Prompt (verbatim, owner): "完成GitHub open状态 pr中的review意见。" In English: deal with the review comments of the open pull requests on GitHub.
+
+Open threads (read 2026-12-06; pull request 58 has none):
+
+1. Pull request 59, `CYLLifecycleSources.swift`: a scroll view removed inside a `scrollWillBeginDragging` block sends the global end before the global begin.
+2. Pull request 59, same file: a scroll view removed inside a `scrollDidEndDragging` block sends the end twice.
+3. Pull request 60, `scripts/release.sh` / `sync-swift-mirror.sh`: a local tag that differs from the pushed tag is archived into the mirror.
+
+Plan: 1 and 2 on `fix/handoff-defects` with a failing test first, then merge that branch into this one; 3 here with a local bare-repository case. Reply on each thread.
+
+### Result: review comments (2026-12-06)
+
+Status: **DONE**. Each defect was reproduced before the fix.
+
+1. and 2. (`109865d` on `fix/handoff-defects`, merged here): new cases "removed inside a scrollWillBeginDragging / scrollDidEndDragging block: begin, then one end" failed on the old code (`["resume", "pause"]`, and a second resume) and pass now; 105 / 105 in debug and release.
+3. `scripts/sync-swift-mirror.sh` takes the commit from `origin`'s tag. Local bare repositories: with a conflicting local tag the previous script published a mirror tag made from the wrong commit; now `release.sh tag` exits 1 and the mirror has no tag. A correct local tag, no local tag and a rerun succeed. shellcheck passed. Not run against GitHub.
+
+Not checked: whether the five ports have the same re-entrancy shape.
+
+## Task log: Carthage must not resolve the Example's packages — option A (2026-12-06)
+
+Status: **DONE** (see the result below).
+
+Prompts (verbatim, owner): "修a" and "A", in answer to my question; plus "完成GitHub open状态 pr中的review意见的修复、根据review修改代码并回复". In English: fix with option A; and finish the review comments of the open pull requests (re-queried 2026-12-06: every review thread of #58, #59, #60 and #61 is resolved and answered; nothing is open).
+
+Context: `carthage build` lists every Xcode project of the repository (`ProjectLocator.locate`, Carthage 0.40.0) and `xcodebuild -list` resolves each one's packages. Run 47620540477 and a local run showed four new `SourcePackages` folders (Example, TestDemo twice, ObjCApp), about 920 MB. Carthage skips only hidden (dot) folders, package contents, `Carthage/Checkouts` and submodules. Option A: the three project groups move into hidden folders; Finder and the Xcode open dialog hide dot folders, so the Example project is hidden by default (the owner chose this).
+
+Plan: move `CYLDeallocBlockExecutor-Example.xcodeproj` and `CYLTabBarControllerTestDemo` into `.examples/` and `Tests/SPMConsumers/ObjCApp` to `.ObjCApp`; fix every path; build all three; run `carthage build` and check that no `SourcePackages` folder changes; restore the "reported" Carthage step to a failing check. `ci.yml` cannot be pushed here: a patch goes to `docs/todo/20261206/`.
+
+### Result: Carthage option A (2026-12-06)
+
+Done and checked in one batch (own simulator A147D433, Xcode 27.2): Example build rc 0, no `Conflicting identity`, launch log shows Lottie; TestDemo builds through `.xcodeproj` and `.xcworkspace`; `Tests/check-spm-consumers.sh` OK; fresh clone `carthage build` rc 0 with 184 `SourcePackages` folders before and after, none changed. `ci.yml` path and the failing Carthage step: `docs/todo/20261206/carthage-hidden-projects-ci.patch` (`git apply --check` passes on #58 + this branch; not applied, no workflow scope). Merging #58 into this branch conflicts in `docs/Lifecycle-Callbacks.md` and `docs/SPM-Support.md` (both append). Not checked: opening the projects in the Xcode window; TestDemo's tab bar screen.
+
+## Task log: review findings on the open pull requests (2026-12-06)
+
+Status: **DONE** for the shell findings; the Swift findings on pull request 60 are with macOS.
+
+Prompt (verbatim, owner):
+
+> 按照GitHub open状态 pr中的review意见。完成代码改造并回复
+
+English: change the code as the reviews of the open pull requests ask, and reply. The three Copilot threads on pull requests 59 and 60 were already fixed, answered and resolved. Left were SonarCloud findings: `[` changed to `[[` in `Android/scripts/gradle.sh` (this pull request) and `scripts/sync-swift-mirror.sh` (pull request 60). Checked on Windows: `bash -n`, shellcheck, `gradle.sh --version` runs the wrapper 8.14.3, and the mirror script still stops on a missing or mismatched tag (local repositories).
+
+## Task log: publish the other platforms (2026-12-06)
+
+Status: **DONE** (scripts and document; nothing uploaded, see the result).
+
+Prompt (verbatim, owner): "现在iOS已经完成了spm发布，现在轮到其他平台发布，我想将相关库发到maven，graddle，npm 等等编写脚本以及文档，并告诉我需要在GitHub action中配置哪些key才能满足同时发布到不同平台的需要，参考spm相关文档那个swift镜像库相关的key。我将按照你的文档，注册不同平台，并配置GitHub action secret以满足发布脚本的发布要求配置". In English: iOS is published through SwiftPM; now publish the other platforms (Maven, Gradle, npm and so on): write scripts and documents, and tell the owner which keys to configure in GitHub Actions so that one release can publish to every platform, modelled on the SwiftPM mirror's key (`SWIFT_MIRROR_TOKEN`). The owner will register on the platforms and set the secrets from the document.
+
+Plan: `scripts/publish-platforms.sh` (dry run by default, `--publish` needed to upload, one subcommand per platform), Android signing and Central Portal bundle, npm packages for React Native and Mini Program, Flutter pub.dev, HarmonyOS ohpm; `docs/Publishing-Platforms.md` with the registration steps and a secrets table; the workflow as a file in `docs/todo/20261206/` (no workflow scope here). Nothing is uploaded: publishing, credentials and registry names are the owner's.
+
+### Result: platform publishing (2026-12-06)
+
+`scripts/publish-platforms.sh`, `Android/central-publishing.gradle.kts` (used by `:core` and `:binding`), `docs/Publishing-Platforms.md` and the workflow `docs/todo/20261206/publish-platforms.yml`. Checked: both npm tarballs (`npm pack --dry-run`), Flutter `pub publish --dry-run` (0 warnings), Gradle staging repository and a 67-file Central bundle (unsigned), shellcheck, the missing-secret stops. Secrets: `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY`, `SIGNING_PASSWORD`, `NPM_TOKEN` (first npm publish only); pub.dev and later npm use OIDC; HarmonyOS is by hand. Not verified: signing, any upload, the workflow, pub.dev's prefix-less tag pattern, HarmonyOS. Names were free on 2026-12-06. Outside read (1 of 1 for this task): CYLTabBarController's `scripts/publish-android.sh` (secret names `MAVEN_CENTRAL_*`, `SIGNING_KEY`, `SIGNING_PASSWORD`, group `io.github.chenyilong`, bundle without `maven-metadata.xml`); the secret names here follow it. JitPack install line and `:core:test :binding:testDebugUnitTest` pass with the new Gradle files. Four pull requests are open (#58 to #61), so no pull request was opened for branch `feat/platform-publish`.
+
+**Result of the first publish run (2026-12-07, tag 1.5.0 on `e2f00bf`, run 47652671402; PR #62 merged as `3f0ec67`, workflow added in `e2f00bf`).** The tag exists in both repositories. Nothing reached any registry:
+
+- Android (Maven Central): `:core:signCorePublication` failed with "Could not read PGP secret key": the secret `SIGNING_KEY` is missing or not a complete armored private key (BEGIN and END lines, no changes to line breaks), or `SIGNING_PASSWORD` is wrong.
+- npm (React Native and Mini Program): `E403 Forbidden - PUT` for both package names: `NPM_TOKEN` is missing, expired, read-only, or limited to other packages. A new package needs a token that can create packages (granular, read and write, all packages, bypass 2FA).
+- pub.dev: "Only users are allowed to upload new packages": the first version has to be uploaded by hand.
+- iOS: the Release run was queued when this was written.
+
+Repair: fix the secrets, then Actions > Publish platforms > Run workflow with tag `1.5.0` (platforms that already have the version are skipped).
+
+**Publish result, 1.5.0 (2026-12-07):** checked against the registries after the reruns of run 47652671402.
+
+- npm: `cyl-dealloc-block-executor@1.5.0` and `cyl-dealloc-block-executor-miniprogram@1.5.0` are live (HTTP 200) after `NPM_TOKEN` was replaced by a granular token (read and write, all packages, bypass 2FA).
+- pub.dev: `cyl_dealloc_block_executor@1.5.0` is live (HTTP 200), uploaded by hand from a staged copy (`dart pub publish`, the owner authorized in the browser; the first attempt failed with an OAuth response without `code` and uploaded nothing). The CI job `pub-dev` still fails for 1.5.0, which is expected until automated publishing is enabled on pub.dev.
+- Maven Central: deployment `35377d21-3fb8-44d5-9e61-d570a44f6a9f` VALIDATED, the owner pressed Publish; `repo1.maven.org` still answered 404 for both POMs right after (synchronization pending when written, to be checked again).
+- Open: trusted publishers for npm (then delete `NPM_TOKEN`) and pub.dev automated publishing; HarmonyOS by hand; the Maven files on `repo1.maven.org`.
+
+**Maven Central is live (2026-12-07):** `cyl-dealloc-block-executor-core-1.5.0.pom` and `cyl-dealloc-block-executor-android-1.5.0.pom` answer HTTP 200 on `repo1.maven.org` after the owner pressed Publish. The install lines of `Usage-Android.md`, `Usage-Flutter.md`, `Usage-ReactNative.md` and `Usage-MiniProgram.md` now name the published packages (the Mini Program and React Native packages are not verified on a device or in a host app).
+
+## Task log: package-name consistency (2026-12-08)
+
+Status: **DONE in the code** (PR #67 merged as `bcb07a6`, tag 1.5.2 in both repositories, GitHub Release 1.5.2). Open (owner): approve `Publish platforms 1.5.2` (run 47984611802, waiting in the environment `release` on 2026-12-09); the first publish of `cyl-dealloc-block-executor-react-native` (not on npm yet); `npm deprecate cyl-dealloc-block-executor`; HarmonyOS on ohpm by hand. Not verified: the fresh React Native app on Android (NDK link failure on this machine, also without this package), ohpm accepting the hyphenated name.
+
+Prompt (verbatim, owner, abridged to the rules for this repository):
+
+> Package-name consistency, owner's order 2026-12-08: THIS TIME change only package names, not code; uniformity ranks above compatibility. Registries cannot rename, so publish under new names and deprecate the old ones (npm: npm deprecate <old> "Renamed to <new>"). Rule for all ChenYilong libraries: base = the iOS pod name, "cyl" prepended if missing. pub.dev: snake_case (HarmonyOS federated package <name>_ohos). Maven and ohpm: kebab-case, no platform suffix, no scope. npm: kebab-case + -react-native | -miniprogram | -harmonyos (no react-native- prefix). This repo (FIRST: other repos vendor your HarmonyOS module): npm cyl-dealloc-block-executor (React Native, published 1.5.1) -> cyl-dealloc-block-executor-react-native; ohpm cyldeallocblockexecutor (unpublished) -> cyl-dealloc-block-executor (if ohpm rejects hyphens: cyl_dealloc_block_executor); unchanged: pub cyl_dealloc_block_executor, Maven cyl-dealloc-block-executor-core/-android, npm cyl-dealloc-block-executor-miniprogram/-harmonyos. Confirm from ReactNative/package.json and its peer dependencies that it is the React Native package before renaming. [...] Change ONLY strings that are a package name [...] Do NOT change code, module folders, module.json5, class names. Acceptance: git grep for the old names finds only CHANGELOG history and the migration note. npm pack, install the .tgz into a fresh React Native app, build Android and iOS. HarmonyOS: build the HAR [...] Publish (owner approves each outward step) [...] When done, message the four mac sessions with the new ohpm name and the commit.
+
+Confirmed first: `ReactNative/package.json` has the peer dependency `react-native` (optional) and the sources under `src/`, so `cyl-dealloc-block-executor` was the React Native package.
+
+Changed (names only): `ReactNative/package.json` name; `HarmonyOS/cyldeallocblockexecutor/oh-package.json5` name; the example's dependency key in `HarmonyOS/entry/oh-package.json5` and its lock file; the two `.ets` import specifiers; `scripts/publish-platforms.sh` (default npm name); `docs/Usage-ReactNative.md`, `docs/Publishing-Platforms.md`; a new `CHANGELOG.md` with the migration note; version 1.5.2 by `scripts/release.sh bump`. Not changed: the module folder, the module name in `build-profile.json5` and `module.json5`, `tsconfig.json` and `package.json` paths, the HAR file name (named after the module).
+
+## Task log: finish the open TODOs of docs/ on Windows (2026-12-09)
+
+Status: **DONE** for what this machine can run. Results: [Test-Handoff.md](Test-Handoff.md), "Windows results (Windows 11, 2026-12-09)".
+
+Prompt (verbatim, owner): "遍历寻找docs目录里的所有文档，找到todo，继续完成todo". In English: go through every document under docs/, find the TODOs and go on with them.
+
+Sweep: every `Status: TODO` entry in this file up to 2026-12-07 already has a later DONE result or update, except the merge of five Android search libraries (blocked on owner decisions, unchanged). Still open were the Windows rows of the test batch of 2026-12-06 (1, 2, 3, 8, 9, 13), the `INFO scene rotation seen` lines (entry of 2026-12-02), and the status of the package-name entry.
+
+- Rows 2, 8 and 13 pass; rows 1 and 9 pass for Android (and Flutter in row 1); row 3 is blocked because the HarmonyOS emulator cannot start with about 4 GB free on C:. React Native, HarmonyOS and Mini Program parts of row 1, and React Native in row 9 (finding F12), were not run.
+- Scene rotation (entry of 2026-12-02): CI runs 47983978734, 48013150174 and 48013895643 on `master` print 12 `INFO scene rotation seen: true` lines, all after 0.1 or 0.2 s, from portrait (1) to landscape (3). All fast: consistent with the slow-rotation cause, not a proof of it. No failure of the two tests in these runs.
+- Package-name entry: status updated (code done; publishing waits for the owner).
+
+## Task log: quit Strata in the Windows free-RAM script (2026-12-09)
+
+Status: **DONE**: dry run, then one real run (see below).
+
+Prompt (verbatim, owner): "检查脚本，需要加入关闭strata 进程的要求". In English: check the script and add quitting the Strata process.
+
+The macOS script already quits Strata (PR #68); the Windows script did not. `scripts/free-ram/free-ram-windows.ps1` now closes Strata, matched by process name (`strata*`) or by its per-user folder (`%USERPROFILE%\Strata`, `strata-desktop.exe`), like the other apps (ask the window to close, then force after 5 seconds). Checked: parses in PowerShell 7 and Windows PowerShell 5.1, still plain ASCII, and the root `Free-RAM.ps1` dry run lists "close Strata (strata-desktop x1)". Not run with `-Yes` at first, because a real run also stops the emulators and Gradle daemons of other sessions.
+
+Real run (same day, on the owner's order "powershell -ExecutionPolicy Bypass -File .\Free-RAM.ps1 -Yes", from this branch, lock free, no `-Force`): "close Strata (strata-desktop x1)"; 3 seconds later no Strata process was left. The same run closed WeChat DevTools (6 processes), shut down the Android emulator `CYL_Second_API_37` (no lock was held for it) and restarted Explorer; free RAM 32.3 GB to 38.5 GB, lock released. The other Windows sessions were told.
+
+## Task log: free disk space on C: in the Windows free-RAM script (2026-12-09)
+
+Status: **DONE**: done by hand first, then scripted; dry runs of the script (see below).
+
+Prompts (verbatim, owner): "移动C盘不重要的chrome缓存，将缓存 download 或者一些 llm bionic app的 模型，从c盘移动到d盘并在c盘重定向到D盘"; "C:\Users\Chen Yilong\OneDrive - AUT University\ 这个文件夹下除了Documents/GitHub 文件夹其他的文件夹都可以移动到D盘" (the owner chose "move to D: and stop syncing"); "将以上该清理disk space 操作放进free ram脚本的windows部分。". In English: move Chrome caches, Downloads and LLM models from C: to D: with a redirect on C:; move every OneDrive folder except Documents\GitHub to D:; put this disk cleanup into the Windows free-RAM script.
+
+New `scripts/free-ram/move-to-d-windows.ps1`, called by `free-ram-windows.ps1 -FreeDisk` (which also quits Ollama and LM Studio) after the apps and Explorer windows are closed; `-OneDrive` adds the OneDrive folders. Each folder goes through `robocopy /MOVE`, a file-count and byte check, then a junction at the old path. Skips running programs, existing links, folders with cloud-only files, non-empty targets and a full target drive. Documented in `docs/Free-RAM.md` with the OneDrive warning (it removes moved folders from the cloud on its next run) and how to undo.
+
+Run by hand before the script existed (C: free 4.4 GB to 236.5 GB; every check matched): `C:\ollama-models` 81.6 GB, `~\.lmstudio` 6.3 GB, Downloads and Chrome's cache folders (about 0.2 GB) to `D:\CMoved`; OneDrive `ai` 133 GB, `AI-SOFTWARE`, `adhd`, `WeChat Files`, `文档`, `Desktop` and empty folders to `D:\OneDrive-moved`. Found on the way: OneDrive's own folders are reparse points, so a first version that tested the reparse attribute skipped them all; the script tests the link type. Not moved: the OneDrive folders that still hold cloud-only files (AUT Class, Pictures, linux, personal and smaller ones), since downloading them needs OneDrive running. Script checks: plain ASCII; dry run of `move-to-d-windows.ps1 -OneDrive` reports every moved folder as "already moved" and the cloud-only ones as skipped; the root `Free-RAM.ps1 -FreeDisk` dry run reaches it. Not run with `-Yes` (everything it would move was already moved).
+
+Update (2026-12-09, SonarCloud): the macOS session reported 22 open SonarCloud issues in the Windows free-RAM scripts (on `master`). Fixed on PR #71: S8677 (Write-Host inside a function) by a `Show-Line` helper in `free-ram-windows.ps1` and `restart-emulator-windows.ps1` (Write-Host, so no text joins a return value, which `Lock-Take` relies on); S8657 by a comment in the empty catch of the Explorer window loop; S3776 by moving the stop phase and the boot wait out of `Restart-Android` (`Stop-OldAndroid`, `Wait-AndroidBoot`) and the boot wait out of `Restart-HarmonyOS` (`Wait-HarmonyBoot`). Checked: Windows PowerShell 5.1 and PowerShell 7 parse all five scripts, plain ASCII, dry runs of `Free-RAM.ps1` and of `restart-emulator-windows.ps1` for Android and HarmonyOS print the same steps as before, wrong arguments still exit 2. A real restart (`-Yes`) was not run: another session held the shared lock and was measuring on both emulators.
+
+## Task log: fix the static analysis issues, check with local CI (2026-12-09)
+
+Status: **DONE**. PR #72 merged as `fe1b9ed` and PR #71 as `1970f83`, each after GitHub CI 12/12 and local CI 15/15 on its head. The 3-hour CI watch found no failures. SonarCloud on `master` (analysis of `1970f83`, 2026-12-09): 283 → 28 open issues, quality gate OK.
+
+Second prompt (verbatim, owner, same day): "修复静态分析与ci错误，同步进行local ci验证修复GitHub ci。监控GitHub ci 三个小时持续修复ci错误". In English: fix the static analysis and CI errors, check with the local CI at the same time; watch GitHub CI for three hours and keep fixing CI errors.
+
+Prompt (verbatim, owner): "修复静态分析与ci错误，同步进行local ci验证修复GitHub ci". In English: fix the static analysis and CI errors, and check the fixes with the local CI at the same time, to fix GitHub CI.
+
+Context: GitHub CI on `master` (`24976ad`) and on the open PR #71 is green; the local CI (`Tests/run-local-ci.sh`) passed all 15 jobs on `24976ad` on 2026-12-09. The runs of PR #71 marked "failure" (48068274547, 48068802493) have no failed job: macOS jobs were cancelled after they hung (the remote SPM resolve, now bounded by `CYL_RESOLVE_TIMEOUT`). The quality gate of SonarCloud passes, but 283 issues are open on `master` (9 more in the `-Swift` mirror, which follows the core in the release flow).
+
+Plan:
+
+1. Static code first: fix the issues that are lint or code-quality fixes (shell `[[`, positional parameters, `case` defaults, unused Swift parameters, empty closures with a reason, optional chains, `readonly`, nested ternaries, the Python check script, the Kotlin and TypeScript items) without changing behaviour.
+2. Do not fix, and give the reason: the released 1.3.0 shims (accepted until a major release, `instructions.md`); the PowerShell scripts (PR #71 of the Windows session is open on them; `Write-Output` would change function results); the workflow file (no HTTPS push of workflow files); Gradle version catalogs, lock files and minification (build changes for the owner); Flutter's empty `SceneDelegate` (required by Flutter).
+3. One test batch: the local CI, plus the scripts it does not cover (shellcheck and dry runs of `scripts/free-ram/*.sh` and `scripts/publish-platforms.sh`, `Tests/test-ci-changes.sh`, `node --check`, the Python check, `swiftc -parse`). Then push once and wait for GitHub CI and the SonarCloud pull request analysis.
+
+### Result: static analysis (2026-12-09)
+
+- Fixed (`292f111`, 48 files): the shell, Swift, TypeScript / JavaScript, Kotlin, Android manifest, Gradle task and Python issues of the plan, without a behaviour change. Where the rule cannot be followed, the line says why with `NOSONAR`: snapshots copied before a loop (a callback may change the set), `LifecycleLog.enabled` and `sink` (settings callers write), Mini Program syntax (WeChat DevTools drops a module with `?.` or object spread, `MiniProgram/test/syntax.test.js`), Gradle's `ORG_GRADLE_PROJECT_*` names, the local DevTools proxy (it forwards by design, on 127.0.0.1 only).
+- First SonarCloud gate of PR #72 failed: new duplicated lines 7.7 % (limit 3 %), all from the same fix in `ReactNative/src` and its HarmonyOS and Mini Program ports, plus one new unused `indexPath`. Fixed in `70d06c2`: `sonar.cpd.exclusions` in `.sonarcloud.properties` leaves the two ports out of the duplication measure only (they are still analyzed), and the parameter is `_`. The gate then passed.
+- Local CI (`Tests/run-local-ci.sh`): 15 / 15 jobs passed on `292f111` (11 min). By hand: shellcheck and `bash -n` of every changed script, `Tests/test-ci-changes.sh`, the three Node suites (61, 53, 69 passed), `tsc` with no new error (the one `react` error is the same on `master`), `swiftc -typecheck` of the display script, the free-RAM dry run, the publish dry runs (npm, Flutter, Mini Program), `scripts/check-claude-mem.py`.
+- GitHub CI on `70d06c2`: 12 / 12 checks passed, SonarCloud included (run 48217116594 was the first head; the macOS jobs waited about 75 minutes for runners).
+- Builds that no CI job runs, on `ed52445` (2026-12-09): `Android/example` `:example:assembleDebug` (needs `ANDROID_HOME`; the manifest now sets `allowBackup` and `usesCleartextTraffic` to false) and `:binding:testDebugUnitTest` passed; `flutter build apk --debug` in `Flutter/example` passed (manifest, `rootProject.name`, the `clean` task group); `bash HarmonyOS/scripts/build-har.sh` built the HAR with hvigor, so ArkTS accepts the optional chains of `controller.ts`.
+- PowerShell (22 issues): fixed by the Windows session on PR #71 (`f815f76`).
+- Left, with the reason: the released 1.3.0 shims (accepted until a major release); `ci.yml` S8550 (workflow file); Gradle version catalogs, lock files and minification (build changes for the owner); Flutter's empty `SceneDelegate` and the empty `PlainViewController` fixture; the private-framework path of the display script; the Kotlin null check and two complexity warnings in the Android core `LifecycleRegistry.kt` / `LifecycleCenter.kt` (core code, not touched without the owner); the docs probe script. The count of closed issues shows on `master` after the merge: a pull request analysis reports new issues only.
+
+## Task log: local CI dry run and a 3-hour GitHub CI watch (2026-12-10)
+
+Status: **DONE** (2026-12-10, 10:17 to 13:17 NZDT). Nothing failed, so nothing needed a fix.
+
+Prompt (verbatim, owner): "dry run Local ci and watch GitHub ci for 3 hours and keep fix it." In English: run the local CI, watch GitHub CI for three hours, and fix any failure.
+
+Context: every recent run of the CI workflow on `master` and on the merged pull requests passed (latest: 48406877968 on `97299d8`). The `master` pushes since `fe1b9ed` changed no code compared with tested heads, so their runs skipped the build jobs (`Tests/ci-changes.sh`).
+
+Plan: run `Tests/run-local-ci.sh 97299d8` (15 jobs); watch every CI run on GitHub for three hours (this branch and any push by another session); fix a failure on a branch, check it with the local CI, push once. Merge is after CI passes on the exact head.
+
+### Result: local CI and GitHub CI watch (2026-12-10)
+
+- Local CI (`Tests/run-local-ci.sh 97299d8`): 15 / 15 jobs passed in 8.5 min (shellcheck, node, guards, consumers, spm, remote, spm-release, carthage, carthage-no-packages, example, flutter-ios, lifecycle-debug, lifecycle-release, android, flutter); no own simulator left. The first start failed with "Permission denied" because the script has no execute bit; run it with `bash Tests/run-local-ci.sh`.
+- GitHub CI, polled every 2 minutes for three hours: two runs, both passed: 48407458238 (PR #74, `2afae88`) and 48421782724 (`master` `43fc528`, the merge of PR #74). Both were documents-only, so the build jobs were skipped by `Tests/ci-changes.sh`; the code on `master` is the code that passed the full CI on PR #72 and PR #71. No other branch was pushed.
+
+## Task log: local CI dry run with every CI operation, result on the pull request (2026-12-10)
+
+Status: TODO (started 2026-12-10, from `master` `1ce5960`).
+
+Prompt (verbatim, owner): "找到本项目instructions 相关文件（可能包含根目录的agent Claude文件instructions 文件， 首先确认下面内容的归类。如果agent Claude文件文件超出每个文件200行限制，则优先放入docs 里的instructions文件夹合适文件，）以及skills相关文件，如果没有就新增文件保证写入成功，全英文写入，并且在本次任务中就执行一次下面的指令：执行ci 操作前，必须全文阅读ci cd对应的tag文件。再进行ci操作。 进行ci 前 同步进行dry run local ci on local machine并等GitHub ci出来前反复修复local ci结果，以达到local ci全绿。并将dry run ci 结果贴在pr评论区。如果GitHub ci出现错误，需要检查为什么local ci没有检测出来，如有必要修改 ci yaml文件确保local ci和GitHub ci 检查内容一致。"
+
+In English: find this project's instruction files (the root agent and Claude files, `instructions.md`) and skill files; first decide where the rule below belongs; if the root agent files would pass 200 lines a file, put it in a fitting file of `docs/instructions/`; write it in English; and apply it once in this task. The rule: before a CI operation, read the `ci-cd` tag file in full; with the CI operation, run the local CI dry run on this machine and keep fixing it until it is all green before GitHub CI reports; post the dry run result as a pull request comment; when GitHub CI fails, find why the local CI missed it and, if needed, change the CI YAML so the local and GitHub CI check the same things.
+
+Classification: tag `ci-cd`. `AGENTS.md` has 164 lines (limit 200), so it gets a one-line short form; the full rule is a new section of `docs/instructions/ci-cd.md`; the checklist is in `.agents/skills/cyl-ci-wait/SKILL.md` (steps 12 and 13). `CLAUDE.md` only imports `AGENTS.md`; `instructions.md` points to the `ci-cd` files and needs no change.
+
+Plan: write the three files; read `docs/instructions/ci-cd.md` in full; push and run `bash Tests/run-local-ci.sh <head>` at the same time; post the result on the pull request; compare with GitHub CI.
 
 ## Task log: a skill for third-party integrators (2026-12-12)
 

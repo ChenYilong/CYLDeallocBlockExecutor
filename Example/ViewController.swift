@@ -12,7 +12,7 @@ class ViewController: UITableViewController {
 
     /// The view the theme demo colors. The screen itself keeps the gradient of the other tab.
     private let themeSwatch = CYLDemoThemeSwatchView(title: "CYLDeallocExecutor")
-    private var _number: NSNumber?
+    private var number: NSNumber?
     private var bySetter = false
     private var aNumber: NSNumber?
     // Not lazy: appending through a lazy getter copies the array, which made the 600 000 rows below quadratic.
@@ -26,16 +26,16 @@ class ViewController: UITableViewController {
         tableView.backgroundView = CYLDemoWaveBackdropView()
         themeSwatch.themeMap = ["BackgroundColor": "randomColor"]
         bySetter = true
-        _number = 5
+        number = 5
         aNumber = 6
 
-        cylWillDealloc { [weak self] owner, identifier in
+        // Capture what the block needs before dealloc: the owner's stored properties must not be read during it.
+        let capturedNumber = aNumber
+        cylWillDealloc { [weak self] _, identifier in
             // During dealloc a weak reference is already nil.
             let n1 = self?.aNumber
-            // The unretained owner still has an address, but its ivars are already torn down.
-            let n3 = (owner.takeUnretainedValue() as? ViewController)?.aNumber
             NSLog("🔴类名与方法名：\(#function)（在第\(#line)行），tag：\(arc4random_uniform(UInt32.max)), 描述：顺序执行：\(identifier), \(String(describing: n1))")
-            NSLog("🔴类名与方法名：\(#function)（在第\(#line)行），tag：\(arc4random_uniform(UInt32.max)), 描述：顺序执行：\(identifier) \(String(describing: n3))")
+            NSLog("🔴类名与方法名：\(#function)（在第\(#line)行），tag：\(arc4random_uniform(UInt32.max)), 描述：顺序执行：\(identifier) \(String(describing: capturedNumber))")
         }
 
         tableView.delegate = self
@@ -85,6 +85,7 @@ class ViewController: UITableViewController {
     }
 
     override func didReceiveMemoryWarning() {
+        super.didReceiveMemoryWarning()
         // 模拟对self多次执行 `cylWillDealloc` 方法
         cylWillDealloc { _, identifier in
             NSLog("🔴类名与方法名：\(#function)（在第\(#line)行），描述：顺序执行：\(identifier)")
@@ -116,9 +117,9 @@ class ViewController: UITableViewController {
 
     // MARK: - UITableViewDataSource
 
-    override func numberOfSections(in tableView: UITableView) -> Int { 1 }
+    override func numberOfSections(in _: UITableView) -> Int { 1 }
 
-    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+    override func tableView(_: UITableView, numberOfRowsInSection _: Int) -> Int {
         dataSource.count
     }
 
@@ -160,7 +161,7 @@ final class CYLDemoThemeSwatchView: UIView {
         ])
     }
 
-    required init?(coder: NSCoder) {
+    required init?(coder _: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 }

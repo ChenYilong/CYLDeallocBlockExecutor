@@ -1,4 +1,4 @@
-const path = require('path');
+const path = require('node:path');
 const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
 
 // The library's React Native sources are one folder up (ReactNative/src): Metro watches that folder.

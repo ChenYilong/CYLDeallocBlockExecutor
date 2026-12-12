@@ -9,15 +9,19 @@ Reference / 参考: [Cross-Platform-API.md](Cross-Platform-API.md) (every row an
 
 | 中文 | English |
 |:--|:--|
-| 包在仓库的 `ReactNative/` 目录（TypeScript，未发布到 npm）。核心 `registry` 与 `controller` 不依赖 `react-native`，只有 `native.ts` 引入 `react-native` 和 `react`。 | The package is the repository's `ReactNative/` folder (TypeScript, not on npm yet). The core `registry` and `controller` do not import `react-native`; only `native.ts` imports `react-native` and `react`. |
+| 1.5.0 起包 `cyl-dealloc-block-executor-react-native` 已发布到 npm（发布的是 TypeScript 源码，`main` 指向 `src/index.ts`）：`npm install cyl-dealloc-block-executor-react-native`；Metro 是否直接编译 `node_modules` 里的 TypeScript 未在宿主应用里验证。核心 `registry` 与 `controller` 不依赖 `react-native`，只有 `native.ts` 引入 `react-native` 和 `react`。 | Since 1.5.0 the package `cyl-dealloc-block-executor-react-native` is on npm (it ships the TypeScript source, `main` points to `src/index.ts`): `npm install cyl-dealloc-block-executor-react-native`; that Metro compiles TypeScript inside `node_modules` is not verified in a host app. The core `registry` and `controller` do not depend on `react-native`; only `native.ts` imports `react-native` and `react`. |
 
 | 中文 | English |
 |:--|:--|
 | 仓库根目录没有 `package.json`，不能用 `github:` 直接安装。请先克隆仓库，再用 `file:` 依赖 `ReactNative/` 目录。npm 会建立软链接，因此 Metro 需要把该目录加入 `watchFolders`（未在宿主应用里验证）。 | The repository root has no `package.json`, so a `github:` dependency cannot install it. Clone the repository and depend on its `ReactNative/` folder with `file:`. npm links the folder, so Metro needs it in `watchFolders` (not tried in a host app). |
 
 ```json
-{ "dependencies": { "cyl-dealloc-block-executor": "file:../CYLDeallocBlockExecutor/ReactNative" } }
+{ "dependencies": { "cyl-dealloc-block-executor-react-native": "^1.5.0" } }
 ```
+
+| 中文 | English |
+|:--|:--|
+| 上表的 `file:` 方式只在要用仓库里还没发布的改动时才需要。 | The `file:` way of the table above is needed only for changes of the repository that are not published yet. |
 
 ## Basic use / 基本用法
 
@@ -32,8 +36,8 @@ Reference / 参考: [Cross-Platform-API.md](Cross-Platform-API.md) (every row an
 | **添加时机**：挂载之后才添加的块会错过 `viewDidLoad` 与 `didMoveToParent`。请像下面这样在 `useLifecycle` 之前声明的 effect 里添加，并带上 key，避免 StrictMode 的二次挂载重复添加。 | **When to add blocks**: a block added after the mount misses `viewDidLoad` and `didMoveToParent`. Add them in an effect declared before `useLifecycle`, as below, with keys so StrictMode's second mount does not add them twice. |
 
 ```tsx
-import { LifecycleRegistry } from 'cyl-dealloc-block-executor';
-import { useLifecycle } from 'cyl-dealloc-block-executor/src/native';
+import { LifecycleRegistry } from 'cyl-dealloc-block-executor-react-native';
+import { useLifecycle } from 'cyl-dealloc-block-executor-react-native/src/native';
 
 function Screen({ navigation }) {
   const owner = useRef({}).current;

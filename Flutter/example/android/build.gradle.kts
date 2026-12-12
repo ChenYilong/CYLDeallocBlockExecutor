@@ -20,5 +20,7 @@ subprojects {
 }
 
 tasks.register<Delete>("clean") {
+    group = "build"
+    description = "Deletes the build directory of the root project."
     delete(rootProject.layout.buildDirectory)
 }

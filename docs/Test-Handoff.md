@@ -136,3 +136,138 @@ Row 7: the Android binding reports a trim only from `TRIM_MEMORY_RUNNING_CRITICA
 DevTools on that machine needs `MiniProgram/example/no-happy-eyeballs-proxy.mjs` as its manual proxy (the timeout finding of 2026-11-27) and `cli auto --trust-project` started through a shell.
 
 Bucket (c), owner only, not handed out: the 1.4.0 tag and `pod trunk push`, merge order of #27 to #33, real devices, and the Mini Program load problem's cause (it is gone, not traced). With rows 1 to 8 passed the estimate is iOS 97, Android 100, HarmonyOS 98, Flutter 100, React Native 100, Mini Program 99; 100 everywhere needs the owner steps.
+
+## Test hand-over, one batch: screen-focus events (2026-12-05)
+
+Code under test: `752ea07` on `feat/screen-focus-events-ports`. Every platform stays **UNVERIFIED** until the owner has checked it.
+
+### Test-ready gate (set by the advisor)
+
+Met: code, example hooks and tests on five platforms; table cells marked; no-device checks pass; one pushed SHA.
+
+### Host batch, run on the Mac (no device, no emulator)
+
+| Platform | Command | Result |
+| :-- | :-- | :-- |
+| Android core, binding (JVM) | `./gradlew :core:test :binding:testDebugUnitTest` (JDK 17) | 49 and 14 passed |
+| Flutter | `flutter test`, `flutter analyze` | 47 passed, no issues (first run 46 of 47: the new test page had no hit-testable background) |
+| React Native | `npm test`, `npm run typecheck` | 60 passed, no errors |
+| HarmonyOS | `npm test`, `npm run typecheck` | 51 passed, no errors |
+| Mini Program | `npm test` | 69 passed |
+
+The HarmonyOS `.ets` files (example page, ability) were **not compiled**: no hvigor build. No Windows session was online.
+
+### Manual checks (owner)
+
+On every platform's example, read the event log:
+
+1. Open the example, send the app to the background, bring it back: `appDidBecomeActiveOnScreen` appears **once**; not at launch.
+2. Touch outside the owner: `didTouchOutside` appears. Touch inside: it does not.
+
+| Platform | Owner area in the example | Touch here for "outside" | Run |
+| :-- | :-- | :-- | :-- |
+| Android | first button | anywhere else | `./gradlew :example:installDebug`, `adb logcat -s CYL` |
+| Flutter | the list | the app bar | `cd Flutter/example && flutter run` |
+| React Native | the list on Home | the buttons above it | `ReactNative/example`, `adb logcat -s ReactNativeJS` |
+| HarmonyOS | the list | the title or log area | DevEco Studio, `hilog` tag `CYL` |
+| Mini Program | the head (button and counters) | the rows | DevTools, console `CYL` (run `sync.sh` first) |
+
+### Known limits to check
+
+- Android: a pause without a stop (a dialog, the notification shade) is not an activation; iOS counts it.
+- HarmonyOS and Mini Program: the order of app show and page show is not relied on; a page shown more than 500 ms after the activation does not get the event.
+- HarmonyOS, Mini Program, React Native: `didTouchOutside` relies on the owner's touch handler running before the root's.
+- React Native: "on screen" needs the navigation source or `setScreenVisible`.
+- Flutter: needs a `TapRegionSurface` and a hit-testable background (any `MaterialApp` page has both).
+- Android: the window callback is wrapped; check that a library which also wraps it still receives events.
+- No `touchedView` on Android and Flutter.
+
+### Results: iOS 27.2 simulator, `167c746` (2026-12-05)
+
+Reported by another macOS session of this repository (own simulator; screenshots not archived). It supersedes "Code under test: `752ea07`" above for React Native and Flutter.
+
+| Platform | Cold launches (3) | Background to foreground (2) | Touch outside / inside |
+| :-- | :-- | :-- | :-- |
+| Flutter | no `appDidBecomeActiveOnScreen` | exactly one each | passed at `8da30b6`; that code did not change |
+| React Native (Debug) | no `appDidBecomeActiveOnScreen` | exactly one each | one `didTouchOutside` each outside; none on the list |
+
+Found at `8da30b6` and fixed in `167c746`: Flutter fired the event once on every cold start. React Native got the same guard; it was not run before the fix.
+
+Still **UNVERIFIED**: Android, HarmonyOS, Mini Program, and every real device. GitHub CI and a local run of `Tests/run-local-ci.sh` passed on `167c746`.
+
+## Test hand-over, one batch (2026-12-06)
+
+Owner, 2026-12-06: write the code statically, test everything once, later, in one batch; do not wait for CI or for other sessions. Everything below is **UNVERIFIED (static, 2026-12-06)** until the owner has checked it. The advisor set the criteria below; nothing has been built or run for this section.
+
+### Test-ready gate (set by the advisor)
+
+Testing starts only when all six hold:
+
+1. Every in-scope item has its code plus a unit test, or manual steps with the expected log or screen, and its table cell says **UNVERIFIED (static, 2026-12-06)**.
+2. The batch absorbs every earlier unverified item, so there is one test run (rows 1 to 13 below).
+3. Every row names its platform, branch and commit, command or steps, expected result, environment and runner.
+4. All code is committed and pushed once, the worktrees are clean, `MiniProgram/example/project.config.json` still says `touristappid`, and no image is under `docs/`.
+5. No row waits for another session's code; such a row goes to the blocked list, not into the batch.
+6. One run takes the lock `C:/w/heavy.lock` once and runs in this order: Node suites, Gradle core and binding, `flutter test` and analyze, React Native typecheck, hvigor build, emulators, WeChat DevTools (the owner logs in). A failure is recorded and the run continues; fixes come after the whole batch.
+
+### Batch rows
+
+Runner: **Win** is the Windows session of this repository or the owner by hand; **Mac** is a macOS session.
+
+| # | Platform | Branch (head) | Steps | Expected | Environment | Runner |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| 1 | Android, Flutter, React Native, HarmonyOS, Mini Program: screen-focus events | `master` (`6f16ac1`, PR #57) | The "Manual checks" tables of the section "Test hand-over, one batch: screen-focus events" above | `appDidBecomeActiveOnScreen` once per return from the background, not at launch; `didTouchOutside` outside the owner only | Android emulator API 37; HarmonyOS Mate 70 Pro emulator; WeChat DevTools | Win |
+| 2 | HarmonyOS: build of the `.ets` files | `master`, `win/static-open-items` | `bash HarmonyOS/scripts/build-har.sh entry`, then hvigor `assembleHap` | Both build with no ArkTS error | DevEco Studio hvigor, JDK on `PATH` | Win |
+| 3 | HarmonyOS demo, finding U1 | `win/static-open-items` | Install the HAP, cold start 3 times, read `hilog` tag `CYL` | `willMoveToWindow` and `didMoveToWindow` (fired by `attachWindow` -> `controller.windowAttached`) each appear once per cold start in the `hilog` tag `CYL` output, at every one of the 3 launches | Mate 70 Pro emulator | Win |
+| 4 | Android: `gradle.sh` JDK lookup | `feat/spm-split-example` (`c889ad3`, PR #58) | `env -u JAVA_HOME bash Android/scripts/gradle.sh --version` on macOS and on Linux with a JDK 17 | Prints Gradle 8.14.3 (the wrapper); Windows already printed it | macOS, Linux | Mac for macOS; Linux by the owner |
+| 5 | Mirror script, success path | `fix/example-default-glass` (`ddc79e1`, PR #60) | `CYL_SWIFT_MIRROR_URL=<local bare repository> bash scripts/sync-swift-mirror.sh <tag>` with the tag on a local `origin`; needs `rsync` | The mirror gets one commit and the tag; a second run says "already exists" | macOS or Linux (`rsync` is not on this Windows machine) | Mac |
+| 6 | iOS: scroll view removed inside a scroll block, cancelled global observers (F8), `run-lifecycle-tests.sh` diagnostics (F14), Example (F17) | `fix/handoff-defects` (`109865d`, PR #59) | `bash Tests/run-lifecycle-tests.sh <UDID>`, Debug and with `CYL_TEST_CONFIGURATION=release` | All pass, including "removed inside a scrollWillBeginDragging block: begin, then one end" | Own iOS simulator | Mac |
+| 7 | iOS demo `TestDemo` | `fix/example-default-glass` (PR #60) | Build the scheme `TestDemo` after the unused parameter names of `SceneDelegate.scene(_:willConnectTo:options:)` became `_` | Builds; same behavior | Xcode | Mac |
+| 8 | Flutter: M1 and M2 appear order | `fix/handoff-defects` (PR #59) | `cd Flutter && flutter test` (`mixin_test.dart`), then the `replace` button on an Android emulator | Tests pass; no `viewDidAppear` after `viewDidDisappear` | Flutter 3.50.0, API 37 | Win |
+| 9 | Android and React Native: trim level | `master` | After Home: `adb shell am send-trim-memory <package> RUNNING_LOW`, then `RUNNING_CRITICAL`; log `info.trimLevel` in the Android binding and read the React Native log | React Native example: a warning at `RUNNING_LOW` and above. Android binding: none below `RUNNING_CRITICAL`. Records why an earlier report showed a warning at `RUNNING_LOW` on the Android list screen (finding F12) | API 37 emulator, fresh process | Win |
+| 10 | CI and local: carthage check "no Swift packages" | `feat/spm-split-example` (PR #58) | `bash Tests/run-local-ci.sh`, the carthage job, on macOS | Passes: the Carthage build creates no new `SourcePackages` folder (the check fails if one appears). Hidden folders such as `.examples/` are skipped by Carthage, which is why the Example project lives there; CI of #60 passed (see SPM-Support.md, T3) | macOS with Xcode and Carthage | Mac |
+| 11 | Mirror sync race | `fix/example-default-glass` (PR #60, `scripts/sync-swift-mirror.sh`) | Run the script twice at once against a local bare repository mirror (`CYL_SWIFT_MIRROR_URL`), with the tag on a local `origin` | One run pushes; the other prints "made by a concurrent run" and exits 0 | macOS or Linux; needs `rsync` | Mac |
+| 12 | `scripts/release.sh tag` write check with gh-only credentials | `fix/example-default-glass` (PR #60) | With no git credential helper and only `gh auth login`, run `sh scripts/release.sh tag <x.y.z>` against a test mirror URL, only up to the dry-run | It passes the write check | A shell with only a `gh` login, no git credential helper | Owner (needs a real login) |
+| 13 | HarmonyOS Node suite | `fix/example-default-glass` (PR #60) | `cd HarmonyOS && npm test`, and the bridge test with an unknown listener name | Passes on Node 22.13 or newer; the fake `off` fails on an unknown name | Node 22.13 or newer | Win |
+
+Rows 10 to 13 are **UNVERIFIED (static, 2026-12-06)**.
+
+### Mac results (macOS 27.3, Xcode 27.2, 2026-12-07)
+
+Run by the Mac session in fresh APFS worktrees. The branch heads had moved since the hand-over (PR #59 is merged), so the rows ran on the heads below. No full suites; only what each row names. Rows 12 (owner), 1 to 3, 8, 9 and 13 (Windows) are not Mac rows.
+
+| # | Result | Head tested | Evidence |
+| :-- | :-- | :-- | :-- |
+| 4 | **PASS** | `feat/spm-split-example` `dc8356e` | `env -u JAVA_HOME bash Android/scripts/gradle.sh --version` printed Gradle 8.14.3 (the launcher JVM it found was 25.0.4, not 17). Linux is still the owner's. |
+| 5 | **PASS** | `fix/example-default-glass` `7fb8263` | Local bare `origin` and mirror, tag `t1`. Run 1: mirror master `ec7f203` with tag `t1`, exit 0. Run 2: "Mirror tag t1 already exists; nothing to do.", exit 0. |
+| 6 | **PASS** | `fix/example-default-glass` `7fb8263` (contains the merged PR #59 fixes; `109865d` is no longer a branch head) | `bash Tests/run-lifecycle-tests.sh <own simulator>`: Debug and `CYL_TEST_CONFIGURATION=release` each "105 passed, 0 failed", including "removed inside a scrollWillBeginDragging block: begin, then one end". Own simulator `cyl-cdbe-*`, iOS 27.2, deleted afterwards. |
+| 7 | **PASS** | `fix/example-default-glass` `7fb8263` | `xcodebuild build -scheme TestDemo` (Debug, iphonesimulator, no signing): BUILD SUCCEEDED. `SceneDelegate.scene(_ _:willConnectTo _:options _:)` compiles. |
+| 10 | **PASS** | `feat/spm-split-example` `dc8356e` | The carthage job's commands in a fresh clone: `carthage build --no-skip-current --use-xcframeworks --platform iOS` exit 0, `Carthage/Build/CYLDeallocBlockExecutor.xcframework` present, "new SourcePackages: none". I did not run the whole `run-local-ci.sh`; it has no per-job switch. |
+| 11 | **PASS** | `fix/example-default-glass` `7fb8263` | Two runs started at once against a local bare mirror, tag `t2`: both exit 0; one prints "Mirror master is at 5eb9b3d with tag t2", the other "Mirror tag t2 was made by a concurrent run … continuing." and then the same "Mirror master is at" line. One mirror commit, one tag. |
+
+Notes: row 11's second run also prints the final "Mirror master is at" line after the concurrent-run message; that is harmless. `fix/example-default-glass` and `feat/spm-split-example` had both moved on from the SHAs in the table above.
+
+### Windows results (Windows 11, 2026-12-09)
+
+Run by the Windows session on `master` `5a4e1f9` (every branch named in the rows is merged). Android emulator `emulator-5556` (Medium Phone, API 37). Each emulator check sets `adb shell log` markers between the steps, so each event can be placed against its step.
+
+| # | Result | Evidence |
+| :-- | :-- | :-- |
+| 1 | **PASS** for Android and Flutter; React Native, HarmonyOS and Mini Program **not run** | Android example: launch, then Home and return twice: `appDidBecomeActiveOnScreen` once after each return, none at launch. A tap on the fourth button (outside the owner, the first button) logged `didTouchOutside`; a tap on the owner did not. Flutter example: the same two returns gave one `appDidBecomeActiveOnScreen` each, none at launch. A tap on the app bar logged `didTouchOutside`; a tap on a list row (the owner) did not. |
+| 2 | **PASS** | Copy of `HarmonyOS/` (the script `build-har.sh` is macOS only: `rsync` and DevEco paths), `ohpm install --all`, then hvigor `assembleHar` for `cyldeallocblockexecutor` and `assembleHap` for `entry`: both `BUILD SUCCESSFUL`, no ArkTS error. New warning since the 1.5.2 rename: `Missing module info for local modules 'cyl-dealloc-block-executor'` (the package name is no longer the module name). `ohpm install` left both `oh-package-lock.json5` files unchanged. |
+| 3 | **Blocked** | The Mate 70 Pro emulator does not start: its `Emulator.log` says "No enough space to start Emulator" (C: had about 4 GB free). |
+| 8 | **PASS** | `flutter test`: 50 passed; `flutter analyze`: no issues (Flutter 3.50.0). On the emulator, the `replace` button gave `willMoveToParent`, `didMoveToParent`, `viewWillDisappear`, `viewDidDisappear`, `didLeaveScreen`, teardown, and no `viewDidAppear` after `viewDidDisappear`. |
+| 9 | **PASS** for the Android binding; React Native **not run** | Android example, fresh process, after Home: no `didReceiveMemoryWarning` after `RUNNING_LOW`, one after `RUNNING_CRITICAL`. Same in 3 runs with markers, with Home pressed 10 s and 3 s after launch. A first run without markers showed two warnings; it was not reproduced, and with no markers its cause is unknown. F12 is still open: the React Native example was not built (a fresh React Native app failed to link on this machine's NDK on 2026-12-08). |
+| 13 | **PASS** | `cd HarmonyOS && npm test`: 53 / 53 on Node 22.23.5. With a temporary test (deleted afterwards), the fake `off` fails with "off('noSuchEvent') without a matching on()" for a name that was never registered. |
+
+The first Flutter launch after a force-stop took about 20 s on this emulator before the first event. The checks above waited for it.
+
+### Blocked or skipped (not in the batch)
+
+- Android U2 (`LifecycleRegistry.of` scans every registry): a performance question; measure first.
+- Lifecycle and custom blocks share one key space on iOS: owner decision.
+- Mini Program row 8 of round 19: the fix belongs in the CYLTabBarController repository.
+- Flutter example application ID and release signing: owner, before any store build.
+- Pointer or trackpad scroll for `didTouchOutside` on iPad.
+- Real devices on every platform; the 1.4.1 follow-up release steps; merging (owner).
+- HarmonyOS tests for F9 and F10 are already in PR #60 (`f8cfee1`); they run with row 13's Node suite.

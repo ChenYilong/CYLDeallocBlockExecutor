@@ -9,7 +9,7 @@ Reference / 参考: [Cross-Platform-API.md](Cross-Platform-API.md) (every row an
 
 | 中文 | English |
 |:--|:--|
-| 源码在仓库的 `MiniProgram/`（CommonJS，无依赖）：把这个目录复制到小程序里，用 `require` 引入。 | The source is the repository's `MiniProgram/` (CommonJS, no dependencies): copy the folder into the Mini Program and `require` it. |
+| 1.5.0 起可从 npm 安装 `cyl-dealloc-block-executor-miniprogram`（CommonJS，无依赖）：`npm install cyl-dealloc-block-executor-miniprogram`，再在微信开发者工具里“工具 → 构建 npm”，然后 `require('cyl-dealloc-block-executor-miniprogram')`。也可以把仓库的 `MiniProgram/` 目录复制到小程序里，用 `require` 引入。npm 包尚未在真机小程序里验证。 | Since 1.5.0 `cyl-dealloc-block-executor-miniprogram` is on npm (CommonJS, no dependencies): `npm install cyl-dealloc-block-executor-miniprogram`, run "Tools > Build npm" in WeChat DevTools, then `require('cyl-dealloc-block-executor-miniprogram')`. Copying the repository's `MiniProgram/` folder into the Mini Program and `require`-ing it still works. The npm package is not verified in a Mini Program on a device. |
 
 ## Basic use / 基本用法
 

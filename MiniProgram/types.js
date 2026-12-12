@@ -26,6 +26,9 @@ const LifecycleEvent = {
   scrollWillBeginDragging: 'scrollWillBeginDragging',
   scrollDidEndDragging: 'scrollDidEndDragging',
   scrollDidEndScrolling: 'scrollDidEndScrolling',
+  // Screen-focus events (UNVERIFIED on a device, 2026-12-05).
+  appDidBecomeActiveOnScreen: 'appDidBecomeActiveOnScreen',
+  didTouchOutside: 'didTouchOutside',
 }         ;
 
 /**

@@ -8,28 +8,23 @@
 
 /* Begin PBXBuildFile section */
 		317F7C186245D635FB7CAF4C /* CYLTabBarController in Frameworks */ = {isa = PBXBuildFile; productRef = 3531AD951C47D641B714025B /* CYLTabBarController */; };
-		C8B6F3801D2CD32F007DBB8A /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = C8B6F37F1D2CD32F007DBB8A /* main.m */; };
-		C8B6F3831D2CD32F007DBB8A /* AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = C8B6F3821D2CD32F007DBB8A /* AppDelegate.m */; };
+		C8B6F3831D2CD32F007DBB8A /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8B6F3821D2CD32F007DBB8A /* AppDelegate.swift */; };
 		C8B6F3891D2CD32F007DBB8A /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = C8B6F3871D2CD32F007DBB8A /* Main.storyboard */; };
 		C8B6F38B1D2CD32F007DBB8A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C8B6F38A1D2CD32F007DBB8A /* Assets.xcassets */; };
 		C8B6F38E1D2CD32F007DBB8A /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = C8B6F38C1D2CD32F007DBB8A /* LaunchScreen.storyboard */; };
-		C8B6F3971D2CD3B8007DBB8A /* LoginViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = C8B6F3961D2CD3B8007DBB8A /* LoginViewController.m */; };
-		C8B6F39A1D2CD441007DBB8A /* CustomTabBarController.m in Sources */ = {isa = PBXBuildFile; fileRef = C8B6F3991D2CD441007DBB8A /* CustomTabBarController.m */; };
+		C8B6F3971D2CD3B8007DBB8A /* LoginViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8B6F3961D2CD3B8007DBB8A /* LoginViewController.swift */; };
+		C8B6F39A1D2CD441007DBB8A /* CustomTabBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8B6F3991D2CD441007DBB8A /* CustomTabBarController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		C8B6F37B1D2CD32F007DBB8A /* TestDemo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TestDemo.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		C8B6F37F1D2CD32F007DBB8A /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
-		C8B6F3811D2CD32F007DBB8A /* AppDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AppDelegate.h; sourceTree = "<group>"; };
-		C8B6F3821D2CD32F007DBB8A /* AppDelegate.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AppDelegate.m; sourceTree = "<group>"; };
+		C8B6F3821D2CD32F007DBB8A /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		C8B6F3881D2CD32F007DBB8A /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		C8B6F38A1D2CD32F007DBB8A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C8B6F38D1D2CD32F007DBB8A /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		C8B6F38F1D2CD32F007DBB8A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		C8B6F3951D2CD3B8007DBB8A /* LoginViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = LoginViewController.h; sourceTree = "<group>"; };
-		C8B6F3961D2CD3B8007DBB8A /* LoginViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = LoginViewController.m; sourceTree = "<group>"; };
-		C8B6F3981D2CD441007DBB8A /* CustomTabBarController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = CustomTabBarController.h; sourceTree = "<group>"; };
-		C8B6F3991D2CD441007DBB8A /* CustomTabBarController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = CustomTabBarController.m; sourceTree = "<group>"; };
+		C8B6F3961D2CD3B8007DBB8A /* LoginViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LoginViewController.swift; sourceTree = "<group>"; };
+		C8B6F3991D2CD441007DBB8A /* CustomTabBarController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CustomTabBarController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -63,12 +58,9 @@
 		C8B6F37D1D2CD32F007DBB8A /* TestDemo */ = {
 			isa = PBXGroup;
 			children = (
-				C8B6F3811D2CD32F007DBB8A /* AppDelegate.h */,
-				C8B6F3821D2CD32F007DBB8A /* AppDelegate.m */,
-				C8B6F3981D2CD441007DBB8A /* CustomTabBarController.h */,
-				C8B6F3991D2CD441007DBB8A /* CustomTabBarController.m */,
-				C8B6F3951D2CD3B8007DBB8A /* LoginViewController.h */,
-				C8B6F3961D2CD3B8007DBB8A /* LoginViewController.m */,
+				C8B6F3821D2CD32F007DBB8A /* AppDelegate.swift */,
+				C8B6F3991D2CD441007DBB8A /* CustomTabBarController.swift */,
+				C8B6F3961D2CD3B8007DBB8A /* LoginViewController.swift */,
 				C8B6F3871D2CD32F007DBB8A /* Main.storyboard */,
 				C8B6F37E1D2CD32F007DBB8A /* Supporting Files */,
 			);
@@ -80,7 +72,6 @@
 			children = (
 				C8B6F38F1D2CD32F007DBB8A /* Info.plist */,
 				C8B6F38A1D2CD32F007DBB8A /* Assets.xcassets */,
-				C8B6F37F1D2CD32F007DBB8A /* main.m */,
 				C8B6F38C1D2CD32F007DBB8A /* LaunchScreen.storyboard */,
 			);
 			name = "Supporting Files";
@@ -162,10 +153,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C8B6F3971D2CD3B8007DBB8A /* LoginViewController.m in Sources */,
-				C8B6F3831D2CD32F007DBB8A /* AppDelegate.m in Sources */,
-				C8B6F39A1D2CD441007DBB8A /* CustomTabBarController.m in Sources */,
-				C8B6F3801D2CD32F007DBB8A /* main.m in Sources */,
+				C8B6F3971D2CD3B8007DBB8A /* LoginViewController.swift in Sources */,
+				C8B6F3831D2CD32F007DBB8A /* AppDelegate.swift in Sources */,
+				C8B6F39A1D2CD441007DBB8A /* CustomTabBarController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -282,6 +272,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = pby.TestDemo;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
 			};
 			name = Debug;
 		};
@@ -294,6 +285,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				PRODUCT_BUNDLE_IDENTIFIER = pby.TestDemo;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
 		};
@@ -326,7 +318,7 @@
 			repositoryURL = "https://github.com/ChenYilong/CYLTabBarController-Swift.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.100.2;
+				minimumVersion = 1.100.6;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

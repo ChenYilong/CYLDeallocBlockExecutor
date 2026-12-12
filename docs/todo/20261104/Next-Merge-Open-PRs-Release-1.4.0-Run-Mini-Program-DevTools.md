@@ -115,16 +115,16 @@ Owner rule for all platforms: write the code statically, then test everything in
 
 ## 4. All TODOs outside the platform chapters
 
-- [ ] Merge chain and retargets (section 0).
-- [ ] Tag 1.4.0, `pod trunk push`, then move consumer pins to `1.4.0`; take CYLTabBarController #823 / #824 out of draft.
-- [ ] Verify the pushed `ci.yml` change on PR #28 (commit `b10e0b6`).
-- [ ] Verify draft PR #31 (analyzer excludes, lockfile); decide about draft PR #32 (old WIP).
-- [ ] Per-tag system glass in the Example: needs a CollectionViewClassifyMenu core API. **The request has not been sent.**
-- [ ] "Less" + icon fold control in the Example: needs the same core change. Not sent.
+- [x] Merge chain and retargets (section 0). Done: #27 to #30 and #36 merged (2026-12-09 check; see the [Merge-PR-55 handoff](../20261201/Next-Merge-PR-55-Release-1.4.1-Verify-Mirror.md) section 5).
+- [x] Tag 1.4.0, `pod trunk push`, then move consumer pins to `1.4.0`; take CYLTabBarController #823 / #824 out of draft. Done: 1.4.0 released 2026-12-02 (trunk, GitHub Release, mirror). CYLTabBarController #823 and #824 are closed; at tag 1.101.1 its `Package.swift` requires `CYLDeallocBlockExecutor-Swift` `from: "1.4.0"` (checked 2026-12-09).
+- [x] Verify the pushed `ci.yml` change on PR #28 (commit `b10e0b6`). Superseded: PR #28 merged 2026-11-29, and #55 later moved the Example and CI to SwiftPM; `master` CI is green (2026-12-09).
+- [x] Verify draft PR #31 (analyzer excludes, lockfile); decide about draft PR #32 (old WIP). Done: #31 merged, #32 closed.
+- [x] Per-tag system glass in the Example: needs a CollectionViewClassifyMenu core API. **The request has not been sent.** Superseded 2026-12-05: the owner chose the library's default Liquid Glass for the Example (task log, "the Example uses the library's default Liquid Glass"), so no request is needed.
+- [x] "Less" + icon fold control in the Example: needs the same core change. Not sent. Superseded: the fold control is now the library default (Merge-PR-55 handoff, section 5).
 - [x] `CYLDeallocBlockExecutor/docs/assets/`: add labeled screenshots for the React Native and Flutter iOS runs. Done 2026-11-27 (table in Cross-Platform-API.md, round 18 rows 6 and 7).
-- [ ] Record the Windows session results in Cross-Platform-API.md when they arrive.
-- [ ] Write the Windows section of [Free-RAM.md](../../Free-RAM.md).
-- [ ] Run `macos-display.sh` once for real (never executed); run `free-ram-macos.sh --yes` once (only dry runs here).
+- [x] Record the Windows session results in Cross-Platform-API.md when they arrive. Done: "Round 19 runs on Windows" sections, recorded 2026-11-30.
+- [x] Write the Windows section of [Free-RAM.md](../../Free-RAM.md). Done: the Windows chapter exists (test record 2026-11-30).
+- [x] Run `macos-display.sh` once for real (never executed); run `free-ram-macos.sh --yes` once (only dry runs here). Done 2026-12-08: `Free-RAM.sh --yes --reset-lock` ran in full; `macos-display.sh` was replaced by `macos-display.swift` (PR #66).
 
 ## 5. Bugs and unverified fixes
 

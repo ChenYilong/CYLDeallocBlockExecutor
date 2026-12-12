@@ -26,6 +26,9 @@ export const LifecycleEvent = {
   scrollWillBeginDragging: 'scrollWillBeginDragging',
   scrollDidEndDragging: 'scrollDidEndDragging',
   scrollDidEndScrolling: 'scrollDidEndScrolling',
+  // Screen-focus events (UNVERIFIED on a device, 2026-12-05).
+  appDidBecomeActiveOnScreen: 'appDidBecomeActiveOnScreen',
+  didTouchOutside: 'didTouchOutside',
 } as const;
 export type LifecycleEvent = (typeof LifecycleEvent)[keyof typeof LifecycleEvent];
 
@@ -74,6 +77,8 @@ export interface LifecycleInfo {
   willDecelerate?: boolean;
   /** `willMoveToWindow` / `didMoveToWindow`: the window, or null when the view leaves it. */
   window?: unknown;
+  /** `didTouchOutside`: what the touch began on, as the platform names it. */
+  touchedView?: unknown;
   /** Custom events: the name the event was posted under. */
   customEvent?: string;
   /** Custom events: what the poster passed along. */

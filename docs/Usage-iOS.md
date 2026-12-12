@@ -13,10 +13,14 @@ Reference / 参考: [Lifecycle-Callbacks.md](Lifecycle-Callbacks.md) (design / �
 
 ```swift
 // Swift Package Manager, in Package.swift
-.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.4.1")
+.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.5.2")
 // and in the target
 .product(name: "CYLDeallocBlockExecutor", package: "CYLDeallocBlockExecutor")
 ```
+
+| 中文 | English |
+|:--|:--|
+| 如果你的依赖图里还有 CYLTabBarController 或 CYLSearchViewController，请改用源码镜像 `https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git`（产品里写 `package: "CYLDeallocBlockExecutor-Swift"`）：它们两个都依赖镜像（2026-12-09 查看 CYLTabBarController 1.101.1 和 CYLSearchViewController `master`）。同一个依赖图只能出现两个 URL 中的一个，两个都写会产生重复的 target。镜像的文件和 tag 与本仓库相同，下载约 120 KB，而不是约 40 MB。 | If your package graph also contains CYLTabBarController or CYLSearchViewController, use the source mirror instead: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git", from: "1.5.2")`, with `package: "CYLDeallocBlockExecutor-Swift"` in the product. Both of them depend on the mirror (CYLTabBarController 1.101.1 and CYLSearchViewController `master`, checked 2026-12-09). One graph must name only one of the two URLs: both URLs together give duplicate targets. The mirror has the same files and tags and downloads about 120 KB instead of about 40 MB. |
 
 | 中文 | English |
 |:--|:--|
@@ -127,6 +131,7 @@ cylWillDealloc(key: "theme.removeObserver") { owner, _, _ in
 |:--|:--|
 | 1.3.0 的方法名在 Objective-C 中保持不变：上表左列的四个方法，以及 `-[CYLDeallocExecutor initWithBlock:]`；传 `nil` block 和以前一样被忽略。常量 `CYLDeallocCallbackIllegalIdentifier` 也保留。导入方式改为先 `@import Foundation;`，再 `@import CYLDeallocBlockExecutor;`。 | The 1.3.0 method names are unchanged in Objective-C: the four methods in the left column above and `-[CYLDeallocExecutor initWithBlock:]`; a `nil` block is ignored as before. The constant `CYLDeallocCallbackIllegalIdentifier` is kept too. Import with `@import Foundation;` first, then `@import CYLDeallocBlockExecutor;`. |
 | 以下名字没有提供，需要改代码：旧头文件（`#import "NSObject+CYLDeallocBlockExecutor.h"`、`<CYLDeallocBlockExecutor/CYLDeallocBlockExecutor.h>`）、类型名 `CYLDeallocSelfCallback` 和 `CYLDeallocExecutorBlock`（直接写 block 类型）。 | Not provided, so code that uses them must change: the old headers (`#import "NSObject+CYLDeallocBlockExecutor.h"`, `<CYLDeallocBlockExecutor/CYLDeallocBlockExecutor.h>`), and the type names `CYLDeallocSelfCallback` and `CYLDeallocExecutorBlock` (write the block type instead). |
+| `cyl_cancelDeallocCallbackWithIdentifier:` 的返回值变了：1.3.0 只要对象上有过 dealloc block，任何非 0 的 identifier 都返回 `YES`，即使没有删掉任何 block；现在只有真的删掉了一个 block 才返回 `YES`（同一个 identifier 第二次取消返回 `NO`）。依赖旧返回值的代码需要检查。 | The return value of `cyl_cancelDeallocCallbackWithIdentifier:` changed. In 1.3.0 it returned `YES` for any non-zero identifier once the object had a dealloc block, even when nothing was removed. Now it returns `YES` only when a block was removed (cancelling the same identifier a second time returns `NO`). Check code that relied on the old value. |
 
 ## Scenarios / 应用场景
 

@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 UDID="${1:-${CYL_TEST_SIMULATOR:-}}"
-if [ -z "$UDID" ]; then
+if [[ -z "$UDID" ]]; then
   echo "Pass a simulator UDID (or set CYL_TEST_SIMULATOR)." >&2
   exit 2
 fi
@@ -13,7 +13,7 @@ APP="$OUT/CYLLifecycleTests.app"
 mkdir -p "$APP"
 SDK="$(xcrun --sdk iphonesimulator --show-sdk-path)"
 # CYL_TEST_CONFIGURATION=release builds like a consumer's Release build (-O, no DEBUG).
-if [ "${CYL_TEST_CONFIGURATION:-debug}" = "release" ]; then FLAGS=(-O); OBJC_OPT=-Os; else FLAGS=(-Onone -g -D DEBUG); OBJC_OPT=-O0; fi
+if [[ "${CYL_TEST_CONFIGURATION:-debug}" = "release" ]]; then FLAGS=(-O); OBJC_OPT=-Os; else FLAGS=(-Onone -g -D DEBUG); OBJC_OPT=-O0; fi
 TARGET="$(uname -m)-apple-ios15.0-simulator"
 # The Objective-C caller needs the library's generated header first. The module name must be the library's, because the
 # Objective-C runtime name of a Swift class contains it.
@@ -49,8 +49,9 @@ PLIST
 codesign -s - "$APP" >/dev/null 2>&1 || true
 xcrun simctl install "$UDID" "$APP"
 # Run 1: an exchange-style swizzle installed after the hooks. Run 2: installed before them.
-xcrun simctl launch --console-pty --terminate-running-process "$UDID" com.chenyilong.CYLLifecycleTests 2>&1 | tee "$OUT/log1.txt"
-xcrun simctl launch --console-pty --terminate-running-process "$UDID" com.chenyilong.CYLLifecycleTests -exchangeFirst 2>&1 | tee "$OUT/log2.txt"
+# A launch that fails must not end the script here (set -e): the RESULT checks below decide, and print the crash report.
+xcrun simctl launch --console-pty --terminate-running-process "$UDID" com.chenyilong.CYLLifecycleTests 2>&1 | tee "$OUT/log1.txt" || true
+xcrun simctl launch --console-pty --terminate-running-process "$UDID" com.chenyilong.CYLLifecycleTests -exchangeFirst 2>&1 | tee "$OUT/log2.txt" || true
 # A launch whose log has no RESULT line means the process died mid-test (CI once showed run 1 ending without a crash line):
 # print the end of that log and the newest crash report of the test app, then fail.
 report_missing_result() {
@@ -60,9 +61,9 @@ report_missing_result() {
   tail -n 20 "$log" >&2
   local crash_dir report
   for crash_dir in "$HOME/Library/Logs/DiagnosticReports" "$HOME/Library/Logs/CoreSimulator/$UDID"; do
-    [ -d "$crash_dir" ] || continue
+    [[ -d "$crash_dir" ]] || continue
     report="$(find "$crash_dir" -type f \( -name 'CYLLifecycleTests*.ips' -o -name 'CYLLifecycleTests*.crash' \) -print0 2>/dev/null | xargs -0 ls -t 2>/dev/null | head -n 1 || true)"
-    if [ -n "$report" ]; then
+    if [[ -n "$report" ]]; then
       echo "Newest crash report: $report (first 60 lines)" >&2
       head -n 60 "$report" >&2
       return 1
@@ -74,7 +75,7 @@ report_missing_result() {
 missing=0
 report_missing_result "$OUT/log1.txt" "run 1" || missing=1
 report_missing_result "$OUT/log2.txt" "run 2 (-exchangeFirst)" || missing=1
-[ "$missing" -eq 0 ] || exit 1
+[[ "$missing" -eq 0 ]] || exit 1
 grep -q "RESULT: PASS" "$OUT/log1.txt"
 grep -q "RESULT: PASS" "$OUT/log2.txt"
 echo "ALL RUNS PASSED"

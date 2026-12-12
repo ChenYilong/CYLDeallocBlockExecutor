@@ -68,7 +68,7 @@ class CoreLayoutViewController: UIViewController {
         cylSetManualLifecycleDispatch(true, for: [.viewDidLayoutSubviews], timings: [.end])
         cylAddLifecycleCallback(for: .viewDidLayoutSubviews, key: "core.after") { _, _, _ in log.append("core-after") }
     }
-    required init?(coder: NSCoder) { fatalError() }
+    required init?(coder _: NSCoder) { fatalError() }
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         log.append("core-body")
@@ -88,7 +88,7 @@ class CoreLikeViewController: UIViewController {
         super.init(nibName: nibName, bundle: bundle)
         cylAddLifecycleCallback(for: .viewWillAppear, key: "core.viewWillAppear") { _, _, _ in log.append("core") }
     }
-    required init?(coder: NSCoder) { fatalError() }
+    required init?(coder _: NSCoder) { fatalError() }
 }
 
 final class AppSubclassViewController: CoreLikeViewController {
@@ -102,13 +102,13 @@ final class AppSubclassViewController: CoreLikeViewController {
 /// An exchange-style swizzle that another library may install.
 var exchangeCalls = 0
 extension UIViewController {
-    @objc dynamic func cylTest_exchangedViewDidAppear(_ animated: Bool) {
-        cylTest_exchangedViewDidAppear(animated)
+    @objc dynamic func cylTestExchangedViewDidAppear(_ animated: Bool) {
+        cylTestExchangedViewDidAppear(animated)
         exchangeCalls += 1
     }
-    static func cylTest_installExchange() {
+    static func cylTestInstallExchange() {
         if let a = class_getInstanceMethod(UIViewController.self, #selector(UIViewController.viewDidAppear(_:))),
-           let b = class_getInstanceMethod(UIViewController.self, #selector(UIViewController.cylTest_exchangedViewDidAppear(_:))) {
+           let b = class_getInstanceMethod(UIViewController.self, #selector(UIViewController.cylTestExchangedViewDidAppear(_:))) {
             method_exchangeImplementations(a, b)
         }
     }
@@ -124,7 +124,7 @@ final class KVOObserverViewController: UIViewController {
         self.target = target
         super.init(nibName: nil, bundle: nil)
     }
-    required init?(coder: NSCoder) { fatalError() }
+    required init?(coder _: NSCoder) { fatalError() }
     override func viewDidLoad() {
         super.viewDidLoad()
         // README scenario: add in viewDidLoad, remove at dealloc, no flag.
@@ -134,7 +134,9 @@ final class KVOObserverViewController: UIViewController {
             observed.removeObserver(owner.takeUnretainedValue() as! NSObject, forKeyPath: "value")
         }
     }
-    override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {}
+    override func observeValue(forKeyPath _: String?, of _: Any?, change _: [NSKeyValueChangeKey: Any]?, context _: UnsafeMutableRawPointer?) {
+        // The test checks that the observer is removed before dealloc; the notifications are not used.
+    }
 }
 
 var executeRuns: [String] = []
@@ -158,7 +160,9 @@ final class ViewObserver: NSObject {
         super.init()
     }
     deinit { onDeinit() }
-    override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {}
+    override func observeValue(forKeyPath _: String?, of _: Any?, change _: [NSKeyValueChangeKey: Any]?, context _: UnsafeMutableRawPointer?) {
+        // The test checks that the observer is removed before dealloc; the notifications are not used.
+    }
 }
 
 func appear(_ vc: UIViewController, in window: UIWindow) {
@@ -262,7 +266,7 @@ func runTests(window: UIWindow) {
 
     // 8. Appearance events with info, window-hosted; exchange-style swizzle installed after the hooks.
     let exchangeFirst = CommandLine.arguments.contains("-exchangeFirst")
-    if !exchangeFirst { UIViewController.cylTest_installExchange() }
+    if !exchangeFirst { UIViewController.cylTestInstallExchange() }
     print("INFO exchange swizzle installed \(exchangeFirst ? "before" : "after") the lifecycle hooks")
     log = []
     exchangeCalls = 0
@@ -333,7 +337,7 @@ func runTests(window: UIWindow) {
     autoreleasepool {
         let object = PlainViewController()
         let a = object.cylWillDealloc { _, identifier in log.append("old:\(identifier)") }
-        let b = object.cylAddLifecycleCallback(for: .viewDidLoad) { _, _, _ in }
+        let b = object.cylAddLifecycleCallback(for: .viewDidLoad) { _, _, _ in /* only the registration is tested */ }
         let c = object.cylWillDealloc(callback: { _, identifier, info in log.append("new:\(identifier):\(info.isDealloc):\(info.timing)") })
         object.cylWillDealloc(key: "k") { _, _, _ in log.append("key1") }
         object.cylWillDealloc(key: "k") { _, _, _ in log.append("key2") }
@@ -665,7 +669,7 @@ func runObservableTests(window: UIWindow) {
     flick.fakeDecelerating = true
     flickObserver.dragEnded()
     func spin(_ seconds: TimeInterval) {   // a run loop with no source returns at once: keep it alive with a timer
-        let keepAlive = Timer.scheduledTimer(withTimeInterval: 0.005, repeats: true) { _ in }
+        let keepAlive = Timer.scheduledTimer(withTimeInterval: 0.005, repeats: true) { _ in /* keeps the run loop busy */ }
         RunLoop.main.run(until: Date().addingTimeInterval(seconds))
         keepAlive.invalidate()
     }
@@ -677,6 +681,64 @@ func runObservableTests(window: UIWindow) {
     spin(0.2)
     check(log == ["pause", "resume"], "a flick resumes once the deceleration is over, without another offset change", "\(log)")
     flick.removeFromSuperview()
+
+    // Teardown mid-scroll: a scroll view that leaves its window while dragged or decelerating never reports the end by itself,
+    // so the observer sends it once; a global pause always gets its resume.
+    for decelerates in [false, true] {
+        CYLLifecycleCenter.reset()
+        log = []
+        let torn = FlickScrollView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        host.addSubview(torn)
+        CYLLifecycleCenter.addCallback(for: .scrollWillBeginDragging) { _, _, _ in log.append("pause") }
+        CYLLifecycleCenter.addCallback(for: .scrollDidEndScrolling) { _, _, _ in log.append("resume") }
+        let tornObserver = CYLLifecycleSources.scrollObserver(of: torn)
+        tornObserver.dragBegan()
+        if decelerates {
+            torn.fakeDecelerating = true
+            tornObserver.dragEnded()
+            spin(0.1)
+        }
+        torn.removeFromSuperview()
+        let name = decelerates ? "decelerating" : "dragging"
+        check(log == ["pause", "resume"] && !CYLLifecycleCenter.isUserScrolling,
+              "teardown while \(name): the global pause gets its resume", "\(log)")
+        torn.fakeDecelerating = false
+        tornObserver.dragEnded()
+        spin(0.1)
+        check(log == ["pause", "resume"], "teardown while \(name): the end is sent once", "\(log)")
+    }
+
+    // A block of a subscribed owner removes the scroll view while it hears the moment: the global observers still hear the begin
+    // first, and one end.
+    for removeAt in [CYLLifecycleEvent.scrollWillBeginDragging, .scrollDidEndDragging] {
+        CYLLifecycleCenter.reset()
+        log = []
+        let removed = FlickScrollView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        host.addSubview(removed)
+        let subscriber = UIView()
+        subscriber.cylAddLifecycleCallback(for: removeAt) { _, _, _ in removed.removeFromSuperview() }
+        CYLLifecycleCenter.addCallback(for: .scrollWillBeginDragging) { _, _, _ in log.append("pause") }
+        CYLLifecycleCenter.addCallback(for: .scrollDidEndScrolling) { _, _, _ in log.append("resume") }
+        subscriber.cylObserveScrolling(of: removed)
+        let removedObserver = CYLLifecycleSources.scrollObserver(of: removed)
+        removedObserver.dragBegan()
+        removedObserver.dragEnded()
+        spin(0.1)
+        check(log == ["pause", "resume"] && !CYLLifecycleCenter.isUserScrolling,
+              "removed inside a \(removeAt) block: begin, then one end", "\(log)")
+    }
+
+    // A global observer cancelled by an earlier one during a dispatch does not run in that dispatch, as on the ports.
+    CYLLifecycleCenter.reset()
+    log = []
+    var cancelledLater: UInt = 0
+    CYLLifecycleCenter.addCallback(forCustomEvent: "f8") { _, _, _ in
+        log.append("first")
+        CYLLifecycleCenter.cancelCallback(identifier: cancelledLater)
+    }
+    cancelledLater = CYLLifecycleCenter.addCallback(forCustomEvent: "f8") { _, _, _ in log.append("cancelled") }
+    NSObject().cylPostLifecycleEvent("f8")
+    check(log == ["first"], "global observers: cancelled during a dispatch does not run", "\(log)")
 
     // A global scroll observer added while the page is already on screen (the app switches the option on later) observes it at once.
     CYLLifecycleCenter.reset()
@@ -760,7 +822,7 @@ func runObservableTests(window: UIWindow) {
     var lines: [String] = []
     CYLLifecycleLog.sink = { lines.append($0) }
     let logged = NSObject()
-    logged.cylAddLifecycleCallback(forCustomEvent: "test.sample.didPause") { _, _, _ in }
+    logged.cylAddLifecycleCallback(forCustomEvent: "test.sample.didPause") { _, _, _ in /* only the log line is tested */ }
     logged.cylPostLifecycleEvent("test.sample.didPause")
     check(lines.isEmpty, "debug log: disabled prints nothing")
     CYLLifecycleLog.isEnabled = true
@@ -772,7 +834,7 @@ func runObservableTests(window: UIWindow) {
     var dyingDescription = ""
     do {
         let dying = NSObject()
-        dying.cylWillDealloc { _, _, _ in }
+        dying.cylWillDealloc { _, _, _ in /* only the registration is tested */ }
         dyingDescription = CYLLifecycleLog.describe(dying)
     }
     check(destroyed == ["\(dyingDescription) true"], "dealloc observer: learns that any object with blocks was destroyed", "\(destroyed)")
@@ -784,7 +846,7 @@ func runObservableTests(window: UIWindow) {
 
 @objc(CYLTestAppDelegate)
 final class AppDelegate: UIResponder, UIApplicationDelegate {
-    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+    func application(_: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         true
     }
 }
@@ -793,14 +855,14 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 @objc(CYLTestSceneDelegate)
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
-    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+    func scene(_ scene: UIScene, willConnectTo _: UISceneSession, options _: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: windowScene)
         window.rootViewController = UIViewController()
         window.makeKeyAndVisible()
         self.window = window
         if CommandLine.arguments.contains("-exchangeFirst") {
-            UIViewController.cylTest_installExchange()
+            UIViewController.cylTestInstallExchange()
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             runTests(window: window)

@@ -44,6 +44,7 @@ class LifecycleController<T : Any>(owner: T) {
     private var lastInsets: Insets? = null
     private var lastConfig: ConfigSnapshot? = null
     private var onScreen = false
+    private var activationPending = false
 
     init {
         registry.hookInstalled = true
@@ -92,6 +93,7 @@ class LifecycleController<T : Any>(owner: T) {
 
     fun pause() {
         paused = true
+        activationPending = false
         disappearPending = true
         around(LifecycleEvent.viewWillDisappear)
     }
@@ -114,6 +116,20 @@ class LifecycleController<T : Any>(owner: T) {
         screenVisible(false)
     }
 
+    /**
+     * The app returned to the foreground with this owner resumed: fires `appDidBecomeActiveOnScreen` now when on screen, else
+     * with the next `didEnterScreen` (dropped by `pause()`).
+     */
+    fun appBecameActive() {
+        if (destroyed) return
+        if (onScreen) around(LifecycleEvent.appDidBecomeActiveOnScreen) else activationPending = true
+    }
+
+    /** A touch began in the owner's window, outside the owner's view. */
+    fun touchedOutside() {
+        if (!destroyed) around(LifecycleEvent.didTouchOutside)
+    }
+
     fun layout() = around(LifecycleEvent.viewDidLayoutSubviews)
 
     /** The owner's view joined ([attached] true, with its [window] token) or left the window. */
@@ -129,6 +145,10 @@ class LifecycleController<T : Any>(owner: T) {
         if (onScreen == visible || (destroyed && visible)) return
         onScreen = visible
         around(if (visible) LifecycleEvent.didEnterScreen else LifecycleEvent.didLeaveScreen)
+        if (visible && activationPending) {
+            activationPending = false
+            around(LifecycleEvent.appDidBecomeActiveOnScreen)
+        }
     }
 
     /** The user started dragging [source] (`SCROLL_STATE_DRAGGING`). */

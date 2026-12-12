@@ -43,6 +43,8 @@ class AndroidBindingTest {
         log.clear()
     }
 
+    // `owner` only fixes the type parameter T at the call site.
+    @Suppress("UNUSED_PARAMETER", "kotlin:S1172")
     private fun <T : Any> LifecycleRegistry.watch(owner: T, vararg events: LifecycleEvent) {
         for (e in events) addLifecycleCallback<T>(e) { _, _, _ -> log.add(e.name) }
     }
@@ -68,13 +70,13 @@ class AndroidBindingTest {
                     LifecycleRegistry.of(a).watch(a, LifecycleEvent.viewDidLoad, LifecycleEvent.viewWillAppear, LifecycleEvent.viewIsAppearing, LifecycleEvent.viewDidAppear)
                 }
             }
-            override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) {}
-            override fun onActivityStarted(a: android.app.Activity) {}
-            override fun onActivityResumed(a: android.app.Activity) {}
-            override fun onActivityPaused(a: android.app.Activity) {}
-            override fun onActivityStopped(a: android.app.Activity) {}
-            override fun onActivitySaveInstanceState(a: android.app.Activity, b: android.os.Bundle) {}
-            override fun onActivityDestroyed(a: android.app.Activity) {}
+            override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) { /* not used by this test */ }
+            override fun onActivityStarted(a: android.app.Activity) { /* not used by this test */ }
+            override fun onActivityResumed(a: android.app.Activity) { /* not used by this test */ }
+            override fun onActivityPaused(a: android.app.Activity) { /* not used by this test */ }
+            override fun onActivityStopped(a: android.app.Activity) { /* not used by this test */ }
+            override fun onActivitySaveInstanceState(a: android.app.Activity, b: android.os.Bundle) { /* not used by this test */ }
+            override fun onActivityDestroyed(a: android.app.Activity) { /* not used by this test */ }
         })
         ActivityScenario.launch(HostActivity::class.java).use {
             shadowOf(android.os.Looper.getMainLooper()).idle()
@@ -173,7 +175,7 @@ class AndroidBindingTest {
                 }
             }
         } finally {
-            AndroidBinding.insetsProvider = { v -> null }
+            AndroidBinding.insetsProvider = { _ -> null }
         }
         // the launch already reported the first insets; only the change to `second` fires, with the first as previous
         assertEquals(listOf("insets from Insets(top=24, left=0, bottom=0, right=0)"), log)

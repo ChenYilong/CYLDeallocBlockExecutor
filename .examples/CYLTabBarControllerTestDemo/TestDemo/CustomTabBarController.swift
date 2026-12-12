@@ -25,7 +25,7 @@ class CustomTabBarController: CYLTabBarController {
         // 设置TabBarItem样式
         setUpTabBarItemsAttributesForController()
 
-        setViewControllers([vc1, vc2])
+        setViewControllers([vc1, vc2], animated: false)
     }
 
     private func setUpTabBarItemsAttributesForController() {

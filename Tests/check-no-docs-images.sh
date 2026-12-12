@@ -5,7 +5,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FOUND="$(git -C "$ROOT" ls-files -- docs | grep -i -E '\.(png|jpe?g|gif|webp|heic|bmp|tiff?|svg|mp4|mov|m4v|webm)$' || true)"
-if [ -n "$FOUND" ]; then
+if [[ -n "$FOUND" ]]; then
   echo "Images or videos under docs/ (move them to the image repository, see AGENTS.md, tag assets):" >&2
   echo "$FOUND" >&2
   exit 1
