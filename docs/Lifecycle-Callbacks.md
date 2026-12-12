@@ -1837,3 +1837,11 @@ Prompts (verbatim, owner, in order):
 - DONE: Swift 6.0.3 on Linux; manifest, parity, `from:` resolve checks recorded in `docs/SPM-Support.md`.
 - Environment note: the session environment `cyldeallocblockexecutor-swift` allows only `download.swift.org` (plus package registries).
 - TODO: split the Example out of `CYLDeallocBlockExecutor.xcodeproj` so Carthage downloads nothing. It cannot be built on Linux; GitHub's macOS CI is the only check, on a separate branch. If Carthage still downloads the packages after the split, the split is not adopted and the row stays 3 / 5.
+
+## Task log: a skill for third-party integrators (2026-12-12)
+
+Status: **DONE** in documents; the sister projects were read, not run.
+
+Prompt (verbatim, owner): "学习 本项目如何应用在CYLTabBar cvcm cylplaceholder cylsearchviewController 生成人供第三方使用的skills 文件，生成新的skills文件到docs文件夹，并更新readme告知集成方如何使用该skills来集成本仓库。"
+
+Result: [docs/skills/cyl-dealloc-block-executor-integration/SKILL.md](skills/cyl-dealloc-block-executor-integration/SKILL.md) and a README section "Skill for integrators". Read (shallow clones, public, read only): CYLTabBarController `e11f6a0`, CollectionViewClassifyMenu `c8e913f`, CYLTableViewPlaceHolder `d153254`, CYLSearchViewController `1732df5`. Findings: the four depend on the SwiftPM mirror CYLDeallocBlockExecutor-Swift `from: "1.4.0"` (CYLTableViewPlaceHolder and CollectionViewClassifyMenu reach it through CYLTabBarController-Swift); CYLTabBarController and CYLSearchViewController call the library (keyed lifecycle blocks, screen events); the ports vendor or depend on the Android, HarmonyOS and Mini Program packages. TODO (owner): the README gives the main URL with `from: "1.4.1"` while the sister projects use the mirror; decide one answer for dependents (the open question of the handoff).
