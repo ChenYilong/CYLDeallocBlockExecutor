@@ -1,5 +1,6 @@
 export * from './types.ts';
 export { LifecycleRegistry } from './registry.ts';
+export { WeakObjectContainer } from './weak.ts';
 export { LifecycleCenter } from './center.ts';
 export { LifecycleLog } from './log.ts';
 export type { LogSink } from './log.ts';

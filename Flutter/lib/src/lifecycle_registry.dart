@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'lifecycle_center.dart';
 import 'lifecycle_event.dart';
 import 'lifecycle_log.dart';
+import 'weak_object_container.dart';
 
 class _Entry {
   _Entry({
@@ -50,7 +51,39 @@ class LifecycleRegistry {
   static LifecycleRegistry of(Object owner) =>
       _registries[owner] ??= LifecycleRegistry(owner);
 
+  /// True when [owner] has a registry whose teardown blocks ran. Makes no
+  /// registry.
+  static bool isOwnerTornDown(Object owner) =>
+      _registries[owner]?.isTornDown ?? false;
+
   final WeakReference<Object> _owner;
+  final Map<String, WeakObjectContainer<Object>> _weakObjects = {};
+  bool _tornDown = false;
+
+  /// True once the teardown blocks ran ([runDealloc]): a
+  /// [WeakObjectContainer] of the owner then reports no object.
+  bool get isTornDown => _tornDown;
+
+  /// Stores [object] under [key] without keeping it alive (a delegate, a
+  /// parent, a partner object); null removes the key. The registry forgets
+  /// every key when the owner is torn down.
+  void setWeakObject(String key, Object? object) {
+    if (object == null) {
+      _weakObjects.remove(key);
+    } else {
+      _weakObjects[key] = WeakObjectContainer<Object>(object);
+    }
+  }
+
+  /// The object stored under [key], or null when there is none, it is gone
+  /// (collected or torn down), or it is not a [T].
+  T? weakObject<T extends Object>(String key) {
+    final box = _weakObjects[key];
+    if (box == null) return null;
+    final object = box.target;
+    if (object == null) _weakObjects.remove(key);
+    return object is T ? object : null;
+  }
   final List<_Entry> _entries = [];
   int _nextIdentifier = 1;
 
@@ -296,6 +329,8 @@ class LifecycleRegistry {
           const LifecycleInfo(
               event: null, timing: LifecycleTiming.end, isDealloc: true));
     }
+    _weakObjects.clear();
+    _tornDown = true;
     LifecycleCenter.dispatchDealloc(LifecycleLog.describe(owner));
   }
 

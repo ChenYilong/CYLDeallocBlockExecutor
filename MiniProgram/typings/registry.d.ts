@@ -37,6 +37,12 @@ export declare class LifecycleRegistry {
     /** The controller sets this once its automatic hooks fire `beforeSuper` / `afterSuper`. */
     hookInstalled: boolean;
     constructor(owner: object);
+    /** True once the teardown blocks ran (`runDealloc`): a `WeakObjectContainer` of the owner then reports no object. */
+    get isTornDown(): boolean;
+    /** Stores `object` under `key` without keeping it alive; `undefined` removes the key. Forgotten when the owner is torn down. */
+    setWeakObject(key: string, object: object | undefined): void;
+    /** The object stored under `key`, or `undefined` when there is none or it is gone (collected or torn down). */
+    weakObject<T extends object = object>(key: string): T | undefined;
     hasBlocksFor(event: LifecycleEvent): boolean;
     get blockCount(): number;
     /** Removes the entries that match and marks them cancelled, so a running snapshot skips them. */
