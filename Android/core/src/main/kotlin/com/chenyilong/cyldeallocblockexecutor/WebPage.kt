@@ -224,6 +224,8 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
     }
 
     private fun leave(page: WebPage, reason: WebPageLeaveReason) {
+        // A block of the leave may destroy the web view: the page is already being left, so it is not left a second time.
+        if (page.isLeft) return
         page.leaveReason = reason
         if (page.isStarted) fire(page, LifecycleEvent.webPageDidLeave)
         page.release()

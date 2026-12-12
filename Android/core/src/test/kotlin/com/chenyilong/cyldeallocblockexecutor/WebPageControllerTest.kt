@@ -308,6 +308,18 @@ class WebPageControllerTest {
         assertEquals(listOf("leave destroyed false", "document", "added in teardown", "added in leave"), log)
     }
 
+    @Test fun destroyInsideALeaveBlockLeavesThePageOnlyOnce() {
+        val page = pages.pageStarted("https://a.example/")!!
+        pages.registry.addLifecycleCallback<Any>(LifecycleEvent.webPageDidLeave) { _, _, info ->
+            log.add("leave ${info.webPage?.leaveReason}")
+            pages.destroy()
+        }
+        page.document.addCleanup { log.add("document") }
+        assertNull(pages.pageStarted("https://b.example/"))
+        assertEquals(WebPageLeaveReason.navigation, page.leaveReason)
+        assertEquals(listOf("leave navigation", "document"), log)
+    }
+
     @Test fun withoutAHostTheControllerIsTheOwnerAndTwoControllersStayApart() {
         val a = WebPageController()
         val b = WebPageController()
