@@ -2,8 +2,11 @@ const tornDown = new WeakSet<object>();
 
 /** For the registry: marks `owner` as torn down (or as mounted again). */
 export function markTornDown(owner: object, value: boolean): void {
-  if (value) tornDown.add(owner);
-  else tornDown.delete(owner);
+  if (value) {
+    tornDown.add(owner);
+  } else {
+    tornDown.delete(owner);
+  }
 }
 
 /**
