@@ -91,8 +91,9 @@ private var nextWebViewBindingNumber = 1
  *
  * With an [owner] (the `Activity` or `Fragment` that shows the web view, or any object with teardown blocks), the binding's
  * `onDestroy()` runs with the owner's teardown, so the last page is released without a call of your own. `AndroidBinding.install`
- * runs an activity's teardown blocks after `Activity.onDestroy` returned; to release the page before `WebView.destroy()`, call
- * `onDestroy()` yourself (calling both is fine).
+ * runs an activity's teardown blocks from the platform's `Activity.onDestroy`, that is during your `super.onDestroy()` call:
+ * before or after your `WebView.destroy()`, depending on where you call `super`. To release the page at a point you choose,
+ * call `onDestroy()` yourself (calling both is fine).
  */
 fun AndroidBinding.observeWebView(webView: WebView, owner: Any? = null): WebViewPageBinding {
     val binding = synchronized(webViewBindings) { webViewBindings.getOrPut(webView) { WebViewPageBinding(webView, nextWebViewBindingNumber++) } }
