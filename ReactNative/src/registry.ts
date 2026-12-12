@@ -1,7 +1,7 @@
 import { LifecycleCenter } from './center.ts';
 import { LifecycleLog } from './log.ts';
 import { allTimings } from './types.ts';
-import { WeakObjectContainer, markTornDown } from './weak.ts';
+import { WeakObjectContainer, markAlive, markTornDown } from './weak.ts';
 import type { LifecycleCallback, LifecycleEvent, LifecycleInfo, LifecycleTiming } from './types.ts';
 
 interface Entry {
@@ -113,7 +113,7 @@ export class LifecycleRegistry {
   markMounted(): void {
     this.tornDown = false;
     const owner = this.owner.deref();
-    if (owner !== undefined) markTornDown(owner, false);
+    if (owner !== undefined) markAlive(owner);
   }
 
   /**
@@ -312,7 +312,7 @@ export class LifecycleRegistry {
     }
     this.weakObjects.clear();
     this.tornDown = true;
-    markTornDown(owner, true);
+    markTornDown(owner);
     LifecycleCenter.dispatchDealloc(LifecycleLog.describe(owner));
   }
 
