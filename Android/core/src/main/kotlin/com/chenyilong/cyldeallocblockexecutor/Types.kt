@@ -63,7 +63,7 @@ data class Size(val width: Int, val height: Int)
 data class ConfigSnapshot(val size: Size, val nightMode: Boolean?, val fontScale: Float)
 
 /** What a block can read about the event (iOS `CYLLifecycleInfo`). */
-data class LifecycleInfo(
+data class LifecycleInfo @JvmOverloads constructor(
     val event: LifecycleEvent? = null,
     val timing: LifecycleTiming = LifecycleTiming.afterSuper,
     val animated: Boolean = false,
