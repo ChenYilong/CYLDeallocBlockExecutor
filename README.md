@@ -7,16 +7,36 @@ Hello block, bye-bye dealloc! One line replaces `dealloc` for "self-management".
 <a href=""><img src="https://img.shields.io/badge/pod-v1.4.0-brightgreen.svg"></a> <a href=""><img src="https://img.shields.io/badge/Swift-5.0-orange.svg"></a> <a href=""><img src="https://img.shields.io/badge/platform-iOS%2015.0%2B-ff69b4.svg"></a> <a href="https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/workflows/ci.yml"><img src="https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/workflows/ci.yml/badge.svg"></a>
 </a>
 
+> **集成？先看下一节“首选集成方式：用 Skill”。 / Integrating? Start with the next section, the Skill.**
+
 中英文对照：每段先中文，后英文；代码只写一份。更详细的用法见 `docs/`（相对路径链接）。
 Chinese first, English second in every pair; code is written once. Details are in `docs/` (relative links).
 
+## 首选集成方式：用 Skill 让 AI 助手帮你集成 / Preferred way to integrate: let your AI assistant do it with the Skill
+
+| 中文 | English |
+|:--|:--|
+| **推荐先用这个。** Skill 文件 [docs/skills/cyl-dealloc-block-executor-integration/SKILL.md](docs/skills/cyl-dealloc-block-executor-integration/SKILL.md) 写给第三方（应用或库）：依赖哪个地址、一行代码代替 `dealloc`、带 key 的生命周期 block、屏幕事件、六个平台的安装与接入、已知的坑、集成后的自检清单。内容来自 CYLTabBarController、CollectionViewClassifyMenu、CYLTableViewPlaceHolder、CYLSearchViewController 的实际用法。 | **Use this first.** The Skill file [docs/skills/cyl-dealloc-block-executor-integration/SKILL.md](docs/skills/cyl-dealloc-block-executor-integration/SKILL.md) is written for third parties (an app or a library): which URL to depend on, one line instead of `dealloc`, keyed lifecycle blocks, screen events, install and host wiring for six platforms, known pitfalls, and a self-check after integrating. It comes from how CYLTabBarController, CollectionViewClassifyMenu, CYLTableViewPlaceHolder and CYLSearchViewController really use this library. |
+| 第 1 步（Claude Code）：在你的项目根目录运行下面两行，把 Skill 装进 `.claude/skills/`。其他 AI 助手：把文件放进它的 skills 或规则目录，或直接把链接发给它。 | Step 1 (Claude Code): run the two lines below in your project root to put the Skill into `.claude/skills/`. Other AI assistants: put the file into their skills or rules folder, or just send them the link. |
+| 第 2 步：对助手说“按 cyl-dealloc-block-executor-integration 这个 skill，把 CYLDeallocBlockExecutor 集成到我的项目”。助手会选地址和版本、写依赖、加 block，并按清单自检。 | Step 2: tell the assistant "integrate CYLDeallocBlockExecutor into my project with the cyl-dealloc-block-executor-integration skill". It picks the URL and version, writes the dependency, adds the blocks and runs the checklist. |
+
+```bash
+mkdir -p .claude/skills/cyl-dealloc-block-executor-integration
+curl -fsSL https://raw.githubusercontent.com/ChenYilong/CYLDeallocBlockExecutor/master/docs/skills/cyl-dealloc-block-executor-integration/SKILL.md \
+  -o .claude/skills/cyl-dealloc-block-executor-integration/SKILL.md
+```
+
+不用 AI 助手也可以直接读 [docs/skills/cyl-dealloc-block-executor-integration/SKILL.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/skills/cyl-dealloc-block-executor-integration/SKILL.md)，或看下面的“各平台基本用法”。
+Without an AI assistant, read the [Skill file](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/skills/cyl-dealloc-block-executor-integration/SKILL.md) yourself, or see "Basic use per platform" below.
+
 ## 导航 / Contents
 
-1. [与其他框架的区别 / Differences](#与其他框架的区别--differences)
-2. [平台与文档 / Platforms and documents](#平台与文档--platforms-and-documents)
-3. [各平台基本用法 / Basic use per platform](#各平台基本用法--basic-use-per-platform)
-4. [应用场景：CYLTabBarController 换肤 / Scenario: skin switching in CYLTabBarController](#应用场景cyltabbarcontroller-换肤--scenario-skin-switching-in-cyltabbarcontroller)
-5. [运行 Demo / Run the demo](#运行-demo--run-the-demo)
+1. [首选集成方式：用 Skill / Preferred way: the Skill](#首选集成方式用-skill-让-ai-助手帮你集成--preferred-way-to-integrate-let-your-ai-assistant-do-it-with-the-skill)
+2. [与其他框架的区别 / Differences](#与其他框架的区别--differences)
+3. [平台与文档 / Platforms and documents](#平台与文档--platforms-and-documents)
+4. [各平台基本用法 / Basic use per platform](#各平台基本用法--basic-use-per-platform)
+5. [应用场景：CYLTabBarController 换肤 / Scenario: skin switching in CYLTabBarController](#应用场景cyltabbarcontroller-换肤--scenario-skin-switching-in-cyltabbarcontroller)
+6. [运行 Demo / Run the demo](#运行-demo--run-the-demo)
 
 ## 与其他框架的区别 / Differences
 

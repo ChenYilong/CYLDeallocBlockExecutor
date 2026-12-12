@@ -105,7 +105,8 @@ Start with [`Free-RAM.ps1`](../Free-RAM.ps1) in the repository root. The scripts
 | [`free-ram-windows.ps1`](../scripts/free-ram/free-ram-windows.ps1) | The main script. Quits Bionic and `llama-server`, Obsidian, Android Studio, Chrome, Edge, TextExpander, OpenCode, MiniMax Code, Strata, every app whose name or path has "baidu", "copilot" or "jetbrains", and OneDrive; closes all File Explorer windows and restarts Explorer. When the shared lock allows it, also quits WeChat DevTools and WeChat mini programs, watchman and the Gradle / Kotlin daemons, shuts down idle emulators, and resets the lock. Can then restart the emulators you need |
 | [`restart-emulator-windows.ps1`](../scripts/free-ram/restart-emulator-windows.ps1) | Forces a restart of one Android or HarmonyOS emulator, also when it is busy, hung or blocked by a stale lock, and waits until it has booted |
 | [`windows-display.ps1`](../scripts/free-ram/windows-display.ps1) | Dims every display to nearly black (DDC/CI for external monitors, WMI for laptop panels), and restores it |
-| [`move-to-d-windows.ps1`](../scripts/free-ram/move-to-d-windows.ps1) | Frees disk space on C:. Moves the Ollama models (`OLLAMA_MODELS`, default `C:\ollama-models`), LM Studio (`~\.lmstudio`), Downloads and Chrome's cache folders (never the profile) to `D:\CMoved`, and leaves a junction at each old path. With `-OneDrive`, also moves every OneDrive for Business folder except `Documents\GitHub` to `D:\OneDrive-moved` |
+| [`move-to-d-windows.ps1`](../scripts/free-ram/move-to-d-windows.ps1) | Frees disk space on C:. Moves the Ollama models (`OLLAMA_MODELS`, default `C:\ollama-models`), LM Studio (`~\.lmstudio`), Downloads, Chrome's cache folders (never the profile), the Android folder `~\.android`, the Gradle home `~\.gradle` and `~\.claude-mem\backups` to `D:\CMoved`, and leaves a junction at each old path. `-Folder <path>...` moves any other folder you name With `-OneDrive`, also moves every OneDrive for Business folder except `Documents\GitHub` to `D:\OneDrive-moved` |
+| [`find-cold-files-windows.ps1`](../scripts/free-ram/find-cold-files-windows.ps1) | Read-only report of what on C: is worth moving: folders and big files not used for 14 days or more, and duplicate big files (same size, same first and last MB, same SHA-256). It changes nothing and prints the `move-to-d-windows.ps1 -Folder` command for the cold folders |
 
 ### Run it
 
@@ -130,6 +131,18 @@ powershell -ExecutionPolicy Bypass -File .\scripts\free-ram\move-to-d-windows.ps
 How each folder moves: `robocopy /MOVE` to the target, check that the target has the same file count and bytes, then delete the empty source and make a junction there. Programs keep using the old path (`OLLAMA_MODELS=C:\ollama-models` still works). A folder is **skipped** when its program is running, when it is already a junction, when it contains a junction, when the target already holds files, or when the target drive lacks space. On a mismatch no junction is made and both halves stay for a check by hand.
 
 **OneDrive warning.** OneDrive does not follow junctions. The next time it runs, it treats each moved folder as deleted and removes it from the cloud (to its recycle bin, kept 93 days); the files themselves are safe on D:. Folders that still hold cloud-only files are skipped: start OneDrive, download them (right-click, "Always keep on this device"), quit OneDrive, and run again. OneDrive marks its own folders as reparse points, so the script recognises a moved folder by its link type (`Junction`), not by that attribute.
+
+**Cold and duplicate files.** `find-cold-files-windows.ps1` scans the user profile, `C:\w` and `C:\cylbuild` (`-Root` changes that; `-Days`, `-MinFolderGB`, `-MinFileMB`, `-DupMinMB`, `-Top` and `-Out <file>` tune it). "Used" is the newest of write and access time below a folder, so it only lists a folder whose whole content is cold, never one with a recent file inside. Windows, installed programs, sign-in keys, `.claude`, Temp and `AppData\Local\Microsoft` are never listed. Duplicates are only reported: delete or move the extra copies yourself, and keep the one a program still opens (build outputs of git worktrees are the usual case).
+
+**Big folders that programs hold open (`.android`, `.gradle`).** The script skips `.android` while an emulator or adb runs, and `.gradle` while a Gradle or Kotlin daemon runs. To keep the shared lock short, copy the folder first while the programs run, then stop them and finish with `-Sync`:
+
+```powershell
+robocopy "$HOME\.gradle" D:\CMoved\gradle /E /MT:8 /COPY:DAT /DCOPY:DAT /R:1 /W:1 /NP /NDL      # while you work
+# take the shared lock, stop the emulators and run gradle --stop, then:
+powershell -ExecutionPolicy Bypass -File .\scripts\free-ram\move-to-d-windows.ps1 -Sync -Yes
+```
+
+`-Sync` finishes the copy with `robocopy /MIR`, so the target becomes an exact mirror of the source (extra files there are deleted); use it only for a target you pre-copied. The junction is on C: (NTFS) and may point to an exFAT drive: only a link created **on** the exFAT drive does not work. Many small files on a USB drive make Gradle builds and emulator boots slower than on the internal disk; undo the move for the folder you need fast.
 
 To undo one folder: delete the junction (`cmd /c rmdir "<old path>"`, which does not touch the target), then `robocopy "<target>" "<old path>" /E /MOVE`.
 
