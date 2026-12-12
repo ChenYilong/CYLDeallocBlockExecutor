@@ -64,11 +64,11 @@ class LifecycleRegistry {
   }
 
   /**
-   * Stores `object` under `key` without keeping it alive (a delegate, a parent, a partner object); `undefined` removes the
+   * Stores `object` under `key` without keeping it alive (a delegate, a parent, a partner object); `undefined` or `null` removes the
    * key. The registry forgets every key when the owner is torn down.
    */
   setWeakObject(key, object) {
-    if (object === undefined) this.weakObjects.delete(key);
+    if (object === undefined || object === null) this.weakObjects.delete(key);
     else this.weakObjects.set(key, new WeakObjectContainer(object));
   }
 
@@ -77,7 +77,7 @@ class LifecycleRegistry {
     const box = this.weakObjects.get(key);
     if (box === undefined) return undefined;
     const object = box.target;
-    if (object === undefined) this.weakObjects.delete(key);
+    if (object === undefined || object === null) this.weakObjects.delete(key);
     return object;
   }
 
