@@ -580,3 +580,20 @@ This table replaces the older averages above as the current statement. The older
 
 Average of this table: 578 / 6 = **96.3 / 100**.
 
+## Weak object container (2026-12-12, not in the score)
+
+A box that holds one object weakly and can itself be stored strongly, and weak storage under a key on an owner. The idea is taken from `QMUIWeakObjectContainer` of QMUI_iOS (MIT); the message forwarding of that class is not taken over (reasons in the task log, [Lifecycle-Callbacks.md](Lifecycle-Callbacks.md), "weak object container in the core"). These rows are not part of the 43 scored rows: iOS, the reference, does not have the API yet (hand-over: [todo/20261212/Mac-Weak-Object-Container-iOS.md](todo/20261212/Mac-Weak-Object-Container-iOS.md)).
+
+Rules, the same on every platform:
+
+- `target` is the object, or nothing once it is gone. Gone means collected by the garbage collector, or torn down: the teardown blocks of the object ran (`runDealloc`). During the teardown blocks the object is still there.
+- The box forwards nothing to the object and keeps its own identity, so it stays usable as a set member or a map key after the object is gone.
+- `setWeakObject(key, object)` stores without keeping alive; nothing (`null` / `undefined`) removes the key. `weakObject(key)` gives the object or nothing. The owner's registry forgets every key at the owner's own teardown, after the teardown blocks.
+
+| Platform | Container | Registry | Check that ran (Windows, 2026-12-12) |
+| :-- | :-- | :-- | :-- |
+| Android (core) | `WeakObjectContainer<T>`: `target`, `isAlive`, `refersTo` | `setWeakObject`, `weakObject<T>`, `isTornDown` | `WeakObjectContainerTest.kt`, 6 tests, `./gradlew :core:test :binding:testDebugUnitTest` |
+| Flutter | `WeakObjectContainer<T>` (not for numbers, strings, bools, records, as `WeakReference`) | same | `weak_object_container_test.dart`, 6 tests, `flutter test` 56 / 56, `flutter analyze` clean |
+| React Native | `WeakObjectContainer<T>` | same, plus `markMounted()`: `LifecycleController.attach()` calls it, so an owner mounted again after an unmount (React StrictMode) counts as alive again | `weak.test.ts`, 8 tests, `node --test` 69 / 69, `tsc -p .` exit 0 |
+| HarmonyOS | `WeakObjectContainer<T>` | same as React Native | `weak.test.ts`, 8 tests, `node --test` 61 / 61, `tsc -p .` exit 0. Not compiled with hvigor, not run on a device |
+| Mini Program | `WeakObjectContainer`; on an engine without `WeakRef` it holds strongly and lets go at the first read after the teardown | `setWeakObject`, `weakObject`, `isTornDown` | `weak.test.js`, 8 tests, `node --test` 78 / 78 (with the syntax checks for the new file). Not run in WeChat DevTools |

@@ -10,7 +10,7 @@ const { LifecycleLog } = require('./log');
  * going away. A key replaces the observer added before under it.
  */
 // WeakRef is not guaranteed on every Mini Program JS engine: without it the owner is held strongly.
-const cylWeakRef = (o) => (typeof WeakRef === 'function' ? new WeakRef(o) : { deref: () => o });
+const { cylWeakRef } = require('./weak');
 
 class LifecycleCenter {
 
