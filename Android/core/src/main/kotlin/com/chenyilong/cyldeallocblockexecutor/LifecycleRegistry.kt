@@ -44,6 +44,11 @@ class LifecycleRegistry(owner: Any) {
             val bucket = registries.getOrPut(System.identityHashCode(owner)) { mutableListOf() }
             bucket.firstOrNull { it.owner.get() === owner } ?: LifecycleRegistry(owner).also { bucket.add(it) }
         }
+
+        /** True when [owner] has a registry whose teardown blocks ran. Makes no registry. */
+        internal fun isTornDown(owner: Any): Boolean = synchronized(registries) {
+            registries[System.identityHashCode(owner)]?.firstOrNull { it.owner.get() === owner }?.isTornDown ?: false
+        }
     }
 
     private val owner: WeakReference<Any> = WeakReference(owner)
@@ -53,6 +58,13 @@ class LifecycleRegistry(owner: Any) {
     private val manual = mutableSetOf<Pair<LifecycleEvent, LifecycleTiming>>()
     private val performDepth = mutableMapOf<LifecycleEvent, Int>()
     private var forwards = mutableListOf<Pair<WeakReference<LifecycleRegistry>, Set<LifecycleEvent>?>>()
+
+    private val weakObjects = mutableMapOf<String, WeakObjectContainer<Any>>()
+
+    /** True once the teardown blocks ran ([runDealloc]): a [WeakObjectContainer] of the owner then reports no object. */
+    @Volatile
+    var isTornDown = false
+        private set
 
     /** Called after a block is added for an event (the binding registers its listeners lazily). */
     @Volatile
@@ -70,6 +82,27 @@ class LifecycleRegistry(owner: Any) {
     private fun drop(match: (Entry) -> Boolean) {
         entries.filter(match).forEach { it.cancelled = true }
         entries.removeAll { it.cancelled }
+    }
+
+    // weak objects
+
+    /**
+     * Stores [target] under [key] without keeping it alive (a delegate, a parent, a partner object); null removes the key.
+     * The registry forgets every key when the owner is torn down.
+     */
+    fun setWeakObject(key: String, target: Any?) {
+        synchronized(lock) {
+            if (target == null) weakObjects.remove(key) else weakObjects[key] = WeakObjectContainer(target)
+        }
+    }
+
+    /** The object stored under [key], or null when there is none, it is gone (collected or torn down), or it is not a [T]. */
+    @Suppress("UNCHECKED_CAST")
+    fun <T : Any> weakObject(key: String): T? {
+        val box = synchronized(lock) { weakObjects[key] } ?: return null
+        val target = box.target
+        if (target == null) synchronized(lock) { if (weakObjects[key] === box) weakObjects.remove(key) }
+        return target as T?
     }
 
     // lifecycle blocks
@@ -223,6 +256,8 @@ class LifecycleRegistry(owner: Any) {
             if (e.cancelled) continue
             e.callback(target, e.identifier, LifecycleInfo(timing = LifecycleTiming.end, isDealloc = true))
         }
+        synchronized(lock) { weakObjects.clear() }
+        isTornDown = true
         LifecycleCenter.dispatchDealloc(LifecycleLog.describe(target))
     }
 
