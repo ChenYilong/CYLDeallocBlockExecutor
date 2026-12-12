@@ -2469,3 +2469,18 @@ Classification: tag `ci-cd`. `AGENTS.md` has 164 lines (limit 200), so it gets a
 
 Plan: write the three files; read `docs/instructions/ci-cd.md` in full; push and run `bash Tests/run-local-ci.sh <head>` at the same time; post the result on the pull request; compare with GitHub CI.
 
+## Task log: continue the open points on Windows, dry-run the release scripts (2026-12-12)
+
+Status: TODO (started 2026-12-12, from `master` `4f56bab`).
+
+Prompt (verbatim, owner, pasted as one block):
+
+> continue TODO (missing points): 
+> Snippet: ccadpua
+> 转发合适任务给其他session 直接
+> dry-run the release script for
+> 使用本机环境进行测试，iOS在macos机器，其余在windows机器。转发任务给相应session无需等待ci结果。集成方自己测试，只保留编译检查，不跑上面这完整套件
+
+In English: continue the open TODOs (missing points); forward suitable tasks to other sessions directly; dry-run the release script; test in the local environment, iOS on the macOS machine and everything else on the Windows machine; forward tasks to the matching session without waiting for CI results; integrators test for themselves, so keep only the compile check for them and do not run the full suite. "Snippet: ccadpua" and the unfinished "dry-run the release script for" are kept as pasted; the second is read as "for the current version".
+
+Plan (this is the Windows session): dry-run `scripts/release.sh` (the steps that need no Xcode) and `scripts/publish-platforms.sh all` for `s.version`; run the open Windows rows of the batch of 2026-12-06 (row 3 and the HarmonyOS part of row 1, now that C: has free space); leave the iOS steps as a hand-over for a macOS session. No tag, release, publish or merge.
