@@ -2469,3 +2469,30 @@ Classification: tag `ci-cd`. `AGENTS.md` has 164 lines (limit 200), so it gets a
 
 Plan: write the three files; read `docs/instructions/ci-cd.md` in full; push and run `bash Tests/run-local-ci.sh <head>` at the same time; post the result on the pull request; compare with GitHub CI.
 
+## Task log: weak object container in the core (2026-12-12)
+
+Status: **DONE for the five non-iOS platforms, 94 / 100** (2026-12-12, branch `feat/weak-object-container`). iOS is handed over, not written.
+
+Prompt (verbatim, owner): "阅读学习该代码， 融合到我们的项目core中， 更好地管理生命周期。" The code is `QMUIWeakObjectContainer.m` of QMUI_iOS (MIT), named by the owner in the message before.
+
+In English: read and learn that code, and bring it into the core of this project, to manage lifetimes better.
+
+What the QMUI class does: an `NSProxy` that holds one object weakly and forwards every message to it, so a weak reference can be stored where only strong storage exists (an associated object). After the object is gone every call returns nil.
+
+What is taken over, and what is not:
+
+- Taken: one object held weakly inside a strongly stored box, and weak storage under a key on an owner.
+- Not taken: message forwarding. The box is a plain typed holder with one accessor (`target`). Two risks of the proxy, from reading the code (not run): after the object is gone the fallback signature writes back one pointer, so a method that returns a struct or a floating-point number gives the caller an undefined value; and `hash` / `isEqual:` are forwarded, so the box's hash changes to 0 when the object goes, which breaks it as a member of a set or a key of a dictionary.
+- Added for this library: on the garbage-collected platforms "gone" also means "torn down". The box reports no object once the teardown blocks of that object ran, without waiting for the garbage collector, as `weak` does on iOS after `dealloc`.
+
+Plan: `WeakObjectContainer` and `LifecycleRegistry.setWeakObject` / `weakObject` / `isTornDown` on Android (core), Flutter, React Native, HarmonyOS and the Mini Program, with host tests; iOS is a hand-over for a macOS session (`docs/todo/20261212/`).
+
+Acceptance (100): container plus registry API on five platforms with tests that ran (5 × 14 = 70); documents (`Cross-Platform-API.md`, changelog) 10; iOS hand-over 10; no behavior change for existing callers, all existing host suites still pass 10.
+
+### Result: weak object container (2026-12-12)
+
+- Code: `WeakObjectContainer` and `setWeakObject` / `weakObject` / `isTornDown` on Android (core), Flutter, React Native, HarmonyOS and the Mini Program. React Native and HarmonyOS also have `markMounted()`; the React Native controller calls it in `attach()`, because React StrictMode mounts, unmounts and mounts one owner. The Mini Program's two copies of its `WeakRef` fallback are now one, in `weak.js`.
+- Host checks on Windows, all passed: React Native `node --test` 69 / 69 and `tsc -p .` exit 0; HarmonyOS `node --test` 61 / 61 and `tsc -p .` exit 0; Mini Program `node --test` 78 / 78; Android `./gradlew :core:test :binding:testDebugUnitTest` BUILD SUCCESSFUL (6 new tests); Flutter `flutter analyze` no issues and `flutter test` 56 / 56; `node Tests/check-no-dependencies.mjs` passed.
+- Documents: `Cross-Platform-API.md` (new section, not in the score), `CHANGELOG.md` (Unreleased), hand-over `docs/todo/20261212/Mac-Weak-Object-Container-iOS.md`.
+- Score 94: five platforms 70, documents 10, hand-over 10, existing suites 10, minus 6 for what did not run: HarmonyOS is not compiled with hvigor (3) and the Mini Program is not run in WeChat DevTools (3). No device or emulator run on any platform. That the garbage collector really frees an object held only by a container is not tested (no test forces a collection).
+- Not done: iOS; the library's own internals still use their own weak references (no behavior change was wanted in this task).

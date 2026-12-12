@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added on Android (core), Flutter, React Native, HarmonyOS and the Mini Program: `WeakObjectContainer` (one object held weakly in a box; no object once it was collected or torn down) and `LifecycleRegistry.setWeakObject` / `weakObject` / `isTornDown`. See [docs/Cross-Platform-API.md](docs/Cross-Platform-API.md), "Weak object container". iOS does not have it yet. No existing API changed.
+
 ## Package names (owner's order 2026-12-08, release after 1.5.1)
 
 Package names are uniform across the ChenYilong libraries: the base is the iOS pod name, "cyl" prepended if missing. Registries cannot rename a package, so the new names are published as new packages and the old ones are deprecated. Only names changed; no code changed.

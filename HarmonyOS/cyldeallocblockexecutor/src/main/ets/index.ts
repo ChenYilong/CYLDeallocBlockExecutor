@@ -1,4 +1,5 @@
 export { LifecycleRegistry } from './registry';
+export { WeakObjectContainer } from './weak';
 export { LifecycleCenter } from './center';
 export { LifecycleLog } from './log';
 export type { LogSink } from './log';

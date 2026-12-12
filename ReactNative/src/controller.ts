@@ -152,6 +152,7 @@ export class LifecycleController<T extends object> {
   attach(): void {
     if (this.attached) return;
     this.attached = true;
+    this.registry.markMounted(); // mount, unmount, mount of one owner (React StrictMode): alive again
     mounted.add(this);
     this.around('willMoveToParent', { parentAttached: true });
     this.around('viewDidLoad');

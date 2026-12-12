@@ -3,3 +3,4 @@ export * from './center';
 export * from './log';
 export * from './types';
 export * from './controller';
+export * from './weak';

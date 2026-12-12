@@ -1,6 +1,7 @@
 import { LifecycleCenter } from './center';
 import { LifecycleLog } from './log';
 import { allTimings } from './types';
+import { WeakObjectContainer, markTornDown } from './weak';
 import type { LifecycleCallback, LifecycleEvent, LifecycleInfo, LifecycleTiming } from './types';
 
 interface Entry {
@@ -69,6 +70,9 @@ export class LifecycleRegistry {
   private readonly performDepth = new Map<LifecycleEvent, number>();
   private forwards: { target: WeakRef<LifecycleRegistry>; events: Set<LifecycleEvent> | undefined }[] = [];
 
+  private readonly weakObjects = new Map<string, WeakObjectContainer<object>>();
+  private tornDown = false;
+
   /** Called when a block is added for `event` (the controller attaches its sources lazily). */
   onRegister: ((event: LifecycleEvent) => void) | undefined;
 
@@ -96,6 +100,38 @@ export class LifecycleRegistry {
   private removeKey(key: string | undefined, kind: Kind): void {
     if (key === undefined) return;
     this.drop((e) => e.key === key && kindOf(e) === kind);
+  }
+
+  // weak objects
+
+  /** True once the teardown blocks ran (`runDealloc`): a `WeakObjectContainer` of the owner then reports no object. */
+  get isTornDown(): boolean {
+    return this.tornDown;
+  }
+
+  /** For a controller that mounts the same owner again after a teardown: the owner counts as alive again. */
+  markMounted(): void {
+    this.tornDown = false;
+    const owner = this.owner.deref();
+    if (owner !== undefined) markTornDown(owner, false);
+  }
+
+  /**
+   * Stores `object` under `key` without keeping it alive (a delegate, a parent, a partner object); `undefined` removes the
+   * key. The registry forgets every key when the owner is torn down.
+   */
+  setWeakObject(key: string, object: object | undefined): void {
+    if (object === undefined) this.weakObjects.delete(key);
+    else this.weakObjects.set(key, new WeakObjectContainer(object));
+  }
+
+  /** The object stored under `key`, or `undefined` when there is none or it is gone (collected or torn down). */
+  weakObject<T extends object = object>(key: string): T | undefined {
+    const box = this.weakObjects.get(key);
+    if (box === undefined) return undefined;
+    const object = box.target;
+    if (object === undefined) this.weakObjects.delete(key);
+    return object as T | undefined;
   }
 
   // lifecycle blocks
@@ -274,6 +310,9 @@ export class LifecycleRegistry {
       if (e.cancelled) continue;
       e.callback(owner, e.identifier, { event: null, timing: 'end', isDealloc: true });
     }
+    this.weakObjects.clear();
+    this.tornDown = true;
+    markTornDown(owner, true);
     LifecycleCenter.dispatchDealloc(LifecycleLog.describe(owner));
   }
 

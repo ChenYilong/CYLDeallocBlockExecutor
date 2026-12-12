@@ -1,7 +1,7 @@
 const { LifecycleCenter } = require('./center');
 const { LifecycleLog } = require('./log');
 const { allTimings } = require('./types');
-const cylWeakRef = (o) => (typeof WeakRef === 'function' ? new WeakRef(o) : { deref: () => o });
+const { WeakObjectContainer, cylWeakRef, markTornDown } = require('./weak');
 
 const kindOf = (e       )        => {
   if (e.event !== null) return 'lifecycle';
@@ -52,6 +52,33 @@ class LifecycleRegistry {
     this.forwards = [];
     this.onRegister = undefined;
     this.hookInstalled = false;
+    this.weakObjects = new Map();
+    this.tornDown = false;
+  }
+
+  // weak objects
+
+  /** True once the teardown blocks ran (`runDealloc`): a `WeakObjectContainer` of the owner then reports no object. */
+  get isTornDown() {
+    return this.tornDown;
+  }
+
+  /**
+   * Stores `object` under `key` without keeping it alive (a delegate, a parent, a partner object); `undefined` removes the
+   * key. The registry forgets every key when the owner is torn down.
+   */
+  setWeakObject(key, object) {
+    if (object === undefined) this.weakObjects.delete(key);
+    else this.weakObjects.set(key, new WeakObjectContainer(object));
+  }
+
+  /** The object stored under `key`, or `undefined` when there is none or it is gone (collected or torn down). */
+  weakObject(key) {
+    const box = this.weakObjects.get(key);
+    if (box === undefined) return undefined;
+    const object = box.target;
+    if (object === undefined) this.weakObjects.delete(key);
+    return object;
   }
 
   hasBlocksFor(event                )          {
@@ -249,6 +276,9 @@ class LifecycleRegistry {
       if (e.cancelled) continue;
       e.callback(owner, e.identifier, { event: null, timing: 'end', isDealloc: true });
     }
+    this.weakObjects.clear();
+    this.tornDown = true;
+    markTornDown(owner);
     LifecycleCenter.dispatchDealloc(LifecycleLog.describe(owner));
   }
 
