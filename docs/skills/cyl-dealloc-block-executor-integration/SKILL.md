@@ -16,7 +16,7 @@ named below; their code changes, so check a name in the code before you rely on 
    wiring differ (section 3).
 2. **Only dealloc, or lifecycle too?** `cylWillDealloc` needs nothing else. Lifecycle events on a `UIViewController` need no override.
 3. **iOS: one URL per dependency graph.** Never put the main repository and the mirror in one graph (SwiftPM sees two packages
-   with one product). See section 2.
+   with one product). With CYLTabBarController or CYLSearchViewController in the graph, use the mirror. See section 2.
 
 ## 2. iOS (Swift, iOS 15 and later)
 
@@ -24,21 +24,23 @@ named below; their code changes, so check a name in the code before you rely on 
 
 | You are | Use | Why |
 | :-- | :-- | :-- |
-| A library, or an app that also uses CYLTabBarController, CYLSearchViewController or CYLTableViewPlaceHolder | `https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git`, `from: "1.4.0"` | The four sister projects depend on this mirror (read in their `Package.swift`). It holds only `Package.swift`, the sources and `LICENSE` (about 120 KB cold; the main repository is about 40 MB cold, measured 2026-12-02/03). Same files as the tag. One URL in the graph, or SwiftPM sees two packages. |
-| A stand-alone app | either URL; the mirror is cheaper | The main repository README gives `https://github.com/ChenYilong/CYLDeallocBlockExecutor.git`, `from: "1.4.1"` (1.4.1 needs its tag to exist: check the Releases page). |
+| A library, or an app whose graph also contains CYLTabBarController or CYLSearchViewController | `https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git`, `from: "1.5.2"` (the newest tag on 2026-12-12; `from: "1.4.0"` also resolves, to the newest 1.x) | Owner's decision (README, "SwiftPM", and `docs/Release.md`): CYLTabBarController and CYLSearchViewController depend on this mirror (read in their `Package.swift`; CYLTableViewPlaceHolder and CollectionViewClassifyMenu reach it through CYLTabBarController-Swift). It holds only `Package.swift`, the sources and `LICENSE` (about 120 KB cold; the main repository is about 40 MB cold, measured 2026-12-02/03). Same files as the tag. One URL in the graph, or SwiftPM sees two packages. |
+| A stand-alone app | `https://github.com/ChenYilong/CYLDeallocBlockExecutor.git`, `from: "1.5.2"` | What the README gives; the mirror also works and is cheaper. |
 
 ```swift
-// Package.swift
-.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git", from: "1.4.0"),
+// Package.swift (mirror)
+.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git", from: "1.5.2"),
 // target
 .product(name: "CYLDeallocBlockExecutor", package: "CYLDeallocBlockExecutor-Swift"),
 ```
+
+With the main URL the package name in the product line is `CYLDeallocBlockExecutor`. Check the Releases page of the repository for the newest tag before you pin.
 
 - Xcode: File > Add Package Dependencies, choose the product `CYLDeallocBlockExecutor`.
 - Swift: `import CYLDeallocBlockExecutor`. Objective-C: `@import Foundation;` then `@import CYLDeallocBlockExecutor;`
   (the 1.3.0 selectors keep their names; the old headers are gone).
 - **CocoaPods:** the trunk is read-only since 2026-12-02 and lists 1.4.0 at most. Use `:git` with a `:tag` or `:commit`
-  (the sister projects pin `:commit`). A `:tag` consumer is untested on 1.4.1 (SPM-Support.md).
+  (the CYLTableViewPlaceHolder Flutter example pins `:commit`; the CollectionViewClassifyMenu Example Podfile uses an unversioned `pod`, which only works while the trunk lists a version). A `:tag` consumer is untested on 1.4.1 (SPM-Support.md).
 - Carthage: see `Cartfile`; it builds from source.
 
 ### The calls, as the four sister projects use them

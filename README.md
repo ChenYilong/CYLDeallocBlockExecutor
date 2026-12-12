@@ -16,7 +16,8 @@ Chinese first, English second in every pair; code is written once. Details are i
 2. [平台与文档 / Platforms and documents](#平台与文档--platforms-and-documents)
 3. [各平台基本用法 / Basic use per platform](#各平台基本用法--basic-use-per-platform)
 4. [应用场景：CYLTabBarController 换肤 / Scenario: skin switching in CYLTabBarController](#应用场景cyltabbarcontroller-换肤--scenario-skin-switching-in-cyltabbarcontroller)
-5. [运行 Demo / Run the demo](#运行-demo--run-the-demo)
+5. [给集成方的 Skill / Skill for integrators](#给集成方的-skill--skill-for-integrators)
+6. [运行 Demo / Run the demo](#运行-demo--run-the-demo)
 
 ## 与其他框架的区别 / Differences
 
