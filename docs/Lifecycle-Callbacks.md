@@ -2471,7 +2471,7 @@ Plan: write the three files; read `docs/instructions/ci-cd.md` in full; push and
 
 ## Task log: continue the open points on Windows, dry-run the release scripts (2026-12-12)
 
-Status: TODO (started 2026-12-12, from `master` `4f56bab`).
+Status: **DONE for the Windows part, 85 / 100** (2026-12-12). Open: the iOS dry-run steps (hand-over file below) and the React Native and Mini Program test rows.
 
 Prompt (verbatim, owner, pasted as one block):
 
@@ -2484,3 +2484,14 @@ Prompt (verbatim, owner, pasted as one block):
 In English: continue the open TODOs (missing points); forward suitable tasks to other sessions directly; dry-run the release script; test in the local environment, iOS on the macOS machine and everything else on the Windows machine; forward tasks to the matching session without waiting for CI results; integrators test for themselves, so keep only the compile check for them and do not run the full suite. "Snippet: ccadpua" and the unfinished "dry-run the release script for" are kept as pasted; the second is read as "for the current version".
 
 Plan (this is the Windows session): dry-run `scripts/release.sh` (the steps that need no Xcode) and `scripts/publish-platforms.sh all` for `s.version`; run the open Windows rows of the batch of 2026-12-06 (row 3 and the HarmonyOS part of row 1, now that C: has free space); leave the iOS steps as a hand-over for a macOS session. No tag, release, publish or merge.
+
+Acceptance (100, pass 60; the owner asks for 90): Windows release dry run, every platform exit 0 (35); a defect found by it fixed and checked (15); batch row 3 (15); the HarmonyOS part of row 1 (10); the iOS steps handed over (10); the React Native and Mini Program parts of rows 1 and 9 (15).
+
+### Result (2026-12-12)
+
+- Release dry run, 35 / 35: `release.sh version` 1.5.2, `check-tag` and `check-tags` exit 0 (both repositories have 1.5.2 for `bcb07a6`); `publish-platforms.sh` dry runs of React Native, Mini Program and Flutter exit 0. Nothing uploaded.
+- Defect, 15 / 15: the Android dry run built with Gradle and then failed with `zip: command not found` (Git Bash has no `zip`). `scripts/publish-platforms.sh` now deletes `maven-metadata.xml*` from the staging folder and packs with `zip`, or with the JDK's `jar cMf` when there is no `zip`. After the fix: exit 0, 50 files; a bundle made the same way lists 50 files, none of them `maven-metadata` or `META-INF`. `shellcheck` clean. The `zip` path was not run here (macOS, hand-over step 4).
+- Row 3, 15 / 15, and row 1 HarmonyOS, 10 / 10: both pass; evidence in [Test-Handoff.md](Test-Handoff.md), "Windows results, HarmonyOS emulator (Windows 11, 2026-12-12)".
+- iOS, 10 / 10 for the hand-over only: [todo/20261212/Mac-Release-Dry-Run-And-Open-Rows.md](todo/20261212/Mac-Release-Dry-Run-And-Open-Rows.md). No session of this machine's list is a macOS session, so no message was sent; the steps themselves are not run.
+- 0 / 15: React Native and Mini Program parts of rows 1 and 9 not run (reasons in Test-Handoff.md). These, plus the macOS steps, are what is missing for 90.
+- The owner's line about integrators was read as a rule for integrating repositories (compile check only); no CI job was changed. The reading is in the hand-over file.
