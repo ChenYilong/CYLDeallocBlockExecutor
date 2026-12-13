@@ -24,7 +24,7 @@ webview 里面的网页加载生命周期 ， html JS 生命周期， 应通过C
 - **The state machine is in the core**, with no Android type (`WebPageController`), as `LifecycleController` is; the binding only forwards values. That is what makes the JVM tests possible.
 - **Every `onPageStarted` is a new page.** A redirect that a web view reports as a second start gives a second page; merging the two would keep the first document's cleanups waiting when a load is interrupted by a real navigation. Recorded as a rule and tested.
 - **A reload is inferred:** a page that starts at the address the page before it shows (after history updates) has `isReload` true and leaves the page before with `reload`; `doUpdateVisitedHistory(isReload = true)` also sets it. A link to the same address therefore counts as a reload.
-- **A main-document failure with no open load starts a page first**, so every failure belongs to a page that started and the document before it is released. If the very next call is `onPageStarted` for the same address, that start is the same load and keeps this page (nothing fires, not a reload); any call in between (the error page's commit or finish) makes the start a new load.
+- **A main-document failure with no open load starts a page first**, so every failure belongs to a page that started and the document before it is released. If the very next call is `onPageStarted` for the same address, that start is the same load and keeps this page (nothing fires, not a reload); any other call in between (a commit, a finish, a history update, another failure) makes the start a new load, as does a start for another address.
 - **No script is injected and no JavaScript interface is added** by the library: the app's bridge calls `document.addCleanup`, `scope(name)` and `endScope(name)`.
 
 **New public API.** Core: `LifecycleEvent.webPageDidStart`, `.webPageDidCommit`, `.webPageDidFinish`, `.webPageDidFail`, `.webPageDidLeave`; `LifecycleInfo.webPage`; `WebPage` (`index`, `url`, `isReload`, `isStarted`, `isCommitted`, `isFinished`, `isFailed`, `error`, `isLeft`, `leaveReason`, `registry`, `document`, `scope(name)`, `endScope(name)`, `openScopeNames`, `WebPage.DOCUMENT`); `WebPageScope` (`page`, `name`, `registry`, `isEnded`, `cleanupCount`, `addCleanup`, `cancelCleanup`); `WebPageError`; `WebPageLeaveReason` (`navigation`, `reload`, `destroyed`); `WebPageController` (`registry`, `currentPage`, `isDestroyed`, `pageStarted`, `pageCommitted`, `pageFinished`, `pageFailed`, `historyUpdated`, `destroy`, `WebPageController.events`). Binding: `AndroidBinding.observeWebView(webView, owner = null)`, `WebViewPageBinding` (`pages`, `registry`, `currentPage`, `isDestroyed`, `onPageStarted`, `onPageCommitVisible`, `onPageFinished`, `onReceivedError` (two overloads), `doUpdateVisitedHistory`, `onDestroy`).
@@ -43,15 +43,15 @@ webview 里面的网页加载生命周期 ， html JS 生命周期， 应通过C
 
 The class can keep its names and delegate each to the line on the right, or the activity can use `AndroidBinding.observeWebView(webView)` directly; it also gets the events, the failure and finish rules and the named scopes, which it does not have today.
 
-Status: DONE (2026-12-12), pushed 2026-12-13 as draft pull request #80 (branch `feat/webview-support`); CI green on 43b886e (12 checks, SonarCloud passed). The local CI script `Tests/run-local-ci.sh` needs macOS: handed to a Mac session.
+Status: DONE (2026-12-12), pushed 2026-12-13 as draft pull request #80 (branch `feat/webview-support`); GitHub CI green on 43b886e (12 checks, SonarCloud passed); the Android, Node, Flutter and shellcheck jobs also pass on the head of the fixes; `Tests/run-local-ci.sh` (macOS) passed on 97d11b4 (comment on the pull request).
 
 | Item | Result |
 | :-- | :-- |
-| Build and tests | `./gradlew :core:test :binding:testDebugUnitTest --console=plain` (the command of the CI job `android`), Windows, Gradle wrapper 8.14.3, JDK 17: BUILD SUCCESSFUL. Re-run with --rerun-tasks on the head of the fix (2026-12-13): core 76 / 76 (21 in `WebPageControllerTest`), binding 18 / 18 (4 new, `WebViewPagesTest`, Robolectric 4.14.1, SDK 34 runtime) |
+| Build and tests | `./gradlew :core:test :binding:testDebugUnitTest --console=plain` (the command of the CI job `android`), Windows, Gradle wrapper 8.14.3, JDK 17: BUILD SUCCESSFUL. Re-run with --rerun-tasks on the head of the fix (2026-12-13): core 78 / 78 (23 in `WebPageControllerTest`), binding 18 / 18 (4 new, `WebViewPagesTest`, Robolectric 4.14.1, SDK 34 runtime) |
 | Event order | Tested on the JVM: start, commit, finish; `beforeSuper` then `afterSuper`; page blocks, then host blocks, then global observers (once) |
 | Exactly once | Tested on the JVM for a navigation, a reload and the destruction: a named-scope cleanup, a document cleanup and a page teardown block each run once, after `webPageDidLeave` and before the next `webPageDidStart`; a second `destroy()` and later callbacks do nothing |
 | Real WebView | Run on an Android emulator (API 37, system WebView, 2026-12-13) with a temporary probe screen, not committed: `loadDataWithBaseURL` loads, a reload, a main-frame failure (connection refused) and a load after it, then destroy. Order and once-per-page as documented; `onPageFinished` sometimes comes before `onPageCommitVisible` (data loads, back navigation, one network load). A second run on the head of the fix added: https loads, a redirect (one start, at the final address), `goBack` (a new page), a DNS failure (start, then the error; its finish and commit fire nothing), a data load after the failure. Not exercised: other error kinds, `pushState`, a failure that arrives before `onPageStarted` (it did not occur on this web view) |
-| Not run | The read of `WebResourceError`'s code and text on the JVM (the object cannot be created in a host test; the emulator run read it: code -1); `Tests/run-local-ci.sh`; the example app (unchanged) |
+| Not run | The read of `WebResourceError`'s code and text on the JVM (the object cannot be created in a host test; the emulator run read it: code -1); the example app (unchanged). `Tests/run-local-ci.sh` ran on macOS (comment on the pull request) |
 
 **Rubric (100 points, pass at 60).**
 
@@ -61,16 +61,16 @@ Status: DONE (2026-12-12), pushed 2026-12-13 as draft pull request #80 (branch `
 | One owner object per page; its blocks run exactly once on navigation, reload and destroy | 20 | 20 | the three tests named under "Exactly once" |
 | A `document` scope for the JavaScript side that ends when the page is left; named scopes | 10 | 10 | "namedScopesEndByHandOnceAndWithThePageBeforeTheDocumentScope", "cleanupsReplaceByKeyCancelAndCount" |
 | WebView binding that does not replace the app's client, with the forward methods | 15 | 13 | `WebViewPagesTest` (4 tests); 2 points off: the `WebResourceError` read is not exercised |
-| JVM unit tests for the event order and the once rule | 15 | 15 | 21 `WebPageControllerTest` tests (76 core tests in all), all passed |
+| JVM unit tests for the event order and the once rule | 15 | 15 | 23 `WebPageControllerTest` tests (78 core tests in all), all passed |
 | API comments in the repository's style; usage and parity documents; other platforms `TODO` | 10 | 10 | KDoc on every public member; `Usage-Android.md` (bilingual); `Cross-Platform-API.md` "Web page events"; `CHANGELOG.md` |
-| Additive: no rename, no behaviour change, earlier tests pass | 5 | 5 | 49 + 14 earlier tests pass unchanged |
-| Checked with a real WebView on a device or an emulator | 5 | 4 | emulator run of 2026-12-13 (see "Real WebView"); 1 point off: no network load, redirect or goBack |
-| Pushed, pull request, CI | 5 | 5 | PR 80, CI green at 43b886e (12 checks), Sonar passed |
+| Additive: no rename, no behaviour change, earlier tests pass | 5 | 5 | every earlier test passes unchanged (core 78 / 78 and binding 18 / 18 in all, with the new ones) |
+| Checked with a real WebView on a device or an emulator | 5 | 4 | emulator run of 2026-12-13 (see "Real WebView"); 1 point off: no `pushState`, no other error kinds, no failure before its start |
+| Pushed, pull request, CI | 5 | 5 | PR 80; CI green at 43b886e (12 checks), Sonar passed; the macOS jobs of the last head are queued on GitHub, `Tests/run-local-ci.sh` passed on a Mac |
 | **Total** | **100** | **88** | pass (60) |
 
 **TODO.**
 - Done 2026-12-13: pushed, draft pull request #80 opened. Open: the local CI run and its comment (a Mac session).
-- Done 2026-12-13 on an emulator: data loads, reload, failed main frame, load after it, destroy. Open: a network load, a redirect, `pushState`, back and forward.
+- Done 2026-12-13 on an emulator: data and network loads, reload, a redirect, `goBack`, a DNS failure, load after it, destroy. Open: `pushState`, other error kinds.
 - Port to iOS (`WKNavigationDelegate`; a Mac session), HarmonyOS (`Web` component), Flutter, React Native and the Mini Program (`web-view`), and recount the score (222 / 250 = 89 until then).
 - `onReceivedHttpError` and `onRenderProcessGone` are not mapped.
 - CYLWebViewController: pin the commit once it is pushed and reduce `CYLWebViewPageLifecycle` to the table above.

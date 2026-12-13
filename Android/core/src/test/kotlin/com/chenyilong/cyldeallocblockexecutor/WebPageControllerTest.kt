@@ -265,6 +265,43 @@ class WebPageControllerTest {
         assertEquals(WebPageLeaveReason.reload, inferred.leaveReason)
     }
 
+    @Test fun aCallBetweenTheFailureAndTheStartEndsTheChanceToAdoptTheInferredPage() {
+        // A history update, a sub-resource error and a start for another address each make the start a new load.
+        for (between in listOf<(WebPageController) -> Unit>(
+            { it.historyUpdated("https://down.example/", false) },
+            { it.pageFailed("https://down.example/img.png", -2, "image", false) },
+        )) {
+            val c = WebPageController()
+            c.pageStarted("https://a.example/")
+            c.pageFinished()
+            assertTrue(c.pageFailed("https://down.example/", -2, "host lookup"))
+            val inferred = c.currentPage
+            between(c)
+            val next = c.pageStarted("https://down.example/")!!
+            assertEquals(inferred.index + 1, next.index)
+            assertTrue(inferred.isLeft)
+        }
+        val c = WebPageController()
+        c.pageStarted("https://a.example/")
+        c.pageFinished()
+        c.pageFailed("https://down.example/", -2)
+        val inferred = c.currentPage
+        val other = c.pageStarted("https://other.example/")!!
+        assertEquals(inferred.index + 1, other.index)
+        assertEquals(WebPageLeaveReason.navigation, inferred.leaveReason)
+    }
+
+    @Test fun destroyInsideTheStartBlockOfAnInferredFailureDoesNotFailTheLeftPage() {
+        watchHost()
+        pages.pageStarted("https://a.example/")
+        pages.pageFinished()
+        pages.registry.addLifecycleCallback<Any>(LifecycleEvent.webPageDidStart) { _, _, _ -> pages.destroy() }
+        assertFalse(pages.pageFailed("https://down.example/", -2, "host lookup"))
+        assertTrue(pages.isDestroyed)
+        assertFalse(log.contains("webPageDidFail 2"))
+        assertEquals(listOf("webPageDidStart 1", "webPageDidFinish 1", "webPageDidLeave 1", "webPageDidStart 2", "webPageDidLeave 2"), log)
+    }
+
     @Test fun lifecycleInfoKeepsTheConstructorOfRelease150() {        // Release 1.5.0 built LifecycleInfo with these 15 parameters; a module compiled against it calls exactly this signature.
         val old = LifecycleInfo::class.java.getConstructor(
             LifecycleEvent::class.java, LifecycleTiming::class.java, Boolean::class.javaPrimitiveType, Size::class.java,
@@ -276,6 +313,7 @@ class WebPageControllerTest {
         assertNull(info.webPage)
         assertEquals(LifecycleEvent.webPageDidStart, info.event)
     }
+
     @Test fun aHistoryUpdateChangesTheAddressAndDoesNotEndThePage() {
         watchHost()
         val page = pages.pageStarted("https://a.example/start")!!
