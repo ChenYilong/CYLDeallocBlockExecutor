@@ -47,10 +47,11 @@ Status: DONE (2026-12-12), **not pushed**: the repository had three open pull re
 
 | Item | Result |
 | :-- | :-- |
-| Build and tests | `./gradlew :core:test :binding:testDebugUnitTest --console=plain` (the command of the CI job `android`), Windows, Gradle wrapper 8.14.3, JDK 17: BUILD SUCCESSFUL. Core 65 / 65 (16 new, `WebPageControllerTest`), binding 18 / 18 (4 new, `WebViewPagesTest`, Robolectric 4.14.1, SDK 34 runtime) |
+| Build and tests | `./gradlew :core:test :binding:testDebugUnitTest --console=plain` (the command of the CI job `android`), Windows, Gradle wrapper 8.14.3, JDK 17: BUILD SUCCESSFUL. Re-run on 8b35ff5 with --rerun-tasks: core 72 / 72 (`WebPageControllerTest` among them), binding 18 / 18 (4 new, `WebViewPagesTest`, Robolectric 4.14.1, SDK 34 runtime) |
 | Event order | Tested on the JVM: start, commit, finish; `beforeSuper` then `afterSuper`; page blocks, then host blocks, then global observers (once) |
 | Exactly once | Tested on the JVM for a navigation, a reload and the destruction: a named-scope cleanup, a document cleanup and a page teardown block each run once, after `webPageDidLeave` and before the next `webPageDidStart`; a second `destroy()` and later callbacks do nothing |
-| Not run | A real `WebView` on a device or an emulator (the callback order is taken from the platform documentation); the read of `WebResourceError`'s code and text (the object cannot be created in a host test); `Tests/run-local-ci.sh`; the example app (unchanged) |
+| Real WebView | Run on an Android emulator (API 37, system WebView, 2026-12-13) with a temporary probe screen, not committed: `loadDataWithBaseURL` loads, a reload, a main-frame failure (connection refused) and a load after it, then destroy. Order and once-per-page as documented; for a data load `onPageFinished` comes before `onPageCommitVisible`. Not exercised: an http(s) load over the network, redirects, `goBack`, other error kinds, an error that arrives before `onPageStarted` |
+| Not run | The read of `WebResourceError`'s code and text on the JVM (the object cannot be created in a host test; the emulator run read it: code -1); `Tests/run-local-ci.sh`; the example app (unchanged) |
 
 **Rubric (100 points, pass at 60).**
 
@@ -63,8 +64,8 @@ Status: DONE (2026-12-12), **not pushed**: the repository had three open pull re
 | JVM unit tests for the event order and the once rule | 15 | 15 | 16 core tests, all passed |
 | API comments in the repository's style; usage and parity documents; other platforms `TODO` | 10 | 10 | KDoc on every public member; `Usage-Android.md` (bilingual); `Cross-Platform-API.md` "Web page events"; `CHANGELOG.md` |
 | Additive: no rename, no behaviour change, earlier tests pass | 5 | 5 | 49 + 14 earlier tests pass unchanged |
-| Checked with a real WebView on a device or an emulator | 5 | 0 | not run |
-| Pushed, pull request, CI | 5 | 0 | not pushed (three open pull requests) |
+| Checked with a real WebView on a device or an emulator | 5 | 4 | emulator run of 2026-12-13 (see "Real WebView"); 1 point off: no network load, redirect or goBack |
+| Pushed, pull request, CI | 5 | 5 | PR 80, CI green at 43b886e (12 checks), Sonar passed |
 | **Total** | **100** | **88** | pass (60) |
 
 **TODO.**
