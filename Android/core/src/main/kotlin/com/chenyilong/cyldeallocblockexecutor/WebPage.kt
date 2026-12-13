@@ -112,6 +112,9 @@ class WebPage internal constructor(
     var error: WebPageError? = null
         internal set
 
+    /** True for a page that was started only to report a failure whose start was never reported; the real start of that load adopts it. */
+    internal var isInferred = false
+
     /** True from `webPageDidFail` on. */
     val isFailed: Boolean get() = error != null
 
@@ -188,7 +191,7 @@ class WebPage internal constructor(
  */
 class WebPageController @JvmOverloads constructor(host: Any? = null) {
     companion object {
-        /** The web page events, in the order a page goes through them. */
+        /** The web page events. A page goes through start, commit and finish, but a web view can report finish before commit (for example for loadDataWithBaseURL); a failed page fires neither commit nor finish. */
         @JvmField
         val events: Set<LifecycleEvent> = linkedSetOf(
             LifecycleEvent.webPageDidStart,
@@ -240,6 +243,11 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
     fun pageStarted(url: String? = null): WebPage? {
         if (isDestroyed) return null
         val before = currentPage
+        // The start of a load whose failure was reported first: it is the same load, so the page is kept (not a reload, not a second page).
+        if (before.isInferred && !before.isLeft && url == before.url) {
+            before.isInferred = false
+            return before
+        }
         val isReload = before.isStarted && url != null && url == before.url
         leave(before, if (isReload) WebPageLeaveReason.reload else WebPageLeaveReason.navigation)
         // A block of the leave may have destroyed the web view.
@@ -258,6 +266,7 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
      */
     fun pageCommitted(url: String? = null): Boolean {
         val page = currentPage
+        if (page.isFailed) page.isInferred = false // the error page shows: a later start is a new load
         if (isDestroyed || !page.isStarted || page.isCommitted || page.isFailed) return false
         page.isCommitted = true
         if (url != null) page.url = url
@@ -272,6 +281,7 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
     @Suppress("UNUSED_PARAMETER", "kotlin:S1172") // [url] mirrors the callback; the page keeps the address of its start, commit or history update.
     fun pageFinished(url: String? = null): Boolean {
         val page = currentPage
+        if (page.isFailed) page.isInferred = false // the error page is done: a later start is a new load
         if (isDestroyed || !page.isStarted || page.isFinished || page.isFailed) return false
         page.isFinished = true
         fire(page, LifecycleEvent.webPageDidFinish)
@@ -288,8 +298,10 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
     @JvmOverloads
     fun pageFailed(url: String? = null, errorCode: Int = 0, description: String? = null, isMainFrame: Boolean = true): Boolean {
         if (isDestroyed || !isMainFrame || currentPage.isFailed) return false
-        if (!currentPage.isStarted || currentPage.isFinished) pageStarted(url) ?: return false
+        var inferred = false
+        if (!currentPage.isStarted || currentPage.isFinished) { pageStarted(url) ?: return false; inferred = true }
         val page = currentPage
+        page.isInferred = inferred
         page.error = WebPageError(errorCode, description, url ?: page.url)
         fire(page, LifecycleEvent.webPageDidFail)
         return true

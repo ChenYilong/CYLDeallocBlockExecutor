@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Android: web page lifecycle. Core: `LifecycleEvent.webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail`, `webPageDidLeave` (appended), `LifecycleInfo.webPage`, `WebPage`, `WebPageScope`, `WebPageError`, `WebPageLeaveReason`, `WebPageController`. Binding: `AndroidBinding.observeWebView(webView, owner)`, `WebViewPageBinding`. Additive; the other platforms are `TODO` ([docs/Cross-Platform-API.md](docs/Cross-Platform-API.md), "Web page events").
+- Android: web page lifecycle. Core: `LifecycleEvent.webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail`, `webPageDidLeave` (appended), `LifecycleInfo.webPage`, `WebPage`, `WebPageScope`, `WebPageError`, `WebPageLeaveReason`, `WebPageController`. Binding: `AndroidBinding.observeWebView(webView, owner)`, `WebViewPageBinding`. Additive for source; modules that build or copy a `LifecycleInfo` and were compiled against 1.5.0 must be recompiled (the Java constructor of 1.5.0 is kept); the other platforms are `TODO` ([docs/Cross-Platform-API.md](docs/Cross-Platform-API.md), "Web page events").
 - Added on Android (core), Flutter, React Native, HarmonyOS and the Mini Program: `WeakObjectContainer` (one object held weakly in a box; no object once it was collected or torn down) and `LifecycleRegistry.setWeakObject` / `weakObject` / `isTornDown`. See [docs/Cross-Platform-API.md](docs/Cross-Platform-API.md), "Weak object container". iOS does not have it yet. No existing API changed.
 
 ## Package names (owner's order 2026-12-08, release after 1.5.1)

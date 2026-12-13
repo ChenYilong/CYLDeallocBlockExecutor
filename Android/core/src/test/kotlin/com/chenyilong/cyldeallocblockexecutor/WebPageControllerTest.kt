@@ -210,6 +210,41 @@ class WebPageControllerTest {
         assertTrue(other.currentPage.isFailed)
     }
 
+    @Test fun theStartOfALoadThatFailedFirstKeepsTheInferredPage() {
+        watchHost()
+        pages.pageStarted("https://a.example/")
+        pages.pageFinished()
+        // The failure arrives before the start: a page is inferred; the web view's own start for the same address follows.
+        assertTrue(pages.pageFailed("https://down.example/", -2, "host lookup"))
+        val inferred = pages.currentPage
+        val adopted = pages.pageStarted("https://down.example/")
+        assertSame(inferred, adopted)
+        assertSame(inferred, pages.currentPage)
+        assertFalse(inferred.isReload)
+        // The error page reports "finished": nothing fires after the failure.
+        assertFalse(pages.pageFinished("https://down.example/"))
+        assertEquals(
+            listOf("webPageDidStart 1", "webPageDidFinish 1", "webPageDidLeave 1", "webPageDidStart 2", "webPageDidFail 2"),
+            log,
+        )
+        // A retry of the same address after the error page is a new load: a second page, a reload.
+        val retry = pages.pageStarted("https://down.example/")!!
+        assertEquals(3, retry.index)
+        assertTrue(retry.isReload)
+    }
+
+    @Test fun lifecycleInfoKeepsTheConstructorOfRelease150() {
+        // Release 1.5.0 built LifecycleInfo with these 15 parameters; a module compiled against it calls exactly this signature.
+        val old = LifecycleInfo::class.java.getConstructor(
+            LifecycleEvent::class.java, LifecycleTiming::class.java, Boolean::class.javaPrimitiveType, Size::class.java,
+            java.lang.Boolean::class.java, java.lang.Float::class.java, Insets::class.java, java.lang.Boolean::class.java,
+            java.lang.Integer::class.java, Boolean::class.javaPrimitiveType, Any::class.java, java.lang.Boolean::class.java,
+            Any::class.java, String::class.java, Map::class.java,
+        )
+        val info = old.newInstance(LifecycleEvent.webPageDidStart, LifecycleTiming.afterSuper, false, null, null, null, null, null, null, false, null, null, null, null, null)
+        assertNull(info.webPage)
+        assertEquals(LifecycleEvent.webPageDidStart, info.event)
+    }
     @Test fun aHistoryUpdateChangesTheAddressAndDoesNotEndThePage() {
         watchHost()
         val page = pages.pageStarted("https://a.example/start")!!

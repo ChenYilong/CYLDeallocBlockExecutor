@@ -43,7 +43,7 @@ webview 里面的网页加载生命周期 ， html JS 生命周期， 应通过C
 
 The class can keep its names and delegate each to the line on the right, or the activity can use `AndroidBinding.observeWebView(webView)` directly; it also gets the events, the failure and finish rules and the named scopes, which it does not have today.
 
-Status: DONE (2026-12-12), **not pushed**: the repository had three open pull requests (#77, #78, #79) and its rule asks the owner before a fourth, so the commits stay on the branch `feat/webview-support` in the session's worktree. No pull request, no GitHub CI run, no local CI script run beyond the Android job's command.
+Status: DONE (2026-12-12), pushed 2026-12-13 as draft pull request #80 (branch `feat/webview-support`); CI green on 43b886e (12 checks, SonarCloud passed). The local CI script `Tests/run-local-ci.sh` needs macOS: handed to a Mac session.
 
 | Item | Result |
 | :-- | :-- |
@@ -61,7 +61,7 @@ Status: DONE (2026-12-12), **not pushed**: the repository had three open pull re
 | One owner object per page; its blocks run exactly once on navigation, reload and destroy | 20 | 20 | the three tests named under "Exactly once" |
 | A `document` scope for the JavaScript side that ends when the page is left; named scopes | 10 | 10 | "namedScopesEndByHandOnceAndWithThePageBeforeTheDocumentScope", "cleanupsReplaceByKeyCancelAndCount" |
 | WebView binding that does not replace the app's client, with the forward methods | 15 | 13 | `WebViewPagesTest` (4 tests); 2 points off: the `WebResourceError` read is not exercised |
-| JVM unit tests for the event order and the once rule | 15 | 15 | 16 core tests, all passed |
+| JVM unit tests for the event order and the once rule | 15 | 15 | 17 `WebPageControllerTest` tests (72 core tests in all), all passed |
 | API comments in the repository's style; usage and parity documents; other platforms `TODO` | 10 | 10 | KDoc on every public member; `Usage-Android.md` (bilingual); `Cross-Platform-API.md` "Web page events"; `CHANGELOG.md` |
 | Additive: no rename, no behaviour change, earlier tests pass | 5 | 5 | 49 + 14 earlier tests pass unchanged |
 | Checked with a real WebView on a device or an emulator | 5 | 4 | emulator run of 2026-12-13 (see "Real WebView"); 1 point off: no network load, redirect or goBack |
@@ -69,8 +69,8 @@ Status: DONE (2026-12-12), **not pushed**: the repository had three open pull re
 | **Total** | **100** | **88** | pass (60) |
 
 **TODO.**
-- Owner: allow a fourth open pull request, or merge one; then push `feat/webview-support` and open the draft pull request, with the local CI run and its comment (`ci-cd`).
-- Run the binding against a real `WebView` (emulator): a load, a redirect, a link to an unreachable host, a reload, `pushState`, back and forward; correct the rules if the observed order differs.
+- Done 2026-12-13: pushed, draft pull request #80 opened. Open: the local CI run and its comment (a Mac session).
+- Done 2026-12-13 on an emulator: data loads, reload, failed main frame, load after it, destroy. Open: a network load, a redirect, `pushState`, back and forward.
 - Port to iOS (`WKNavigationDelegate`; a Mac session), HarmonyOS (`Web` component), Flutter, React Native and the Mini Program (`web-view`), and recount the score (222 / 250 = 89 until then).
 - `onReceivedHttpError` and `onRenderProcessGone` are not mapped.
 - CYLWebViewController: pin the commit once it is pushed and reduce `CYLWebViewPageLifecycle` to the table above.
