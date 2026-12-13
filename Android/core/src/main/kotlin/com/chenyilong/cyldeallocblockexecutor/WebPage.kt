@@ -112,9 +112,6 @@ class WebPage internal constructor(
     var error: WebPageError? = null
         internal set
 
-    /** True for a page that was started only to report a failure whose start was never reported; the real start of that load adopts it. */
-    internal var isInferred = false
-
     /** True from `webPageDidFail` on. */
     val isFailed: Boolean get() = error != null
 
@@ -172,7 +169,7 @@ class WebPage internal constructor(
  * the JVM; `AndroidBinding.observeWebView` in the `binding` folder feeds it from the `WebViewClient` callbacks the app forwards.
  *
  * Events (each fires `beforeSuper` then `afterSuper` back to back, with `info.webPage`):
- * - `webPageDidStart`: [pageStarted]. Every call is a new page, also a second call for a redirect;
+ * - `webPageDidStart`: [pageStarted]. Every call is a new page, also a second call for a redirect. One exception: a start that comes right after a failure reported without a start, for the same address, is that same load and keeps the page that failure started (nothing fires, it is not a reload);
  * - `webPageDidCommit`: [pageCommitted], once per page;
  * - `webPageDidFinish`: [pageFinished], once per page and never after a failure (a web view reports "finished" for its error page too);
  * - `webPageDidFail`: [pageFailed] for the main document, once per page; a failure of a sub-resource (an image, a frame) is ignored;
@@ -209,6 +206,9 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
     var currentPage: WebPage = newPage(0, null, false)
         private set
 
+    /** The page that a failure reported without a start created: only the very next call, a start for the same address, may adopt it. */
+    private var adoptNext: WebPage? = null
+
     /** True after [destroy]: no page is shown and every later call is ignored. */
     var isDestroyed = false
         private set
@@ -238,16 +238,16 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
      * A page starts to load at [url] (`WebViewClient.onPageStarted`): the page before it is left (`webPageDidLeave`, its scopes
      * and teardown blocks), then [currentPage] is the new page and `webPageDidStart` fires. The reason of the leave is
      * [WebPageLeaveReason.reload] when [url] is the address the page before it showed, else [WebPageLeaveReason.navigation].
-     * Returns the new page, or null after [destroy].
+     * Returns the new page, or null after [destroy]. Exception: when the call right before this one was [pageFailed] for a failure that had no start\n     * (it started a page of its own) and [url] is that page's address, the load is the same: that page is returned, no page is left or started\n     * and nothing fires. Any other call in between (the error page's commit or finish) ends that chance, and the start is a new load.
      */
     fun pageStarted(url: String? = null): WebPage? {
         if (isDestroyed) return null
         val before = currentPage
-        // The start of a load whose failure was reported first: it is the same load, so the page is kept (not a reload, not a second page).
-        if (before.isInferred && !before.isLeft && url == before.url) {
-            before.isInferred = false
-            return before
-        }
+        // The start that comes right after a failure reported without a start, for the same address, is that same load: the page the failure
+        // started is kept (no second page, no reload). Any other call in between ends the chance (see [adoptNext]).
+        val adopt = adoptNext
+        adoptNext = null
+        if (adopt != null && adopt === before && !before.isLeft && url == before.url) return before
         val isReload = before.isStarted && url != null && url == before.url
         leave(before, if (isReload) WebPageLeaveReason.reload else WebPageLeaveReason.navigation)
         // A block of the leave may have destroyed the web view.
@@ -266,7 +266,7 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
      */
     fun pageCommitted(url: String? = null): Boolean {
         val page = currentPage
-        if (page.isFailed) page.isInferred = false // the error page shows: a later start is a new load
+        adoptNext = null
         if (isDestroyed || !page.isStarted || page.isCommitted || page.isFailed) return false
         page.isCommitted = true
         if (url != null) page.url = url
@@ -281,7 +281,7 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
     @Suppress("UNUSED_PARAMETER", "kotlin:S1172") // [url] mirrors the callback; the page keeps the address of its start, commit or history update.
     fun pageFinished(url: String? = null): Boolean {
         val page = currentPage
-        if (page.isFailed) page.isInferred = false // the error page is done: a later start is a new load
+        adoptNext = null
         if (isDestroyed || !page.isStarted || page.isFinished || page.isFailed) return false
         page.isFinished = true
         fire(page, LifecycleEvent.webPageDidFinish)
@@ -298,10 +298,11 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
     @JvmOverloads
     fun pageFailed(url: String? = null, errorCode: Int = 0, description: String? = null, isMainFrame: Boolean = true): Boolean {
         if (isDestroyed || !isMainFrame || currentPage.isFailed) return false
+        adoptNext = null
         var inferred = false
         if (!currentPage.isStarted || currentPage.isFinished) { pageStarted(url) ?: return false; inferred = true }
         val page = currentPage
-        page.isInferred = inferred
+        if (inferred) adoptNext = page
         page.error = WebPageError(errorCode, description, url ?: page.url)
         fire(page, LifecycleEvent.webPageDidFail)
         return true

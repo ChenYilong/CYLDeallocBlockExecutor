@@ -233,8 +233,39 @@ class WebPageControllerTest {
         assertTrue(retry.isReload)
     }
 
-    @Test fun lifecycleInfoKeepsTheConstructorOfRelease150() {
-        // Release 1.5.0 built LifecycleInfo with these 15 parameters; a module compiled against it calls exactly this signature.
+    @Test fun aLoadAfterTheErrorPageIsNotSwallowedByTheInferredPage() {
+        watchHost()
+        pages.pageStarted("https://a.example/")
+        pages.pageFinished()
+        // A late failure for the address that is shown: a page is inferred for it.
+        assertTrue(pages.pageFailed("https://a.example/", -2, "host lookup"))
+        val failed = pages.currentPage
+        assertEquals(2, failed.index)
+        // The error page shows and finishes; the user then reloads the same address: a new load, not the failed page.
+        assertFalse(pages.pageCommitted("https://a.example/"))
+        assertFalse(pages.pageFinished("https://a.example/"))
+        val reload = pages.pageStarted("https://a.example/")!!
+        assertEquals(3, reload.index)
+        assertTrue(reload.isReload)
+        assertTrue(pages.pageFinished("https://a.example/"))
+        assertTrue(log.contains("webPageDidLeave 2"))
+        assertTrue(log.contains("webPageDidStart 3"))
+        assertTrue(log.contains("webPageDidFinish 3"))
+    }
+
+    @Test fun aStartAfterTheErrorPageFinishedIsANewLoadNotTheInferredPage() {
+        watchHost()
+        pages.pageStarted("https://a.example/")
+        pages.pageFinished()
+        assertTrue(pages.pageFailed("https://down.example/", -2, "host lookup"))
+        val inferred = pages.currentPage
+        assertFalse(pages.pageFinished("https://down.example/")) // the error page's finish, before any start
+        val next = pages.pageStarted("https://down.example/")!!
+        assertEquals(inferred.index + 1, next.index)
+        assertEquals(WebPageLeaveReason.reload, inferred.leaveReason)
+    }
+
+    @Test fun lifecycleInfoKeepsTheConstructorOfRelease150() {        // Release 1.5.0 built LifecycleInfo with these 15 parameters; a module compiled against it calls exactly this signature.
         val old = LifecycleInfo::class.java.getConstructor(
             LifecycleEvent::class.java, LifecycleTiming::class.java, Boolean::class.javaPrimitiveType, Size::class.java,
             java.lang.Boolean::class.java, java.lang.Float::class.java, Insets::class.java, java.lang.Boolean::class.java,
