@@ -50,7 +50,7 @@ Status: DONE (2026-12-12), pushed 2026-12-13 as draft pull request #80 (branch `
 | Build and tests | `./gradlew :core:test :binding:testDebugUnitTest --console=plain` (the command of the CI job `android`), Windows, Gradle wrapper 8.14.3, JDK 17: BUILD SUCCESSFUL. Re-run with --rerun-tasks on the head of the fix (2026-12-13): core 78 / 78 (23 in `WebPageControllerTest`), binding 18 / 18 (4 new, `WebViewPagesTest`, Robolectric 4.14.1, SDK 34 runtime) |
 | Event order | Tested on the JVM: start, commit, finish; `beforeSuper` then `afterSuper`; page blocks, then host blocks, then global observers (once) |
 | Exactly once | Tested on the JVM for a navigation, a reload and the destruction: a named-scope cleanup, a document cleanup and a page teardown block each run once, after `webPageDidLeave` and before the next `webPageDidStart`; a second `destroy()` and later callbacks do nothing |
-| Real WebView | Run on an Android emulator (API 37, system WebView, 2026-12-13) with a temporary probe screen, not committed: `loadDataWithBaseURL` loads, a reload, a main-frame failure (connection refused) and a load after it, then destroy. Order and once-per-page as documented; `onPageFinished` sometimes comes before `onPageCommitVisible` (data loads, back navigation, one network load). A second run on the head of the fix added: https loads, a redirect (one start, at the final address), `goBack` (a new page), a DNS failure (start, then the error; its finish and commit fire nothing), a data load after the failure. Not exercised: other error kinds, `pushState`, a failure that arrives before `onPageStarted` (it did not occur on this web view) |
+| Real WebView | Run on an Android emulator (API 37, system WebView, 2026-12-13) with a temporary probe screen, not committed: `loadDataWithBaseURL` loads, a reload, a main-frame failure (connection refused) and a load after it, then destroy. Order and once-per-page as documented; `onPageFinished` sometimes comes before `onPageCommitVisible` (data loads, back navigation, one network load). A second run (code of 8079d9d, before the last small fixes) added: https loads, a redirect (one start, at the final address), `goBack` (a new page), a DNS failure (start, then the error; its finish and commit fire nothing), a data load after the failure. Not exercised: other error kinds, `pushState`, a failure that arrives before `onPageStarted` (it did not occur on this web view) |
 | Not run | The read of `WebResourceError`'s code and text on the JVM (the object cannot be created in a host test; the emulator run read it: code -1); the example app (unchanged). `Tests/run-local-ci.sh` ran on macOS (comment on the pull request) |
 
 **Rubric (100 points, pass at 60).**
@@ -65,11 +65,11 @@ Status: DONE (2026-12-12), pushed 2026-12-13 as draft pull request #80 (branch `
 | API comments in the repository's style; usage and parity documents; other platforms `TODO` | 10 | 10 | KDoc on every public member; `Usage-Android.md` (bilingual); `Cross-Platform-API.md` "Web page events"; `CHANGELOG.md` |
 | Additive: no rename, no behaviour change, earlier tests pass | 5 | 5 | every earlier test passes unchanged (core 78 / 78 and binding 18 / 18 in all, with the new ones) |
 | Checked with a real WebView on a device or an emulator | 5 | 4 | emulator run of 2026-12-13 (see "Real WebView"); 1 point off: no `pushState`, no other error kinds, no failure before its start |
-| Pushed, pull request, CI | 5 | 5 | PR 80; CI green at 43b886e (12 checks), Sonar passed; the macOS jobs of the last head are queued on GitHub, `Tests/run-local-ci.sh` passed on a Mac |
-| **Total** | **100** | **88** | pass (60) |
+| Pushed, pull request, CI | 5 | 4 | 1 point off while three macOS jobs of the last head are still queued on GitHub; PR 80; CI green at 43b886e (12 checks), Sonar passed; the macOS jobs of the last head are queued on GitHub, `Tests/run-local-ci.sh` passed on a Mac |
+| **Total** | **100** | **96** | pass (60); the author's own table, the independent reviews are in the pull request |
 
 **TODO.**
-- Done 2026-12-13: pushed, draft pull request #80 opened. Open: the local CI run and its comment (a Mac session).
+- Done 2026-12-13: pushed, draft pull request #80 opened. The local CI run passed on a Mac (comment on the pull request). Open: the last three macOS jobs on GitHub (queued).
 - Done 2026-12-13 on an emulator: data and network loads, reload, a redirect, `goBack`, a DNS failure, load after it, destroy. Open: `pushState`, other error kinds.
 - Port to iOS (`WKNavigationDelegate`; a Mac session), HarmonyOS (`Web` component), Flutter, React Native and the Mini Program (`web-view`), and recount the score (222 / 250 = 89 until then).
 - `onReceivedHttpError` and `onRenderProcessGone` are not mapped.
