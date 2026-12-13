@@ -154,8 +154,16 @@ publish_android() {
     :core:publishAllPublicationsToStagingRepository :binding:publishAllPublicationsToStagingRepository)
   local staging="$ROOT/Android/build/central-staging" bundle="$WORK/central-bundle.zip"
   # Without maven-metadata.xml: the Central Portal makes its own (the same as CYLTabBarController's scripts/publish-android.sh).
-  (cd "$staging" && zip -q -r "$bundle" . -x "*maven-metadata.xml*")
-  echo "bundle: $(unzip -Z1 "$bundle" | wc -l | tr -d ' ') files"
+  find "$staging" -type f -name 'maven-metadata.xml*' -delete
+  # Git Bash on Windows has no zip: the JDK that Gradle just used has jar (M: no manifest, so the same content).
+  if command -v zip > /dev/null 2>&1; then
+    (cd "$staging" && zip -q -r "$bundle" .)
+  elif [[ -n "${JAVA_HOME:-}" && -x "$JAVA_HOME/bin/jar" ]]; then
+    "$JAVA_HOME/bin/jar" cMf "$bundle" -C "$staging" .
+  else
+    echo "error: neither zip nor \$JAVA_HOME/bin/jar found: cannot make the Central bundle" >&2; exit 1
+  fi
+  echo "bundle: $(find "$staging" -type f | wc -l | tr -d ' ') files"
   $PUBLISH || { echo "dry run: nothing uploaded (unsigned bundle; Central refuses it without .asc files)"; return 0; }
   # https://central.sonatype.org/publish/publish-portal-api/: Bearer base64(username:password); USER_MANAGED keeps the deployment in the Portal until a person presses Publish.
   local auth deployment
