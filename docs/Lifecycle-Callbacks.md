@@ -4,7 +4,30 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
-### TODO: learn-codebase guide, skills in the Swift mirror, Claude plugin (2026-12-16, branch `docs/learn-codebase-skills-plugin`)
+### DONE (pending items below): first run of the new learn-codebase guide, integrator skill checked, README steps (2026-12-16, branch `docs/learn-codebase-run-2026-12-16`)
+
+Source branch: `master`. **Prompt (verbatim, owner):**
+
+~~~text
+Keep on master / main branch.  Keep on current branch. Follow the
+  instructions in the project documentation
+  (docs/learn-codebase/README.md) to run the learn-codebase command
+  on current branch. read code of current branch.. In accordance
+  with this documentation, generate the learning outputs in the
+  specified directory. Once generation is complete, update the
+  files relating to ‘skills’ in the image repository, update the
+  repository’s README, and provide detailed steps for integrators
+  on how to use the ‘skills’ to integrate this project; the more
+  detailed, the better.
+~~~
+
+**Interpretation (stated, the owner can correct it):** "the image repository" is read as the **Swift source mirror** `ChenYilong/CYLDeallocBlockExecutor-Swift` (the repository whose `README` and `.agents/skills` the guide of PR 82 manages), not the screenshot repository of the `assets` rule. Nothing is pushed to the mirror: the sync works by release tag, and tags and the mirror are owner items. So "update the skills files and the README in the mirror" is done by changing their **sources** here: `.agents/skills/`, `.claude-plugin/` and the template `scripts/swift-mirror-README.md`; they reach the mirror with the next release tag. "Current branch" is read as the branch carrying the guide (PR 82, merged while this ran), so the result is a new pull request on top of `master`.
+
+**Done:** weekly run (incremental, six agents, one per area; commit `9dc7539`); notes updated in place; `CHANGES.md` entry (what was re-read, what was not, what ran); the integration skill corrected and extended (verified facts only) and **moved** from `docs/skills/` to `.agents/skills/` so one copy feeds the plugin and the mirror; `README.md` section "Preferred way to integrate" rewritten with nine detailed steps; mirror front page template extended; guide: refresh the skill's version pins in each release pull request.
+
+**Pending (owner or later):** (1) the next release tag, which carries `.claude-plugin/` to the mirror (tags up to 1.5.2 have the skills but no plugin manifest); (2) install from the mirror and the `#<tag>` pin, not run; (3) the mirror's GitHub description; (4) fix `scripts/publish-platforms.sh`: the Mini Program npm file list omits `weak.js`; (5) `scripts/release.sh bump` does not update the skill's `from:` pins; (6) `instructions.md` still says the mirror holds sources only; (7) CI shellcheck does not cover `sync-swift-mirror.sh` and `publish-platforms.sh`; (8) the notes not re-read in this run (architecture, cross-platform, findings, API index, design history, evidence) describe older commits; (9) device checks of `didTouchOutside` and `appDidBecomeActiveOnScreen` on every platform; (10) the `docs/skills/...` curl line of installs made before this change stops working. **Rubric:** 100 = a second weekly run follows the guide with only the changed areas and the mirror shows the skills after a tag; 60 = this pull request merged.
+
+### DONE (merged as PR 82; open items in the entry above): learn-codebase guide, skills in the Swift mirror, Claude plugin (2026-12-16, branch `docs/learn-codebase-skills-plugin`)
 
 Source branch: `master`. **Prompt (verbatim, owner; the VALUES block was left as the template, so the values below were derived from the repository):**
 
