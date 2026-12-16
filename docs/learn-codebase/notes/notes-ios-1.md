@@ -1,19 +1,19 @@
-> **Not reviewed.** AI-generated notes on commit `505d187`; the maintainer has not checked them. Of the findings, only what is marked reproduced / `[probe]` was reproduced by running code; `[read]`, `[doc]` and `[unverified]` statements were not run.
+> **Not reviewed.** AI-generated notes on commit 9dc7539, read 2026-12-16; unverified unless marked reproduced.
 
 # iOS (reference implementation)
-Swift, iOS 15+, 1.4.0. CocoaPods (podspec), SwiftPM (Package.swift) and Carthage (shared scheme). Sources in `CYLDeallocBlockExecutor/`.
+Swift, iOS 15+, version 1.5.2 (podspec, `CYLDeallocBlockExecutor.podspec`; newest git tag 1.5.2) [read]. CocoaPods (podspec), SwiftPM (`Package.swift`, tools 5.9, Swift 5 language mode, iOS 15, no dependencies) and Carthage (shared scheme `CYLDeallocBlockExecutor-Framework` of `CYLDeallocBlockExecutor.xcodeproj`). There is **no `Cartfile` in the repository** (`git ls-files`): a consumer writes their own. Sources: 8 Swift files, 3,706 lines with the tests and the Example, in `CYLDeallocBlockExecutor/`. Changed since f935876: podspec version 1.4.0 to 1.5.2; `CYLDeallocExecutor`, `CYLLifecycle`, `CYLLifecycleCenter`, `CYLLifecycleLog`, `CYLLifecycleSources`, `NSObject+CYLDeallocBlockExecutor`. `CYLCallbackModel.swift` and `UIViewController+CYLLifecycleHooks.swift` are unchanged, so their line references below still hold [read].
 
 ## Files
 | File | Role |
 |---|---|
-| NSObject+CYLDeallocBlockExecutor.swift | Public dealloc API, 1.3.0 deprecated shims, legacy `cyl_executeAtDealloc` |
+| NSObject+CYLDeallocBlockExecutor.swift | Public dealloc API, 1.3.0 deprecated shims, legacy `cyl_executeAtDealloc`, and the Objective-C entry points with the 1.3.0 selectors (`:138-160`) |
 | CYLDeallocExecutor.swift | Object that runs a closure in `deinit` (used by the legacy API) |
 | CYLCallbackModel.swift | Per-object storage: dealloc blocks, lifecycle entries, keys, manual points, forwards |
 | CYLLifecycle.swift | Events, timings, info, public lifecycle / custom / forwarding API |
 | UIViewController+CYLLifecycleHooks.swift | Replaces UIViewController method implementations |
-| CYLLifecycleSources.swift | Window hooks, visibility, scroll observer, app-became-active |
+| CYLLifecycleSources.swift | Window hooks, visibility, scroll observer, app-became-active, touch-outside hook |
 | CYLLifecycleCenter.swift | Global observers, dealloc observers, isUserScrolling |
-| CYLLifecycleLog.swift | Debug log and well-known custom event names |
+| CYLLifecycleLog.swift | Debug log only. `CYLAnimationEvent` and `CYLBadgeEvent` were deleted in commit 5ae99f8, first released in 1.4.0 (`git tag --contains`) [read] |
 
 ## Storage and locking
 - `cylDeallocCallbackLock` (recursive, `CYLCallbackModel.swift:15`) guards model creation and identifier allocation (`:323-329`).
@@ -44,15 +44,23 @@ Swift, iOS 15+, 1.4.0. CocoaPods (podspec), SwiftPM (Package.swift) and Carthage
 - Dispatch: `cylSetManualLifecycleDispatch`, `cylPerformLifecycle`, `cylInvokeLifecycleCallbacks` (asserts in DEBUG when a view controller's point was not declared manual and no perform is running).
 - Custom and forwarding: `cylPostLifecycleEvent`, `cylForwardLifecycleEvents(_:to:)`.
 
+## New since f935876 (all read in code; the tests below cover them but were not run here)
+- **`didTouchOutside`** (`CYLLifecycle.swift:61, :90`; `info.touchedView`, `:156`). Views only: `eventAdded` adds a view to the weak `touchOwners` table and installs the hook (`CYLLifecycleSources.swift:49-53`). The hook wraps `UIWindow.sendEvent(_:)` (`:215-233`), calls the previous implementation first, then looks for the first `.began` touch; no gesture recognizer. A view hears a touch that began in **its own window** on a view that is neither itself nor a descendant; `touchedView` is nil when the touch hit no view (`dispatchTouchBegan`, `:238-244`). Finger touches only; a pointer or trackpad scroll is not a touch (doc comment, `CYLLifecycle.swift:59-60`). The hook is installed once and never removed (`touchHookInstalled`, `:207`). The unit test calls `dispatchTouchBegan` directly, because XCTest cannot create a `UITouch`, so the real `sendEvent` wrapper is [unverified].
+- **Scroll interruption.** A scroll view that leaves its window while dragged or decelerating used to get no `scrollDidEndScrolling`, so a global pause never got its resume. Now the `willMove(toWindow: nil)` wrapper calls `existingScrollObserver(of:)?.interrupted()` (`CYLLifecycleSources.swift:265-267, :538-549`); `scrolling` makes the end exactly once (`:442, :551-555`); `notifyDepth` / `interruptPending` defer the end when a block of the moment being delivered removed the scroll view (`:442-446, :566-574`). The scroll observer now installs the window hooks (`:328`). This corrects the older gotcha "released while decelerating, no end": the window-leave case is now covered; a scroll view released **without** leaving its window first is still [read] unchanged.
+- **Global observers cancelled during a dispatch** do not run in that dispatch: `isRegistered` is checked per entry (`CYLLifecycleCenter.swift:158-159, :169-172`), as on the ports.
+- **Objective-C API of 1.3.0 restored** (`NSObject+CYLDeallocBlockExecutor.swift`): `-cyl_willDeallocWithSelfCallback:` (nil block returns 0), `-cyl_executeAtDealloc:` (nil ignored), `-cyl_cancelDeallocCallbackWithIdentifier:`, `-cyl_cancelAllDeallocCallbacks`, `CYLDeallocExecutor -initWithBlock:` (accepts nil), and the constant `CYLDeallocCallbackIllegalIdentifier` as an enum case of `CYLDeallocCallbackLegacyConstant` (`:33-35`; Swift-obsoleted). **Reproduced:** `swiftc -typecheck` of the 8 files for the iOS Simulator SDK (arm64, iOS 15 target) emitted the generated header with exactly those selectors (header lines 371-398), and `Tests/LifecycleTests/CYLObjCCompatTests.m` compiled against it with `-Wall -Werror`, no diagnostics. Only the **dealloc** API has Objective-C names: the lifecycle API is Swift-only (the only `@objc` annotations are in `CYLDeallocExecutor.swift`, `CYLLifecycleSources.swift` (2, internal) and `NSObject+...swift` (6)) [read].
+- `CYLDeallocExecutorBlock` and `CYLDeallocSelfCallback` are **still public typealiases** (`CYLDeallocExecutor.swift:10`, `NSObject+CYLDeallocBlockExecutor.swift:17`), as is `CYLDeallocCallback` (`:21`) [read].
+- Doc comments no longer name CYLTabBarController or the badge events: custom events are `<owner>.<moment>`, whoever posts a name documents it.
+
 ## Gotchas
 - A block stored on an object that captures that object is a retain cycle: use the `owner` parameter.
 - Derived events fire at `afterSuper` only, `willMoveToWindow` included (it fires before the original method).
 - The sources are main-thread only.
-- If a scroll view is released while decelerating, the observer goes with it and no `scrollDidEndScrolling` is sent [read].
+- A scroll view released while decelerating **without leaving its window first** takes its observer with it and sends no `scrollDidEndScrolling` [read]; leaving the window now sends it (see above).
 - `refreshFlags` (`CYLLifecycleCenter.swift:39-43`) does not count `appDidBecomeActiveOnScreen` as a view event; that event has its own install path.
 
 ## Demos
-`Example/` and `CYLTabBarControllerTestDemo/` hold Swift demo apps.
+`Example/` (sources) is built by `.examples/CYLDeallocBlockExecutor-Example.xcodeproj` (a hidden folder so that Carthage does not resolve its packages; README line 93) [read]. That project refers to the library through the symlink `.example-packages/CYLDeallocBlockExecutor-Swift -> ..` and takes CYLTabBarController-Swift (`upToNextMajor` from 1.100.6) and CollectionViewClassifyMenu-Swift (from 1.0.1) through SwiftPM (`project.pbxproj:481-501`). `.examples/CYLTabBarControllerTestDemo/` is the second demo. See notes-examples-1.md.
 
 ## Tests
-`Tests/LifecycleTests/main.swift` (773 lines) is a plain simulator app that prints `RESULT: PASS`. Run it with `bash Tests/run-lifecycle-tests.sh <UDID>`, also with `CYL_TEST_CONFIGURATION=release`. The latest task-log entry records 89 / 89 in Debug and Release (2026-11-26) [doc]; Test-Handoff.md still says 85. Not run here.
+`Tests/LifecycleTests/main.swift` (874 lines, 87 `check()` call sites) plus `CYLObjCCompatTests.m` (9 Objective-C checks) form a plain simulator app that prints `RESULT: PASS`. Run: `bash Tests/run-lifecycle-tests.sh <UDID>`, also with `CYL_TEST_CONFIGURATION=release`; the script runs the app twice (second with `-exchangeFirst`). Details in notes-tests-1.md. **Not run here** (no simulator): the last recorded figure in the task log is older than these tests and is not repeated.
