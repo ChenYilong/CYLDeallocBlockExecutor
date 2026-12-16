@@ -25,12 +25,12 @@ the code before you rely on it. Links to this library's documents are absolute, 
 
 | You are | Use | Why |
 | :-- | :-- | :-- |
-| A library, or an app whose graph also contains CYLTabBarController or CYLSearchViewController | `https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git`, `from: "1.5.2"` (the newest tag on 2026-12-12; `from: "1.4.0"` also resolves, to the newest 1.x) | Owner's decision ([README](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/README.md), "SwiftPM", and [docs/Release.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/Release.md)): CYLTabBarController and CYLSearchViewController depend on this mirror (read in their `Package.swift`; CYLTableViewPlaceHolder and CollectionViewClassifyMenu reach it through CYLTabBarController-Swift). It holds `Package.swift`, the sources, `LICENSE` and, since the first release made after the skills were added, these skills (`.agents/skills/`) and the plugin manifests (`.claude-plugin/`) (about 70 KB for both); the sources alone were about 120 KB cold; the main repository is about 40 MB cold, measured 2026-12-02/03). Same files as the tag. One URL in the graph, or SwiftPM sees two packages. |
-| A stand-alone app | `https://github.com/ChenYilong/CYLDeallocBlockExecutor.git`, `from: "1.5.2"` | What the README gives; the mirror also works and is cheaper. |
+| A library, or an app whose graph also contains CYLTabBarController or CYLSearchViewController | `https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git`, `from: "1.5.3"` (the newest tag on 2026-12-12; `from: "1.4.0"` also resolves, to the newest 1.x) | Owner's decision ([README](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/README.md), "SwiftPM", and [docs/Release.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/Release.md)): CYLTabBarController and CYLSearchViewController depend on this mirror (read in their `Package.swift`; CYLTableViewPlaceHolder and CollectionViewClassifyMenu reach it through CYLTabBarController-Swift). It holds `Package.swift`, the sources, `LICENSE` and, since the first release made after the skills were added, these skills (`.agents/skills/`) and the plugin manifests (`.claude-plugin/`) (about 70 KB for both); the sources alone were about 120 KB cold; the main repository is about 40 MB cold, measured 2026-12-02/03). Same files as the tag. One URL in the graph, or SwiftPM sees two packages. |
+| A stand-alone app | `https://github.com/ChenYilong/CYLDeallocBlockExecutor.git`, `from: "1.5.3"` | What the README gives; the mirror also works and is cheaper. |
 
 ```swift
 // Package.swift (mirror)
-.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git", from: "1.5.2"),
+.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git", from: "1.5.3"),
 // target
 .product(name: "CYLDeallocBlockExecutor", package: "CYLDeallocBlockExecutor-Swift"),
 ```
@@ -41,7 +41,7 @@ With the main URL the package name in the product line is `CYLDeallocBlockExecut
 - Swift: `import CYLDeallocBlockExecutor`. Objective-C: `@import Foundation;` then `@import CYLDeallocBlockExecutor;`
   (the 1.3.0 **dealloc** selectors keep their names: `cyl_willDeallocWithSelfCallback:`, `cyl_executeAtDealloc:`, `cyl_cancelDeallocCallbackWithIdentifier:`, `cyl_cancelAllDeallocCallbacks`, `-[CYLDeallocExecutor initWithBlock:]` and the constant `CYLDeallocCallbackIllegalIdentifier`; the old headers are gone; the lifecycle API is Swift only).
 - **CocoaPods:** the trunk is read-only since 2026-12-02 and stays at 1.4.0 ([docs/Release.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/Release.md)). Take a later version by git tag:
-  `pod 'CYLDeallocBlockExecutor', :git => 'https://github.com/ChenYilong/CYLDeallocBlockExecutor.git', :tag => '1.5.2'`.
+  `pod 'CYLDeallocBlockExecutor', :git => 'https://github.com/ChenYilong/CYLDeallocBlockExecutor.git', :tag => '1.5.3'`.
   Reported in [docs/SPM-Support.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/SPM-Support.md) (2026-12-05 checks): `pod lib lint` passes for 1.5.2 and an Objective-C app with that `:tag`
   installs, builds and runs on iOS 17.5 (the dealloc block ran). The CollectionViewClassifyMenu Example Podfile uses an unversioned
   `pod`, which only works while the trunk lists a version; do not copy that.
