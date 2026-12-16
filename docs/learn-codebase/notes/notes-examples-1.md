@@ -30,4 +30,4 @@ See 06 and 07.
 - CYLTabBarControllerTestDemo: a login screen and a two-tab CYLTabBarController subclass, pulling CYLTabBarController by commit through CocoaPods (iOS 15). Its tracked code does not use this library (F13).
 
 ## iOS test app
-Tests/LifecycleTests/main.swift is one file with numbered sections and a check() helper; see 10-tests-catalog.md.
+Tests/LifecycleTests/main.swift is one file with numbered sections and a check() helper; see notes-tests-1.md.

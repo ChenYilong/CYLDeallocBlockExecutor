@@ -1,0 +1,19 @@
+{
+  "name": "cyldeallocblockexecutor",
+  "description": "Agent skills for integrating CYLDeallocBlockExecutor.",
+  "owner": {
+    "name": "ChenYilong",
+    "url": "https://github.com/ChenYilong"
+  },
+  "plugins": [
+    {
+      "name": "cyldeallocblockexecutor-skills",
+      "source": "./",
+      "description": "Agent skill for integrating CYLDeallocBlockExecutor.",
+      "author": {
+        "name": "ChenYilong",
+        "url": "https://github.com/ChenYilong"
+      }
+    }
+  ]
+}

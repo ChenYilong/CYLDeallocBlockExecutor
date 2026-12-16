@@ -15,6 +15,8 @@ Read this file before reading or writing files in this repository. It inherits t
 - `docs/instructions/ci-cd.md`: the full `ci-cd` rule, including the documents-only rule.
 - `.agents/skills/cyl-ci-wait/SKILL.md`: what to do while you wait for CI: run `Tests/run-local-ci.sh`, fix failures (the `ci-cd` tag of `AGENTS.md`).
 - `.agents/skills/cyl-git/SKILL.md`: read in full before any git operation; git pulls over HTTP/1.1 (the `git` tag of `AGENTS.md`).
+- `docs/learn-codebase/README.md`: how to run learn-codebase (one stable notes set, skills updated while reading, mirror and plugin).
+- `.agents/skills/cyl-dealloc-block-executor-integration/SKILL.md`: the integrator skill the Claude plugin (`.claude-plugin/`) exposes; every other skill in `.agents/skills/` is for maintainers.
 - `docs/Lifecycle-Callbacks.md`: the task log, the API design and the score.
 - `docs/instructions/memory.md`: the full `memory` rule (owner, 2026-12-09): read the memory tag files in full before any claude-mem operation, the default check `scripts/check-claude-mem.py`, and the fix record of the non-ASCII device name. Checklist: `.agents/skills/cyl-memory/SKILL.md`.
 
