@@ -2704,3 +2704,10 @@ Prompt (verbatim, owner): "学习 本项目如何应用在CYLTabBar cvcm cylplac
 Result: [docs/skills/cyl-dealloc-block-executor-integration/SKILL.md](skills/cyl-dealloc-block-executor-integration/SKILL.md) and the README section "Skill for integrators", on the branch `docs/integrator-skill` (from `master`, no pull request). Read, shallow and read only: CYLTabBarController `e11f6a0`, CollectionViewClassifyMenu `c8e913f`, CYLTableViewPlaceHolder `d153254`, CYLSearchViewController `1732df5`. CYLTabBarController and CYLSearchViewController call the library (keyed lifecycle blocks, screen events) and depend on the SwiftPM mirror; the other two reach it through CYLTabBarController-Swift. The URL rule in the skill is the one already on `master` (mirror when the graph holds CYLTabBarController or CYLSearchViewController).
 
 Follow-up (2026-12-12), prompt (verbatim, owner): "请确保skills文件已经生成 并加入readme，因为我花了5分钟，在readme中我没找到 用skills集成，将该章节尽可能往前放置，尽可能放在所有集成方式最前端。作为首选方式。尽可能2分钟内找到该章节。" Result: the README section moved from position 5 (after the per-platform use) to the first section, before the contents list and the differences table, with a one-line banner under the title, a two-line install command and the first entry in the contents list. The section reaches `master` only when the branch `docs/integrator-skill` is merged (owner).
+
+### DONE (2026-12-17): pending items 4 to 7 of PR 83, no owner action needed
+
+Prompt: "go" (start the to-do items of PR 83, merged as 607f796).
+
+- Done: `scripts/publish-platforms.sh` now puts `MiniProgram/weak.js` in the npm file list; `scripts/release.sh bump` also updates `from:` in `.agents/skills/*/SKILL.md` after the library URL or its mirror URL (tested in a temp copy with 9.9.9: README, two docs, the skill); `instructions.md` says the mirror also ships the skills; CI shellcheck covers `sync-swift-mirror.sh` and `publish-platforms.sh`.
+- Not done: the skill's inline pins on lines that do not follow the `url", from: "` form (the table rows) still need a manual edit at release time; tags, the first mirror sync and the mirror description stay with the owner.

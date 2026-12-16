@@ -191,7 +191,7 @@ T
 case "$PLATFORM" in
   android)       publish_android ;;
   react-native)  publish_npm ReactNative "$NPM_RN" src typings ;;
-  mini-program)  publish_npm MiniProgram "$NPM_MP" index.js center.js controller.js log.js registry.js types.js typings ;;
+  mini-program)  publish_npm MiniProgram "$NPM_MP" index.js center.js controller.js log.js registry.js types.js weak.js typings ;;
   flutter)       publish_flutter ;;
   harmonyos)     harmonyos ;;
   all)           failed=""
