@@ -37,7 +37,7 @@ Compiles library plus main.swift with swiftc into a temporary simulator app, the
 
 ## Machine-specific helpers
 - Android/scripts/gradle.sh, test-mirror.sh and HarmonyOS/scripts/build-har.sh assume macOS paths; the last two copy to APFS because the source volume is exFAT.
-- Windows Mini Program: see 07-miniprogram.md (proxy, cli.bat spawn, --trust-project).
+- Windows Mini Program: see notes-miniprogram-1.md (proxy, cli.bat spawn, --trust-project).
 
 ## Test handoff (docs/Test-Handoff.md) [doc]
 - Owner rule: write code statically, then test everything in one pass per platform; do not wait for CI.

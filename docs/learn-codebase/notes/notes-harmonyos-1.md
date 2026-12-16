@@ -37,4 +37,4 @@ No source: viewWillLayoutSubviews, viewLayoutMarginsDidChange.
 - The demo attaches the window only if `EntryAbility.win` (set asynchronously) is ready in `aboutToAppear` [read: Index.ets:35].
 
 ## Tests and build
-Node: `node --import ./test/register.mjs --test "test/*.test.ts"` (47 / 47 pass). HAR: `scripts/build-har.sh` (macOS and DevEco-Studio paths). See 15-examples-and-tests.md and 14-device-evidence-and-scores.md.
+Node: `node --import ./test/register.mjs --test "test/*.test.ts"` (47 / 47 pass). HAR: `scripts/build-har.sh` (macOS and DevEco-Studio paths). See notes-examples-1.md and notes-evidence-1.md.

@@ -5,7 +5,7 @@
 ## Registry (one per owner)
 - One identifier counter per owner, shared by lifecycle, custom and teardown blocks. iOS reserves `0` as the illegal identifier.
 - Blocks run in identifier order from a snapshot. A lifecycle or custom block cancelled during a run is skipped, and one added during a run waits for the next fire.
-- Teardown differs: once it has started, teardown blocks cannot be cancelled (docs/Usage-iOS.md:35; see F1 in 09-findings.md).
+- Teardown differs: once it has started, teardown blocks cannot be cancelled (docs/Usage-iOS.md:35; see F1 in notes-findings-1.md).
 - **Keys:** adding with a key replaces the earlier block under that key; the new block starts unfired.
   - iOS has two key spaces: lifecycle (custom events included) and dealloc (`CYLCallbackModel.swift:121-148`).
   - The other ports have three: lifecycle, custom, dealloc (`kindOf` / `Kind`).

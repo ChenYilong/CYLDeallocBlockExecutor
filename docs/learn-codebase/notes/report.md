@@ -15,23 +15,23 @@ Lifecycle and teardown ("dealloc") blocks for any object. iOS (Swift, 1.4.0, iOS
 ## Files
 | File | Contents |
 |---|---|
-| 01-architecture.md | Shared registry rules, delivery order, timings, events |
-| 02-ios.md | iOS (Swift) |
-| 03-android.md | Android: core and binding |
-| 04-flutter.md | Flutter |
-| 05-harmonyos.md | HarmonyOS |
-| 06-react-native.md | React Native |
-| 07-miniprogram.md | WeChat Mini Program |
-| 08-cross-platform-matrix.md | Event sources and behaviour differences |
-| 09-findings.md | F1 to F17: bugs, risks and doc drift, with evidence level; revised in pass two |
-| 10-tests-catalog.md | Test names with line numbers |
-| 11-build-ci-scripts.md | Build, CI, scripts, workarounds, test handoff |
-| 12-repo-rules.md | Working, commit and naming rules |
-| 13-design-history.md | Requests, designs v1 to v5, bugs found on real runs and their lessons |
-| 14-device-evidence-and-scores.md | What has run on devices, score history, tooling facts |
-| 15-examples-and-tests.md | Example apps, demos and test harnesses |
-| 16-config-and-project-files.md | Versions, project and manifest settings, leftovers |
-| api-index.md | Declarations in each library source file, with line numbers |
+| notes-architecture-1.md | Shared registry rules, delivery order, timings, events |
+| notes-ios-1.md | iOS (Swift) |
+| notes-android-1.md | Android: core and binding |
+| notes-flutter-1.md | Flutter |
+| notes-harmonyos-1.md | HarmonyOS |
+| notes-react-native-1.md | React Native |
+| notes-miniprogram-1.md | WeChat Mini Program |
+| notes-cross-platform-1.md | Event sources and behaviour differences |
+| notes-findings-1.md | F1 to F17: bugs, risks and doc drift, with evidence level; revised in pass two |
+| notes-tests-1.md | Test names with line numbers |
+| notes-build-ci-1.md | Build, CI, scripts, workarounds, test handoff |
+| notes-repo-rules-1.md | Working, commit and naming rules |
+| notes-design-history-1.md | Requests, designs v1 to v5, bugs found on real runs and their lessons |
+| notes-evidence-1.md | What has run on devices, score history, tooling facts |
+| notes-examples-1.md | Example apps, demos and test harnesses |
+| notes-config-1.md | Versions, project and manifest settings, leftovers |
+| notes-api-index-1.md | Declarations in each library source file, with line numbers |
 | file-inventory.tsv | The 133 source files with size and line count |
 | file-inventory-all.tsv | All 371 tracked files with read status |
 | probes/ | Two reproduction scripts and their output |

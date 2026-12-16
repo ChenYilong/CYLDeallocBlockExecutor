@@ -37,11 +37,11 @@
 ## Teardown
 `destroy()` (`LifecycleController.kt:154-162`): sets `destroyed`, flushes the pending did events, fires the move events, then `runDealloc()`. The binding then drops the controller.
 
-## Risks (details in 09-findings.md)
+## Risks (details in notes-findings-1.md)
 observeWindow and observeVisibility stack listeners; a pending appear survives stop(), so viewDidAppear can arrive after viewDidDisappear; a quick pause can still send didEnterScreen; because of the static registry map, blocks must use the owner parameter and not capture the owner.
 
 ## Build helpers
 `Android/scripts/gradle.sh` and `test-mirror.sh` are macOS-specific (Android Studio JBR; copy to an APFS folder because the source volume is exFAT).
 
 ## Tests and example
-See 15-examples-and-tests.md.
+See notes-examples-1.md.

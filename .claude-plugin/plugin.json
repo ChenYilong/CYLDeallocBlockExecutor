@@ -1,0 +1,12 @@
+{
+  "name": "cyldeallocblockexecutor-skills",
+  "version": "0.1.0",
+  "description": "Agent skill for integrating CYLDeallocBlockExecutor: dealloc blocks and lifecycle blocks on iOS and the other platforms.",
+  "author": {
+    "name": "ChenYilong",
+    "url": "https://github.com/ChenYilong"
+  },
+  "skills": [
+    "./.agents/skills/cyl-dealloc-block-executor-integration"
+  ]
+}

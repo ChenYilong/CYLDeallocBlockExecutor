@@ -30,4 +30,4 @@ Package `cyl_dealloc_block_executor` 1.4.0 (`publish_to: none`), Dart ≥ 3.4, F
 On Android, `didHaveMemoryPressure` can arrive more than once per trim [doc: Test-Handoff.md:87].
 
 ## Tests and example
-See 15-examples-and-tests.md.
+See notes-examples-1.md.

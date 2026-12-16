@@ -1,7 +1,7 @@
 #!/bin/bash
 # Usage: scripts/sync-swift-mirror.sh <tag>      e.g. scripts/sync-swift-mirror.sh 1.4.0
 #
-# Copies Package.swift, CYLDeallocBlockExecutor/ and LICENSE of a PUSHED tag of this repository into the source mirror
+# Copies Package.swift, CYLDeallocBlockExecutor/, LICENSE, .agents/skills/ and .claude-plugin/ (the last two only when the tag has them) of a PUSHED tag of this repository into the source mirror
 # ChenYilong/CYLDeallocBlockExecutor-Swift (docs/SPM-Support.md, row C1) and tags the mirror commit with the same tag. A project
 # that depends on the mirror clones well under 1 MB, not this whole repository with its pull-request refs. Never forces a push; the
 # tag must already be on origin, so the mirror never holds a release that the source does not. Everything in the mirror is replaced
@@ -38,7 +38,13 @@ fi
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/cyl-swift-mirror.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 mkdir "$WORK/archive" "$WORK/mirror"
-git archive "$SHA" Package.swift CYLDeallocBlockExecutor LICENSE | tar -x -C "$WORK/archive"
+# The agent skills and their Claude Code plugin manifests travel with the mirror (docs/learn-codebase/README.md, sections 7 and 8). The
+# script replaces everything in the mirror, so a file pushed there by hand would be deleted by the next sync. A tag that predates them has neither.
+PATHS=(Package.swift CYLDeallocBlockExecutor LICENSE)
+for extra in .agents/skills .claude-plugin; do
+  if git cat-file -e "$SHA:$extra" 2> /dev/null; then PATHS+=("$extra"); fi
+done
+git archive "$SHA" "${PATHS[@]}" | tar -x -C "$WORK/archive"
 
 if "${GIT[@]}" ls-remote --exit-code --heads "$MIRROR_URL" master > /dev/null 2>&1; then
   "${GIT[@]}" clone -q --branch master "$MIRROR_URL" "$WORK/mirror"
