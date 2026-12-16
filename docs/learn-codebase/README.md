@@ -10,7 +10,7 @@ This repository is **public**. Treat everything in `docs/learn-codebase/` as pub
 
 1. **Notes:** one stable set in `OUTPUT_DIR` (default `docs/learn-codebase/notes/`), updated in place (section 1).
 2. **Skills:** edited in `SKILLS_DIR` (default `.agents/skills/`) while the agents read (section 6).
-3. **The mirror:** the skills reach the Swift source mirror at the next release tag (section 7); its front page shows how to integrate with them.
+3. **The mirror:** the skills reach the Swift source mirror with each release tag, first with 1.5.3 (2026-12-17, section 7); its front page shows how to integrate with them.
 4. **The plugin:** integrators install the skills with `claude plugin` (section 8).
 
 ## Placeholders
