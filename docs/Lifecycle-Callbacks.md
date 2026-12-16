@@ -62,6 +62,8 @@ HARD RULES (each one caused a real problem in the original run)
   - Report faithfully: what was verified, what was not, what needs the owner.
 ~~~
 
+**Pull request:** #82 (opened 2026-12-16).
+
 **Values derived:** PROJECT = CYLDeallocBlockExecutor; OWNER = ChenYilong; MIRROR = ChenYilong/CYLDeallocBlockExecutor-Swift (exists, default branch `master`); SOURCE_BRANCH = `master`. The reference is PR #91 of the sister project (read: description, diff, comments).
 
 **Requirements:** guide with sections for preflight, one stable set of notes, request format, routine, skills while reading, mirror sync, plugin and a checklist; `scripts/sync-swift-mirror.sh` also archives `.agents/skills` and `.claude-plugin` when the tag has them; the mirror front page template gets "Integrate with the agent skills"; `.claude-plugin/plugin.json` and `marketplace.json`; integrator/maintainer split; this log; no push to the real mirror, no tag, no merge.
