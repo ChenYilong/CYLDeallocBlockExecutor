@@ -33,12 +33,18 @@ The skill in `.agents/skills/` of this tag tells your coding agent how to integr
    ```
 
    Restart the session. Other agents: copy `.agents/skills/cyl-dealloc-block-executor-integration` from the same tag into your project.
-2. **Add the package** with the Swift snippet above (`from:` set to this tag) and set the deployment target to iOS 15 or later (`Package.swift` needs Swift tools 5.9, Xcode 15 or later).
-3. **Ask the agent**, naming the skill (Claude Code shows it as `/cyldeallocblockexecutor-skills:cyl-dealloc-block-executor-integration`):
+2. **Check the install:** run `claude plugin list`; `cyldeallocblockexecutor-skills` must be listed. If `marketplace add` finds no manifest, the tag has no `.claude-plugin/` (tags up to 1.5.2 have none): use a newer tag, or copy `.agents/skills/cyl-dealloc-block-executor-integration` into your project's `.claude/skills/`.
+3. **Add the package** with the Swift snippet above (`from:` set to a tag of this mirror). In Xcode: File > Add Package Dependencies, paste this repository's URL, rule Up to Next Major, product `CYLDeallocBlockExecutor`. The app's deployment target must be iOS 15 or later (`Package.swift` needs Swift tools 5.9, Xcode 15 or later). Swift: `import CYLDeallocBlockExecutor`; Objective-C: `@import Foundation;` then `@import CYLDeallocBlockExecutor;`. Use only one of the two URLs in a dependency graph.
+4. **Ask the agent**, naming the skill (Claude Code shows it as `/cyldeallocblockexecutor-skills:cyl-dealloc-block-executor-integration`):
 
    | Task | Skill | Example request |
    | --- | --- | --- |
    | Replace `dealloc`, remove an observer when an object dies, run code on a lifecycle event without overriding it | `cyl-dealloc-block-executor-integration` | "Use cyl-dealloc-block-executor-integration: remove this observer when the object dies, with no `dealloc` override." |
-4. **Update:** when you move to a new tag of the library, move the skill with it: `claude plugin marketplace update cyldeallocblockexecutor`, then `claude plugin update cyldeallocblockexecutor-skills@cyldeallocblockexecutor`.
+
+   More requests to try: "Run this block on every `viewWillAppear` without overriding it, as a keyed block I can cancel." / "Hide the keyboard on a touch outside this search bar (`didTouchOutside`), and cancel it when the option is off." / "Add this library to my Flutter app (or Android, React Native, HarmonyOS, Mini Program) and run a block when the page leaves the screen."
+5. **Check the result** with the skill's self-check list: one copy of the library in the graph (`swift package show-dependencies`); a test that releases the object and sees the keyed dealloc block run once; a test that cancels the key and sees no run; 100 create-and-release cycles with no memory growth; `cylCancelLifecycleCallback(key:)` returns `true` when the feature is switched off. Do not claim real-device behavior.
+6. **Update:** when you move to a new tag of the library, move the skill with it: `claude plugin marketplace update cyldeallocblockexecutor`, then `claude plugin update cyldeallocblockexecutor-skills@cyldeallocblockexecutor`.
+
+Uninstall: `claude plugin uninstall cyldeallocblockexecutor-skills@cyldeallocblockexecutor`. Other platforms (Android, Flutter, React Native, HarmonyOS, Mini Program): section 3 of the skill has install, host wiring and known pitfalls. The `from:` versions written in the skill can be older than the newest tag; check the tags of this repository first.
 
 The skill is guidance for an agent, written from reading the source (`docs/learn-codebase/` in the source repository); check what an agent does against the source repository's README.

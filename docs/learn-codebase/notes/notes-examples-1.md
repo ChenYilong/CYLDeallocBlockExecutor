@@ -1,4 +1,6 @@
-> **Not reviewed.** AI-generated notes on commit `505d187`; the maintainer has not checked them. Of the findings, only what is marked reproduced / `[probe]` was reproduced by running code; `[read]`, `[doc]` and `[unverified]` statements were not run.
+> **Not reviewed.** AI-generated notes on commit 9dc7539, read 2026-12-16; unverified unless marked reproduced.
+
+(Only the iOS sections were re-read at 9dc7539; the Android, Flutter and HarmonyOS parts are as at 505d187.)
 
 # Example apps and test harnesses (read in full)
 
@@ -26,8 +28,12 @@
 See 06 and 07.
 
 ## iOS demos
-- Example: scene-based app. A UIView.themeMap extension pairs the theme observer with a keyed teardown block. ViewController uses viewWillAppear, a run-once .end layout block and a trait block, then registers 300,000 dealloc blocks on a temporary object as a stress demo. See F17.
-- CYLTabBarControllerTestDemo: a login screen and a two-tab CYLTabBarController subclass, pulling CYLTabBarController by commit through CocoaPods (iOS 15). Its tracked code does not use this library (F13).
+- **Example** (`Example/`, 7 Swift files), built by `.examples/CYLDeallocBlockExecutor-Example.xcodeproj`, which links the library through the symlink `.example-packages/CYLDeallocBlockExecutor-Swift -> ..` and CYLTabBarController-Swift (from 1.100.6) and CollectionViewClassifyMenu-Swift (from 1.0.1) through SwiftPM (`project.pbxproj:481-501`) [read]. Not built here.
+  - Since f935876 the root is a `CYLTabBarController` with two tabs (`CYLDemoTabBarFactory.swift`): **Home** (`CYLDemoMenuViewController`, 396 lines: tag-list menu of three sections, Lifecycle events, Dealloc blocks, Theme, with a Liquid Glass / flat switch) and **Log** (the old `ViewController`). `SceneDelegate` installs the tab bar controller; a launch picture and storyboard were added. Style: `CYLDemoStyle.usesLiquidGlass` starts true; the controller is rebuilt on the switch; adaptive two-color gradient with waves (`CYLDemoWaveBackdropView`) [read].
+  - The Example uses the library through **`import CYLDeallocBlockExecutor`** (added to `ViewController.swift` and `UIView+ThemeManager.swift`). `CYLDemoMenuViewController` itself names only the API in its subtitles (no `cyl*` call matched by grep) [read].
+  - `ViewController` (Log): the title is a `CYLDemoThemeSwatchView` capsule that the random-color demo repaints; the dealloc block now captures `aNumber` before dealloc and no longer reads the owner's property inside the block (the owner's ivars are torn down); `didReceiveMemoryWarning` calls super; it still registers 300,000 dealloc blocks on a temporary object as a stress demo; the theme observer is still removed by a keyed dealloc block. See F17.
+  - The comment at the top of `CYLDemoTabBarFactory.swift` says "consumed as a pod pin only", but the project takes it through SwiftPM: stale comment [read].
+- **CYLTabBarControllerTestDemo** (`.examples/CYLTabBarControllerTestDemo/`): a login screen and a two-tab CYLTabBarController subclass. Its tracked code does not use this library (F13); not re-read at 9dc7539 beyond the file list.
 
 ## iOS test app
-Tests/LifecycleTests/main.swift is one file with numbered sections and a check() helper; see notes-tests-1.md.
+`Tests/LifecycleTests/main.swift` (874 lines, 87 `check()` call sites) is one file with numbered sections and a `check()` helper, plus the Objective-C compat file `CYLObjCCompatTests.m` (9 checks). Three SwiftPM consumer packages and an Objective-C Xcode app are in `Tests/SPMConsumers/`. See notes-tests-1.md.
