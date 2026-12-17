@@ -41,7 +41,7 @@ Read AGENTS memory section, memory.md and the learn-codebase README before any m
 |---|---|---|
 | cyl-dealloc-block-executor-integration | integrator | yes |
 | cyl-naming, cyl-example-demo, cyl-resources, cyl-ci-wait, cyl-git, cyl-simulator-run, cyl-memory | maintainer | no |
-- .claude-plugin/plugin.json: plugin cyldeallocblockexecutor-skills 0.1.0, `skills` array with the one integration path. marketplace.json: marketplace cyldeallocblockexecutor, one plugin with source "./". `claude plugin validate .` passed with one advice line (no marketplace install line in the root README.md) [reproduced].
+- .claude-plugin/plugin.json: plugin cyldeallocblockexecutor-skills 0.1.0 (since 2026-12-17 `release.sh bump` sets it to the release version), `skills` array with the one integration path. marketplace.json: marketplace cyldeallocblockexecutor, one plugin with source "./". `claude plugin validate .` passed with one advice line (no marketplace install line in the root README.md) [reproduced].
 - The mirror copies all eight skills but the plugin lists one; the front page template (scripts/swift-mirror-README.md) tells integrators to add the marketplace with `ChenYilong/CYLDeallocBlockExecutor-Swift#<tag>` and install `cyldeallocblockexecutor-skills@cyldeallocblockexecutor`.
 
 ## Naming (instructions.md:31-61, skill cyl-naming)

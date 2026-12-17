@@ -5,7 +5,7 @@
 #   scripts/release.sh verify-spm <tag>     # cold consumers with `exact: <tag>`, main repository and mirror
 #   scripts/release.sh version              # print s.version
 #   scripts/release.sh check-tag <tag>      # exit 1 unless <tag> equals s.version and exists on origin
-#   scripts/release.sh bump <x.y.z>         # set s.version and the SPM `from:` versions in README.md, docs/*.md and the skills
+#   scripts/release.sh bump <x.y.z>         # set s.version, the SPM `from:` versions in README.md, docs/*.md and the skills, and the plugin version
 #   scripts/release.sh github-release <tag> # GitHub Release with generated notes (once per tag)
 #   RELEASE_REF=<tag> scripts/release.sh xcframework  # (RELEASE_REF defaults to HEAD) build build/CYLDeallocBlockExecutor.xcframework.zip (Carthage binary, optional)
 #   scripts/release.sh mirror <tag>         # sync the SwiftPM source mirror CYLDeallocBlockExecutor-Swift and tag it
@@ -72,6 +72,7 @@ bump_version() {
   fi
   echo "Podspec: s.version $version -> $new_version"
   update_spm
+  update_plugin_version
   echo "Commit this change, merge it, then tag the merged commit $new_version."
 }
 
@@ -100,6 +101,16 @@ update_spm() {
     fi
   done
   [ "$changed" = 1 ] || echo "SPM: every .package(url: \"$SPM_URL\", from: ...) already uses $version"
+}
+
+# The plugin version follows s.version: Claude Code caches a plugin by its version, so `claude plugin update` after a new
+# tag finds nothing to update while the version stays the same.
+update_plugin_version() {
+  manifest=".claude-plugin/plugin.json"
+  [ -f "$manifest" ] || return 0
+  release_version
+  sed "1,/\"version\"/s|\(\"version\"[[:space:]]*:[[:space:]]*\"\)[^\"]*\"|\1$version\"|" "$manifest" > "$manifest.tmp"
+  if cmp -s "$manifest" "$manifest.tmp"; then rm -f "$manifest.tmp"; else mv "$manifest.tmp" "$manifest"; echo "Plugin: $manifest now has version $version"; fi
 }
 
 build_xcframework() {
