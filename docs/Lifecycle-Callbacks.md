@@ -2711,3 +2711,12 @@ Prompt: "go" (start the to-do items of PR 83, merged as 607f796).
 
 - Done: `scripts/publish-platforms.sh` now puts `MiniProgram/weak.js` in the npm file list; `scripts/release.sh bump` also updates `from:` in `.agents/skills/*/SKILL.md` after the library URL or its mirror URL (tested in a temp copy with 9.9.9: README, two docs, the skill); `instructions.md` says the mirror also ships the skills; CI shellcheck covers `sync-swift-mirror.sh` and `publish-platforms.sh`.
 - Not done: the skill's inline pins on lines that do not follow the `url", from: "` form (the table rows) still need a manual edit at release time; tags, the first mirror sync and the mirror description stay with the owner.
+
+### DONE (2026-12-17): release 1.5.3 and the first mirror sync with the skills
+
+Prompt (owner): "upload skills to mirror repository", then "go fix": merge PR 84 after green CI, `release.sh bump 1.5.3`, create and push tag 1.5.3, run `bash scripts/release.sh mirror 1.5.3`.
+
+- Done: PR 84 (merge 7fa9dbe) and PR 85 (merge 761d4c9) merged after green CI (jobs that never got a macOS runner were re-run); tag 1.5.3 on 761d4c9 pushed; mirror tag 1.5.3 at b31af7e holds `.agents/skills` (8 skills), `.claude-plugin`, the sources and the rendered README. `claude plugin validate` on a fresh clone of the mirror tag: pass.
+- Not verified: `claude plugin marketplace add ...#1.5.3` and `plugin install` from the mirror (would change the owner's plugin settings); how the mirror front page renders; the Release workflow's own run on the tag.
+- Pending (owner): the mirror's GitHub description still says "Package.swift and library sources only"; podspec trunk push, if wanted.
+- Pending: notes not re-read (architecture, cross-platform, findings, API index, design history, evidence); device checks of didTouchOutside and appDidBecomeActiveOnScreen.
