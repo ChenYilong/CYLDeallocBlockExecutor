@@ -2732,10 +2732,16 @@ Prompt (owner): advisor scores all platform interfaces and plans the next steps,
 
 ## Task log: fix the CI error, merge the open pull requests, track the rest on one branch (2026-12-17)
 
-Status: **TODO**
+Status: **DONE** for what a Linux session can do; the rest is listed in PR 88
 
 Prompt (verbatim, owner): "修复ci error 。  Merge all open PRs into the master/main branch.after ci is green. fix merge conflict . For each open PR you merge, perform the following steps: Read the descriptions and comment sections of all PRs ready for merging; pay attention to comments that have been reviewed but not marked as resolved; identify any missing points; and move all pending tasks to the comment section of a new branch you create. In the PR description, ensure that this operation creates only a single branch to track the remaining tasks. Once all merges are complete, begin reading the description section of the newly created PR and start working on the to-do items."
 
 - CI error: on PR 87's head `e8e13ed` the job `SPM remote consumer (cold, by revision)` was cancelled with no step run, after 1 h 46 min without a macOS runner. That is a runner-only failure, so no code changed; the failed job was re-run and passed.
 - Merged: PR 87 (merge `0f6eb56`) after every check was green. It was the only open pull request; no merge conflict; no review threads.
 - Tracking: the branch `claude/happy-brahmagupta-xkotr0` is the only branch for the remaining tasks of PRs 86 and 87; its pull request lists them.
+- Done on the tracking branch (PR 88):
+  - SC2337 (shellcheck 0.12.0): `scripts/publish-platforms.sh` used `curl | grep -q` under `pipefail`. A SIGPIPE to `curl` after an early match could read an already published pub.dev version as missing (shown with `yes | grep -q`: status 141). It now uses a process substitution; `Tests/ci-changes.sh` uses a here-string. `Tests/run-local-ci.sh` now runs shellcheck on the same scripts as `ci.yml`.
+  - `scripts/release.sh bump` also updates the skill's table-cell pins and the CocoaPods `:tag =>` line (tested with 9.9.9 in a temp clone: every pin moved), and sets `.claude-plugin/plugin.json` `version` to the release version. Claude Code caches a plugin by version, so with 0.1.0 on every tag, `claude plugin update` found nothing new.
+  - Mirror tag 1.5.3 (`b31af7e`) checked: 8 skills, `.claude-plugin/`, the README reads correctly. `claude plugin marketplace add ChenYilong/CYLDeallocBlockExecutor-Swift#1.5.3` and `claude plugin install cyldeallocblockexecutor-skills@cyldeallocblockexecutor` succeeded in a throwaway `CLAUDE_CONFIG_DIR`; `plugin list` shows it; `plugin validate` passes. README row 2A updated.
+- Found: the Release workflow run on tag 1.5.3 (49930762975) was cancelled with no step run (no macOS runner within 37 min), so 1.5.3 has no GitHub Release or XCFramework. The run "Publish platforms" (49930763443) waits for approval of the environment `release`. Both are the owner's (releases and publishing).
+- Not done: the macOS and device items, and the web view runs. Messages to the macOS and Windows sessions were refused, because this cloud session may not reach sessions on the owner's computers.
