@@ -24,6 +24,11 @@ export declare const LifecycleEvent: {
     readonly scrollDidEndScrolling: 'scrollDidEndScrolling';
     readonly appDidBecomeActiveOnScreen: 'appDidBecomeActiveOnScreen';
     readonly didTouchOutside: 'didTouchOutside';
+    readonly webPageDidStart: 'webPageDidStart';
+    readonly webPageDidCommit: 'webPageDidCommit';
+    readonly webPageDidFinish: 'webPageDidFinish';
+    readonly webPageDidFail: 'webPageDidFail';
+    readonly webPageDidLeave: 'webPageDidLeave';
 };
 export type LifecycleEvent = (typeof LifecycleEvent)[keyof typeof LifecycleEvent];
 /**
@@ -49,6 +54,8 @@ export interface Insets {
 export interface LifecycleInfo {
     /** `didTouchOutside`: what the touch began on. */
     touchedView?: unknown;
+    /** Web page events: the page the event is about (its address, state, error and leave reason), a `WebPage`. */
+    webPage?: unknown;
     event: LifecycleEvent | null;
     timing: LifecycleTiming;
     /** Appearance events: the navigation transition is animated. */

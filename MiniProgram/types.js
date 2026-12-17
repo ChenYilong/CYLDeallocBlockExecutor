@@ -29,6 +29,12 @@ const LifecycleEvent = {
   // Screen-focus events (UNVERIFIED on a device, 2026-12-05).
   appDidBecomeActiveOnScreen: 'appDidBecomeActiveOnScreen',
   didTouchOutside: 'didTouchOutside',
+  // Web page events (2026-12-17; Android has them first, see `docs/Cross-Platform-API.md`, "Web page events").
+  webPageDidStart: 'webPageDidStart',
+  webPageDidCommit: 'webPageDidCommit',
+  webPageDidFinish: 'webPageDidFinish',
+  webPageDidFail: 'webPageDidFail',
+  webPageDidLeave: 'webPageDidLeave',
 }         ;
 
 /**
