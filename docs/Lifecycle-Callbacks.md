@@ -2729,3 +2729,13 @@ Prompt (owner): advisor scores all platform interfaces and plans the next steps,
 - Forwarded without waiting for CI: the Windows session (real Android WebView run, `flutter test` for the M1 / M2 route-appear tests, release dry runs for 1.5.3, HarmonyOS ArkWeb and Mini Program DevTools runs of this branch) and the macOS CYLTabBarController session (iOS dry-run steps, `didTouchOutside` and `appDidBecomeActiveOnScreen` device checks, `Tests/run-local-ci.sh`, optional WKWebView port), because the macOS session of this repository is archived.
 - Not done: no web view run on any of the four ports (host tests only); iOS web page cells (the unscored reference column); `Tests/run-local-ci.sh` (needs macOS); the "dry-run the release script for" line of the prompt was cut off and 1.5.3 is already released, so no version was invented.
 - Pending: the replies of the two forwarded sessions; the macOS jobs of GitHub CI.
+
+## Task log: fix the CI error, merge the open pull requests, track the rest on one branch (2026-12-17)
+
+Status: **TODO**
+
+Prompt (verbatim, owner): "修复ci error 。  Merge all open PRs into the master/main branch.after ci is green. fix merge conflict . For each open PR you merge, perform the following steps: Read the descriptions and comment sections of all PRs ready for merging; pay attention to comments that have been reviewed but not marked as resolved; identify any missing points; and move all pending tasks to the comment section of a new branch you create. In the PR description, ensure that this operation creates only a single branch to track the remaining tasks. Once all merges are complete, begin reading the description section of the newly created PR and start working on the to-do items."
+
+- CI error: on PR 87's head `e8e13ed` the job `SPM remote consumer (cold, by revision)` was cancelled with no step run, after 1 h 46 min without a macOS runner. That is a runner-only failure, so no code changed; the failed job was re-run and passed.
+- Merged: PR 87 (merge `0f6eb56`) after every check was green. It was the only open pull request; no merge conflict; no review threads.
+- Tracking: the branch `claude/happy-brahmagupta-xkotr0` is the only branch for the remaining tasks of PRs 86 and 87; its pull request lists them.
