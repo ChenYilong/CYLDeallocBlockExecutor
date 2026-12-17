@@ -31,7 +31,7 @@ class WebPageScope {
     this.page = page;
     /** `WEB_PAGE_DOCUMENT` for the document scope, else the name it was opened under. */
     this.name = name;
-    this.ended = false;
+    this.ended = false; // NOSONAR S7757: WeChat DevTools drops class fields
     this.registry = LifecycleRegistry.of(this);
   }
 
@@ -87,11 +87,11 @@ class WebPage {
     /** True when the page loads the address the page before it showed, or when the web view reported a reload. */
     this.isReload = isReload;
     /** True from `webPageDidStart` on. False only for the blank page before the first load. */
-    this.isStarted = false;
+    this.isStarted = false; // NOSONAR S7757: WeChat DevTools drops class fields
     /** True from `webPageDidCommit` on. */
-    this.isCommitted = false;
+    this.isCommitted = false; // NOSONAR S7757: WeChat DevTools drops class fields
     /** True from `webPageDidFinish` on. */
-    this.isFinished = false;
+    this.isFinished = false; // NOSONAR S7757: WeChat DevTools drops class fields
     /** Set from `webPageDidFail` on: `{ code, description, url }`. */
     this.error = undefined;
     /** Set when the page is left, before `webPageDidLeave` fires. */
