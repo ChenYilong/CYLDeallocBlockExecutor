@@ -75,8 +75,8 @@ bump_version() {
   echo "Commit this change, merge it, then tag the merged commit $new_version."
 }
 
-# `from: "x.y.z"` after this repository's URL or its mirror's URL (`<name>-Swift.git`) in README.md, docs/*.md and the
-# skills (.agents/skills/*/SKILL.md) follows s.version.
+# `from: "x.y.z"` (and a CocoaPods `:tag =>`) after this repository's URL or its mirror's URL (`<name>-Swift.git`) in
+# README.md, docs/*.md and the skills (.agents/skills/*/SKILL.md) follows s.version.
 update_spm() {
   release_version
   changed=0
@@ -85,7 +85,10 @@ update_spm() {
     cp "$file" "$file.tmp"
     for url in "$SPM_URL" "${SPM_URL%.git}-Swift.git"; do
       url_pattern=$(printf '%s' "$url" | sed 's/[.]/\\./g')
-      sed "s|\($url_pattern\", from: \"\)[^\"]*\"|\1$version\"|g" "$file.tmp" > "$file.tmp2"
+      # Three forms: `.package(url: "<url>", from: "x")`, a table cell `` `<url>`, `from: "x"` `` and `:git => '<url>', :tag => 'x'`.
+      sed -e "s|\($url_pattern\", from: \"\)[^\"]*\"|\1$version\"|g" \
+        -e "s|\($url_pattern\`, \`from: \"\)[^\"]*\"|\1$version\"|g" \
+        -e "s|\($url_pattern', :tag => '\)[^']*'|\1$version'|g" "$file.tmp" > "$file.tmp2"
       mv "$file.tmp2" "$file.tmp"
     done
     if cmp -s "$file" "$file.tmp"; then
