@@ -4,15 +4,15 @@
 
 # learn-codebase on macOS, 2026-11-29
 
-A second run, on top of the [Windows run](../learn-codebase-2026-11-29/README.md) of `505d187`. This folder holds only what is new: test runs, new findings and a re-check. For architecture, per-platform notes and the API index, read the Windows folder.
+A second run, on top of the [Windows run](report.md) of `505d187`. This folder holds only what is new: test runs, new findings and a re-check. For architecture, per-platform notes and the API index, read the Windows folder.
 
 **Start with:** 01 (new findings).
 
 | File | Contents |
 |---|---|
-| 01-new-findings.md | M1 to M3 (new, reproduced) and what was reproduced of older items |
-| 02-recheck-f1-f17.md | The older findings against `f935876` |
-| 03-unverified.md | Items that were not run |
+| notes-findings-2.md | M1 to M3 (new, reproduced) and what was reproduced of older items |
+| notes-recheck-1.md | The older findings against `f935876` |
+| notes-unverified-1.md | Items that were not run |
 | probes/ | The temporary probe code used for the reproductions |
 
 ## Source coverage

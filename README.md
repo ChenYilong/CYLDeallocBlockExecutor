@@ -16,18 +16,54 @@ Chinese first, English second in every pair; code is written once. Details are i
 
 | 中文 | English |
 |:--|:--|
-| **推荐先用这个。** Skill 文件 [docs/skills/cyl-dealloc-block-executor-integration/SKILL.md](docs/skills/cyl-dealloc-block-executor-integration/SKILL.md) 写给第三方（应用或库）：依赖哪个地址、一行代码代替 `dealloc`、带 key 的生命周期 block、屏幕事件、六个平台的安装与接入、已知的坑、集成后的自检清单。内容来自 CYLTabBarController、CollectionViewClassifyMenu、CYLTableViewPlaceHolder、CYLSearchViewController 的实际用法。 | **Use this first.** The Skill file [docs/skills/cyl-dealloc-block-executor-integration/SKILL.md](docs/skills/cyl-dealloc-block-executor-integration/SKILL.md) is written for third parties (an app or a library): which URL to depend on, one line instead of `dealloc`, keyed lifecycle blocks, screen events, install and host wiring for six platforms, known pitfalls, and a self-check after integrating. It comes from how CYLTabBarController, CollectionViewClassifyMenu, CYLTableViewPlaceHolder and CYLSearchViewController really use this library. |
-| 第 1 步（Claude Code）：在你的项目根目录运行下面两行，把 Skill 装进 `.claude/skills/`。其他 AI 助手：把文件放进它的 skills 或规则目录，或直接把链接发给它。 | Step 1 (Claude Code): run the two lines below in your project root to put the Skill into `.claude/skills/`. Other AI assistants: put the file into their skills or rules folder, or just send them the link. |
-| 第 2 步：对助手说“按 cyl-dealloc-block-executor-integration 这个 skill，把 CYLDeallocBlockExecutor 集成到我的项目”。助手会选地址和版本、写依赖、加 block，并按清单自检。 | Step 2: tell the assistant "integrate CYLDeallocBlockExecutor into my project with the cyl-dealloc-block-executor-integration skill". It picks the URL and version, writes the dependency, adds the blocks and runs the checklist. |
+| **推荐先用这个。** Skill 文件 [.agents/skills/cyl-dealloc-block-executor-integration/SKILL.md](.agents/skills/cyl-dealloc-block-executor-integration/SKILL.md) 写给第三方（应用或库）：依赖哪个地址、一行代码代替 `dealloc`、带 key 的生命周期 block、屏幕事件、六个平台的安装与接入、已知的坑、集成后的自检清单。内容来自 CYLTabBarController、CollectionViewClassifyMenu、CYLTableViewPlaceHolder、CYLSearchViewController 的实际用法，并在 2026-12-16 对照 `9dc7539` 的代码重新核对（读代码，没有真机）。 | **Use this first.** The Skill file [.agents/skills/cyl-dealloc-block-executor-integration/SKILL.md](.agents/skills/cyl-dealloc-block-executor-integration/SKILL.md) is written for third parties (an app or a library): which URL to depend on, one line instead of `dealloc`, keyed lifecycle blocks, screen events, install and host wiring for six platforms, known pitfalls and a self-check list. It comes from how CYLTabBarController, CollectionViewClassifyMenu, CYLTableViewPlaceHolder and CYLSearchViewController use the library, and was checked again on 2026-12-16 against the code of `9dc7539` (code read, no device). |
+
+### 详细步骤 / Detailed steps
+
+| 步骤 | 中文 | English |
+|:--|:--|:--|
+| 0 | 准备：iOS 15 或更高；Xcode 15 或更高（`Package.swift` 用 Swift tools 5.9）；一个能读 skill 的 AI 助手（下面以 Claude Code 为例）。 | Prepare: iOS 15 or later; Xcode 15 or later (`Package.swift` uses Swift tools 5.9); an AI assistant that reads skills (Claude Code below). |
+| 1 | 选依赖地址，**一个依赖图里只能出现一个**：普通 App 用本仓库或镜像都可以；依赖图里已有 CYLTabBarController 或 CYLSearchViewController 时用源码镜像 `CYLDeallocBlockExecutor-Swift`（它们依赖镜像，两个地址同时出现会有重复 target）。 | Choose the dependency URL; **one graph may name only one**: a stand-alone app can use this repository or the mirror; if the graph already has CYLTabBarController or CYLSearchViewController, use the source mirror `CYLDeallocBlockExecutor-Swift` (they depend on it; both URLs together give duplicate targets). |
+| 2A | 安装 skill，方式 A（插件，推荐；需要含 `.claude-plugin/` 的 tag）：在 Claude Code 里先添加镜像仓库再安装，然后用 `claude plugin list` 确认；skill 的名字是 `/cyldeallocblockexecutor-skills:cyl-dealloc-block-executor-integration`。**注意：** 截至 2026-12-16 最新的 tag 1.5.2 带有 skills 目录但没有 `.claude-plugin/`，所以请等下一个 tag，或先用方式 B。插件安装和 `#<tag>` 写法还没有在真实镜像上跑过。 | Install the skill, route A (plugin, recommended; needs a tag that contains `.claude-plugin/`): in Claude Code add the mirror, install, then confirm with `claude plugin list`; the skill is named `/cyldeallocblockexecutor-skills:cyl-dealloc-block-executor-integration`. **Note:** on 2026-12-16 the newest tag, 1.5.2, has the skills folder but no `.claude-plugin/`, so wait for the next tag or use route B. The plugin install and the `#<tag>` form have not been run against the real mirror yet. |
+| 2B | 方式 B（把文件放进项目，任何 tag 都可以）：在你项目根目录运行下面的 `mkdir` 和 `curl`，skill 会放进 `.claude/skills/`。其他 AI 助手：把 `.agents/skills/cyl-dealloc-block-executor-integration` 文件夹复制到它的 skills 或规则目录，或把文件链接发给它。 | Route B (put the file in your project; works with any tag): run the `mkdir` and `curl` below in your project root; the skill lands in `.claude/skills/`. Other AI assistants: copy the folder `.agents/skills/cyl-dealloc-block-executor-integration` into their skills or rules folder, or send them the file link. |
+| 3 | 加依赖（让助手做，或自己做）：Xcode 里 File > Add Package Dependencies，粘贴所选地址，版本选 Up to Next Major，产品选 `CYLDeallocBlockExecutor`；或写进 `Package.swift`（见下面代码）。Swift 用 `import CYLDeallocBlockExecutor`，Objective-C 用 `@import Foundation;` 再 `@import CYLDeallocBlockExecutor;`。 | Add the dependency (let the assistant do it, or do it yourself): in Xcode, File > Add Package Dependencies, paste the chosen URL, rule Up to Next Major, product `CYLDeallocBlockExecutor`; or write it in `Package.swift` (code below). Swift: `import CYLDeallocBlockExecutor`; Objective-C: `@import Foundation;` then `@import CYLDeallocBlockExecutor;`. |
+| 4 | 对助手下指令，点名 skill。例子见下面。助手会选地址和版本、写依赖、给每个功能加带 key 的 block、按清单自检。 | Give the assistant a task and name the skill. Examples below. It picks the URL and version, writes the dependency, adds a keyed block per feature and runs the checklist. |
+| 5 | 自检（skill 第 4 节）：依赖图里只有一份库（`swift package show-dependencies`）；写一个测试，创建对象、加带 key 的销毁 block、释放对象，block 恰好执行一次；再写一个取消 key 的测试，没有执行；循环创建释放 100 次，内存不增长；功能关闭时 `cylCancelLifecycleCallback(key:)` 返回 `true`。不要声称真机行为。 | Self-check (skill section 4): one copy of the library in the graph (`swift package show-dependencies`); a test that creates the object, adds a keyed dealloc block, releases the object and sees the block run once; a test that cancels the key and sees no run; create and release 100 times with no memory growth; `cylCancelLifecycleCallback(key:)` returns `true` when the feature is switched off. Do not claim real-device behavior. |
+| 6 | 其他平台：同一个 skill 的第 3 节有 Android、Flutter、React Native、HarmonyOS、小程序的安装与宿主接线，以及已知的坑（例如小程序 npm 包可能缺 `weak.js`，请先复制 `MiniProgram/`）。 | Other platforms: section 3 of the same skill has install and host wiring for Android, Flutter, React Native, HarmonyOS and the Mini Program, with the known pitfalls (for example the Mini Program npm package may lack `weak.js`; copy `MiniProgram/` first). |
+| 7 | 更新与卸载：升级库的 tag 时 skill 也跟着升（`claude plugin marketplace update cyldeallocblockexecutor`，再 `claude plugin update cyldeallocblockexecutor-skills@cyldeallocblockexecutor`）；卸载用 `claude plugin uninstall cyldeallocblockexecutor-skills@cyldeallocblockexecutor`；方式 B 重新运行 `curl` 即可。 | Update and uninstall: when the library moves to a new tag, move the skill with it (`claude plugin marketplace update cyldeallocblockexecutor`, then `claude plugin update cyldeallocblockexecutor-skills@cyldeallocblockexecutor`); uninstall with `claude plugin uninstall cyldeallocblockexecutor-skills@cyldeallocblockexecutor`; for route B run the `curl` again. |
+| 8 | 出问题：`marketplace add` 找不到清单，说明所选 tag 没有 `.claude-plugin/`，换更新的 tag 或用方式 B；SwiftPM 报重复 target，说明两个地址同时出现；skill 里写死的 `from:` 版本可能已过期，先看最新 tag。 | Troubleshooting: `marketplace add` finds no manifest: the chosen tag has no `.claude-plugin/`; use a newer tag or route B. SwiftPM reports duplicate targets: both URLs are in the graph. The `from:` versions written in the skill can be out of date; check the newest tag first. |
 
 ```bash
+# Route A: plugin from the source mirror (use a tag that has .claude-plugin/)
+claude plugin marketplace add ChenYilong/CYLDeallocBlockExecutor-Swift#<tag>
+claude plugin install cyldeallocblockexecutor-skills@cyldeallocblockexecutor
+claude plugin list
+
+# Route B: the skill file in your project (any tag; replace master with a tag to pin)
 mkdir -p .claude/skills/cyl-dealloc-block-executor-integration
-curl -fsSL https://raw.githubusercontent.com/ChenYilong/CYLDeallocBlockExecutor/master/docs/skills/cyl-dealloc-block-executor-integration/SKILL.md \
+curl -fsSL https://raw.githubusercontent.com/ChenYilong/CYLDeallocBlockExecutor/master/.agents/skills/cyl-dealloc-block-executor-integration/SKILL.md \
   -o .claude/skills/cyl-dealloc-block-executor-integration/SKILL.md
 ```
 
-不用 AI 助手也可以直接读 [docs/skills/cyl-dealloc-block-executor-integration/SKILL.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/skills/cyl-dealloc-block-executor-integration/SKILL.md)，或看下面的“各平台基本用法”。
-Without an AI assistant, read the [Skill file](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/skills/cyl-dealloc-block-executor-integration/SKILL.md) yourself, or see "Basic use per platform" below.
+```swift
+// Package.swift (stand-alone app, this repository)
+.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.5.3"),
+.product(name: "CYLDeallocBlockExecutor", package: "CYLDeallocBlockExecutor"),
+// or, with CYLTabBarController or CYLSearchViewController in the graph (the mirror)
+.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git", from: "1.5.3"),
+.product(name: "CYLDeallocBlockExecutor", package: "CYLDeallocBlockExecutor-Swift"),
+```
+
+示例指令 / Example requests:
+
+- "Use cyl-dealloc-block-executor-integration: remove this view's KVO observer when it is deallocated, with no `dealloc` override."
+- "Use cyl-dealloc-block-executor-integration: run this code on every `viewWillAppear` of my view controller without overriding it, as a keyed block I can cancel."
+- "Use cyl-dealloc-block-executor-integration: my search bar must hide the keyboard on a touch outside (`didTouchOutside`); add it as a keyed block and cancel it when the option is off."
+- "Use cyl-dealloc-block-executor-integration: add this library to my Flutter app and run a block when the page leaves the screen."
+- "Check my integration with the self-check list of cyl-dealloc-block-executor-integration."
+
+不用 AI 助手也可以直接读 [Skill 文件](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/.agents/skills/cyl-dealloc-block-executor-integration/SKILL.md)，或看下面的“各平台基本用法”。
+Without an AI assistant, read the [Skill file](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/.agents/skills/cyl-dealloc-block-executor-integration/SKILL.md) yourself, or see "Basic use per platform" below.
 
 ## 导航 / Contents
 
@@ -79,7 +115,7 @@ Swift Package Manager (the core, `iOS 15+`; also for another package's `Package.
 ```swift
 // Package.swift
 dependencies: [
-    .package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.5.2"),
+    .package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.5.3"),
 ],
 targets: [
     .target(name: "YourTarget", dependencies: [
@@ -88,7 +124,7 @@ targets: [
 ]
 ```
 
-If your package graph also contains CYLTabBarController or CYLSearchViewController, use the source mirror instead: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git", from: "1.5.2")`, with `package: "CYLDeallocBlockExecutor-Swift"` in the product. Both of them depend on the mirror (CYLTabBarController 1.101.1 and CYLSearchViewController `master`, checked 2026-12-09). One graph must name only one of the two URLs: both URLs together give duplicate targets. The mirror has the same files and tags and downloads about 120 KB instead of about 40 MB.
+If your package graph also contains CYLTabBarController or CYLSearchViewController, use the source mirror instead: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git", from: "1.5.3")`, with `package: "CYLDeallocBlockExecutor-Swift"` in the product. Both of them depend on the mirror (CYLTabBarController 1.101.1 and CYLSearchViewController `master`, checked 2026-12-09). One graph must name only one of the two URLs: both URLs together give duplicate targets. The mirror has the same files and tags and downloads about 120 KB instead of about 40 MB.
 
 Example app: open `.examples/CYLDeallocBlockExecutor-Example.xcodeproj` (a hidden folder, so that Carthage does not resolve its packages; in Finder press ⇧⌘. or run `open .examples/CYLDeallocBlockExecutor-Example.xcodeproj`) and run the scheme `CYLDeallocBlockExecutor-Example`.
 

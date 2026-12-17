@@ -1,7 +1,7 @@
-> **Not reviewed.** AI-generated notes on commit `505d187`; the maintainer has not checked them. Of the findings, only what is marked reproduced / `[probe]` was reproduced by running code; `[read]`, `[doc]` and `[unverified]` statements were not run.
+> **Not reviewed.** AI-generated notes on commit 9dc7539, read 2026-12-16; unverified unless marked reproduced.
 
 # WeChat Mini Program
-Plain CommonJS in `MiniProgram/` (registry, center, controller, log, types, index) with hand-kept `typings/*.d.ts`.
+Plain CommonJS in `MiniProgram/` (registry, center, controller, log, types, weak, index) with hand-kept `typings/*.d.ts`.
 
 ## DevTools constraints (enforced by test/syntax.test.js)
 - DevTools' es6 compile **silently drops a module** containing `?.(`, logical assignment, private fields or class fields; the guard also bans `??`, `?.` and `catch {`. Static fields are assigned after the class.
@@ -38,4 +38,15 @@ Wraps **Page** options: onLoad, onShow, onReady, onHide, onUnload, onResize, onP
 - The demo never calls wx.offThemeChange / offMemoryWarning, and its global observer closes over the page (demo only) [read].
 
 ## Tests
-`node --test "test/*.test.js"`: 65 / 65 pass, headless.
+`node --test "test/*.test.js"`: 78 / 78 pass, headless (reproduced 2026-12-16 on commit 9dc7539; includes syntax.test.js).
+
+## Changes since f935876 (commit 9dc7539)
+- **weak.js (reproduced by tests):** `WeakObjectContainer` (target, isAlive, refersTo), `cylWeakRef` (WeakRef or a strong holder when WeakRef is missing), `markTornDown(owner)` (weak.js:53). After the owner's `runDealloc` (onUnload) the box sets `gone`, drops the reference and returns undefined from then on; this also frees the strong reference on engines without WeakRef (weak.js:29-40). There is no `markAlive` here (the HarmonyOS port has one), so a re-armed owner stays gone; for a page this is fine because onUnload happens once (read).
+- **Registry (read):** `setWeakObject(key, object)` treats both undefined and null as removal (registry.js:70-72, fix 08c07a6); `weakObject(key)` drops the entry once the object is gone (registry.js:76-80); `runDealloc` clears the map and marks the owner (registry.js:279-281). Typings: `typings/weak.d.ts`.
+- **index.js (read):** requires './weak' and adds only `WeakObjectContainer` to the exports through `Object.assign`, with no spread (index.js:7-10). So `cylWeakRef` and `markTornDown` are not part of the public surface.
+- **Example (read):** `app.js` calls `applicationDidBecomeActive()` from `App.onShow` only after an `onHide`; the other example edits are lint-only (String.raw paths, optional chaining, `catch {` in the runner, which is Node and not part of the mini program bundle).
+- **Package name (read):** npm name is `cyl-dealloc-block-executor-miniprogram`; `MiniProgram/package.json` is `private`, version 1.4.0, and `scripts/publish-platforms.sh` rewrites it at stage time (name, version, files, repository) and copies `docs/Usage-MiniProgram.md` as the README.
+- **Risk (read, not reproduced):** the publish file list is `index.js center.js controller.js log.js registry.js types.js typings` (scripts/publish-platforms.sh:194) and does not name `weak.js`, yet `index.js` and `registry.js` require it. The script's own tarball check ("relative imports checked / missing") would fail the Mini Program publish; if that check were bypassed the package would not load. React Native's list was not checked.
+
+## Verification this round
+Ran `node --test "test/*.test.js"` in MiniProgram/: 78 tests, 78 pass (reproduced). Not run: WeChat DevTools, `run-devtools.mjs`, `npm pack`, a real device.

@@ -5,7 +5,7 @@
 #   scripts/release.sh verify-spm <tag>     # cold consumers with `exact: <tag>`, main repository and mirror
 #   scripts/release.sh version              # print s.version
 #   scripts/release.sh check-tag <tag>      # exit 1 unless <tag> equals s.version and exists on origin
-#   scripts/release.sh bump <x.y.z>         # set s.version and the SPM `from:` versions in README.md and docs/*.md
+#   scripts/release.sh bump <x.y.z>         # set s.version and the SPM `from:` versions in README.md, docs/*.md and the skills
 #   scripts/release.sh github-release <tag> # GitHub Release with generated notes (once per tag)
 #   RELEASE_REF=<tag> scripts/release.sh xcframework  # (RELEASE_REF defaults to HEAD) build build/CYLDeallocBlockExecutor.xcframework.zip (Carthage binary, optional)
 #   scripts/release.sh mirror <tag>         # sync the SwiftPM source mirror CYLDeallocBlockExecutor-Swift and tag it
@@ -75,15 +75,19 @@ bump_version() {
   echo "Commit this change, merge it, then tag the merged commit $new_version."
 }
 
-# `from: "x.y.z"` after this repository's URL in README.md and docs/*.md follows s.version.
+# `from: "x.y.z"` after this repository's URL or its mirror's URL (`<name>-Swift.git`) in README.md, docs/*.md and the
+# skills (.agents/skills/*/SKILL.md) follows s.version.
 update_spm() {
   release_version
-  url_pattern=$(printf '%s' "$SPM_URL" | sed 's/[.]/\\./g')
   changed=0
-  for file in README.md docs/*.md; do
+  for file in README.md docs/*.md .agents/skills/*/SKILL.md; do
     [ -f "$file" ] || continue
-    grep -q "$url_pattern\", from: \"" "$file" || continue
-    sed "s|\($url_pattern\", from: \"\)[^\"]*\"|\1$version\"|g" "$file" > "$file.tmp"
+    cp "$file" "$file.tmp"
+    for url in "$SPM_URL" "${SPM_URL%.git}-Swift.git"; do
+      url_pattern=$(printf '%s' "$url" | sed 's/[.]/\\./g')
+      sed "s|\($url_pattern\", from: \"\)[^\"]*\"|\1$version\"|g" "$file.tmp" > "$file.tmp2"
+      mv "$file.tmp2" "$file.tmp"
+    done
     if cmp -s "$file" "$file.tmp"; then
       rm -f "$file.tmp"
     else

@@ -262,6 +262,17 @@ Run by the Windows session on `master` `5a4e1f9` (every branch named in the rows
 
 The first Flutter launch after a force-stop took about 20 s on this emulator before the first event. The checks above waited for it.
 
+### Windows results, HarmonyOS emulator (Windows 11, 2026-12-12)
+
+Run by the Windows session on `master` `4f56bab` (unsigned HAP built with hvigor from a copy of `HarmonyOS/`), Mate 70 Pro emulator (it starts again: C: has free space), shared lock held for the run, emulator stopped afterwards. Log: `hilog -x -T CYL`, cleared before each step.
+
+| # | Result | Evidence |
+| :-- | :-- | :-- |
+| 3 | **PASS** | Three cold starts (`aa force-stop`, then `aa start`): each log has `willMoveToWindow` once and `didMoveToWindow` once (events 4 and 5 of 10, after `didMoveToParent`, before `viewWillAppear`). |
+| 1, HarmonyOS part | **PASS** | No `appDidBecomeActiveOnScreen` in the three launch logs. Home key, then `aa start`, twice: one `appDidBecomeActiveOnScreen` after each return (events 16 and 22, after `viewDidAppear`). A tap on the title and a tap on the log area each logged `didTouchOutside`; taps on two list rows (the owner) logged nothing. |
+
+Still not run: the React Native and Mini Program parts of row 1 and React Native in row 9 (finding F12). WeChat DevTools is logged in (`cli islogin`), but `run-devtools.mjs` has no screen-focus check, and the React Native example has not been built on this machine; both also need the shared lock, which another session was waiting for.
+
 ### Blocked or skipped (not in the batch)
 
 - Android U2 (`LifecycleRegistry.of` scans every registry): a performance question; measure first.

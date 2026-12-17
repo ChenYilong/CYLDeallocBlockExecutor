@@ -4,6 +4,176 @@ This document tracks the lifecycle block API of CYLDeallocBlockExecutor: blocks 
 
 ## Task log
 
+### DONE (pending items below): first run of the new learn-codebase guide, integrator skill checked, README steps (2026-12-16, branch `docs/learn-codebase-run-2026-12-16`)
+
+Source branch: `master`. **Prompt (verbatim, owner):**
+
+~~~text
+Keep on master / main branch.  Keep on current branch. Follow the
+  instructions in the project documentation
+  (docs/learn-codebase/README.md) to run the learn-codebase command
+  on current branch. read code of current branch.. In accordance
+  with this documentation, generate the learning outputs in the
+  specified directory. Once generation is complete, update the
+  files relating to ‘skills’ in the image repository, update the
+  repository’s README, and provide detailed steps for integrators
+  on how to use the ‘skills’ to integrate this project; the more
+  detailed, the better.
+~~~
+
+**Interpretation (stated, the owner can correct it):** "the image repository" is read as the **Swift source mirror** `ChenYilong/CYLDeallocBlockExecutor-Swift` (the repository whose `README` and `.agents/skills` the guide of PR 82 manages), not the screenshot repository of the `assets` rule. Nothing is pushed to the mirror: the sync works by release tag, and tags and the mirror are owner items. So "update the skills files and the README in the mirror" is done by changing their **sources** here: `.agents/skills/`, `.claude-plugin/` and the template `scripts/swift-mirror-README.md`; they reach the mirror with the next release tag. "Current branch" is read as the branch carrying the guide (PR 82, merged while this ran), so the result is a new pull request on top of `master`.
+
+**Done:** weekly run (incremental, six agents, one per area; commit `9dc7539`); notes updated in place; `CHANGES.md` entry (what was re-read, what was not, what ran); the integration skill corrected and extended (verified facts only) and **moved** from `docs/skills/` to `.agents/skills/` so one copy feeds the plugin and the mirror; `README.md` section "Preferred way to integrate" rewritten with nine detailed steps; mirror front page template extended; guide: refresh the skill's version pins in each release pull request.
+
+**Pending (owner or later):** (1) the next release tag, which carries `.claude-plugin/` to the mirror (tags up to 1.5.2 have the skills but no plugin manifest); (2) install from the mirror and the `#<tag>` pin, not run; (3) the mirror's GitHub description; (4) fix `scripts/publish-platforms.sh`: the Mini Program npm file list omits `weak.js`; (5) `scripts/release.sh bump` does not update the skill's `from:` pins; (6) `instructions.md` still says the mirror holds sources only; (7) CI shellcheck does not cover `sync-swift-mirror.sh` and `publish-platforms.sh`; (8) the notes not re-read in this run (architecture, cross-platform, findings, API index, design history, evidence) describe older commits; (9) device checks of `didTouchOutside` and `appDidBecomeActiveOnScreen` on every platform; (10) the `docs/skills/...` curl line of installs made before this change stops working. **Rubric:** 100 = a second weekly run follows the guide with only the changed areas and the mirror shows the skills after a tag; 60 = this pull request merged.
+
+### DONE (merged as PR 82; open items in the entry above): learn-codebase guide, skills in the Swift mirror, Claude plugin (2026-12-16, branch `docs/learn-codebase-skills-plugin`)
+
+Source branch: `master`. **Prompt (verbatim, owner; the VALUES block was left as the template, so the values below were derived from the repository):**
+
+~~~text
+Port the "learn-codebase guide + skills mirror + claude plugin" setup from ChenYilong/CYLTableViewPlaceHolder PR #91 to this project. Read that PR (gh pr view 91 --repo ChenYilong/CYLTableViewPlaceHolder, its diff and its comments) first, then adapt it. Follow this project's own AGENTS.md, CLAUDE.md and instructions.md (branch, pull request, commit rules, bilingual docs, file-size limits) before anything else.
+
+VALUES (fill in; derive what you can from the repository, and ask only if you cannot)
+  PROJECT       = <project name, the git repository's root folder name>
+  OWNER         = <GitHub owner>
+  MIRROR        = <PROJECT>-Swift   (the mirror repository OWNER/<PROJECT>-Swift; it already exists and you can write to it; if this project's mirror has another name or purpose, say so and use it)
+  SOURCE_BRANCH = <the branch pull requests merge into, master or main>
+  INTEGRATOR_SKILLS = <the skills an integrator needs; decide in step 5>
+
+GOAL
+After every learn-codebase run, the notes live in one stable place, the skills in .agents/skills/ are updated while reading, the skills reach the mirror repository, the mirror's README shows how to integrate the component with them, and integrators install them with "claude plugin".
+
+STEPS (do them in this order; one branch from SOURCE_BRANCH and one pull request for all of it)
+
+1. Guide: docs/learn-codebase/README.md (English only; create it if the project has none, otherwise update it and keep its project-specific facts). It must contain:
+   - Section 0, preflight: before a run, check that ~/.claude-mem/settings.json field CLAUDE_MEM_MEMORY_WATCH_ROOTS (a string holding a JSON array) has an entry whose path is <repo>/docs/learn-codebase (or contains OUTPUT_DIR) and whose project is PROJECT. Include a read-only Python script that prints OK or MISSING. On MISSING: stop, append the entry with a backup, restart the claude-mem worker, verify, check again; never create or repair settings.json yourself; never print other projects' paths into notes, commits or pull requests.
+   - One stable set of notes, not one folder per run: OUTPUT_DIR default docs/learn-codebase/notes/ with stable file names (report.md, notes-<area>-<n>.md, CHANGES.md as an append-only log of runs). No dates in folder or file names. Each note starts with a header: commit read, date, "unverified". Keep each file under 64 KB. Migrate an existing dated folder with git mv.
+   - Request format: every request carries OUTPUT_DIR and SKILLS_DIR (default .agents/skills/) plus a mode (weekly, or release <tag>); the learn-codebase skill has no output option, so give both values verbatim to every agent. Check OUTPUT_DIR is inside the repository, not git-ignored, not ~/.claude-mem/deliverables.
+   - Routine: weekly = incremental (git diff --stat <last commit read>..HEAD, re-read only changed areas, skip when nothing changed); before each release = full pass on the release commit plus every area changed since the previous release tag, done before the tag is created.
+   - Evaluation table of "dated folder per run" versus "one set updated in place" (size per year, claude-mem revisions pile up, staleness, review cost) and the recommendation: one set.
+   - Skills are updated WHILE READING, one area at a time: read the area, write its note, verify each fact that changes an integrator's view in the code or by running the check, edit the matching skill at once, log it in CHANGES.md. Unverified leads never go into a skill. One owning agent per skill (conflicts); hand-off lines for other areas' skills. If SKILLS_DIR is write-protected, write a patch file into OUTPUT_DIR and ask the owner; do not work around it.
+   - Table: changed area -> skill to update (build it from this project's real skills and areas).
+   - Privacy/commit rules of the existing guide stay (public repository: clean paths, scan, owner approval before committing notes).
+   - Checklist covering every item above.
+
+2. Mirror sync. READ the project's sync script (for example scripts/sync-spm-mirror.sh) before changing anything: in the original project it REPLACES everything in the mirror except .git from a fixed list of paths, so files pushed by hand are deleted by the next sync and by every release. Extend its archive list with .agents/skills and .claude-plugin, each only when the commit has it (git cat-file -e "$SHA:<path>"), so old commits still work. Run shellcheck. Document in the guide (section 9): mirror name rule <PROJECT>-Swift; skills are edited in the source repository and published from the mirror; every integrator-facing link points at the mirror; after a run: merge the skill pull request first, then run the sync script from the repository root with the mirror token (the project's secret name, never printed), verify with gh api repos/OWNER/MIRROR/contents/.agents/skills, record the mirror commit in CHANGES.md. Never edit the mirror by hand. If no sync script exists, build the smallest one with the same rules (never force-push, only sync a pushed branch, record the source commit in the mirror commit message).
+
+3. Mirror README. The mirror's README.md is generated at each sync from a template in the source repository (for example scripts/spm-mirror-README.md with @SHA@ and @BRANCH@ placeholders). Add an "Integrate with the agent skills" section to that template: install commands pinned to a tag, add the package at the same tag, minimum platform and tool versions read from the manifests, a table of the integrator skills with one example request each (taken from the skill's current SKILL.md), and the update commands. Make "refresh this section from the verified skills" a step of every run in the guide, with four rules: table equals plugin.json skills; versions match the manifests read in this run; no unverified leads; same pull request as the skill edits, then open the mirror front page after the sync and check it.
+
+4. Claude plugin. Create .claude-plugin/plugin.json (name <project-lowercase>-skills, version, description, author, skills = an ARRAY of ./.agents/skills/<name> paths, one per integrator skill; each entry is a directory) and .claude-plugin/marketplace.json (name <project-lowercase>, owner, plugins: [{name, source "./", description, author}]). Run claude plugin validate . and confirm it lists exactly the intended skills. Guide section 10 for integrators: claude plugin marketplace add OWNER/MIRROR#<tag>; claude plugin install <plugin>@<marketplace>; claude plugin list; claude plugin marketplace update; claude plugin update; claude plugin uninstall; skills appear as /<plugin>:<skill>; without the plugin copy .agents/skills from the same tag. A new integrator skill is not exposed until its path is added to plugin.json: write that rule in the guide.
+
+5. Decide INTEGRATOR_SKILLS. Open every SKILL.md description. Skills about this repository's own process (git and commit rules, CI waiting, session roles, scripts, docs upkeep, release, demo or setup of a toolchain) are maintainer skills: they still sync to the mirror but are not listed in plugin.json. Skills about using or integrating the component, its API map, project/deployment settings, accessibility and localization are integrator skills. Record the split and why in the task log; the owner can change it.
+
+6. Task log and docs. Follow this project's rule for tracking work (a TODO entry with date, branch, the verbatim user prompt, requirements, rubric 100/60). Update the docs navigation check if the project has one. Mark what is UNVERIFIED (first real sync, install from the mirror, the #<tag> pin) as TODO with how it will be verified.
+
+VERIFY BEFORE CALLING IT DONE (do not skip; do not push to the real mirror in this pull request)
+  - shellcheck on the changed script.
+  - Dry run against a LOCAL bare repository: git init --bare <tmp>/mirror.git; push the branch to origin; run the sync script with the mirror URL variable pointing at that path (set it inline in the same command so it can never fall back to the real mirror); clone the result; confirm .agents/skills and .claude-plugin sit next to the package files; run claude plugin validate . in the clone.
+  - The project's docs checks (navigation, localization, bilingual rules).
+  - Commit message check for forbidden characters, using perl, because macOS grep has no -P.
+  - PR title and body describe ALL of it, including that it changes what every release pushes to the mirror, and say the source branch.
+
+HARD RULES (each one caused a real problem in the original run)
+  - Work in a git worktree from origin/<SOURCE_BRANCH>; leave the user's checkout and its branch alone.
+  - Never put backticks inside a double-quoted shell string; write file contents and commit messages to files (commit with git commit -F <file>, PR text with --body-file) so nothing is executed by accident.
+  - Never delete a remote branch of an open pull request; never run "git push --delete" in a cleanup line.
+  - gh pr merge cannot take --subject or --body here; merge with the default message, and only when the owner asked and CI is green.
+  - Do not merge, publish to a package registry, push to the mirror, or change repository settings (default branch, description, secrets) without the owner's explicit say-so; list those as owner items.
+  - Public repository: no home paths, user names, machine names, tokens or other projects' names and paths in files, commits or PR text.
+  - English commit messages in the project's commit format, with the project's author line if it has one.
+  - Report faithfully: what was verified, what was not, what needs the owner.
+~~~
+
+**Pull request:** #82 (opened 2026-12-16).
+
+**Values derived:** PROJECT = CYLDeallocBlockExecutor; OWNER = ChenYilong; MIRROR = ChenYilong/CYLDeallocBlockExecutor-Swift (exists, default branch `master`); SOURCE_BRANCH = `master`. The reference is PR #91 of the sister project (read: description, diff, comments).
+
+**Requirements:** guide with sections for preflight, one stable set of notes, request format, routine, skills while reading, mirror sync, plugin and a checklist; `scripts/sync-swift-mirror.sh` also archives `.agents/skills` and `.claude-plugin` when the tag has them; the mirror front page template gets "Integrate with the agent skills"; `.claude-plugin/plugin.json` and `marketplace.json`; integrator/maintainer split; this log; no push to the real mirror, no tag, no merge.
+
+**Differences from the reference (found by reading this repository):**
+- The sync is **by tag** (`scripts/sync-swift-mirror.sh <tag>`, run by the Release workflow and `scripts/release.sh mirror <tag>`), not by branch, and a tag already in the mirror is skipped. So the skills reach the mirror only with the **next new release tag**; the guide says so. The template uses `@TAG@`/`@SHA@`, so the install line pins `#@TAG@`.
+- **No integrator skill existed** (the seven skills in `.agents/skills/` are all maintainer process: `cyl-ci-wait`, `cyl-example-demo`, `cyl-git`, `cyl-memory`, `cyl-naming`, `cyl-resources`, `cyl-simulator-run`). `master` already had one at `docs/skills/cyl-dealloc-block-executor-integration/SKILL.md` (task log of 2026-12-12 below; this pull request first copied the older text of the unmerged branch, then found it identical on `master`). It is **moved** to `.agents/skills/cyl-dealloc-block-executor-integration/` (the plugin and the mirror need it there; one copy only, so the two cannot drift) and it is the **only** skill listed in `plugin.json`. The README section "Preferred way to integrate" now points at the new path (the old `curl` URL of `docs/skills/...` stops working once this is merged). On 2026-12-16 the skill was re-checked against the code (see `docs/learn-codebase/notes/CHANGES.md`): six statements were corrected and several per-platform facts added.
+- The dated notes folders of 2026-11-29 were migrated with `git mv` now (see `docs/learn-codebase/notes/CHANGES.md`).
+- This repository's guide already had sections 2 to 4 (watch roots, ingestion, privacy scans) that `docs/instructions/memory.md` and the skill `cyl-memory` cite as "4.2 and 4.3"; their numbers are kept.
+
+**Split (step 5):** integrator = `cyl-dealloc-block-executor-integration`; maintainer (synced to the mirror, not in `plugin.json`) = `cyl-ci-wait`, `cyl-example-demo`, `cyl-git`, `cyl-memory`, `cyl-naming` (naming rules for new code in this library), `cyl-resources`, `cyl-simulator-run`. Judgment; the owner can change it.
+
+**Rubric:** 100 = skills visible in the mirror after the next release tag and installable with the documented commands, the guide followed by one real run; 60 = this pull request merged with the dry run and `claude plugin validate .` passing.
+
+**UNVERIFIED / TODO:** (1) the first real sync to the mirror (needs the owner's tag; verify with `gh api repos/ChenYilong/CYLDeallocBlockExecutor-Swift/contents/.agents/skills`); (2) `claude plugin marketplace add ChenYilong/CYLDeallocBlockExecutor-Swift#<tag>` and the install from the mirror (documented, not run; verify in a clean session after the first sync); (3) how the mirror front page renders (open it after the sync); (4) the mirror's GitHub description still says "Package.swift and library sources only" (owner item); (5) a first real run of the new guide.
+
+### DONE: web page lifecycle on Android: page events, page owner, document scope, WebView binding (2026-12-12, branch `feat/webview-support`)
+
+**Prompt (verbatim, the owner's rule of 2026-12-12 in CYLWebViewController, `docs/instructions/lifecycle.md`).** webview 里面的网页加载生命周期， 视觉展示， 包括进度应使用 cylplaceholder 库， 如有必要修改，  cylplaceholder 库里的样式以满足该项目需求。
+最优解为使用CYLSearch库，协调webview搜索（CYLSearchBarView），以及加载进度提示（使用 cylplaceholder 库HUD）， 以及webview加载异常（使用 cylplaceholder 库异常页面展示），以及webiew支持下拉刷新（使用 cylplaceholder 库CYLRefresh），
+webview 里面的网页加载生命周期 ， html JS 生命周期， 应通过CYLDealloc库进行管理， 如有必要更新 CYLDealloc 来支持 对 html JS 生命周期的管理。
+所以为了更新cylplaceholder 以支持webview的视觉展示， 应先后更新， cylplaceholder  与CYLSearch。 而本项目core代码库直接依赖的应该是 CYLSearch， 而CYLSearch core内部依赖了 cylplaceholder  。
+
+**English translation (from the same file).** What the web view shows during the load lifecycle of a page, progress included, uses the cylplaceholder library (CYLTableViewPlaceHolder); change its styles if this project needs it. The best solution uses the CYLSearch library to coordinate the search of the web view (CYLSearchBarView), the loading progress (the HUD of cylplaceholder), a failed load (the error page of cylplaceholder) and pull to refresh (CYLRefresh of cylplaceholder). The load lifecycle of the page and the lifecycle of its HTML and JavaScript are managed through the CYLDealloc library (CYLDeallocBlockExecutor); update CYLDealloc if that is needed to manage the HTML and JavaScript lifecycle. So, to make cylplaceholder support the visuals of the web view, update cylplaceholder first and CYLSearch second. The core of this project depends directly on CYLSearch; CYLSearch's core depends on cylplaceholder.
+
+**Task text from the CYLWebViewController session that started this work (an agent's brief, not the owner's words; local paths and machine settings left out).** You work on the sibling library CYLDeallocBlockExecutor for the benefit of CYLWebViewController. [Worktree, build and lock instructions for the local machine: left out, they name local paths.] READ FIRST, in full: that repository's AGENTS.md / CLAUDE.md / instructions.md and the docs/instructions files they mark as read-in-full (behavioral, and git before any git operation), plus the skill files they name for your kind of change. Follow them (task record in docs with the prompt and a 100/60 rubric, bilingual or English as they require, CYL naming, commit format "git cz" style English-only with the author line, stage exact paths, never commit lock files or ._ files). Why: read docs/instructions/lifecycle.md of CYLWebViewController (the owner's rules of 2026-12-12, verbatim prompt included; quote that prompt in your task record) and the sections "Inventory" and "Gaps to close in the libraries" of its docs/Lifecycle.md (READ ONLY). Scope: the ANDROID part of the library only, in its core (published code), with unit tests, public API comments in the repository's style, and its docs updated; add rows for the other platforms as TODO in whatever parity/status table that repository keeps — do not port to iOS/HarmonyOS/Flutter/React Native/mini program in this task, and say so in the task record. Keep changes additive (no renames, no behaviour change for existing users). [...] Git and PR: commit in your worktree. Before pushing, run "gh pr list --state open" in that repo: if it shows MORE THAN TWO open pull requests, that repository's rule says to ask the owner first — then DO NOT push and DO NOT open a PR; leave the commits in the worktree and report it. Otherwise push the branch and open a DRAFT pull request against the default branch. Never claim something you did not run. Your task: add what CYLDeallocBlockExecutor lacks to manage the lifecycle of a web page and of its HTML/JavaScript (lifecycle.md rule 5): (1) named lifecycle events for a web page in the core (JVM) module, following how the existing LifecycleEvent names are defined: page started, page committed/visible if the existing model has a fitting slot, page finished, page failed, page left (navigation away, reload, or the web view destroyed) — and JavaScript-side scopes: a "document" scope that ends when the page is left; (2) in the Android binding module (where AndroidBinding and observeScrolling live), a binding for android.webkit.WebView: a function/class that gives each loaded page its own owner object, posts those events from WebViewClient callbacks WITHOUT replacing the app's WebViewClient (offer methods the app's client forwards to: onPageStarted, onPageFinished, onReceivedError, doUpdateVisitedHistory or equivalent, and onDestroy), and runs the page owner's dealloc blocks (runDealloc) when the page is left. Read how CYLWebViewController uses the library today: CYLWebViewPageLifecycle.kt of its Android core (READ ONLY) — the new API should let that file shrink to a thin use of yours; say in your report how. Unit tests on the JVM for the event order and that page-scoped blocks run exactly once on navigation, reload and destroy.
+
+**Scope.** Android only: the core (`Android/core`, published as `cyl-dealloc-block-executor-core`) and the binding (`Android/binding`). **Not ported in this task: iOS, HarmonyOS, Flutter, React Native, the Mini Program**; their cells are `TODO` in [Cross-Platform-API.md](Cross-Platform-API.md), "Web page events". Additive: no name changed, no existing behaviour changed (the 49 earlier core tests and 14 earlier binding tests pass unchanged).
+
+**Outside files read (`file-scope`, approved by the advisor, read only).** Three files of the CYLWebViewController checkout: its lifecycle rule (`docs/instructions/lifecycle.md`), two sections of its `docs/Lifecycle.md` ("Inventory", "Gaps to close in the libraries") and the class that does this work by hand today (`CYLWebViewPageLifecycle.kt` of its Android core).
+
+**Decisions.**
+- **Enum members, not custom event names.** The five events are appended to `LifecycleEvent`. [Observing-and-Debugging.md](Observing-and-Debugging.md) says the library ships no component event names since 2.0.0; that rule is about components of other libraries (badges, animations). A web page is a platform object, as a scroll view is, and the task asked for names "following how the existing LifecycleEvent names are defined". Cost: the Android enum has five names the iOS enum does not have yet (the comment on the enum says so), and an app with an exhaustive `when` over `LifecycleEvent` and no `else` gets a compile error until it adds a branch. `LifecycleInfo` got one more constructor parameter (`webPage`, with a default), as it did for earlier events: that is source-compatible only, so every module that builds or copies a `LifecycleInfo` must be recompiled against the new core (a module compiled against the old jar fails with `NoSuchMethodError`).
+- **The state machine is in the core**, with no Android type (`WebPageController`), as `LifecycleController` is; the binding only forwards values. That is what makes the JVM tests possible.
+- **Every `onPageStarted` is a new page.** A redirect that a web view reports as a second start gives a second page; merging the two would keep the first document's cleanups waiting when a load is interrupted by a real navigation. Recorded as a rule and tested.
+- **A reload is inferred:** a page that starts at the address the page before it shows (after history updates) has `isReload` true and leaves the page before with `reload`; `doUpdateVisitedHistory(isReload = true)` also sets it. A link to the same address therefore counts as a reload.
+- **A main-document failure with no open load starts a page first**, so every failure belongs to a page that started and the document before it is released. If the very next call is `onPageStarted` for the same address, that start is the same load and keeps this page (nothing fires, not a reload); any other call in between (a commit, a finish, a history update, another failure) makes the start a new load, as does a start for another address.
+- **No script is injected and no JavaScript interface is added** by the library: the app's bridge calls `document.addCleanup`, `scope(name)` and `endScope(name)`.
+
+**New public API.** Core: `LifecycleEvent.webPageDidStart`, `.webPageDidCommit`, `.webPageDidFinish`, `.webPageDidFail`, `.webPageDidLeave`; `LifecycleInfo.webPage`; `WebPage` (`index`, `url`, `isReload`, `isStarted`, `isCommitted`, `isFinished`, `isFailed`, `error`, `isLeft`, `leaveReason`, `registry`, `document`, `scope(name)`, `endScope(name)`, `openScopeNames`, `WebPage.DOCUMENT`); `WebPageScope` (`page`, `name`, `registry`, `isEnded`, `cleanupCount`, `addCleanup`, `cancelCleanup`); `WebPageError`; `WebPageLeaveReason` (`navigation`, `reload`, `destroyed`); `WebPageController` (`registry`, `currentPage`, `isDestroyed`, `pageStarted`, `pageCommitted`, `pageFinished`, `pageFailed`, `historyUpdated`, `destroy`, `WebPageController.events`). Binding: `AndroidBinding.observeWebView(webView, owner = null)`, `WebViewPageBinding` (`pages`, `registry`, `currentPage`, `isDestroyed`, `onPageStarted`, `onPageCommitVisible`, `onPageFinished`, `onReceivedError` (two overloads), `doUpdateVisitedHistory`, `onDestroy`).
+
+**How the consumer's class becomes thin.** Each member of `CYLWebViewPageLifecycle` maps to one call:
+
+| Today, by hand | With this API |
+| :-- | :-- |
+| `CYLWebViewPage(index)` | `WebPage` (`index`: 0 before the first load, one more per start) |
+| `currentPage`, `isDestroyed` | `WebPageController.currentPage`, `.isDestroyed` (or the same on `WebViewPageBinding`) |
+| `pageCleanupCount` | `currentPage.document.cleanupCount` (0 after destroy) |
+| `addPageCleanup(key, cleanup)`, with "runs at once and returns 0 after destroy" | `currentPage.document.addCleanup(key, cleanup)` (the same rule) |
+| `cancelPageCleanup(identifier)` | `currentPage.document.cancelCleanup(identifier = …)` |
+| `pageStarted()`: `runDealloc()`, then a new page | `pageStarted(url)` / `onPageStarted(url)` |
+| `destroy()` | `destroy()` / `onDestroy()` |
+
+The class can keep its names and delegate each to the line on the right, or the activity can use `AndroidBinding.observeWebView(webView)` directly; it also gets the events, the failure and finish rules and the named scopes, which it does not have today.
+
+Status: DONE (2026-12-12), pushed 2026-12-13 as draft pull request #80 (branch `feat/webview-support`); GitHub CI green on 43b886e (12 checks, SonarCloud passed); the Android, Node, Flutter and shellcheck jobs also pass on the head of the fixes; `Tests/run-local-ci.sh` (macOS) passed on 97d11b4 (comment on the pull request).
+
+| Item | Result |
+| :-- | :-- |
+| Build and tests | `./gradlew :core:test :binding:testDebugUnitTest --console=plain` (the command of the CI job `android`), Windows, Gradle wrapper 8.14.3, JDK 17: BUILD SUCCESSFUL. Re-run with --rerun-tasks on the head of the fix (2026-12-13): core 78 / 78 (23 in `WebPageControllerTest`), binding 18 / 18 (4 new, `WebViewPagesTest`, Robolectric 4.14.1, SDK 34 runtime) |
+| Event order | Tested on the JVM: start, commit, finish; `beforeSuper` then `afterSuper`; page blocks, then host blocks, then global observers (once) |
+| Exactly once | Tested on the JVM for a navigation, a reload and the destruction: a named-scope cleanup, a document cleanup and a page teardown block each run once, after `webPageDidLeave` and before the next `webPageDidStart`; a second `destroy()` and later callbacks do nothing |
+| Real WebView | Run on an Android emulator (API 37, system WebView, 2026-12-13) with a temporary probe screen, not committed: `loadDataWithBaseURL` loads, a reload, a main-frame failure (connection refused) and a load after it, then destroy. Order and once-per-page as documented; `onPageFinished` sometimes comes before `onPageCommitVisible` (data loads, back navigation, one network load). A second run (code of 8079d9d, before the last small fixes) added: https loads, a redirect (one start, at the final address), `goBack` (a new page), a DNS failure (start, then the error; its finish and commit fire nothing), a data load after the failure. Not exercised: other error kinds, `pushState`, a failure that arrives before `onPageStarted` (it did not occur on this web view) |
+| Not run | The read of `WebResourceError`'s code and text on the JVM (the object cannot be created in a host test; the emulator run read it: code -1); the example app (unchanged). `Tests/run-local-ci.sh` ran on macOS (comment on the pull request) |
+
+**Rubric (100 points, pass at 60).**
+
+| Criterion | Points | Score | Evidence |
+| :-- | --: | --: | :-- |
+| Named web page events in the core, appended, existing names stable | 15 | 15 | `Types.kt`; test "theNewEventsAreAppendedAfterTheReleasedOnes" |
+| One owner object per page; its blocks run exactly once on navigation, reload and destroy | 20 | 20 | the three tests named under "Exactly once" |
+| A `document` scope for the JavaScript side that ends when the page is left; named scopes | 10 | 10 | "namedScopesEndByHandOnceAndWithThePageBeforeTheDocumentScope", "cleanupsReplaceByKeyCancelAndCount" |
+| WebView binding that does not replace the app's client, with the forward methods | 15 | 13 | `WebViewPagesTest` (4 tests); 2 points off: the `WebResourceError` read is not exercised |
+| JVM unit tests for the event order and the once rule | 15 | 15 | 23 `WebPageControllerTest` tests (78 core tests in all), all passed |
+| API comments in the repository's style; usage and parity documents; other platforms `TODO` | 10 | 10 | KDoc on every public member; `Usage-Android.md` (bilingual); `Cross-Platform-API.md` "Web page events"; `CHANGELOG.md` |
+| Additive: no rename, no behaviour change, earlier tests pass | 5 | 5 | every earlier test passes unchanged (core 78 / 78 and binding 18 / 18 in all, with the new ones) |
+| Checked with a real WebView on a device or an emulator | 5 | 4 | emulator run of 2026-12-13 (see "Real WebView"); 1 point off: no `pushState`, no other error kinds, no failure before its start |
+| Pushed, pull request, CI | 5 | 4 | 1 point off while three macOS jobs of the last head are still queued on GitHub; PR 80; CI green at 43b886e (12 checks), Sonar passed; the macOS jobs of the last head are queued on GitHub, `Tests/run-local-ci.sh` passed on a Mac |
+| **Total** | **100** | **96** | pass (60); the author's own table, the independent reviews are in the pull request |
+
+**TODO.**
+- Done 2026-12-13: pushed, draft pull request #80 opened. The local CI run passed on a Mac (comment on the pull request). Open: the last three macOS jobs on GitHub (queued).
+- Done 2026-12-13 on an emulator: data and network loads, reload, a redirect, `goBack`, a DNS failure, load after it, destroy. Open: `pushState`, other error kinds.
+- Port to iOS (`WKNavigationDelegate`; a Mac session), HarmonyOS (`Web` component), Flutter, React Native and the Mini Program (`web-view`), and recount the score (222 / 250 = 89 until then).
+- `onReceivedHttpError` and `onRenderProcessGone` are not mapped.
+- CYLWebViewController: pin the commit once it is pushed and reduce `CYLWebViewPageLifecycle` to the table above.
+
 ### DONE: read the memory tag files in full before memory operations; a default claude-mem check; record the device-name fix (2026-12-09, branch `docs/continue-todos`)
 
 **Prompt (verbatim).** 其他session报错UserPromptSubmit says: claude-mem worker unreachable for 6 consecutive hooks — memory features are degraded, but your prompts are not blocked. Run npx claude-mem restart; if it keeps failing, run npx claude-mem doctor.
@@ -2469,6 +2639,33 @@ Classification: tag `ci-cd`. `AGENTS.md` has 164 lines (limit 200), so it gets a
 
 Plan: write the three files; read `docs/instructions/ci-cd.md` in full; push and run `bash Tests/run-local-ci.sh <head>` at the same time; post the result on the pull request; compare with GitHub CI.
 
+## Task log: continue the open points on Windows, dry-run the release scripts (2026-12-12)
+
+Status: **DONE for the Windows part, 85 / 100** (2026-12-12). Open: the iOS dry-run steps (hand-over file below) and the React Native and Mini Program test rows.
+
+Prompt (verbatim, owner, pasted as one block):
+
+> continue TODO (missing points): 
+> Snippet: ccadpua
+> 转发合适任务给其他session 直接
+> dry-run the release script for
+> 使用本机环境进行测试，iOS在macos机器，其余在windows机器。转发任务给相应session无需等待ci结果。集成方自己测试，只保留编译检查，不跑上面这完整套件
+
+In English: continue the open TODOs (missing points); forward suitable tasks to other sessions directly; dry-run the release script; test in the local environment, iOS on the macOS machine and everything else on the Windows machine; forward tasks to the matching session without waiting for CI results; integrators test for themselves, so keep only the compile check for them and do not run the full suite. "Snippet: ccadpua" and the unfinished "dry-run the release script for" are kept as pasted; the second is read as "for the current version".
+
+Plan (this is the Windows session): dry-run `scripts/release.sh` (the steps that need no Xcode) and `scripts/publish-platforms.sh all` for `s.version`; run the open Windows rows of the batch of 2026-12-06 (row 3 and the HarmonyOS part of row 1, now that C: has free space); leave the iOS steps as a hand-over for a macOS session. No tag, release, publish or merge.
+
+Acceptance (100, pass 60; the owner asks for 90): Windows release dry run, every platform exit 0 (35); a defect found by it fixed and checked (15); batch row 3 (15); the HarmonyOS part of row 1 (10); the iOS steps handed over (10); the React Native and Mini Program parts of rows 1 and 9 (15).
+
+### Result (2026-12-12)
+
+- Release dry run, 35 / 35: `release.sh version` 1.5.2, `check-tag` and `check-tags` exit 0 (both repositories have 1.5.2 for `bcb07a6`); `publish-platforms.sh` dry runs of React Native, Mini Program and Flutter exit 0. Nothing uploaded.
+- Defect, 15 / 15: the Android dry run built with Gradle and then failed with `zip: command not found` (Git Bash has no `zip`). `scripts/publish-platforms.sh` now deletes `maven-metadata.xml*` from the staging folder and packs with `zip`, or with the JDK's `jar cMf` when there is no `zip`. After the fix: exit 0, 50 files; a bundle made the same way lists 50 files, none of them `maven-metadata` or `META-INF`. `shellcheck` clean. The `zip` path was not run here (macOS, hand-over step 4).
+- Row 3, 15 / 15, and row 1 HarmonyOS, 10 / 10: both pass; evidence in [Test-Handoff.md](Test-Handoff.md), "Windows results, HarmonyOS emulator (Windows 11, 2026-12-12)".
+- iOS, 10 / 10 for the hand-over only: [todo/20261212/Mac-Release-Dry-Run-And-Open-Rows.md](todo/20261212/Mac-Release-Dry-Run-And-Open-Rows.md). No session of this machine's list is a macOS session, so no message was sent; the steps themselves are not run.
+- 0 / 15: React Native and Mini Program parts of rows 1 and 9 not run (reasons in Test-Handoff.md). These, plus the macOS steps, are what is missing for 90.
+- The owner's line about integrators was read as a rule for integrating repositories (compile check only); no CI job was changed. The reading is in the hand-over file.
+
 ## Task log: weak object container in the core (2026-12-12)
 
 Status: **DONE for the five non-iOS platforms, 94 / 100** (2026-12-12, branch `feat/weak-object-container`). iOS is handed over, not written.
@@ -2507,3 +2704,19 @@ Prompt (verbatim, owner): "学习 本项目如何应用在CYLTabBar cvcm cylplac
 Result: [docs/skills/cyl-dealloc-block-executor-integration/SKILL.md](skills/cyl-dealloc-block-executor-integration/SKILL.md) and the README section "Skill for integrators", on the branch `docs/integrator-skill` (from `master`, no pull request). Read, shallow and read only: CYLTabBarController `e11f6a0`, CollectionViewClassifyMenu `c8e913f`, CYLTableViewPlaceHolder `d153254`, CYLSearchViewController `1732df5`. CYLTabBarController and CYLSearchViewController call the library (keyed lifecycle blocks, screen events) and depend on the SwiftPM mirror; the other two reach it through CYLTabBarController-Swift. The URL rule in the skill is the one already on `master` (mirror when the graph holds CYLTabBarController or CYLSearchViewController).
 
 Follow-up (2026-12-12), prompt (verbatim, owner): "请确保skills文件已经生成 并加入readme，因为我花了5分钟，在readme中我没找到 用skills集成，将该章节尽可能往前放置，尽可能放在所有集成方式最前端。作为首选方式。尽可能2分钟内找到该章节。" Result: the README section moved from position 5 (after the per-platform use) to the first section, before the contents list and the differences table, with a one-line banner under the title, a two-line install command and the first entry in the contents list. The section reaches `master` only when the branch `docs/integrator-skill` is merged (owner).
+
+### DONE (2026-12-17): pending items 4 to 7 of PR 83, no owner action needed
+
+Prompt: "go" (start the to-do items of PR 83, merged as 607f796).
+
+- Done: `scripts/publish-platforms.sh` now puts `MiniProgram/weak.js` in the npm file list; `scripts/release.sh bump` also updates `from:` in `.agents/skills/*/SKILL.md` after the library URL or its mirror URL (tested in a temp copy with 9.9.9: README, two docs, the skill); `instructions.md` says the mirror also ships the skills; CI shellcheck covers `sync-swift-mirror.sh` and `publish-platforms.sh`.
+- Not done: the skill's inline pins on lines that do not follow the `url", from: "` form (the table rows) still need a manual edit at release time; tags, the first mirror sync and the mirror description stay with the owner.
+
+### DONE (2026-12-17): release 1.5.3 and the first mirror sync with the skills
+
+Prompt (owner): "upload skills to mirror repository", then "go fix": merge PR 84 after green CI, `release.sh bump 1.5.3`, create and push tag 1.5.3, run `bash scripts/release.sh mirror 1.5.3`.
+
+- Done: PR 84 (merge 7fa9dbe) and PR 85 (merge 761d4c9) merged after green CI (jobs that never got a macOS runner were re-run); tag 1.5.3 on 761d4c9 pushed; mirror tag 1.5.3 at b31af7e holds `.agents/skills` (8 skills), `.claude-plugin`, the sources and the rendered README. `claude plugin validate` on a fresh clone of the mirror tag: pass.
+- Not verified: `claude plugin marketplace add ...#1.5.3` and `plugin install` from the mirror (would change the owner's plugin settings); how the mirror front page renders; the Release workflow's own run on the tag.
+- Pending (owner): the mirror's GitHub description still says "Package.swift and library sources only"; podspec trunk push, if wanted.
+- Pending: notes not re-read (architecture, cross-platform, findings, API index, design history, evidence); device checks of didTouchOutside and appDidBecomeActiveOnScreen.
