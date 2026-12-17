@@ -36,3 +36,20 @@ struct Page {
   build() { Column() {}.onAreaChange((o, n) => this.lifecycle.onAreaChange(o, n)) }
 }
 ```
+
+## Web page events (2026-12-17)
+
+The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. Host tests only, **no run with a real web view** yet; see [Cross-Platform-API.md](Cross-Platform-API.md), "Web page events".
+
+```ts
+import { WebPageController, LifecycleRegistry, LifecycleEvent } from 'cyldeallocblockexecutor';
+
+private pages: WebPageController = new WebPageController(this);
+// Web({ src: url, controller: this.webController })
+//   .onPageBegin((e) => { this.pages.pageStarted(e?.url); })
+//   .onPageVisible((e) => { this.pages.pageCommitted(e?.url); })   // the commit signal
+//   .onPageEnd(() => { this.pages.pageFinished(); })
+//   .onErrorReceive((e) => { this.pages.pageFailed(e?.request.getRequestUrl(), e?.error.getErrorCode(), e?.error.getErrorInfo(), e?.request.isMainFrame()); })
+//   .onRefreshAccessedHistory((e) => { this.pages.historyUpdated(e.url, e.isRefreshed); })
+aboutToDisappear() { this.pages.destroy(); }
+```

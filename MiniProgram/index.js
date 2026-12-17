@@ -6,5 +6,6 @@ const log = require('./log');
 const types = require('./types');
 const controller = require('./controller');
 const weak = require('./weak');
+const webpage = require('./webpage');
 
-module.exports = Object.assign({}, registry, center, log, types, controller, { WeakObjectContainer: weak.WeakObjectContainer }); // NOSONAR: no object spread, the es6 compile of WeChat DevTools does not support it
+module.exports = Object.assign({}, registry, center, log, types, controller, { WeakObjectContainer: weak.WeakObjectContainer }, webpage); // NOSONAR: no object spread, the es6 compile of WeChat DevTools does not support it

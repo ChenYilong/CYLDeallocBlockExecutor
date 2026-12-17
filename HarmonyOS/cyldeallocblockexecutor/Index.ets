@@ -6,3 +6,5 @@ export { LifecycleLog } from './src/main/ets/log';
 export { LifecycleEvent, LifecycleTiming, allTimings } from './src/main/ets/types';
 export type { Insets, LifecycleCallback, LifecycleInfo } from './src/main/ets/types';
 export { CYLLifecycleBridge } from './src/main/ets/CYLLifecycleBridge';
+export { WebPage, WebPageScope, WebPageController, WebPageLeaveReason, webPageEvents, WEB_PAGE_DOCUMENT } from './src/main/ets/webpage';
+export type { WebPageError, WebPageLeaveReasonValue } from './src/main/ets/webpage';

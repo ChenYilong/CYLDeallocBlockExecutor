@@ -35,6 +35,13 @@ enum LifecycleEvent {
   // Screen-focus events (UNVERIFIED on a device, 2026-12-05).
   appDidBecomeActiveOnScreen,
   didTouchOutside,
+
+  // Web page events (2026-12-17; Android has them first, see `docs/Cross-Platform-API.md`, "Web page events").
+  webPageDidStart,
+  webPageDidCommit,
+  webPageDidFinish,
+  webPageDidFail,
+  webPageDidLeave,
 }
 
 /// When a block runs relative to the framework's own implementation.
@@ -61,6 +68,7 @@ class LifecycleInfo {
     this.window,
     this.customEvent,
     this.userInfo,
+    this.webPage,
   });
 
   final LifecycleEvent? event;
@@ -101,6 +109,9 @@ class LifecycleInfo {
   /// Custom events: what the poster passed along.
   final Map<String, Object?>? userInfo;
 
+  /// Web page events: the page the event is about (its address, state, error and leave reason), a `WebPage`.
+  final Object? webPage;
+
   LifecycleInfo copyWith(
           {LifecycleEvent? event, LifecycleTiming? timing, String? customEvent}) =>
       LifecycleInfo(
@@ -118,6 +129,7 @@ class LifecycleInfo {
         window: window,
         customEvent: customEvent ?? this.customEvent,
         userInfo: userInfo,
+        webPage: webPage,
       );
 }
 
