@@ -612,7 +612,7 @@ Rules, the same on every platform:
 
 | Platform | Container | Registry | Check that ran (Windows, 2026-12-12) |
 | :-- | :-- | :-- | :-- |
-| Android (core) | `WeakObjectContainer<T>`: `target`, `isAlive`, `refersTo` | `setWeakObject`, `weakObject<T>`, `isTornDown` | `WeakObjectContainerTest.kt`, 6 tests, `./gradlew :core:test :binding:testDebugUnitTest` |
+| Android (core) | `WeakObjectContainer<T>`: `target`, `isAlive`, `refersTo` | `setWeakObject`, `weakObject<T>` (the type is checked at run time: a wrong type gives null), `weakObject(key, Class<T>)` for Java, `isTornDown` | `WeakObjectContainerTest.kt`, 7 tests, `./gradlew :core:test :binding:testDebugUnitTest` |
 | Flutter | `WeakObjectContainer<T>` (not for numbers, strings, bools, records, as `WeakReference`) | same | `weak_object_container_test.dart`, 6 tests, `flutter test` 56 / 56, `flutter analyze` clean |
 | React Native | `WeakObjectContainer<T>` | same, plus `markMounted()`: `LifecycleController.attach()` calls it, so an owner mounted again after an unmount (React StrictMode) counts as alive again | `weak.test.ts`, 8 tests, `node --test` 69 / 69, `tsc -p .` exit 0 |
 | HarmonyOS | `WeakObjectContainer<T>` | same as React Native | `weak.test.ts`, 8 tests, `node --test` 61 / 61, `tsc -p .` exit 0. Not compiled with hvigor, not run on a device |

@@ -96,13 +96,18 @@ class LifecycleRegistry(owner: Any) {
         }
     }
 
-    /** The object stored under [key], or null when there is none, it is gone (collected or torn down), or it is not a [T]. */
-    @Suppress("UNCHECKED_CAST")
-    fun <T : Any> weakObject(key: String): T? {
+    /**
+     * The object stored under [key], or null when there is none, it is gone (collected or torn down), or it is not a [T].
+     * The type is checked at run time, so a wrong type gives null here and no `ClassCastException` at the caller.
+     */
+    inline fun <reified T : Any> weakObject(key: String): T? = weakObject(key, T::class.java)
+
+    /** The same for Java callers, and for a type that is only known at run time. */
+    fun <T : Any> weakObject(key: String, type: Class<T>): T? {
         val box = synchronized(lock) { weakObjects[key] } ?: return null
         val target = box.target
         if (target == null) synchronized(lock) { if (weakObjects[key] === box) weakObjects.remove(key) }
-        return target as T?
+        return if (type.isInstance(target)) type.cast(target) else null
     }
 
     // lifecycle blocks

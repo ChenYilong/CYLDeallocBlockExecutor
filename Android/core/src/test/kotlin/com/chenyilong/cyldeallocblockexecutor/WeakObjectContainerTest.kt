@@ -57,6 +57,16 @@ class WeakObjectContainerTest {
         assertNull(r.weakObject<Value>("delegate"))
     }
 
+    @Test fun aWeakObjectOfAnotherTypeIsNullNotAClassCastException() {
+        val r = LifecycleRegistry.of(Any())
+        val a = Value(1)
+        r.setWeakObject("delegate", a)
+        assertNull(r.weakObject<String>("delegate"))
+        assertNull(r.weakObject("delegate", String::class.java))
+        assertSame(a, r.weakObject("delegate", Value::class.java))
+        assertSame<Any?>(a, r.weakObject<Any>("delegate"))
+    }
+
     @Test fun aWeakObjectThatWasTornDownIsGoneForItsHolder() {
         val holder = LifecycleRegistry.of(Any())
         val delegate = Any()
