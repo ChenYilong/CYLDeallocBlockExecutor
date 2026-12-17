@@ -9,3 +9,5 @@ export { LifecycleEvent, LifecycleTiming, allTimings } from './types';
 export type { Insets, LifecycleCallback, LifecycleInfo } from './types';
 export { LifecycleController, applicationDidBecomeActive, dispatchTouchStart } from './controller';
 export type { Rect, TouchStart } from './controller';
+export { WebPage, WebPageScope, WebPageController, WebPageLeaveReason, webPageEvents, WEB_PAGE_DOCUMENT } from './webpage';
+export type { WebPageError, WebPageLeaveReasonValue } from './webpage';

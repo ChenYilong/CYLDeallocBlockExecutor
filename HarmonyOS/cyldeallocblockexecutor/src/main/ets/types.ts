@@ -29,6 +29,12 @@ export const LifecycleEvent = {
   // Screen-focus events (UNVERIFIED on a device, 2026-12-05).
   appDidBecomeActiveOnScreen: 'appDidBecomeActiveOnScreen',
   didTouchOutside: 'didTouchOutside',
+  // Web page events (2026-12-17; Android has them first, see `docs/Cross-Platform-API.md`, "Web page events").
+  webPageDidStart: 'webPageDidStart',
+  webPageDidCommit: 'webPageDidCommit',
+  webPageDidFinish: 'webPageDidFinish',
+  webPageDidFail: 'webPageDidFail',
+  webPageDidLeave: 'webPageDidLeave',
 } as const;
 export type LifecycleEvent = (typeof LifecycleEvent)[keyof typeof LifecycleEvent];
 
@@ -79,6 +85,8 @@ export interface LifecycleInfo {
   window?: unknown;
   /** `didTouchOutside`: what the touch began on, as the platform names it. */
   touchedView?: unknown;
+  /** Web page events: the page the event is about (its address, state, error and leave reason), a `WebPage`. */
+  webPage?: unknown;
   /** Custom events: the name the event was posted under. */
   customEvent?: string;
   /** Custom events: what the poster passed along. */

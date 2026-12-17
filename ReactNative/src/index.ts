@@ -8,3 +8,5 @@ export type { CenterOptions, KeyOptions } from './center.ts';
 export type { AddOptions, CustomOptions, DeallocOptions } from './registry.ts';
 export { LifecycleController, mountLifecycle, dispatchTouchStart, MEMORY_WARNING_EVENT } from './controller.ts';
 export type { ControllerOptions, PlatformSources, TouchStart } from './controller.ts';
+export { WebPage, WebPageScope, WebPageController, WebPageLeaveReason, webPageEvents, WEB_PAGE_DOCUMENT } from './webpage.ts';
+export type { WebPageError, WebPageLeaveReasonValue } from './webpage.ts';
