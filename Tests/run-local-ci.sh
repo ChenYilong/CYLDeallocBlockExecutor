@@ -29,6 +29,8 @@ new_sim() { # name -> UDID, booted
   udid=$(xcrun simctl create "$1" com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro com.apple.CoreSimulator.SimRuntime.iOS-27-2) || return 1
   xcrun simctl boot "$udid"
   xcrun simctl bootstatus "$udid" -b > /dev/null 2>&1
+  # mobai-app/tap's simslim slims the simulator (owner, 2026-12-18); best effort, the run goes on without it.
+  if command -v simslim > /dev/null 2>&1; then simslim on "$udid" > /dev/null 2>&1 || echo "simslim: could not slim $udid" >&2; fi
   echo "$udid"
 }
 drop_sim() { local udid=$1; xcrun simctl shutdown "$udid" > /dev/null 2>&1; xcrun simctl delete "$udid" > /dev/null 2>&1; }

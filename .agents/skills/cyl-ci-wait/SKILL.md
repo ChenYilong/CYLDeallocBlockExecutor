@@ -11,7 +11,7 @@ The rule is the `ci-cd` tag of `AGENTS.md` (section "While you wait"). When they
 
 0. Read `docs/instructions/ci-cd.md` in full first (owner, 2026-12-07), every time, then go on. Report local CI before GitHub CI in an Item / State table (that file, "Report local CI before GitHub CI").
 1. Push the commit (the job `remote` fetches it from GitHub), then note the head SHA.
-2. Run `bash Tests/run-local-ci.sh <sha>` in the background. It uses a fresh clone, clean derived data and its own simulators (`cyl-cdbe-*`); it prints `<job> exit=<code>` per job and `ALL DONE`. Logs: `$BASE/logs/<job>.log`.
+2. Run `bash Tests/run-local-ci.sh <sha>` in the background. For the simulators of the dry run use mobai first (`simslim on <udid>`, done by `new_sim`; screenshots and app control stay `xcrun simctl`); install it when missing: `brew install mobai-app/tap/simslim` (brew may ask for `brew trust mobai-app/tap`: the owner decides; `docs/instructions/ci-cd.md`, "Simulator tool: mobai"). It uses a fresh clone, clean derived data and its own simulators (`cyl-cdbe-*`); it prints `<job> exit=<code>` per job and `ALL DONE`. Logs: `$BASE/logs/<job>.log`.
 3. Read every job with a non-zero exit. Fix the cause, commit, push, run the failed job again. To tell whether your change caused it, run the same job on a clean `master`.
 4. Check that GitHub shows checks for the head: `pull_request_read` (`get_check_runs`). A macOS job can stay queued for hours, or end with "not acquired by Runner"; re-run it. Never cancel the run of the head.
 5. A job that failed only because of the network (for example Maven Central `429`, or a runner that was not acquired) is run again with `gh run rerun <id> --failed`. A failure caused by the code is fixed first.
