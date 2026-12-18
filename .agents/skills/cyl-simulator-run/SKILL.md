@@ -9,7 +9,7 @@ The same rule is in `instructions.md` ("Simulator rules"). When they disagree, `
 
 ## Tool: mobai first (owner, 2026-12-18)
 
-For boot, install, launch, debugging and screenshots, use mobai first; when it is missing, `brew install mobai-app/tap/simslim` (Homebrew may require `brew trust mobai-app/tap`, which is the owner's decision). The shutdown rule below applies to every simulator opened this way. Full text: `docs/instructions/ci-cd.md`, "Simulator tool: mobai".
+Use mobai first: `simslim on <udid>` slims your own simulator (screenshots, install and launch stay `xcrun simctl`); when it is missing, `brew install mobai-app/tap/simslim` (Homebrew may require `brew trust mobai-app/tap`, which is the owner's decision). The shutdown rule below applies to every simulator opened this way. Full text: `docs/instructions/ci-cd.md`, "Simulator tool: mobai".
 
 ## Rule (verbatim intent)
 
