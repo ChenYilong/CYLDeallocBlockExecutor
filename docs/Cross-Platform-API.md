@@ -618,3 +618,48 @@ Rules, the same on every platform:
 | React Native | `WeakObjectContainer<T>` | same, plus `markMounted()`: `LifecycleController.attach()` calls it, so an owner mounted again after an unmount (React StrictMode) counts as alive again | `weak.test.ts`, 8 tests, `node --test` 69 / 69, `tsc -p .` exit 0 |
 | HarmonyOS | `WeakObjectContainer<T>` | same as React Native | `weak.test.ts`, 8 tests, `node --test` 61 / 61, `tsc -p .` exit 0. Not compiled with hvigor, not run on a device |
 | Mini Program | `WeakObjectContainer`; on an engine without `WeakRef` it holds strongly and lets go at the first read after the teardown | `setWeakObject`, `weakObject`, `isTornDown` | `weak.test.js`, 8 tests, `node --test` 78 / 78 (with the syntax checks for the new file). Not run in WeChat DevTools |
+
+### Round 20 review and plan (2026-12-18)
+
+Start: **96.3 / 100**, the average of "Current platform scores (2026-11-30)" above (iOS 89, Android 100, HarmonyOS 93, Flutter 100, React Native 99, Mini Program 97; 578 / 6). The cell score is 250 / 250 = 100 since row 13 of the Score table (PR 87); this review is about the effect score. The rubric is **not** changed to reach 100: code never built or run on its platform gets at most half credit (rounds 18 and 19), and every remaining point is a run (b) or owner-only (c).
+
+Records read for this review: "Current platform scores (2026-11-30)", "Round 19 review and plan", "Web page events (2026-12-12)", "Weak object container (2026-12-12, not in the score)", and in [Test-Handoff.md](Test-Handoff.md) "Mac results (macOS 27.3, Xcode 27.2, 2026-12-07)", "Windows results (Windows 11, 2026-12-09)" and "Windows results, HarmonyOS emulator (Windows 11, 2026-12-12)".
+
+**Bucket (a), library code still missing for a scored cell: none.** All 250 cells are counted (Score table, row 13). The Android web page items "`onReceivedHttpError` not mapped" and "`onRenderProcessGone` not mapped" ("Web page events") are not a scored cell, so no work is invented for them.
+
+What entered since 2026-11-30, and what it does to the score:
+
+| Record | Result | Effect on the 2026-11-30 deductions |
+| :-- | :-- | :-- |
+| Windows results 2026-12-09, row 1 | screen-focus events passed on Android and Flutter (emulator API 37); React Native, HarmonyOS and Mini Program not run | none: no listed deduction is a screen-focus run |
+| Windows results, HarmonyOS emulator 2026-12-12, rows 3 and 1 | `willMoveToWindow` / `didMoveToWindow` once per cold start (3 starts); screen-focus events passed | none: the three HarmonyOS deductions (system memory level, arm64, real device) are still open |
+| Windows results 2026-12-09, row 9 | Android trim level passed; React Native **not run** | none (Android already 100; row 9 React Native stays a run) |
+| Mac results 2026-12-07, rows 4 to 7, 10, 11 | passed (Gradle launcher, mirror script, lifecycle suite 105 / 105 Debug and Release, `TestDemo` build, carthage check, mirror race) | none: they are not iOS effect deductions |
+| Web page events (seven rows, PR 87) | host tests on Flutter, React Native, HarmonyOS, Mini Program; Android also ran on an emulator (2026-12-13: load, navigation, reload, main frame failure, redirect, `goBack`, DNS failure; not run: `pushState`, other error kinds, a failure before its start); the iOS column is `TODO` on purpose (unscored reference) | the 2026-11-30 table has no row for them, so no points were taken and none are given |
+| Weak object container | host tests only; not in the score | none |
+
+Re-score, per platform (the numbers are the 2026-11-30 table; no listed deduction was closed, so none changes):
+
+| Platform | Score | Remaining deduction | Points | Bucket | Who gets it |
+| :-- | --: | :-- | --: | :-- | :-- |
+| iOS | 89 | badge pause while scrolling, `cyl.badge.*` lines (Round 19 handoff row 1) | 5 | b | macOS session `cyltabbarcontroller-32` (precedent: rounds 19 and 20) |
+| iOS | | Rive Engine API page with Loop ON, `didPause` / `didResume` (row 2) | 3 | b | macOS session `cyltabbarcontroller-32` |
+| iOS | | 1.4.0 release, consumers re-pinned, #823 / #824 out of draft | 2 | c | owner |
+| iOS | | no real device | 1 | c | owner |
+| Android | 100 | none | 0 | | |
+| HarmonyOS | 93 | memory level delivered by the system (DevEco Profiler, GUI; row 6) | 3 | b | Windows session whose name begins with `win` |
+| HarmonyOS | | arm64 emulator (row 6) | 2 | b | Windows session whose name begins with `win` |
+| HarmonyOS | | no real device | 2 | c | owner |
+| Flutter | 100 | none | 0 | | |
+| React Native | 99 | iOS memory warning in Simulator.app (Debug > Simulate Memory Warning; Round 19 handoff row 3) | 1 | b | macOS session `cyltabbarcontroller-32`, or the owner at the Mac |
+| Mini Program | 97 | the load problem in CYLTabBarController (`Component is not found`) is gone but not traced by a run (3 of its 4 points; see the 2026-11-30 table) | 3 | b | Windows session whose name begins with `win` |
+
+**Forwarding.** A session whose name begins with `win` does not exist now. The forward step therefore failed (rule in [instructions/ci-cd.md](instructions/ci-cd.md)), and the owner has to forward the Windows batch: the HarmonyOS and Mini Program items above and the web view and screen-focus runs of [Test-Handoff.md, "Round 20 hand-over (2026-12-18, master 0f6eb56)"](Test-Handoff.md#round-20-hand-over-2026-12-18-master-0f6eb56). The macOS batch (iOS and the React Native iOS memory warning) goes to `cyltabbarcontroller-32`. Nobody waits for CI; integrators test on their own machines; the library session keeps compile checks only.
+
+**Arithmetic.** Now: 89 + 100 + 93 + 100 + 99 + 97 = 578; 578 / 6 = **96.3**. This review changes no number: the new runs closed no listed deduction, and the new, unrun items (screen-focus on React Native and the Mini Program, the seven web page rows on a real web view, the weak object container on a device) have no row in the 2026-11-30 table, so they carry no points either way. If the half-credit rule of round 18 were applied to them, the estimate would be lower than 96.3; that is a rubric decision for the advisor and the owner, and no number here assumes it. **The estimate is 96.3, not 100.**
+
+**Maximum once every (b) returns:** iOS 89 + 8 = 97; HarmonyOS 93 + 5 = 98; React Native 99 + 1 = 100; Mini Program 97 + 3 = 100; Android and Flutter stay 100. Sum 97 + 100 + 98 + 100 + 100 + 100 = 595; 595 / 6 = **99.2**.
+
+**What (c) keeps open (owner only):** iOS 3 points (1.4.0 release steps, no real device) and HarmonyOS 2 points (no real device), so 100 is not reachable by sessions. Also open, outside the score: the 1.5.3 GitHub Release and the Carthage XCFramework are missing (the Release run 49930762975 was cancelled because no macOS runner took it); the "Publish platforms" run for tag 1.5.3 (run 49930763443) waits for the approval of the environment `release`; the mirror's GitHub description still says "Package.swift and library sources only"; no real devices; Remote Control is off in the library session, so sessions on other computers cannot be listed (`/remote-control`). The run numbers and the Remote Control state come from the owner's hand-over of 2026-12-18, not from a file of this repository.
+
+PR 88's item "`Tests/run-local-ci.sh` on master" is superseded by the owner's compile-only rule (the library session runs compile checks only, not the full suite).
