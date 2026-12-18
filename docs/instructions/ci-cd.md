@@ -27,6 +27,12 @@ Before any CI operation, read this file in full (see the top of this file), then
 4. **Documents-only heads.** GitHub CI skips the build jobs for a documents-only head (section "Documents-only changes skip the CI jobs"); the local dry run still runs, so the comment shows the code of the head passes. That skip is expected and is not a difference between local and GitHub CI.
 5. **When GitHub CI fails, find why the local CI did not.** Compare the failed GitHub job with its local job (table in `.agents/skills/cyl-ci-wait/SKILL.md`): a job or step that is only in `ci.yml`, a different tool or runner version, an environment variable, a cache, the network. Write the cause in a pull request comment. When the two check different things, change `.github/workflows/ci.yml` and `Tests/run-local-ci.sh` in the same commit so that they run the same checks (a workflow file needs the `workflow`-scoped `gh` login; without it, leave a patch in `docs/todo/`). A failure that only the GitHub runner can show (runner not acquired, a hosted-service outage) needs no change; say so in the comment.
 
+## Simulator tool: mobai (owner, 2026-12-18)
+
+**Simulator tool: mobai (owner, 2026-12-18).** When you dry-run local CI (`Tests/run-local-ci.sh`), use mobai first for every simulator action: booting, installing and launching an app, debugging and screenshots. If it is not installed on this machine, install it and use it: `brew install mobai-app/tap/simslim`. Homebrew refuses a formula from an untrusted tap (`brew trust mobai-app/tap` once; trusting a third-party tap is the owner's decision, so ask for it when brew says so). Your own simulators and the shutdown rules in `instructions.md` ("Simulator rules") still apply. Without mobai (not installed and not trusted), say so in the CI report and fall back to `xcrun simctl`.
+
+Every CI or CD operation starts with reading this whole file (see the top). The same order holds for the `example` tag: read `.agents/skills/cyl-example-demo/SKILL.md` in full before any example operation.
+
 ## Release setup on this machine (owner, 2026-12-07)
 
 When the GitHub CLI login has the `workflow` scope (`gh auth status` lists `workflow`), do these steps on this machine with `gh`; do not leave them to the owner as a patch or a browser task:

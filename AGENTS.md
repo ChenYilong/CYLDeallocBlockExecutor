@@ -76,6 +76,8 @@ The full rule is [`docs/instructions/ci-cd.md`](docs/instructions/ci-cd.md). **R
 - **Documents-only changes skip the CI jobs (owner, 2026-12-02):** documents are any Markdown file, `docs/` and `LICENSE`. The job `changes` runs `Tests/ci-changes.sh ci.yml`: `code=false` only when a commit of the head's history (any parent) has a green run and the head differs from it in documents only or not at all; test it with `Tests/test-ci-changes.sh`. Every other job has the job-level `if: needs.changes.outputs.code == 'true'`; concurrency is per macOS job, not on the workflow; no matrix jobs behind that `if`; never a skip marker in a commit message; never cancel the head's run or a documents-only run.
 - **Pull with HTTP/1.1** (tag `git`): `git -c http.version=HTTP/1.1 …`; HTTP/2 cancels the stream when the CYLTabBarController repository is downloaded.
 - **Stale runs, at every commit (owner, 2026-12-04):** after each push, and when a pull request is closed or merged, check the CI runs of every open pull request, the same pull request first. Stop runs that no longer serve any purpose, or tell the owner with paste-ready `! gh run cancel <id>` lines. Rules: `docs/instructions/ci-cd.md`, "Stale runs".
+- **Read the `ci-cd` tag file in full before every CI or CD operation (owner, 2026-12-18):** [`docs/instructions/ci-cd.md`](docs/instructions/ci-cd.md), the whole file, then act. This covers waiting for or reading CI, a dry run of local CI, pushing a commit CI will test, re-running or cancelling a run, workflows, secrets and variables, tags, releases and publishing.
+- **Dry run of local CI: use mobai for the simulator first (owner, 2026-12-18);** install it when missing (`brew install mobai-app/tap/simslim`). Details: `docs/instructions/ci-cd.md`, "Simulator tool: mobai".
 - The `example` job resolves through SwiftPM (tag `example`); no CocoaPods step.
 - Merging, tags, releases and publishing stay with the owner (`ask-owner`). Never merge with `--admin`.
 
@@ -94,6 +96,8 @@ Owner, 2026-12-02. **Before any git operation, read [`.agents/skills/cyl-git/SKI
 - The file list and checklist are in [`.agents/skills/cyl-resources/SKILL.md`](.agents/skills/cyl-resources/SKILL.md).
 
 ## Example demos (tag: `example`)
+
+**Read the `example` tag file in full before every example operation (owner, 2026-12-18):** [`.agents/skills/cyl-example-demo/SKILL.md`](.agents/skills/cyl-example-demo/SKILL.md), the whole file (also the example sections of `instructions.md`), then act. Adding, changing, building, running or verifying an example all count.
 
 **Dependencies (owner, 2026-12-04):** The iOS Example and CI take dependencies through Swift Package Manager with versions (`from:`), never CocoaPods, and the README shows no CocoaPods demo. Details: the skill `cyl-example-demo`, "Dependencies". Flutter's iOS example opts in to Flutter's Swift Package Manager support (`enable-swift-package-manager: true`); React Native stays as it is, on CocoaPods (no SwiftPM path yet). CocoaPods-to-SwiftPM migration, dependency problems (owner, 2026-12-04): ask the advisor; create a new repository that supports SwiftPM only if needed, that is, when no version of the dependency supports SwiftPM.
 
