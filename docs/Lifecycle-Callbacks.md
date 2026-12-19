@@ -2729,3 +2729,16 @@ Prompt (owner): advisor scores all platform interfaces and plans the next steps,
 - Forwarded without waiting for CI: the Windows session (real Android WebView run, `flutter test` for the M1 / M2 route-appear tests, release dry runs for 1.5.3, HarmonyOS ArkWeb and Mini Program DevTools runs of this branch) and the macOS CYLTabBarController session (iOS dry-run steps, `didTouchOutside` and `appDidBecomeActiveOnScreen` device checks, `Tests/run-local-ci.sh`, optional WKWebView port), because the macOS session of this repository is archived.
 - Not done: no web view run on any of the four ports (host tests only); iOS web page cells (the unscored reference column); `Tests/run-local-ci.sh` (needs macOS); the "dry-run the release script for" line of the prompt was cut off and 1.5.3 is already released, so no version was invented.
 - Pending: the replies of the two forwarded sessions; the macOS jobs of GitHub CI.
+
+### DONE (2026-12-18): round 20 review, compile checks, hand-over (score not 100)
+
+Prompt (owner, verbatim): "continue TODO (missing points): advisor opus
+advisor点评目前全平台接口实现得分 以及下一步计划与建议。并立即让默认模型sonnet按照建议去实现。将得分优化到100转发合适任务给其他session 直接
+dry-run the release script for
+使用本机环境进行测试，iOS在macos机器，其余在windows机器。转发任务给相应session无需等待ci结果。集成方自己测试，只保留编译检查，不跑上面这完整套件". The line "dry-run the release script for" was cut off; read as the release of the current version, 1.5.3 (`s.version`), the one both pending runs target. No other version was invented.
+
+- Done: advisor review (cell score 250 / 250 = 100 already; the effect score is the open one, 96.3 on the 2026-11-30 table; bucket (a), code left to write, is empty). Sonnet wrote "Round 20 review and plan" in `docs/Cross-Platform-API.md` and "Round 20 hand-over" in `docs/Test-Handoff.md`. The rubric was not changed: the estimate stays 96.3, at most 99.2 once every run (b) returns; (c) keeps 100 out of reach.
+- Compile checks and release dry run on this Mac, fresh clone of master `0f6eb56`, nothing uploaded: `release.sh check-tag 1.5.3` OK; `CYLDeallocBlockExecutor-Framework`, generic iOS Simulator, Debug and Release: BUILD SUCCEEDED; `release.sh spm 1.5.3`: OK; `release.sh xcframework` (RELEASE_REF=1.5.3): zip built; `publish-platforms.sh mini-program 1.5.3` and `react-native 1.5.3` (no `--publish`): dry run OK. Not run, by the owner's rule: the full suites (`run-local-ci.sh`, lifecycle tests).
+- Forwarded: the iOS device checks to the macOS session `cyltabbarcontroller-32`. **Failed:** no session whose name begins with `win` exists (Remote Control is off, so other computers are not listed); the Windows batch is in the hand-over file for the owner to forward.
+- Pending (owner): the 1.5.3 GitHub Release and XCFramework (run 49930762975 was cancelled without a runner), approval of "Publish platforms" 49930763443, the mirror description, `/remote-control`.
+- Windows compile gate and release dry run (2026-12-19, appended on PR 90): React Native and HarmonyOS `tsc -p .` exit 0, Flutter `flutter analyze --no-pub` clean, Mini Program syntax guard 19 / 19, `publish-platforms.sh` dry run (no `--publish`, nothing uploaded) exit 0 for android, react-native, mini-program, flutter and harmonyos. Not run: hvigor, `assembleDebug`, any web view or device run (rows 1 to 6 of the hand-over stay pending). Details in the Results table of `docs/Test-Handoff.md`.
