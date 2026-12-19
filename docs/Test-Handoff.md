@@ -313,7 +313,7 @@ The library session runs only these, once, on its own machine, and does not run 
 
 Release dry run, without `--publish` (nothing is uploaded; the version must equal `s.version`, else the script exits 1): `bash scripts/publish-platforms.sh <platform> 1.5.3` for each of the five platforms: `android`, `react-native`, `mini-program`, `flutter`, `harmonyos`. For `harmonyos` the script only prints the manual steps (no package is built). `all` runs the others in one call.
 
-### Results (pending)
+### Results (compile gate and dry run: done on Windows 2026-12-19; the runs of rows 1 to 6: pending)
 
 | Row | Result |
 | :-- | :-- |
@@ -323,5 +323,5 @@ Release dry run, without `--publish` (nothing is uploaded; the version must equa
 | 4 HarmonyOS ArkWeb | pending |
 | 5 Mini Program `<web-view>`, screen-focus | pending |
 | 6 iOS device checks | pending |
-| Compile gate: Android, HarmonyOS, React Native, Flutter, Mini Program, iOS | pending |
-| `publish-platforms.sh` dry run: android, react-native, mini-program, flutter, harmonyos | pending |
+| Compile gate: Android, HarmonyOS, React Native, Flutter, Mini Program, iOS | Windows 11, master `0f6eb56` content (branch of PR 90), 2026-12-19: React Native `tsc -p .` exit 0; HarmonyOS `tsc -p .` exit 0 (hvigor `assembleHap` **not run**); Flutter 3.50.0 `flutter analyze --no-pub` "No issues found"; Mini Program `node --test test/syntax.test.js` 19 / 19; Android: the Gradle build inside the dry run below, BUILD SUCCESSFUL (`./gradlew assembleDebug` itself **not run**). iOS: built on the Mac, see "Compile checks and release dry run on this Mac" in Lifecycle-Callbacks.md. No device or web view was started. |
+| `publish-platforms.sh` dry run: android, react-native, mini-program, flutter, harmonyos | Windows 11, 1.5.3, no `--publish`, nothing uploaded: `react-native` exit 0 (13 files, 28 relative imports, none missing); `mini-program` exit 0 (19 files, 16 imports, none missing); `flutter` exit 0 (0 warnings, 1 hint: a version-number hint); `android` exit 0 (BUILD SUCCESSFUL, bundle of 50 files, unsigned, so Central would refuse it); `harmonyos` exit 0, it only prints the manual steps. The Mac ran `mini-program` and `react-native` before (Lifecycle-Callbacks.md). |
