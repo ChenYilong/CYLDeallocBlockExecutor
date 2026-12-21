@@ -9,7 +9,7 @@ The same rule is in `instructions.md` ("Example demo: sectioned lists use the Cl
 
 ## Checklist
 
-0. (owner, 2026-12-09) Before any example operation, read this file, the `example` section of `AGENTS.md` and the example sections of `instructions.md` in full. Then start.
+0. (owner, 2026-12-09, repeated 2026-12-18) Before any example operation, read this file, the `example` section of `AGENTS.md` and the example sections of `instructions.md` in full. Then start.
 1. Does the screen need sections (grouped rows)? If not, stop; this rule does not apply. Scroll-test lists of the Android, Flutter, React Native, HarmonyOS and Mini Program examples stay as they are.
 2. Build one `CYLTagListView`: one tag per row (main title and icon), one section per group, a title on every section header.
 3. Fold: `defaultVisibleRows = 3` (the example's maximum), the fold control shows "More" / "Less" with its built-in icon.

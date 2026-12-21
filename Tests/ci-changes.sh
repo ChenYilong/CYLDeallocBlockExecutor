@@ -25,7 +25,7 @@ GREEN="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW/runs?statu
 
 NEAREST=""
 for c in $(git rev-list --date-order --max-count="$REFERENCE_DEPTH" "$HEAD_SHA" 2> /dev/null); do
-  printf '%s\n' "$GREEN" | grep -qx "$c" || continue
+  grep -qx "$c" <<< "$GREEN" || continue
   [[ -n "$NEAREST" ]] || NEAREST="$c"
   if git diff --no-renames --quiet "$c" "$HEAD_SHA" 2> /dev/null || [[ "$(bash Tests/ci-docs-only.sh "$c" "$HEAD_SHA")" == "docs_only=true" ]]; then
     decide false "documents only or same files since $c, whose $WORKFLOW run succeeded; head $HEAD_SHA"
