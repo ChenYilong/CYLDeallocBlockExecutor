@@ -28,16 +28,16 @@ pins() {
 }
 
 before=$(pins | wc -l | tr -d ' ')
-[ "$before" -gt 0 ] || fail "no version pin found: the pattern of this test is out of date"
+[[ "$before" -gt 0 ]] || fail "no version pin found: the pattern of this test is out of date"
 
 sh "$work/scripts/release.sh" bump 9.9.9 >/dev/null
 
-[ "$(sh "$work/scripts/release.sh" version)" = "9.9.9" ] || fail "the podspec version did not move"
+[[ "$(sh "$work/scripts/release.sh" version)" = "9.9.9" ]] || fail "the podspec version did not move"
 grep -q '"version": "9.9.9"' "$work/.claude-plugin/plugin.json" || fail "the plugin version did not move"
 after=$(pins | wc -l | tr -d ' ')
-[ "$after" = "$before" ] || fail "the number of pins changed from $before to $after"
+[[ "$after" = "$before" ]] || fail "the number of pins changed from $before to $after"
 stale=$(pins | grep -v '9\.9\.9$' || true)
-[ -z "$stale" ] || fail "pins not moved: $stale"
+[[ -z "$stale" ]] || fail "pins not moved: $stale"
 
 if sh "$work/scripts/release.sh" bump 9.9 >/dev/null 2>&1; then
   fail "bump accepted the version 9.9"

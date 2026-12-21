@@ -60,7 +60,7 @@ public enum CYLLifecycleEvent: Int, CaseIterable {
     /// else); `info.touchedView`. Views only. Finger touches; a trackpad or pointer scroll is not a touch.
     case didTouchOutside
 
-    // Web page events (written, unverified), fired by `CYLWebPageController` on a `CYLWebPage`, at `.beforeSuper` then
+    // Web page events (unit-tested; no real page load yet), fired by `CYLWebPageController` on a `CYLWebPage`, at `.beforeSuper` then
     // `.afterSuper`. Appended so the existing raw values stay stable.
 
     /// A page starts to load; the page before it has been left. `info.webPage` is the new page.
