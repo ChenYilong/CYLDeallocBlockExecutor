@@ -19,3 +19,4 @@ Pods/
 
 # Local-only handoff memory (never push)
 docs/todo/**/memory/
+.build/
