@@ -2730,8 +2730,12 @@ Prompt (owner): advisor scores all platform interfaces and plans the next steps,
 - Not done: no web view run on any of the four ports (host tests only); iOS web page cells (the unscored reference column); `Tests/run-local-ci.sh` (needs macOS); the "dry-run the release script for" line of the prompt was cut off and 1.5.3 is already released, so no version was invented.
 - Pending: the replies of the two forwarded sessions; the macOS jobs of GitHub CI.
 
-### TODO (2026-12-21): write the unwritten platform code statically, unverified
+### DONE (2026-12-21): write the unwritten platform code statically, unverified
 
 Prompt (owner): "静态编写代码，等符合测试条件时一次性测试。一次性交付合适session进行测试任务。无须等待ci结果，无须等待其他session处理。代码编写优先，测试 CI放最后统一处理。能做的是把这些平台的代码也静态写出来,但全是标记未验证。静态编写代码完成我手动验证。"
 
 Scope (coordinator, 2026-12-21): A, the iOS `WKWebView` web page events; B, HarmonyOS support of the Flutter and React Native packages. State and deviations: "Written, unverified" in [Cross-Platform-API.md](Cross-Platform-API.md). No score changes, no merge, tag or release.
+
+- Done: draft PR 93. Written after the code, one local run of `Tests/run-local-ci.sh` on `4d39c5c` (macOS 27.3, Xcode 27.2, own simulators): 15 of 15 jobs exit 0; lifecycle tests 120 passed, 0 failed in Debug and Release; React Native 93 / 93.
+- Not done: no real `WKWebView` page load and no RNOH run, so every row stays "written, unverified"; `tsc` not run (not installed). Not written: see "Written, unverified" in [Cross-Platform-API.md](Cross-Platform-API.md).
+
