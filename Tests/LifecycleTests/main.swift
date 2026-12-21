@@ -541,11 +541,18 @@ func runTests(window: UIWindow) {
     }
 }
 
+/// A web view that may only navigate to app-bound domains (none here): the tests load no page from the network.
+func appBoundWebView() -> WKWebView {
+    let configuration = WKWebViewConfiguration()
+    configuration.limitsNavigationsToAppBoundDomains = true
+    return WKWebView(frame: .zero, configuration: configuration)
+}
+
 /// A screen that owns a web view: its cleanup captures it weakly, and its `deinit` ends the binding.
 final class WebScreen: NSObject {
-    let webView = WKWebView(frame: .zero)
+    let webView = appBoundWebView()
     lazy var pages = webView.cylObserveWebPages(owner: self)
-    func pageWasLeft() {}
+    func pageWasLeft() { /* nothing to do: the test is about what the cleanup captures */ }
     func open(_ url: URL) {
         pages.didStartProvisionalNavigation(nil, url: url)
         pages.currentPage.document.addCleanup { [weak self] in self?.pageWasLeft() }
@@ -625,7 +632,7 @@ func runWebPageTests() {
 
     // The binding: one per web view, cancelled loads are ignored, an owner's teardown leaves the page.
     log = []
-    let webView = WKWebView(frame: .zero)
+    let webView = appBoundWebView()
     var owner: NSObject? = NSObject()
     let binding = webView.cylObserveWebPages(owner: owner)
     check(webView.cylObserveWebPages() === binding, "one binding per web view")
@@ -714,7 +721,7 @@ func runWebPageMoreTests(first: URL, second: URL) {
     check(log == ["blank"] && blank.leaveReason == .navigation, "web page blank page cleanups", "\(log)")
 
     // The binding: commit, finish, a provisional failure with its failing address, WebKit 102.
-    let webView = WKWebView(frame: .zero)
+    let webView = appBoundWebView()
     let binding = webView.cylObserveWebPages()
     binding.didStartProvisionalNavigation(nil, url: first)
     binding.didCommit(nil, url: first)
@@ -734,7 +741,7 @@ func runWebPageMoreTests(first: URL, second: URL) {
     var orphan: CYLWebViewPageBinding?
     weak var weakWebView: WKWebView?
     autoreleasepool {
-        let shortLived = WKWebView(frame: .zero)
+        let shortLived = appBoundWebView()
         weakWebView = shortLived
         orphan = shortLived.cylObserveWebPages()
         orphan?.didStartProvisionalNavigation(nil, url: first)
