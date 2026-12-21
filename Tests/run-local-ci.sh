@@ -54,7 +54,7 @@ drop_sim() { local udid=$1; xcrun simctl shutdown "$udid" > /dev/null 2>&1; xcru
 
 job shellcheck bash -c 'shellcheck Tests/*.sh scripts/release.sh scripts/sync-swift-mirror.sh scripts/publish-platforms.sh'
 job node bash -c 'set -e; node Tests/check-no-dependencies.mjs; (cd ReactNative && node --test "test/*.test.ts"); (cd HarmonyOS && node --import ./test/register.mjs --test "test/*.test.ts"); (cd MiniProgram && node --test "test/*.test.js")'
-job guards bash -c 'set -e; bash Tests/check-no-docs-images.sh; bash Tests/check-spm-podspec-parity.sh'
+job guards bash -c 'set -e; bash Tests/check-no-docs-images.sh; bash Tests/check-spm-podspec-parity.sh; bash Tests/test-release-bump.sh'
 job consumers bash Tests/check-spm-consumers.sh
 job spm bash -c 'set -e; P="$0/package"; mkdir -p "$P"; cp -R Package.swift CYLDeallocBlockExecutor "$P/"; cd "$P"; xcodebuild build -scheme CYLDeallocBlockExecutor -destination "generic/platform=iOS Simulator" -derivedDataPath "$0/dd-spm" SWIFT_TREAT_WARNINGS_AS_ERRORS=YES' "$BASE"
 if U=$(new_sim cyl-cdbe-remote); then job remote bash Tests/check-spm-remote-consumer.sh "$SHA" "$U"; drop_sim "$U"; else echo "remote: simulator create failed"; fi

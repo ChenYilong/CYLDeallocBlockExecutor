@@ -65,6 +65,8 @@ jobs:
         run: bash Tests/check-no-docs-images.sh
       - name: Package.swift and the podspec agree
         run: bash Tests/check-spm-podspec-parity.sh
+      - name: release.sh bump moves every version pin
+        run: bash Tests/test-release-bump.sh
 
   build:
     name: SPM + Example build
