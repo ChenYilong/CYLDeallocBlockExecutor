@@ -1,7 +1,7 @@
 import { LifecycleCenter } from './center.ts';
 import { LifecycleLog } from './log.ts';
 import { allTimings } from './types.ts';
-import { WeakObjectContainer, markAlive, markTornDown } from './weak.ts';
+import { WeakObjectContainer, cylWeakRef, markAlive, markTornDown } from './weak.ts';
 import type { LifecycleCallback, LifecycleEvent, LifecycleInfo, LifecycleTiming } from './types.ts';
 
 interface Entry {
@@ -63,12 +63,12 @@ export class LifecycleRegistry {
     return r;
   }
 
-  private readonly owner: WeakRef<object>;
+  private readonly owner: { deref(): object | undefined };
   private entries: Entry[] = [];
   private nextIdentifier = 1;
   private readonly manual = new Set<string>();
   private readonly performDepth = new Map<LifecycleEvent, number>();
-  private forwards: { target: WeakRef<LifecycleRegistry>; events: Set<LifecycleEvent> | undefined }[] = [];
+  private forwards: { target: { deref(): LifecycleRegistry | undefined }; events: Set<LifecycleEvent> | undefined }[] = [];
 
   private readonly weakObjects = new Map<string, WeakObjectContainer<object>>();
   private tornDown = false;
@@ -80,7 +80,7 @@ export class LifecycleRegistry {
   hookInstalled = false;
 
   constructor(owner: object) {
-    this.owner = new WeakRef(owner);
+    this.owner = cylWeakRef(owner);
   }
 
   hasBlocksFor(event: LifecycleEvent): boolean {
@@ -223,7 +223,7 @@ export class LifecycleRegistry {
       const t = f.target.deref();
       return t !== undefined && t !== target;
     });
-    this.forwards.push({ target: new WeakRef(target), events: events ? new Set(events) : undefined });
+    this.forwards.push({ target: cylWeakRef(target), events: events ? new Set(events) : undefined });
   }
 
   private liveForwards(event: LifecycleEvent | undefined): LifecycleRegistry[] {

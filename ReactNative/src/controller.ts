@@ -23,7 +23,8 @@ export interface PlatformSources {
   /**
    * Host events (`DeviceEventEmitter`): on Android the host app forwards `onTrimMemory` as the device event
    * `MEMORY_WARNING_EVENT` (`cylMemoryWarning`); only subscribed when `platform` is not `ios`, so a warning is never
-   * delivered twice (iOS keeps `AppState` `memoryWarning`).
+   * delivered twice (iOS keeps `AppState` `memoryWarning`). On `harmony` (RNOH; written, unverified) the device event
+   * `memoryWarning` that RNOH emits is subscribed instead.
    */
   hostEvents?: { addListener(type: string, listener: () => void): Sub };
   /** `Dimensions`: `change` with the new window size. */
@@ -72,7 +73,8 @@ const sameInsets = (a: Insets, b: Insets) =>
  * - `viewSafeAreaInsetsDidChange`: `safeAreaInsets`; `viewWillTransition`:
  *   `Dimensions` `change`; `traitCollectionDidChange`: `Appearance` and the
  *   font scale; `didReceiveMemoryWarning`: `AppState` `memoryWarning` on iOS;
- *   on Android the host forwards `onTrimMemory` as the device event `cylMemoryWarning` (`hostEvents`);
+ *   on Android the host forwards `onTrimMemory` as the device event `cylMemoryWarning` (`hostEvents`), on
+ *   HarmonyOS the RNOH device event `memoryWarning` is used;
  * - `viewLayoutMarginsDidChange`: not available (no layout margins).
  *
  * Sources are subscribed lazily, when the first block for one of their events
@@ -353,6 +355,9 @@ export class LifecycleController<T extends object> {
       case 'memory':
         if (s.appState && s.platform === 'ios') {
           this.removers.set(name, toRemove(s.appState.addEventListener('memoryWarning', () => this.around('didReceiveMemoryWarning'))));
+        } else if (s.hostEvents && s.platform === 'harmony') {
+          // RNOH emits `memoryWarning` itself for the critical level (written, unverified); nothing to forward.
+          this.removers.set(name, toRemove(s.hostEvents.addListener('memoryWarning', () => this.around('didReceiveMemoryWarning'))));
         } else if (s.hostEvents && s.platform !== 'ios') {
           // One source per platform: iOS AppState above, the host's forwarded `onTrimMemory` here.
           this.removers.set(name, toRemove(s.hostEvents.addListener(MEMORY_WARNING_EVENT, () => this.around('didReceiveMemoryWarning'))));

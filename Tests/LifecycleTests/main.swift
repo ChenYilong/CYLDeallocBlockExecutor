@@ -7,6 +7,7 @@
 
 import UIKit
 import ObjectiveC
+import WebKit
 
 var failures: [String] = []
 var passes = 0
@@ -530,6 +531,7 @@ func runTests(window: UIWindow) {
     waitForRotation {
         check(!sizes.isEmpty, "viewWillTransition with size (scene rotation)", "\(sizes)")
         runObservableTests(window: window)
+        runWebPageTests()
         for (name, passed) in CYLRunObjCCompatChecks().sorted(by: { $0.key < $1.key }) {
             check(passed.boolValue, name)
         }
@@ -537,6 +539,228 @@ func runTests(window: UIWindow) {
         fflush(stdout)
         exit(failures.isEmpty ? 0 : 1)
     }
+}
+
+/// A web view that may only navigate to app-bound domains (none here): the tests load no page from the network.
+func appBoundWebView() -> WKWebView {
+    let configuration = WKWebViewConfiguration()
+    configuration.limitsNavigationsToAppBoundDomains = true
+    return WKWebView(frame: .zero, configuration: configuration)
+}
+
+/// A screen that owns a web view: its cleanup captures it weakly, and its `deinit` ends the binding.
+final class WebScreen: NSObject {
+    let webView = appBoundWebView()
+    lazy var pages = webView.cylObserveWebPages(owner: self)
+    func pageWasLeft() { /* nothing to do: the test is about what the cleanup captures */ }
+    func open(_ url: URL) {
+        pages.didStartProvisionalNavigation(nil, url: url)
+        pages.currentPage.document.addCleanup { [weak self] in self?.pageWasLeft() }
+    }
+    deinit { pages.onDestroy() }
+}
+
+func webPageURL(_ path: String) -> URL {
+    var components = URLComponents()
+    components.scheme = "https"
+    components.host = "example.com"
+    components.path = "/" + path
+    return components.url!
+}
+
+/// Web page events: the controller, the scopes and the WKWebView binding, without loading a page.
+func runWebPageTests() {
+    CYLLifecycleCenter.reset()
+    let first = webPageURL("a")
+    let second = webPageURL("b")
+    let events: [CYLLifecycleEvent] = [.webPageDidStart, .webPageDidCommit, .webPageDidFinish, .webPageDidFail, .webPageDidLeave]
+
+    // Order: start, commit, finish on the host; leave once, then the scopes, then the page's teardown.
+    log = []
+    let host = NSObject()
+    let controller = CYLWebPageController(host: host)
+    for event in events {
+        host.cylAddLifecycleCallback(for: event) { _, _, info in log.append("\(event) \(info.webPage?.index ?? -1)") }
+    }
+    let page = controller.pageStarted(url: first)!
+    page.cylWillDealloc(callback: { _, _, _ in log.append("page teardown") })
+    page.document.addCleanup { log.append("document") }
+    page.scope("part").addCleanup { log.append("part") }
+    controller.pageCommitted()
+    controller.pageCommitted()
+    controller.pageFinished()
+    controller.pageFinished()
+    controller.pageStarted(url: first)
+    check(log == ["webPageDidStart 1", "webPageDidCommit 1", "webPageDidFinish 1", "webPageDidLeave 1", "part", "document",
+                  "page teardown", "webPageDidStart 2"], "web page order, leave and release once", "\(log)")
+    check(page.leaveReason == .reload && controller.currentPage.isReload, "web page reload of the same address")
+
+    // Failure: once, never followed by finish; a late cleanup on the left page runs at once.
+    log = []
+    check(controller.pageFailed(url: first, errorCode: -1009), "web page main document failure")
+    check(!controller.pageFailed(url: first, errorCode: -1009) && !controller.pageFinished(), "web page fails once, no finish")
+    check(log == ["webPageDidFail 2"], "web page fail event", "\(log)")
+    log = []
+    page.scope("late").addCleanup { log.append("late") }
+    check(log == ["late"], "cleanup on a left page runs at once", "\(log)")
+
+    // A failure with no open load starts a page; the start that follows it keeps that page.
+    controller.pageStarted(url: first)
+    controller.pageFinished()
+    log = []
+    controller.pageFailed(url: second, errorCode: -1003)
+    let inferred = controller.currentPage
+    check(controller.pageStarted(url: second) === inferred, "start after an inferred failure keeps the page")
+
+    log = []
+    controller.destroy()
+    controller.destroy()
+    check(log == ["webPageDidLeave \(inferred.index)"] && inferred.leaveReason == .destroyed, "web page destroy leaves once", "\(log)")
+    check(controller.pageStarted(url: first) == nil, "web page calls ignored after destroy")
+
+    // Cleanups: key replacement, cancel, count.
+    log = []
+    let other = CYLWebPageController()
+    let scope = other.pageStarted(url: first)!.document
+    scope.addCleanup(key: "k") { log.append("old") }
+    scope.addCleanup(key: "k") { log.append("new") }
+    let cancelled = scope.addCleanup { log.append("cancelled") }
+    check(scope.cancelCleanup(identifier: cancelled) && scope.cleanupCount == 1, "web page cleanup replace and cancel",
+          "\(scope.cleanupCount)")
+    other.destroy()
+    check(log == ["new"] && scope.isEnded, "web page keyed cleanup runs once", "\(log)")
+
+    // The binding: one per web view, cancelled loads are ignored, an owner's teardown leaves the page.
+    log = []
+    let webView = appBoundWebView()
+    var owner: NSObject? = NSObject()
+    let binding = webView.cylObserveWebPages(owner: owner)
+    check(webView.cylObserveWebPages() === binding, "one binding per web view")
+    webView.cylAddLifecycleCallback(for: .webPageDidLeave) { _, _, _ in log.append("left") }
+    let oldNavigation = webView.loadHTMLString("a", baseURL: nil)
+    let newNavigation = webView.loadHTMLString("b", baseURL: nil)
+    binding.didStartProvisionalNavigation(oldNavigation, url: first)
+    binding.didStartProvisionalNavigation(newNavigation, url: second)
+    binding.didFinish(oldNavigation)
+    let stale = NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut)
+    check(!binding.didFail(oldNavigation, withError: stale) && !binding.currentPage.isFinished && !binding.currentPage.isFailed,
+          "late callbacks of a replaced navigation are ignored")
+    log = []
+    check(!binding.didFailProvisionalNavigation(newNavigation, withError: NSError(domain: NSURLErrorDomain, code: NSURLErrorCancelled)),
+          "a cancelled load does not fail the page")
+    owner = nil
+    check(log == ["left"] && binding.isDestroyed, "owner teardown destroys the binding", "\(log)")
+
+    runWebPageMoreTests(first: first, second: second)
+}
+
+/// Order across page, host and center; destroy from a block; history; scopes; the blank page; the binding's other paths.
+func runWebPageMoreTests(first: URL, second: URL) {
+    CYLLifecycleCenter.reset()
+    log = []
+    var host = NSObject()
+    var controller = CYLWebPageController(host: host)
+    host.cylAddLifecycleCallback(for: .webPageDidStart, timing: .beforeSuper) { _, _, _ in log.append("host before") }
+    host.cylAddLifecycleCallback(for: .webPageDidStart) { _, _, _ in log.append("host after") }
+    CYLLifecycleCenter.addCallback(for: .webPageDidStart) { _, _, _ in log.append("global start") }
+    let page = controller.pageStarted(url: first)!
+    check(log == ["host before", "host after", "global start"], "web page start order: before, after, center", "\(log)")
+    log = []
+    page.cylAddLifecycleCallback(for: .webPageDidFinish) { _, _, _ in log.append("page") }
+    host.cylAddLifecycleCallback(for: .webPageDidFinish) { _, _, _ in log.append("host") }
+    CYLLifecycleCenter.addCallback(for: .webPageDidFinish) { _, _, _ in log.append("global") }
+    check(!controller.pageFailed(url: first, isMainFrame: false) && !page.isFailed, "web page sub-resource failure ignored")
+    controller.pageFinished()
+    check(log == ["page", "host", "global"], "web page finish order: page, host, center", "\(log)")
+    CYLLifecycleCenter.reset()
+
+    // History updates keep the page; a later start of the new address is a reload.
+    controller.historyUpdated(url: second)
+    check(controller.currentPage === page && page.url == second && !page.isReload, "web page history update keeps the page")
+    controller.historyUpdated(url: second, isReload: true)
+    check(page.isReload, "web page history update reports a reload")
+
+    // Named scopes end by hand once; with the page they end before the document scope.
+    log = []
+    page.scope("menu").addCleanup { log.append("menu 1") }
+    page.scope("menu").addCleanup { log.append("menu 2") }
+    page.scope("player").addCleanup { log.append("player") }
+    page.document.addCleanup { log.append("document") }
+    check(page.endScope("menu") && !page.endScope("menu") && !page.endScope(CYLWebPage.documentScopeName), "web page end scope by hand")
+    page.scope("menu").addCleanup { log.append("menu again") }
+    controller.pageStarted(url: first)
+    check(log == ["menu 1", "menu 2", "player", "menu again", "document", "host before", "host after"], "web page scope order", "\(log)")
+
+    // Destroy inside a leave block: no new page, one release.
+    log = []
+    host = NSObject()
+    controller = CYLWebPageController(host: host)
+    let leaving = controller.pageStarted(url: first)!
+    host.cylAddLifecycleCallback(for: .webPageDidLeave) { [unowned controller] _, _, _ in log.append("left"); controller.destroy() }
+    leaving.document.addCleanup { log.append("document") }
+    check(controller.pageStarted(url: second) == nil && log == ["left", "document"] && leaving.leaveReason == .navigation,
+          "web page destroy inside a leave block", "\(log)")
+
+    // Destroy inside the start block of an inferred failure: the left page does not fail.
+    host = NSObject()
+    controller = CYLWebPageController(host: host)
+    controller.pageStarted(url: first)
+    controller.pageFinished()
+    host.cylAddLifecycleCallback(for: .webPageDidStart) { [unowned controller] _, _, _ in controller.destroy() }
+    check(!controller.pageFailed(url: second) && controller.isDestroyed && !controller.currentPage.isFailed,
+          "web page destroy inside a start block")
+
+    // The blank page before the first load releases its cleanups without a leave event.
+    log = []
+    host = NSObject()
+    controller = CYLWebPageController(host: host)
+    host.cylAddLifecycleCallback(for: .webPageDidLeave) { _, _, _ in log.append("left") }
+    let blank = controller.currentPage
+    blank.document.addCleanup { log.append("blank") }
+    controller.pageStarted(url: first)
+    check(log == ["blank"] && blank.leaveReason == .navigation, "web page blank page cleanups", "\(log)")
+
+    // The binding: commit, finish, a provisional failure with its failing address, WebKit 102.
+    let webView = appBoundWebView()
+    let binding = webView.cylObserveWebPages()
+    binding.didStartProvisionalNavigation(nil, url: first)
+    binding.didCommit(nil, url: first)
+    binding.didFinish(nil)
+    check(binding.currentPage.isCommitted && binding.currentPage.isFinished, "web page binding commit and finish")
+    binding.didStartProvisionalNavigation(nil, url: second)
+    check(!binding.didFailProvisionalNavigation(nil, withError: NSError(domain: "WebKitErrorDomain", code: 102)),
+          "web page binding ignores WebKit 102")
+    let unreachable = NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotFindHost,
+                              userInfo: [NSURLErrorFailingURLErrorKey: second])
+    check(binding.didFailProvisionalNavigation(nil, withError: unreachable)
+          && binding.currentPage.error?.url == second && binding.currentPage.error?.code == NSURLErrorCannotFindHost,
+          "web page binding provisional failure with its address")
+
+    // The web view's dealloc leaves the page.
+    log = []
+    var orphan: CYLWebViewPageBinding?
+    weak var weakWebView: WKWebView?
+    autoreleasepool {
+        let shortLived = appBoundWebView()
+        weakWebView = shortLived
+        orphan = shortLived.cylObserveWebPages()
+        orphan?.didStartProvisionalNavigation(nil, url: first)
+        orphan?.currentPage.document.addCleanup { log.append("released") }
+    }
+    RunLoop.current.run(until: Date(timeIntervalSinceNow: 1))  // WebKit releases the web view a turn later
+    check(orphan?.isDestroyed == true && log == ["released"], "web view dealloc leaves the page", "\(log)")
+
+    // A screen with a weak-self cleanup deallocates, and its deinit lets blocks on the web view hear the last leave.
+    log = []
+    weak var weakScreen: WebScreen?
+    autoreleasepool {
+        let screen = WebScreen()
+        weakScreen = screen
+        screen.open(first)
+        screen.webView.cylAddLifecycleCallback(for: .webPageDidLeave) { _, _, _ in log.append("last leave") }
+    }
+    check(weakScreen == nil, "web page screen with a weak-self cleanup deallocates")
+    check(log == ["last leave"], "web page last leave heard on the web view from deinit", "\(log)")
 }
 
 /// Design v5: custom events, global observers, forwarding, window moves, screen and scrolling.

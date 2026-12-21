@@ -366,3 +366,16 @@ test('scroll handlers: begin, end drag with and without deceleration, momentum e
     'scrollWillBeginDragging', 'scrollDidEndDragging true', 'scrollDidEndScrolling',
   ]);
 });
+
+// Written for RNOH (2026-12-21); not verified on HarmonyOS.
+test('memory warning on HarmonyOS comes from the RNOH device event memoryWarning only', () => {
+  const harmony = make('harmony');
+  harmony.attach();
+  harmony.registry.addLifecycleCallback('didReceiveMemoryWarning', () => log.push('mem'));
+  assert.deepEqual(f.host.map((h) => h.type), ['memoryWarning']);
+  assert.equal(f.mem.length, 0);
+  f.host.forEach((h) => h.l());
+  assert.deepEqual(log, ['mem']);
+  harmony.detach();
+  assert.equal(f.host.length, 0, 'removed on detach');
+});

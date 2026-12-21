@@ -112,6 +112,28 @@ final class CYLCallbackModel {
         deallocCallbacks = deallocCallbacks.filter { keyed.contains($0.key) }
     }
 
+    /// How many dealloc blocks wait.
+    var deallocCallbackCount: Int {
+        lock.lock(); defer { lock.unlock() }
+        return deallocCallbacks.count
+    }
+
+    /**
+     * Runs the dealloc blocks now, once, for an object whose life ends before its dealloc (a web page that was left). A block
+     * added while they run waits for the real dealloc.
+     */
+    func runDeallocCallbacksNow() {
+        lock.lock()
+        let pending = deallocCallbacks
+        deallocCallbacks = [:]
+        deallocKeys = [:]
+        lock.unlock()
+        let info = CYLLifecycleInfo.dealloc
+        for key in pending.keys.sorted() {
+            pending[key]?(owner, key, info)
+        }
+    }
+
     // MARK: - Lifecycle blocks
 
     /**

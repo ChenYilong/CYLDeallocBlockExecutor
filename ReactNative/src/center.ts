@@ -1,4 +1,5 @@
 import { LifecycleLog } from './log.ts';
+import { cylWeakRef } from './weak.ts';
 import type { LifecycleCallback, LifecycleEvent, LifecycleInfo, LifecycleTiming } from './types.ts';
 
 interface GlobalEntry {
@@ -33,7 +34,7 @@ export interface CenterOptions {
 export class LifecycleCenter {
   private static entries: GlobalEntry[] = [];
   private static nextIdentifier = 1;
-  private static readonly scrolling = new Set<WeakRef<object>>();
+  private static readonly scrolling = new Set<{ deref(): object | undefined }>();
 
   /** True while any observed scroll source is dragging or decelerating. */
   static get isUserScrolling(): boolean {
@@ -139,7 +140,7 @@ export class LifecycleCenter {
 
   /** Called by a registry after the owner's own blocks of (event, timing) ran. */
   static dispatch(owner: object, event: LifecycleEvent | null, custom: string | undefined, timing: LifecycleTiming, info: LifecycleInfo): void {
-    if (event === 'scrollWillBeginDragging') LifecycleCenter.scrolling.add(new WeakRef(owner));
+    if (event === 'scrollWillBeginDragging') LifecycleCenter.scrolling.add(cylWeakRef(owner));
     if (event === 'scrollDidEndScrolling') {
       for (const ref of [...LifecycleCenter.scrolling]) { // NOSONAR: a snapshot, a callback may add or remove entries during the loop
         const o = ref.deref();

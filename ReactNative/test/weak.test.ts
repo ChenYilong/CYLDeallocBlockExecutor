@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LifecycleRegistry, WeakObjectContainer } from '../src/index.ts';
+import { LifecycleCenter, LifecycleRegistry, WeakObjectContainer } from '../src/index.ts';
 
 test('a container gives its object and keeps its own identity', () => {
   const object = { name: 'a' };
@@ -82,4 +82,38 @@ test('markMounted makes a torn-down owner alive again', () => {
   r.markMounted();
   assert.equal(r.isTornDown, false);
   assert.equal(box.target, owner);
+});
+
+// Written for a JavaScript engine without WeakRef (2026-12-21); not verified on RNOH.
+test('without WeakRef the registry, forwards and containers still work', () => {
+  const original = globalThis.WeakRef;
+  (globalThis as { WeakRef?: unknown }).WeakRef = undefined;
+  try {
+    const owner = {};
+    const target = {};
+    const r = LifecycleRegistry.of(owner);
+    const log: string[] = [];
+    const targetRegistry = LifecycleRegistry.of(target);
+    targetRegistry.addCustomCallback('test.moment', () => log.push('forwarded'));
+    r.forwardLifecycleEvents(targetRegistry);
+    r.postLifecycleEvent('test.moment');
+    assert.deepEqual(log, ['forwarded']);
+    // The scrolling path of the center keeps the owner between the two events.
+    LifecycleCenter.addCallback('scrollDidEndScrolling', () => log.push('ended'));
+    r.fireAutomatic('scrollWillBeginDragging', 'afterSuper');
+    assert.equal(LifecycleCenter.isUserScrolling, true);
+    r.fireAutomatic('scrollDidEndScrolling', 'afterSuper');
+    assert.equal(LifecycleCenter.isUserScrolling, false);
+    assert.deepEqual(log, ['forwarded', 'ended']);
+    const box = new WeakObjectContainer(owner);
+    assert.equal(box.target, owner);
+    r.runDealloc();
+    assert.equal(box.target, undefined);
+    assert.equal((box as unknown as { ref: unknown }).ref, undefined, 'the box lets go of a torn-down object');
+    r.markMounted();
+    assert.equal(box.target, owner, 'and has it again after a remount');
+  } finally {
+    LifecycleCenter.reset();
+    globalThis.WeakRef = original;
+  }
 });
