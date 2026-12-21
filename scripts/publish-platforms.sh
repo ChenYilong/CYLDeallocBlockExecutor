@@ -28,7 +28,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 usage() { sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 [[ -n "$PLATFORM" ]] || usage
-printf '%s' "$VERSION" | grep -E -q '^[0-9]+\.[0-9]+\.[0-9]+$' || usage
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || usage
 case "$MODE" in dry-run|--publish) ;; *) usage ;; esac
 PUBLISH=false; [[ "$MODE" = "--publish" ]] && PUBLISH=true
 
@@ -117,7 +117,8 @@ JS
 # --- Flutter (pub.dev) --------------------------------------------------------------------------------------------------
 publish_flutter() {
   echo "== pub.dev $PUB_NAME@$VERSION"
-  if curl -fsS "https://pub.dev/api/packages/$PUB_NAME" 2> /dev/null | grep -q "\"version\":\"$VERSION\""; then
+  # Not `curl | grep -q`: under pipefail, curl's SIGPIPE after an early grep match would read as "not published" (SC2337).
+  if grep -q "\"version\":\"$VERSION\"" < <(curl -fsS "https://pub.dev/api/packages/$PUB_NAME" 2> /dev/null); then
     echo "already published: $PUB_NAME@$VERSION"; return 0
   fi
   local out="$WORK/flutter"; mkdir -p "$out"
