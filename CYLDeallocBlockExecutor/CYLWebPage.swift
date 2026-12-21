@@ -4,8 +4,8 @@
 //
 //  Copyright © 2026 https://github.com/ChenYilong . All rights reserved.
 //
-//  Status (2026-12-21): written, unverified. Not compiled on a simulator or device, its tests have not run, and no
-//  real WKWebView run exists. The iOS port of Android's WebPageController, WebPage and WebViewPageBinding.
+//  Status (2026-12-21): unit-tested on a simulator; no real page load in a WKWebView yet. The iOS port of Android's
+//  WebPageController, WebPage and WebViewPageBinding.
 //
 
 import Foundation
@@ -73,6 +73,11 @@ public final class CYLWebPageScope: NSObject {
      * Registers `cleanup`; it runs once, when the scope ends, in the order the cleanups were added. With a `key` it replaces
      * the cleanup added before under that key. On a scope that already ended there is nothing to wait for: `cleanup` runs at
      * once and 0 is returned.
+     *
+     * Do not capture the object that owns the web view strongly (the view controller as `self`): it holds the web view, the web
+     * view holds the page and the page holds this block, a cycle that closing the screen does not break. Capture `[weak self]`,
+     * or the object the cleanup releases (a bridge). While the owner is being deallocated a weak `self` is already nil, so
+     * work that must happen then needs the object itself.
      *
      * - Returns: The identifier, for `cancelCleanup(identifier:)`.
      */
@@ -382,7 +387,9 @@ public final class CYLWebPageController: NSObject {
  *
  * Cancelled loads (`NSURLErrorCancelled`, and WebKit's "frame load interrupted", 102) are not failures. The current page is
  * left by `onDestroy()`, by the teardown of the `owner` given to `cylObserveWebPages(owner:)`, or when the web view is
- * deallocated (then blocks on the web view itself do not hear that last leave: the web view is already going away).
+ * deallocated (then blocks on the web view itself do not hear that last leave: the web view is already going away). A view
+ * controller that owns the web view usually releases it before its own teardown blocks run, so `owner:` alone ends there:
+ * call `onDestroy()` in the controller's `deinit` when blocks on the web view must hear the last leave.
  * Get one with `webView.cylObserveWebPages()`. Main thread only.
  */
 public final class CYLWebViewPageBinding: NSObject {

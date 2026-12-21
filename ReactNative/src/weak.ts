@@ -8,6 +8,10 @@ export function cylWeakRef<T extends object>(object: T): { deref(): T | undefine
 
 const tornDown = new WeakSet<object>();
 
+// Without WeakRef only: the containers that let go of a torn-down object, so that `markAlive` can give it back. The key is
+// weak and no closure holds the object, so the object can be collected.
+const released = new WeakMap<object, Set<(object: object) => void>>();
+
 /** For the registry: marks `owner` as torn down. */
 export function markTornDown(owner: object): void {
   tornDown.add(owner);
@@ -16,6 +20,8 @@ export function markTornDown(owner: object): void {
 /** For the registry: marks `owner` as mounted again, after a teardown. */
 export function markAlive(owner: object): void {
   tornDown.delete(owner);
+  released.get(owner)?.forEach((restore) => restore(owner));
+  released.delete(owner);
 }
 
 /**
@@ -29,16 +35,27 @@ export function markAlive(owner: object): void {
  * a `Set` or a key of a `Map` for its whole life.
  */
 export class WeakObjectContainer<T extends object = object> {
-  private readonly ref: { deref(): T | undefined };
+  private ref: { deref(): T | undefined } | undefined;
+  private readonly holdsStrongly: boolean;
 
   constructor(object: T) {
+    this.holdsStrongly = typeof WeakRef !== 'function';
     this.ref = cylWeakRef(object);
   }
 
   /** The object, or `undefined` once it was collected or torn down. */
   get target(): T | undefined {
-    const o = this.ref.deref();
-    return o === undefined || tornDown.has(o) ? undefined : o;
+    const o = this.ref?.deref();
+    if (o === undefined) return undefined;
+    if (!tornDown.has(o)) return o;
+    if (this.holdsStrongly) {
+      // The holder is a strong reference: drop it, or the box would keep the torn-down object.
+      this.ref = undefined;
+      const boxes = released.get(o) ?? new Set<(object: object) => void>();
+      boxes.add((object) => { this.ref = cylWeakRef(object as T); });
+      released.set(o, boxes);
+    }
+    return undefined;
   }
 
   /** True while `target` is an object. */

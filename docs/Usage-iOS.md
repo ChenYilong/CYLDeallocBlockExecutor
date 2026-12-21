@@ -179,15 +179,18 @@ override func viewDidLoad() {
 - [EN] A `CYLLifecycleCenter` scroll observer gets the `UIScrollView` as `owner`, once per moment, whatever number of views subscribed to it. Details: [Observing-and-Debugging](Observing-and-Debugging.md).
 - [CN] `CYLLifecycleCenter` 的滚动观察者收到的 `owner` 是 `UIScrollView`，每个时机一次，与订阅它的视图数量无关。详见 [Observing-and-Debugging](Observing-and-Debugging.md)。
 
-## Web page events (written, unverified) / 网页事件（已写、未验证）
+## Web page events (unit-tested; no real page load yet) / 网页事件（已单测；尚无真实页面加载）
 
 `WKWebView` 的页面生命周期；代理不会被替换，由应用转发回调。 The page lifecycle of a `WKWebView`; your delegate is not replaced, it forwards its callbacks.
 
 ```swift
 let pages = webView.cylObserveWebPages(owner: self)   // self: the view controller; navigationDelegate = self
 webView.cylAddLifecycleCallback(for: .webPageDidStart) { _, _, info in
-    info.webPage?.document.addCleanup { /* runs once, when this page is left */ }
+    // Runs once, when this page is left. Never capture self strongly here (see below).
+    info.webPage?.document.addCleanup { [weak self] in self?.pageWasLeft() }
 }
+
+deinit { pages.onDestroy() }   // so blocks on the web view hear the last leave
 
 func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { pages.didStartProvisionalNavigation(navigation) }
 func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { pages.didCommit(navigation) }
@@ -199,3 +202,11 @@ func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError 
     pages.didFail(navigation, withError: error)
 }
 ```
+
+- [EN] **No strong `self` in a cleanup.** Controller → web view → page → cleanup → controller is a cycle that closing the screen does not break. Use `[weak self]`, or capture the object to release (`[bridge]`). In `deinit` a weak `self` is already nil, so work that must run at close needs the object itself.
+- [CN] **清理块里不要强引用 `self`。** 控制器 → web view → 页面 → 清理块 → 控制器会成环，关闭页面也不会打破。用 `[weak self]`，或只捕获要释放的对象（`[bridge]`）。`deinit` 期间弱引用的 `self` 已是 nil，关闭时必须做的事要捕获对象本身。
+- [EN] **A cancelled load still leaves the old page.** After stop, a download (`-999`, WebKit 102) or a failed provisional load, `WKWebView` may keep showing the old document, but its page was already left and its cleanups ran: a JavaScript bridge registered there is gone until the next load or a reload.
+- [CN] **取消的加载也会离开旧页面。** 停止、下载（`-999`、WebKit 102）或临时导航失败后，`WKWebView` 可能仍显示旧文档，但它的页面已经离开、清理块已经执行：注册在上面的 JavaScript bridge 要到下次加载或刷新才恢复。
+- [EN] **Last leave.** Call `pages.onDestroy()` in the `deinit` of the object that owns the web view; with `owner:` alone, blocks on the web view can miss the last `webPageDidLeave`.
+- [CN] **最后一次离开。** 在持有 web view 的对象的 `deinit` 里调用 `pages.onDestroy()`；只传 `owner:` 时，挂在 web view 上的块可能收不到最后一次 `webPageDidLeave`。
+
