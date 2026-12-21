@@ -282,3 +282,46 @@ Still not run: the React Native and Mini Program parts of row 1 and React Native
 - Pointer or trackpad scroll for `didTouchOutside` on iPad.
 - Real devices on every platform; the 1.4.1 follow-up release steps; merging (owner).
 - HarmonyOS tests for F9 and F10 are already in PR #60 (`f8cfee1`); they run with row 13's Node suite.
+
+## Round 20 hand-over (2026-12-18, master 0f6eb56)
+
+SHA under test: `0f6eb56` (master, after PR 87). Owner rule of 2026-12-18: integrators test on their own machines (iOS on the Mac, the rest on Windows); the library session runs compile checks only, not the full suite; nobody waits for CI. Library code is not missing for any scored cell; every row below is a run. Plan and scores: [Cross-Platform-API.md](Cross-Platform-API.md#round-20-review-and-plan-2026-12-18). No session whose name begins with `win` exists now, so the owner forwards the Windows rows. Hold `C:/w/heavy.lock` for every emulator or WeChat DevTools run on the Windows machine, as in round 19.
+
+| # | Platform | Run (integrator session) | Pass | Runner |
+| :-: | :-- | :-- | :-- | :-- |
+| 1 | Android | Real `WebView` run of the web page events through `AndroidBinding.observeWebView`, including `pushState` (`doUpdateVisitedHistory`, address changes, the page does not end) and the `onReceivedError` kinds: HTTP-level failure, SSL, timeout, a failure that arrives before its start | order of `webPageWillStart`, commit, finish, fail, leave as in "Web page events"; one leave per page; teardown blocks once | Windows (owner forwards) |
+| 2 | Flutter | The same events with `webview_flutter` (`WebPageController` fed by `onUrlChange` and the navigation delegate), on an Android emulator | as row 1; reload is a new page | Windows (owner forwards) |
+| 3 | React Native | `react-native-webview` (`onNavigationStateChange`, `onLoadStart`, `onError`) run of the web page events; and the screen-focus parts not yet run: `appDidBecomeActiveOnScreen` (one per return from the background, none at launch) and `didTouchOutside` (outside the owner only); and Test-Handoff row 9 (trim level, F12) | as rows 1 and 2; screen-focus as in "Test hand-over, one batch: screen-focus events" | Windows (owner forwards) |
+| 4 | HarmonyOS | ArkWeb run of the web page events (`onRefreshAccessedHistory`, load and error callbacks) on the Mate 70 Pro emulator | as row 1 | Windows (owner forwards) |
+| 5 | Mini Program | `<web-view>` run in WeChat DevTools (`bindload`, `binderror`, page `historyUpdated`), and the screen-focus part not yet run (`onShow` return, root `touchstart` outside the owner) | as row 1; screen-focus as above | Windows (owner forwards) |
+| 6 | iOS | Device checks of `didTouchOutside` (a touch outside the owner, a finger scroll starts one) and `appDidBecomeActiveOnScreen` (once per return while the owner is on screen), and the Round 19 rows 1 and 2 (badge pause, Rive Loop ON) | the `CYL` log lines named in the screen-focus manual checks | macOS session `cyltabbarcontroller-32`; real device: owner |
+
+**How to report.** One result block per platform, in the section 5 format of this document: platform, tested SHA (and the host SHA if a host app is used), environment, command or steps, per row PASS, FAIL or NOT RUN with the log lines read, and the conditions (scratch-only host changes, forwarded calls). Send it to the library session, which records it in Cross-Platform-API.md and re-scores. A failure is recorded and the run continues.
+
+### Compile check only, for the library session
+
+The library session runs only these, once, on its own machine, and does not run the full suites:
+
+| Platform | Gate |
+| :-- | :-- |
+| Android | `./gradlew assembleDebug` |
+| HarmonyOS | `assembleHap` (hvigor) |
+| React Native | `tsc -p .` |
+| Flutter | `flutter analyze` |
+| Mini Program | the syntax guard: `node --test MiniProgram/test/syntax.test.js` |
+| iOS | `xcodebuild build` of the framework scheme for the generic iOS Simulator |
+
+Release dry run, without `--publish` (nothing is uploaded; the version must equal `s.version`, else the script exits 1): `bash scripts/publish-platforms.sh <platform> 1.5.3` for each of the five platforms: `android`, `react-native`, `mini-program`, `flutter`, `harmonyos`. For `harmonyos` the script only prints the manual steps (no package is built). `all` runs the others in one call.
+
+### Results (compile gate and dry run: done on Windows 2026-12-19; the runs of rows 1 to 6: pending)
+
+| Row | Result |
+| :-- | :-- |
+| 1 Android web view | pending |
+| 2 Flutter `webview_flutter` | pending |
+| 3 React Native web view, screen-focus, row 9 | pending |
+| 4 HarmonyOS ArkWeb | pending |
+| 5 Mini Program `<web-view>`, screen-focus | pending |
+| 6 iOS device checks | pending |
+| Compile gate: Android, HarmonyOS, React Native, Flutter, Mini Program, iOS | Windows 11, master `0f6eb56` content (branch of PR 90), 2026-12-19: React Native `tsc -p .` exit 0; HarmonyOS `tsc -p .` exit 0 (hvigor `assembleHap` **not run**); Flutter 3.50.0 `flutter analyze --no-pub` "No issues found"; Mini Program `node --test test/syntax.test.js` 19 / 19; Android: the Gradle build inside the dry run below, BUILD SUCCESSFUL (`./gradlew assembleDebug` itself **not run**). iOS: built on the Mac, see "Compile checks and release dry run on this Mac" in Lifecycle-Callbacks.md. No device or web view was started. |
+| `publish-platforms.sh` dry run: android, react-native, mini-program, flutter, harmonyos | Windows 11, 1.5.3, no `--publish`, nothing uploaded: `react-native` exit 0 (13 files, 28 relative imports, none missing); `mini-program` exit 0 (19 files, 16 imports, none missing); `flutter` exit 0 (0 warnings, 1 hint: a version-number hint); `android` exit 0 (BUILD SUCCESSFUL, bundle of 50 files, unsigned, so Central would refuse it); `harmonyos` exit 0, it only prints the manual steps. The Mac ran `mini-program` and `react-native` before (Lifecycle-Callbacks.md). |
