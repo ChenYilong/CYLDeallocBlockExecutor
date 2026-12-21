@@ -2730,6 +2730,15 @@ Prompt (owner): advisor scores all platform interfaces and plans the next steps,
 - Not done: no web view run on any of the four ports (host tests only); iOS web page cells (the unscored reference column); `Tests/run-local-ci.sh` (needs macOS); the "dry-run the release script for" line of the prompt was cut off and 1.5.3 is already released, so no version was invented.
 - Pending: the replies of the two forwarded sessions; the macOS jobs of GitHub CI.
 
+### DONE (2026-12-18): HarmonyOS adaptation assessment of the Flutter and React Native packages (PR 89, advisor rubric 100 points)
+
+Prompt (owner): "新增docs文档 评估目前鸿蒙os系统的适配问题，第一步查看flutter rn平台目前的组件 本仓库是如何处理鸿蒙系统的。 第二步，评估我们已经独立完成了鸿蒙端适配，将鸿蒙端实现作为components集成到flutter rn平台，实现的可行性，以及优缺点。" Then: "Commit and push; create a branch; the advisor establishes the scoring criteria; list the task list in the pull request description; assign scores to the tasks on the list; each line of the task list begins with \"To Do\"; every time a \"To Do\" item is marked as complete, the score is updated; when the score reaches 90 points, the pull request is marked as \"Ready for Review\"; proceed to the review phase."
+
+- Done: [HarmonyOS-Adaptation-Assessment.md](HarmonyOS-Adaptation-Assessment.md): what the Flutter and React Native packages do for HarmonyOS today (nothing: pure Dart and TypeScript, no ohos code, example or CI), three integration options with verdicts, the files each reuses, a gap table of the events, the order Option 0, 2, 1, and a verification plan. Framework facts come from the ports' official repositories at pinned refs; the rest is marked unknown or unverified.
+- Found: `ReactNative/src/registry.ts:83` (also `:226`, `center.ts:142`, `weak.ts:27`) calls `new WeakRef` with no fallback, and the Hermes source RNOH pins (upstream `facebook/hermes` at the pinned commits; the shipped binary is unverified) defines `WeakRef` only when microtasks are on, whether RNOH turns them on is unknown. Not fixed in this PR (documents only).
+- Not done: no run on a HarmonyOS device or emulator (item 9, the stretch run); the Flutter base versions of Flutter-OH 3.41, 3.44, 3.47 and 3.50.
+- Process miss, recorded after the independent review (45 / 90): no TODO entry was written before the work started, so this entry is the only record; the review also found wrong evidence lines (`controller.ts:354-358`, the `didChange*` lines, a grep that printed three lines), a missing `viewLayoutMarginsDidChange` row, wrong window rows in the gap table, a verification plan without commands, and a first commit without the `By` line (the first three commits were squashed into one with the line; later fixes are separate commits, each with the line). All fixed.
+
 ## Task log: fix the CI error, merge the open pull requests, track the rest on one branch (2026-12-17)
 
 Status: **DONE** for what a Linux session can do; the rest is listed in PR 88

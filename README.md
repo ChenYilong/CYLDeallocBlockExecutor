@@ -180,7 +180,7 @@ private lifecycle = new LifecycleController<Page>(this);   // forward aboutToApp
 this.lifecycle.registry.addDeallocCallback((owner, id, info) => { /* ... */ }, { key: 'theme' });
 ```
 
-[docs/Usage-HarmonyOS.md](docs/Usage-HarmonyOS.md)
+[docs/Usage-HarmonyOS.md](docs/Usage-HarmonyOS.md) · [how Flutter and React Native treat HarmonyOS, and the integration options](docs/HarmonyOS-Adaptation-Assessment.md)
 
 ### WeChat Mini Program (JavaScript)
 
