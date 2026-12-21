@@ -2786,3 +2786,10 @@ Prompt (verbatim, owner): "Merge all open PRs into the master/main branch.after 
 - Tracking: branch `ChenYilong/merge-all-open-prs` is the only branch for the remaining tasks; it replaces the tracking role of PR 88.
 - Done on the tracking branch (draft PR 94): `Tests/test-release-bump.sh` (in CI's shellcheck job and the local CI's `guards`); the Android `assembleDebug` and HarmonyOS `assembleHar` / `assembleHap` compile gates passed on macOS ([Test-Handoff.md](Test-Handoff.md), round 20 "Results").
 - Not done: every item that needs a device, a web view run, another session or the owner; they stay listed in PR 94.
+
+## TODO (2026-12-21): merge PR 94 and track what is still pending on one branch
+
+Prompt (verbatim, owner): the same instruction as the entry "merge all open pull requests and track the rest on one branch" of 2026-12-21, sent again after PR 94 was reported.
+
+- PR 94 merged after green checks (`b494d20`); no conflict, no review threads.
+- Branch `ChenYilong/track-after-94` is the only tracking branch. To do here: the 4 SonarCloud issues of PR 94, the `hashValue` owner key, the docs tidy-up.
