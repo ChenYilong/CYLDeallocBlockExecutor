@@ -29,11 +29,30 @@ new_sim() { # name -> UDID, booted
   udid=$(xcrun simctl create "$1" com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro com.apple.CoreSimulator.SimRuntime.iOS-27-2) || return 1
   xcrun simctl boot "$udid"
   xcrun simctl bootstatus "$udid" -b > /dev/null 2>&1
+  # mobai-app/tap's simslim slims the simulator (owner, 2026-12-18); best effort, the run goes on without it.
+  if command -v simslim > /dev/null 2>&1; then simslim on "$udid" > /dev/null 2>&1 || echo "simslim: could not slim $udid" >&2; fi
   echo "$udid"
 }
+retry() { # attempts, command...: runs the command again after a pause when it fails (network fetches are flaky; a real failure fails every attempt)
+  local n=$1 i=1 rc
+  shift
+  while true; do
+    "$@" && return 0
+    rc=$?
+    [[ $i -ge $n ]] && return "$rc"
+    echo "retry: attempt $i of $n failed (exit $rc): $*" >&2
+    sleep $(( i * 15 ))
+    i=$(( i + 1 ))
+  done
+}
+net_check() { # fail fast and say so when a host that a job needs cannot be reached (the jobs otherwise wait 75 s per git clone and report a bare exit code)
+  local h
+  for h in "$@"; do retry 4 curl -sSf -o /dev/null --max-time 15 -I "https://$h" || { echo "error: cannot reach https://$h (network, proxy or sandbox); not a code failure" >&2; return 75; }; done
+}
+export -f retry net_check # the jobs below run in child shells
 drop_sim() { local udid=$1; xcrun simctl shutdown "$udid" > /dev/null 2>&1; xcrun simctl delete "$udid" > /dev/null 2>&1; }
 
-job shellcheck bash -c 'shellcheck Tests/*.sh scripts/release.sh'
+job shellcheck bash -c 'shellcheck Tests/*.sh scripts/release.sh scripts/sync-swift-mirror.sh scripts/publish-platforms.sh'
 job node bash -c 'set -e; node Tests/check-no-dependencies.mjs; (cd ReactNative && node --test "test/*.test.ts"); (cd HarmonyOS && node --import ./test/register.mjs --test "test/*.test.ts"); (cd MiniProgram && node --test "test/*.test.js")'
 job guards bash -c 'set -e; bash Tests/check-no-docs-images.sh; bash Tests/check-spm-podspec-parity.sh'
 job consumers bash Tests/check-spm-consumers.sh
@@ -56,8 +75,8 @@ sp_list > "$BASE/sp-before.txt"
 job carthage bash -c 'set -e; carthage build --no-skip-current --use-xcframeworks --platform iOS; ls Carthage/Build/CYLDeallocBlockExecutor.xcframework'
 job carthage-no-packages sp_check "$BASE/sp-before.txt"
 rm -rf "$BASE/repo/Carthage"
-job example bash -c 'set -e; xcodebuild build -project .examples/CYLDeallocBlockExecutor-Example.xcodeproj -scheme CYLDeallocBlockExecutor-Example -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO -derivedDataPath "$0/dd-example"' "$BASE"
-job flutter-ios bash -c 'set -e; export PATH="$HOME/develop/flutter/bin:$PATH"; cd Flutter/example; flutter build ios --simulator --debug; test ! -e ios/Podfile'
+job example bash -c 'set -e; net_check github.com; retry 4 xcodebuild -resolvePackageDependencies -project .examples/CYLDeallocBlockExecutor-Example.xcodeproj -scheme CYLDeallocBlockExecutor-Example -derivedDataPath "$0/dd-example"; xcodebuild build -project .examples/CYLDeallocBlockExecutor-Example.xcodeproj -scheme CYLDeallocBlockExecutor-Example -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO -derivedDataPath "$0/dd-example"' "$BASE"
+job flutter-ios bash -c 'set -e; export PATH="$HOME/develop/flutter/bin:$PATH"; cd Flutter/example; net_check pub.dev; retry 4 flutter pub get; flutter build ios --simulator --debug; test ! -e ios/Podfile'
 if U=$(new_sim cyl-cdbe-lifecycle); then
   for c in debug release; do job "lifecycle-$c" env CYL_TEST_CONFIGURATION=$c bash Tests/run-lifecycle-tests.sh "$U"; done
   drop_sim "$U"
@@ -66,6 +85,6 @@ if [[ -d "$HOME/Library/Android/sdk" ]]; then
   job android env JAVA_HOME="${CYL_JAVA_HOME:-$HOME/develop/jdk/jdk-17.0.21+9/Contents/Home}" ANDROID_HOME="$HOME/Library/Android/sdk" bash -c 'cd Android && ./gradlew :core:test :binding:testDebugUnitTest --console=plain'
 else echo "android: no SDK at the default place"; fi
 FLUTTER="${FLUTTER:-$HOME/develop/flutter/bin/flutter}"
-if [[ -x "$FLUTTER" ]]; then job flutter bash -c 'set -e; cd Flutter; "$0" pub get; "$0" analyze; "$0" test' "$FLUTTER"; else echo "flutter: not found"; fi
+if [[ -x "$FLUTTER" ]]; then job flutter bash -c 'set -e; cd Flutter; net_check pub.dev; retry 4 "$0" pub get; "$0" analyze; "$0" test' "$FLUTTER"; else echo "flutter: not found"; fi
 echo "own simulators left: $(xcrun simctl list devices | grep -c cyl-cdbe-)"
 echo ALL DONE
