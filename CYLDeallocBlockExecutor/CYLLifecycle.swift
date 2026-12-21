@@ -60,6 +60,20 @@ public enum CYLLifecycleEvent: Int, CaseIterable {
     /// else); `info.touchedView`. Views only. Finger touches; a trackpad or pointer scroll is not a touch.
     case didTouchOutside
 
+    // Web page events (written, unverified), fired by `CYLWebPageController` on a `CYLWebPage`, at `.beforeSuper` then
+    // `.afterSuper`. Appended so the existing raw values stay stable.
+
+    /// A page starts to load; the page before it has been left. `info.webPage` is the new page.
+    case webPageDidStart
+    /// The page's document replaced the one before it. Once per page.
+    case webPageDidCommit
+    /// The page finished loading. Once per page; never after a failure.
+    case webPageDidFinish
+    /// The main document failed to load; `info.webPage?.error` says why.
+    case webPageDidFail
+    /// The page goes away: a navigation, a reload or the destruction of the web view (`info.webPage?.leaveReason`).
+    case webPageDidLeave
+
     /**
      * Whether the event comes from a UIViewController method (the others are derived, see above).
      */
@@ -87,7 +101,8 @@ public enum CYLLifecycleEvent: Int, CaseIterable {
         case .didMoveToParent: return #selector(UIViewController.didMove(toParent:))
         case .didReceiveMemoryWarning: return #selector(UIViewController.didReceiveMemoryWarning)
         case .willMoveToWindow, .didMoveToWindow, .didEnterScreen, .didLeaveScreen, .scrollWillBeginDragging, .scrollDidEndDragging,
-             .scrollDidEndScrolling, .appDidBecomeActiveOnScreen, .didTouchOutside:
+             .scrollDidEndScrolling, .appDidBecomeActiveOnScreen, .didTouchOutside, .webPageDidStart, .webPageDidCommit,
+             .webPageDidFinish, .webPageDidFail, .webPageDidLeave:
             return NSSelectorFromString("cyl_derivedEvent")
         }
     }
@@ -159,6 +174,8 @@ public struct CYLLifecycleInfo {
      * `scrollDidEndDragging`: the scroll view keeps moving after the finger lifted.
      */
     public var willDecelerate: Bool?
+    /// The web page events: the page the event is about.
+    public var webPage: CYLWebPage?
     /**
      * Custom events: the name the event was posted under (nil for the built-in events and for dealloc).
      */

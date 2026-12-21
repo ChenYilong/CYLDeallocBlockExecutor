@@ -178,3 +178,22 @@ override func viewDidLoad() {
 
 - [EN] A `CYLLifecycleCenter` scroll observer gets the `UIScrollView` as `owner`, once per moment, whatever number of views subscribed to it. Details: [Observing-and-Debugging](Observing-and-Debugging.md).
 - [CN] `CYLLifecycleCenter` 的滚动观察者收到的 `owner` 是 `UIScrollView`，每个时机一次，与订阅它的视图数量无关。详见 [Observing-and-Debugging](Observing-and-Debugging.md)。
+
+## Web page events (written, unverified) / 网页事件（已写、未验证）
+
+`WKWebView` 的页面生命周期；代理不会被替换，由应用转发回调。 The page lifecycle of a `WKWebView`; your delegate is not replaced, it forwards its callbacks.
+
+```swift
+let pages = webView.cylObserveWebPages(owner: self)   // self: the view controller; navigationDelegate = self
+webView.cylAddLifecycleCallback(for: .webPageDidStart) { _, _, info in
+    info.webPage?.document.addCleanup { /* runs once, when this page is left */ }
+}
+
+func webView(_ webView: WKWebView, didStartProvisionalNavigation _: WKNavigation!) { pages.didStartProvisionalNavigation() }
+func webView(_ webView: WKWebView, didCommit _: WKNavigation!) { pages.didCommit() }
+func webView(_ webView: WKWebView, didFinish _: WKNavigation!) { pages.didFinish() }
+func webView(_ webView: WKWebView, didFailProvisionalNavigation _: WKNavigation!, withError error: Error) {
+    pages.didFailProvisionalNavigation(error)
+}
+func webView(_ webView: WKWebView, didFail _: WKNavigation!, withError error: Error) { pages.didFail(error) }
+```

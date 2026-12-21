@@ -2729,3 +2729,9 @@ Prompt (owner): advisor scores all platform interfaces and plans the next steps,
 - Forwarded without waiting for CI: the Windows session (real Android WebView run, `flutter test` for the M1 / M2 route-appear tests, release dry runs for 1.5.3, HarmonyOS ArkWeb and Mini Program DevTools runs of this branch) and the macOS CYLTabBarController session (iOS dry-run steps, `didTouchOutside` and `appDidBecomeActiveOnScreen` device checks, `Tests/run-local-ci.sh`, optional WKWebView port), because the macOS session of this repository is archived.
 - Not done: no web view run on any of the four ports (host tests only); iOS web page cells (the unscored reference column); `Tests/run-local-ci.sh` (needs macOS); the "dry-run the release script for" line of the prompt was cut off and 1.5.3 is already released, so no version was invented.
 - Pending: the replies of the two forwarded sessions; the macOS jobs of GitHub CI.
+
+### TODO (2026-12-21): write the unwritten platform code statically, unverified
+
+Prompt (owner): "静态编写代码，等符合测试条件时一次性测试。一次性交付合适session进行测试任务。无须等待ci结果，无须等待其他session处理。代码编写优先，测试 CI放最后统一处理。能做的是把这些平台的代码也静态写出来,但全是标记未验证。静态编写代码完成我手动验证。"
+
+Scope (coordinator, 2026-12-21): A, the iOS `WKWebView` web page events; B, HarmonyOS support of the Flutter and React Native packages. State and deviations: "Written, unverified" in [Cross-Platform-API.md](Cross-Platform-API.md). No score changes, no merge, tag or release.

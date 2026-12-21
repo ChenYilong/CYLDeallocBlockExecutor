@@ -83,3 +83,22 @@ test('markMounted makes a torn-down owner alive again', () => {
   assert.equal(r.isTornDown, false);
   assert.equal(box.target, owner);
 });
+
+// Written for a JavaScript engine without WeakRef (2026-12-21); not verified on RNOH.
+test('without WeakRef the registry, forwards and containers still work', () => {
+  const original = globalThis.WeakRef;
+  (globalThis as { WeakRef?: unknown }).WeakRef = undefined;
+  try {
+    const owner = {};
+    const target = {};
+    const r = LifecycleRegistry.of(owner);
+    r.forwardLifecycleEvents(LifecycleRegistry.of(target));
+    r.postLifecycleEvent('test.moment');
+    const box = new WeakObjectContainer(owner);
+    assert.equal(box.target, owner);
+    r.runDealloc();
+    assert.equal(box.target, undefined);
+  } finally {
+    globalThis.WeakRef = original;
+  }
+});

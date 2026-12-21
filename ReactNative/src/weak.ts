@@ -1,3 +1,11 @@
+/**
+ * A `WeakRef`, or without one (a Hermes without microtasks does not define it, which may be the case on RNOH: written,
+ * unverified) a holder of a strong reference: the object is then kept as long as the holder.
+ */
+export function cylWeakRef<T extends object>(object: T): { deref(): T | undefined } {
+  return typeof WeakRef === 'function' ? new WeakRef(object) : { deref: () => object };
+}
+
 const tornDown = new WeakSet<object>();
 
 /** For the registry: marks `owner` as torn down. */
@@ -21,10 +29,10 @@ export function markAlive(owner: object): void {
  * a `Set` or a key of a `Map` for its whole life.
  */
 export class WeakObjectContainer<T extends object = object> {
-  private readonly ref: WeakRef<T>;
+  private readonly ref: { deref(): T | undefined };
 
   constructor(object: T) {
-    this.ref = new WeakRef(object);
+    this.ref = cylWeakRef(object);
   }
 
   /** The object, or `undefined` once it was collected or torn down. */
