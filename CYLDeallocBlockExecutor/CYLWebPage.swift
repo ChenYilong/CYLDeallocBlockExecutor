@@ -373,11 +373,11 @@ public final class CYLWebPageController: NSObject {
  * The page lifecycle of one `WKWebView`. It never sets or replaces the web view's `navigationDelegate`: the app's own
  * delegate forwards its callbacks here and keeps doing whatever else it does.
  *
- * - `webView(_:didStartProvisionalNavigation:)`: `didStartProvisionalNavigation()`;
- * - `webView(_:didCommit:)`: `didCommit()`;
- * - `webView(_:didFinish:)`: `didFinish()`;
- * - `webView(_:didFailProvisionalNavigation:withError:)`: `didFailProvisionalNavigation(_:)`;
- * - `webView(_:didFail:withError:)`: `didFail(_:)`;
+ * - `webView(_:didStartProvisionalNavigation:)`: `didStartProvisionalNavigation(navigation)`;
+ * - `webView(_:didCommit:)`: `didCommit(navigation)`;
+ * - `webView(_:didFinish:)`: `didFinish(navigation)`;
+ * - `webView(_:didFailProvisionalNavigation:withError:)`: `didFailProvisionalNavigation(navigation, withError:)`;
+ * - `webView(_:didFail:withError:)`: `didFail(navigation, withError:)`;
  * - a `url` change the app observes without a load (`pushState`, a fragment): `historyUpdated(url:isReload:)`.
  *
  * Cancelled loads (`NSURLErrorCancelled`, and WebKit's "frame load interrupted", 102) are not failures. The current page is
@@ -404,31 +404,46 @@ public final class CYLWebViewPageBinding: NSObject {
         super.init()
     }
 
+    /// The navigation of the current page.
+    private var navigation: WKNavigation?
+
+    /// Navigations another one replaced: their late callbacks are not about the current page.
+    private let superseded = NSHashTable<WKNavigation>.weakObjects()
+
+    private func isSuperseded(_ navigation: WKNavigation?) -> Bool {
+        navigation.map { superseded.contains($0) } ?? false
+    }
+
     /// Forward `didStartProvisionalNavigation`. `url` defaults to the web view's address.
-    public func didStartProvisionalNavigation(url: URL? = nil) {
+    public func didStartProvisionalNavigation(_ navigation: WKNavigation?, url: URL? = nil) {
+        if isSuperseded(navigation) { return }
+        if let previous = self.navigation, previous !== navigation { superseded.add(previous) }
+        self.navigation = navigation
         pages.pageStarted(url: url ?? webView?.url)
     }
 
     /// Forward `didCommit`.
-    public func didCommit(url: URL? = nil) {
+    public func didCommit(_ navigation: WKNavigation?, url: URL? = nil) {
+        if isSuperseded(navigation) { return }
         pages.pageCommitted(url: url ?? webView?.url)
     }
 
     /// Forward `didFinish`.
-    public func didFinish() {
+    public func didFinish(_ navigation: WKNavigation?) {
+        if isSuperseded(navigation) { return }
         pages.pageFinished()
     }
 
     /// Forward `didFailProvisionalNavigation`. True when the page failed.
     @discardableResult
-    public func didFailProvisionalNavigation(_ error: Error) -> Bool {
-        fail(error)
+    public func didFailProvisionalNavigation(_ navigation: WKNavigation?, withError error: Error) -> Bool {
+        !isSuperseded(navigation) && fail(error)
     }
 
     /// Forward `didFail` (after the commit). True when the page failed.
     @discardableResult
-    public func didFail(_ error: Error) -> Bool {
-        fail(error)
+    public func didFail(_ navigation: WKNavigation?, withError error: Error) -> Bool {
+        !isSuperseded(navigation) && fail(error)
     }
 
     private func fail(_ error: Error) -> Bool {

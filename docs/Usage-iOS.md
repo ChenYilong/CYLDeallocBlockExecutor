@@ -189,11 +189,13 @@ webView.cylAddLifecycleCallback(for: .webPageDidStart) { _, _, info in
     info.webPage?.document.addCleanup { /* runs once, when this page is left */ }
 }
 
-func webView(_ webView: WKWebView, didStartProvisionalNavigation _: WKNavigation!) { pages.didStartProvisionalNavigation() }
-func webView(_ webView: WKWebView, didCommit _: WKNavigation!) { pages.didCommit() }
-func webView(_ webView: WKWebView, didFinish _: WKNavigation!) { pages.didFinish() }
-func webView(_ webView: WKWebView, didFailProvisionalNavigation _: WKNavigation!, withError error: Error) {
-    pages.didFailProvisionalNavigation(error)
+func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { pages.didStartProvisionalNavigation(navigation) }
+func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { pages.didCommit(navigation) }
+func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { pages.didFinish(navigation) }
+func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+    pages.didFailProvisionalNavigation(navigation, withError: error)
 }
-func webView(_ webView: WKWebView, didFail _: WKNavigation!, withError error: Error) { pages.didFail(error) }
+func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+    pages.didFail(navigation, withError: error)
+}
 ```

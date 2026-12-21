@@ -610,8 +610,16 @@ func runWebPageTests() {
     let binding = webView.cylObserveWebPages(owner: owner)
     check(webView.cylObserveWebPages() === binding, "one binding per web view")
     webView.cylAddLifecycleCallback(for: .webPageDidLeave) { _, _, _ in log.append("left") }
-    binding.didStartProvisionalNavigation(url: first)
-    check(!binding.didFailProvisionalNavigation(NSError(domain: NSURLErrorDomain, code: NSURLErrorCancelled)),
+    let oldNavigation = webView.loadHTMLString("a", baseURL: nil)
+    let newNavigation = webView.loadHTMLString("b", baseURL: nil)
+    binding.didStartProvisionalNavigation(oldNavigation, url: first)
+    binding.didStartProvisionalNavigation(newNavigation, url: second)
+    binding.didFinish(oldNavigation)
+    let stale = NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut)
+    check(!binding.didFail(oldNavigation, withError: stale) && !binding.currentPage.isFinished && !binding.currentPage.isFailed,
+          "late callbacks of a replaced navigation are ignored")
+    log = []
+    check(!binding.didFailProvisionalNavigation(newNavigation, withError: NSError(domain: NSURLErrorDomain, code: NSURLErrorCancelled)),
           "a cancelled load does not fail the page")
     owner = nil
     check(log == ["left"] && binding.isDestroyed, "owner teardown destroys the binding", "\(log)")
