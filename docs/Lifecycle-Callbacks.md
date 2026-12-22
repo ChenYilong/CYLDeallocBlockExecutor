@@ -2802,7 +2802,7 @@ Prompt (verbatim, owner): the same instruction as the entry "merge all open pull
 - PR 95 merged after green checks (`ce48931`); no conflict, no reviews, no review threads, 0 SonarCloud issues.
 - Branch `ChenYilong/track-after-95` is the only tracking branch. It carries this entry only: every item still pending needs a device, a web view run by an integrator session, or the owner, so no work was invented.
 
-## TODO (2026-12-22): iOS WKWebView web page run in a simulator (first item of PR 96's list)
+## TODO (2026-12-22), closed by the DONE entry below: iOS WKWebView web page run in a simulator (first item of PR 96's list)
 
 Task (coordinator, verbatim): "ChenYilong/CYLDeallocBlockExecutor: run the iOS WKWebView web page check in a simulator on this Mac. It is the first item on draft PR #96's list (\"iOS: real WKWebView run: load, reload, offline failure, stop and download, pushState, close the screen; check that url observation does not report a new load before its start\"). The feature came in PR #93." The message continues with the run rules (own throwaway simulator, harness outside the tracked source, no system network changes, record per step, fix bugs with a test, keep PR 96 draft, no merge or release).
 
@@ -2825,5 +2825,8 @@ Simulator only, not a device check. A throwaway app (not in this repository) wit
 | Late callbacks of a replaced navigation | not observed | the replaced load's -999 arrived before the next start; unit test only |
 
 - Fix (`CYLWebViewPageBinding`): a page that is not committed takes no address from `historyUpdated`; an address the back-forward list does not show yet is taken back from the leaving page when that load starts. No event order changed. Test `runWebPageURLObservationTests` replays the seen orders: 138 passed, 2 failed without the fix; 140 passed in Debug and Release with it. The real-load run was repeated with the fix and every `url` change forwarded.
+- Second commit: the first fix treated a web view with no history entry (`loadHTMLString` on a fresh view) as settled, so the next load was still a `reload`. Reproduced with a real load, fixed, unit test added (140 passed, 1 failed before; 141 passed in Debug and Release after), real loads repeated. Also run with real loads and `url` forwarded: reload after `pushState` (`reload`), leaving a page that is still loading (`navigation`), and the four close cases.
+- Known limit, seen with a real load: after `loadHTMLString` replaced the page at address A, loading A again is reported as `reload`.
+- Not covered: the fix ran on iOS 27.2 only (the 17.5 probe ran before it); iOS 15 and 16 were not run.
 - For the owner's `didCommit` question: stop, download and a failed provisional load all leave a page whose document is still shown.
 - Real devices stay open (hand-over row 6 and the PR's "Real devices" line are unchanged).

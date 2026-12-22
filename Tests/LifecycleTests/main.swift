@@ -699,6 +699,17 @@ func runWebPageURLObservationTests(first: URL, second: URL) {
     binding.didStartProvisionalNavigation(nil, url: second)
     check(left == ["b reload"], "reload after going back inside a document", "\(left)")
     binding.onDestroy()
+
+    // An HTML string makes no history entry: the next load's address is announced while there is none.
+    let htmlView = appBoundWebView()
+    let htmlBinding = htmlView.cylObserveWebPages()
+    htmlBinding.historyItemURL = { nil }
+    htmlBinding.didStartProvisionalNavigation(nil, url: first)
+    htmlBinding.didCommit(nil, url: first)
+    htmlBinding.historyUpdated(url: second)
+    htmlBinding.didStartProvisionalNavigation(nil, url: second)
+    check(!htmlBinding.currentPage.isReload, "url seen before the start with no history entry is not a reload")
+    htmlBinding.onDestroy()
 }
 
 /// Order across page, host and center; destroy from a block; history; scopes; the blank page; the binding's other paths.

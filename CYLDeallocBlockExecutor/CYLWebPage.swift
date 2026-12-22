@@ -501,7 +501,7 @@ public final class CYLWebViewPageBinding: NSObject {
         var newURL: URL?
         if let url, page.isCommitted {
             newURL = url
-            if let item = historyItemURL(), item != url {
+            if historyItemURL() != url {
                 if settledURL == nil { settledURL = page.url }
             } else {
                 settledURL = nil
