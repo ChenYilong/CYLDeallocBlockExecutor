@@ -651,7 +651,54 @@ func runWebPageTests() {
     owner = nil
     check(log == ["left"] && binding.isDestroyed, "owner teardown destroys the binding", "\(log)")
 
+    runWebPageURLObservationTests(first: first, second: second)
     runWebPageMoreTests(first: first, second: second)
+}
+
+/// The orders WebKit was seen to use: `url` changes before `didStartProvisionalNavigation`, and goes back before a failure.
+func runWebPageURLObservationTests(first: URL, second: URL) {
+    let pushed = webPageURL("pushed")
+    let webView = appBoundWebView()
+    let binding = webView.cylObserveWebPages()
+    var item = first
+    binding.historyItemURL = { item }
+    var left: [String] = []
+    webView.cylAddLifecycleCallback(for: .webPageDidLeave) { _, _, info in
+        left.append("\(info.webPage?.url?.lastPathComponent ?? "-") \(info.webPage?.leaveReason == .reload ? "reload" : "navigation")")
+    }
+    func load(_ url: URL) {
+        binding.historyUpdated(url: url)
+        binding.didStartProvisionalNavigation(nil, url: url)
+        item = url
+        binding.didCommit(nil, url: url)
+    }
+    load(first)
+    load(second)
+    check(left == ["a navigation"] && !binding.currentPage.isReload, "url seen before the start is not a reload", "\(left)")
+
+    item = pushed
+    binding.historyUpdated(url: pushed)
+    left = []
+    binding.didStartProvisionalNavigation(nil, url: pushed)
+    check(left == ["pushed reload"] && binding.currentPage.isReload, "reload after pushState", "\(left)")
+
+    // A provisional failure: WebKit goes back to the old document's address first.
+    binding.didCommit(nil, url: pushed)
+    binding.historyUpdated(url: first)
+    binding.didStartProvisionalNavigation(nil, url: first)
+    binding.historyUpdated(url: pushed)
+    check(binding.currentPage.url == first, "a page that is not committed keeps its address", "\(String(describing: binding.currentPage.url))")
+
+    // goBack() inside one document: the history entry follows only when the loading ends; a reload is still a reload.
+    binding.didCommit(nil, url: first)
+    item = first
+    binding.historyUpdated(url: second)
+    item = second
+    binding.loadingEnded()
+    left = []
+    binding.didStartProvisionalNavigation(nil, url: second)
+    check(left == ["b reload"], "reload after going back inside a document", "\(left)")
+    binding.onDestroy()
 }
 
 /// Order across page, host and center; destroy from a block; history; scopes; the blank page; the binding's other paths.

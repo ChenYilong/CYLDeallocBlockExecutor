@@ -2801,3 +2801,29 @@ Prompt (verbatim, owner): the same instruction as the entry "merge all open pull
 
 - PR 95 merged after green checks (`ce48931`); no conflict, no reviews, no review threads, 0 SonarCloud issues.
 - Branch `ChenYilong/track-after-95` is the only tracking branch. It carries this entry only: every item still pending needs a device, a web view run by an integrator session, or the owner, so no work was invented.
+
+## TODO (2026-12-22): iOS WKWebView web page run in a simulator (first item of PR 96's list)
+
+Task (coordinator, verbatim): "ChenYilong/CYLDeallocBlockExecutor: run the iOS WKWebView web page check in a simulator on this Mac. It is the first item on draft PR #96's list (\"iOS: real WKWebView run: load, reload, offline failure, stop and download, pushState, close the screen; check that url observation does not report a new load before its start\"). The feature came in PR #93." The message continues with the run rules (own throwaway simulator, harness outside the tracked source, no system network changes, record per step, fix bugs with a test, keep PR 96 draft, no merge or release).
+
+Owner: replied "continue" after being told the run goes beyond the 2026-12-18 compile-only rule for library sessions, then said "run iOS simulator check".
+
+## DONE (2026-12-22): iOS WKWebView web page run in a simulator (first item of PR 96's list)
+
+Simulator only, not a device check. A throwaway app (not in this repository) with a real `WKWebView` in a window, a local HTTP server on `127.0.0.1`, and its own simulators (deleted afterwards). Xcode 27.2; iOS 27.2 (24B8117, slimmed with `simslim`) for the full run, iOS 17.5 (21F79, not slimmed: `simslim` needs 18.5) for the address-order probe only, which gave the same order.
+
+| Step | Result | Evidence (events seen) |
+| :-- | :-- | :-- |
+| Load, link click, back, forward, 302 redirect | pass | start, commit, finish once each; old page left with `navigation`; the redirect's final address at commit |
+| Reload, load of the same address | pass | left with `reload`, new page `isReload` true |
+| Offline failure | pass for what was simulated | closed local port: `webPageDidFail` `NSURLErrorDomain` -1004; unknown host: -1003. Not covered: -1009 (no network), a connection lost after commit, a change of network during a load (system network settings were not changed) |
+| Stop before and after commit | pass (documented limit) | -999 ignored: the page never finishes or fails; before the commit, the old page was already left although its document stays on screen |
+| Download | pass (documented limit) | `.download` policy: WebKit 102 ignored, download finished; the old page was left, the download page never finishes. In one of the runs the policy callback arrived only with the next step |
+| `pushState`, `replaceState`, fragment | pass when the app forwards `url` | without forwarding, the address stays and a reload after `pushState` is reported as `navigation` |
+| Close the screen | pass with `deinit { onDestroy() }` | one `destroyed` leave, also while loading; web view and binding deallocated (checked on a presented screen). With `owner:` alone, a presented screen heard the leave; a screen embedded as a child did not hear it on the web view (documented in Usage-iOS) |
+| `url` observation reports a new load before its start | **it does: fixed** | WebKit changes `url` before `didStartProvisionalNavigation`. With every change forwarded, each navigation was reported as `reload`, the old page took the new address, and a failed page took the old one |
+| Late callbacks of a replaced navigation | not observed | the replaced load's -999 arrived before the next start; unit test only |
+
+- Fix (`CYLWebViewPageBinding`): a page that is not committed takes no address from `historyUpdated`; an address the back-forward list does not show yet is taken back from the leaving page when that load starts. No event order changed. Test `runWebPageURLObservationTests` replays the seen orders: 138 passed, 2 failed without the fix; 140 passed in Debug and Release with it. The real-load run was repeated with the fix and every `url` change forwarded.
+- For the owner's `didCommit` question: stop, download and a failed provisional load all leave a page whose document is still shown.
+- Real devices stay open (hand-over row 6 and the PR's "Real devices" line are unchanged).
