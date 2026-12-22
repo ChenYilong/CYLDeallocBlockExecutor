@@ -2794,3 +2794,10 @@ Prompt (verbatim, owner): the same instruction as the entry "merge all open pull
 - PR 94 merged after green checks (`b494d20`); no conflict, no review threads.
 - Branch `ChenYilong/track-after-94` is the only tracking branch. To do here: the 4 SonarCloud issues of PR 94, the `hashValue` owner key, the docs tidy-up.
 - Done: the three items above, on draft PR 95. What is left needs a device, a web view run on a Windows or macOS integrator session, or the owner.
+
+## DONE (2026-12-22): merge PR 95 and track what is still pending on one branch
+
+Prompt (verbatim, owner): the same instruction as the entry "merge all open pull requests and track the rest on one branch" of 2026-12-21, sent a third time.
+
+- PR 95 merged after green checks (`ce48931`); no conflict, no reviews, no review threads, 0 SonarCloud issues.
+- Branch `ChenYilong/track-after-95` is the only tracking branch. It carries this entry only: every item still pending needs a device, a web view run by an integrator session, or the owner, so no work was invented.
