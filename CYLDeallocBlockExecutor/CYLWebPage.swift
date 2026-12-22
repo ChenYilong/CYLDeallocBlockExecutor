@@ -405,7 +405,14 @@ public final class CYLWebViewPageBinding: NSObject {
     /// True after `onDestroy()`.
     public var isDestroyed: Bool { pages.isDestroyed }
 
+    /// Numbers the bindings, for the key each one uses on its owner (main thread only).
+    private static var lastSerial: UInt = 0
+
+    let serial: UInt
+
     init(webView: WKWebView) {
+        CYLWebViewPageBinding.lastSerial += 1
+        serial = CYLWebViewPageBinding.lastSerial
         self.webView = webView
         pages = CYLWebPageController(host: webView)
         super.init()
@@ -495,7 +502,7 @@ extension WKWebView {
             cylWillDealloc(key: "cyl.webview.self") { _, _, _ in binding.onDestroy() }
         }
         // One key per web view: observing again replaces the block on that owner.
-        owner?.cylWillDealloc(key: "cyl.webview.\(UInt(bitPattern: ObjectIdentifier(binding).hashValue))") { _, _, _ in
+        owner?.cylWillDealloc(key: "cyl.webview.\(binding.serial)") { _, _, _ in
             binding.onDestroy()
         }
         return binding

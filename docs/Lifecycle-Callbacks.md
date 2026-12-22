@@ -2730,14 +2730,22 @@ Prompt (owner): advisor scores all platform interfaces and plans the next steps,
 - Not done: no web view run on any of the four ports (host tests only); iOS web page cells (the unscored reference column); `Tests/run-local-ci.sh` (needs macOS); the "dry-run the release script for" line of the prompt was cut off and 1.5.3 is already released, so no version was invented.
 - Pending: the replies of the two forwarded sessions; the macOS jobs of GitHub CI.
 
-### DONE (2026-12-21): write the unwritten platform code statically, unverified
+### Task log: fix the CI error, merge the open pull requests, track the rest on one branch (2026-12-17)
 
-Prompt (owner): "静态编写代码，等符合测试条件时一次性测试。一次性交付合适session进行测试任务。无须等待ci结果，无须等待其他session处理。代码编写优先，测试 CI放最后统一处理。能做的是把这些平台的代码也静态写出来,但全是标记未验证。静态编写代码完成我手动验证。"
+Status: **DONE** for what a Linux session can do; the rest is listed in PR 88
 
-Scope (coordinator, 2026-12-21): A, the iOS `WKWebView` web page events; B, HarmonyOS support of the Flutter and React Native packages. State and deviations: "Written, unverified" in [Cross-Platform-API.md](Cross-Platform-API.md). No score changes, no merge, tag or release.
+Prompt (verbatim, owner): "修复ci error 。  Merge all open PRs into the master/main branch.after ci is green. fix merge conflict . For each open PR you merge, perform the following steps: Read the descriptions and comment sections of all PRs ready for merging; pay attention to comments that have been reviewed but not marked as resolved; identify any missing points; and move all pending tasks to the comment section of a new branch you create. In the PR description, ensure that this operation creates only a single branch to track the remaining tasks. Once all merges are complete, begin reading the description section of the newly created PR and start working on the to-do items."
 
-- Done: draft PR 93. Written after the code, one local run of `Tests/run-local-ci.sh` on `4d39c5c` (macOS 27.3, Xcode 27.2, own simulators): 15 of 15 jobs exit 0; lifecycle tests 120 passed, 0 failed in Debug and Release; React Native 93 / 93.
-- Not done: no real `WKWebView` page load and no RNOH run, so every row stays "written, unverified"; `tsc` not run (not installed). Not written: see "Written, unverified" in [Cross-Platform-API.md](Cross-Platform-API.md).
+- CI error: on PR 87's head `e8e13ed` the job `SPM remote consumer (cold, by revision)` was cancelled with no step run, after 1 h 46 min without a macOS runner. That is a runner-only failure, so no code changed; the failed job was re-run and passed.
+- Merged: PR 87 (merge `0f6eb56`) after every check was green. It was the only open pull request; no merge conflict; no review threads.
+- Tracking: the branch `claude/happy-brahmagupta-xkotr0` is the only branch for the remaining tasks of PRs 86 and 87; its pull request lists them.
+- Done on the tracking branch (PR 88):
+  - SC2337 (shellcheck 0.12.0): `scripts/publish-platforms.sh` used `curl | grep -q` under `pipefail`. A SIGPIPE to `curl` after an early match could read an already published pub.dev version as missing (shown with `yes | grep -q`: status 141). It now uses a process substitution; `Tests/ci-changes.sh` uses a here-string. `Tests/run-local-ci.sh` now runs shellcheck on the same scripts as `ci.yml`.
+  - `scripts/release.sh bump` also updates the skill's table-cell pins and the CocoaPods `:tag =>` line (tested with 9.9.9 in a temp clone: every pin moved), and sets `.claude-plugin/plugin.json` `version` to the release version. Claude Code caches a plugin by version, so with 0.1.0 on every tag, `claude plugin update` found nothing new.
+  - Mirror tag 1.5.3 (`b31af7e`) checked: 8 skills, `.claude-plugin/`, the README reads correctly. `claude plugin marketplace add ChenYilong/CYLDeallocBlockExecutor-Swift#1.5.3` and `claude plugin install cyldeallocblockexecutor-skills@cyldeallocblockexecutor` succeeded in a throwaway `CLAUDE_CONFIG_DIR`; `plugin list` shows it; `plugin validate` passes. README row 2A updated.
+- Found: the Release workflow run on tag 1.5.3 (49930762975) was cancelled with no step run (no macOS runner within 37 min), so 1.5.3 has no GitHub Release or XCFramework. The run "Publish platforms" (49930763443) waits for approval of the environment `release`. Both are the owner's (releases and publishing).
+- Not done: the macOS and device items, and the web view runs. Messages to the macOS and Windows sessions were refused, because this cloud session may not reach sessions on the owner's computers.
+- Added on PR 88 (2026-12-19): `.claude-plugin/plugin.json` `version` is now 1.5.3 (= `s.version`; `release.sh bump 1.5.3` on this branch changes only that file). Tag 1.5.3 itself still carries 0.1.0, so the next bump or tag brings the version to the cache of `claude plugin update`. Re-run of the local gates on this branch (Windows, 2026-12-19): shellcheck 0.11.0 exit 0 on `Tests/*.sh`, `release.sh`, `sync-swift-mirror.sh`, `publish-platforms.sh`; Node suites Mini Program 101, React Native 91, HarmonyOS 83, all passing; `check-no-dependencies`, `check-no-docs-images`, `check-spm-podspec-parity` OK; `release.sh bump 9.9.9` in a temp clone moves every pin and the plugin version. The macOS jobs were not run here. The open web view and device items are handed over in the round 20 hand-over of PR 90 (`docs/Test-Handoff.md`), which supersedes this list for them.
 
 ### DONE (2026-12-18): round 20 review, compile checks, hand-over (score not 100)
 
@@ -2761,22 +2769,14 @@ Prompt (owner): "新增docs文档 评估目前鸿蒙os系统的适配问题，�
 - Not done: no run on a HarmonyOS device or emulator (item 9, the stretch run); the Flutter base versions of Flutter-OH 3.41, 3.44, 3.47 and 3.50.
 - Process miss, recorded after the independent review (45 / 90): no TODO entry was written before the work started, so this entry is the only record; the review also found wrong evidence lines (`controller.ts:354-358`, the `didChange*` lines, a grep that printed three lines), a missing `viewLayoutMarginsDidChange` row, wrong window rows in the gap table, a verification plan without commands, and a first commit without the `By` line (the first three commits were squashed into one with the line; later fixes are separate commits, each with the line). All fixed.
 
-## Task log: fix the CI error, merge the open pull requests, track the rest on one branch (2026-12-17)
+### DONE (2026-12-21): write the unwritten platform code statically, unverified
 
-Status: **DONE** for what a Linux session can do; the rest is listed in PR 88
+Prompt (owner): "静态编写代码，等符合测试条件时一次性测试。一次性交付合适session进行测试任务。无须等待ci结果，无须等待其他session处理。代码编写优先，测试 CI放最后统一处理。能做的是把这些平台的代码也静态写出来,但全是标记未验证。静态编写代码完成我手动验证。"
 
-Prompt (verbatim, owner): "修复ci error 。  Merge all open PRs into the master/main branch.after ci is green. fix merge conflict . For each open PR you merge, perform the following steps: Read the descriptions and comment sections of all PRs ready for merging; pay attention to comments that have been reviewed but not marked as resolved; identify any missing points; and move all pending tasks to the comment section of a new branch you create. In the PR description, ensure that this operation creates only a single branch to track the remaining tasks. Once all merges are complete, begin reading the description section of the newly created PR and start working on the to-do items."
+Scope (coordinator, 2026-12-21): A, the iOS `WKWebView` web page events; B, HarmonyOS support of the Flutter and React Native packages. State and deviations: "Written, unverified" in [Cross-Platform-API.md](Cross-Platform-API.md). No score changes, no merge, tag or release.
 
-- CI error: on PR 87's head `e8e13ed` the job `SPM remote consumer (cold, by revision)` was cancelled with no step run, after 1 h 46 min without a macOS runner. That is a runner-only failure, so no code changed; the failed job was re-run and passed.
-- Merged: PR 87 (merge `0f6eb56`) after every check was green. It was the only open pull request; no merge conflict; no review threads.
-- Tracking: the branch `claude/happy-brahmagupta-xkotr0` is the only branch for the remaining tasks of PRs 86 and 87; its pull request lists them.
-- Done on the tracking branch (PR 88):
-  - SC2337 (shellcheck 0.12.0): `scripts/publish-platforms.sh` used `curl | grep -q` under `pipefail`. A SIGPIPE to `curl` after an early match could read an already published pub.dev version as missing (shown with `yes | grep -q`: status 141). It now uses a process substitution; `Tests/ci-changes.sh` uses a here-string. `Tests/run-local-ci.sh` now runs shellcheck on the same scripts as `ci.yml`.
-  - `scripts/release.sh bump` also updates the skill's table-cell pins and the CocoaPods `:tag =>` line (tested with 9.9.9 in a temp clone: every pin moved), and sets `.claude-plugin/plugin.json` `version` to the release version. Claude Code caches a plugin by version, so with 0.1.0 on every tag, `claude plugin update` found nothing new.
-  - Mirror tag 1.5.3 (`b31af7e`) checked: 8 skills, `.claude-plugin/`, the README reads correctly. `claude plugin marketplace add ChenYilong/CYLDeallocBlockExecutor-Swift#1.5.3` and `claude plugin install cyldeallocblockexecutor-skills@cyldeallocblockexecutor` succeeded in a throwaway `CLAUDE_CONFIG_DIR`; `plugin list` shows it; `plugin validate` passes. README row 2A updated.
-- Found: the Release workflow run on tag 1.5.3 (49930762975) was cancelled with no step run (no macOS runner within 37 min), so 1.5.3 has no GitHub Release or XCFramework. The run "Publish platforms" (49930763443) waits for approval of the environment `release`. Both are the owner's (releases and publishing).
-- Not done: the macOS and device items, and the web view runs. Messages to the macOS and Windows sessions were refused, because this cloud session may not reach sessions on the owner's computers.
-- Added on PR 88 (2026-12-19): `.claude-plugin/plugin.json` `version` is now 1.5.3 (= `s.version`; `release.sh bump 1.5.3` on this branch changes only that file). Tag 1.5.3 itself still carries 0.1.0, so the next bump or tag brings the version to the cache of `claude plugin update`. Re-run of the local gates on this branch (Windows, 2026-12-19): shellcheck 0.11.0 exit 0 on `Tests/*.sh`, `release.sh`, `sync-swift-mirror.sh`, `publish-platforms.sh`; Node suites Mini Program 101, React Native 91, HarmonyOS 83, all passing; `check-no-dependencies`, `check-no-docs-images`, `check-spm-podspec-parity` OK; `release.sh bump 9.9.9` in a temp clone moves every pin and the plugin version. The macOS jobs were not run here. The open web view and device items are handed over in the round 20 hand-over of PR 90 (`docs/Test-Handoff.md`), which supersedes this list for them.
+- Done: draft PR 93. Written after the code, one local run of `Tests/run-local-ci.sh` on `4d39c5c` (macOS 27.3, Xcode 27.2, own simulators): 15 of 15 jobs exit 0; lifecycle tests 120 passed, 0 failed in Debug and Release; React Native 93 / 93.
+- Not done: no real `WKWebView` page load and no RNOH run, so every row stays "written, unverified"; `tsc` not run then (not installed; run later the same day, exit 0, see PR 93). Not written: see "Written, unverified" in [Cross-Platform-API.md](Cross-Platform-API.md).
 
 ## DONE (2026-12-21): merge all open pull requests and track the rest on one branch
 
@@ -2786,3 +2786,11 @@ Prompt (verbatim, owner): "Merge all open PRs into the master/main branch.after 
 - Tracking: branch `ChenYilong/merge-all-open-prs` is the only branch for the remaining tasks; it replaces the tracking role of PR 88.
 - Done on the tracking branch (draft PR 94): `Tests/test-release-bump.sh` (in CI's shellcheck job and the local CI's `guards`); the Android `assembleDebug` and HarmonyOS `assembleHar` / `assembleHap` compile gates passed on macOS ([Test-Handoff.md](Test-Handoff.md), round 20 "Results").
 - Not done: every item that needs a device, a web view run, another session or the owner; they stay listed in PR 94.
+
+## DONE (2026-12-21): merge PR 94 and track what is still pending on one branch
+
+Prompt (verbatim, owner): the same instruction as the entry "merge all open pull requests and track the rest on one branch" of 2026-12-21, sent again after PR 94 was reported.
+
+- PR 94 merged after green checks (`b494d20`); no conflict, no review threads.
+- Branch `ChenYilong/track-after-94` is the only tracking branch. To do here: the 4 SonarCloud issues of PR 94, the `hashValue` owner key, the docs tidy-up.
+- Done: the three items above, on draft PR 95. What is left needs a device, a web view run on a Windows or macOS integrator session, or the owner.
