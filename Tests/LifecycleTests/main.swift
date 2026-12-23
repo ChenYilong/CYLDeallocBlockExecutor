@@ -1008,7 +1008,7 @@ func runWebPageAsyncTests() async {
     check(background.isDestroyed && onMain, "an owner released in the background destroys on the main thread")
 
     // The real closures: the history entry follows the web view, and the end of a load settles a pending address.
-    let real = WKWebView()
+    let real = appBoundWebView()
     let realBinding = real.cylObserveWebPages()
     let file = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("cyl-web-page.html")
     try? "<p>x".write(to: file, atomically: true, encoding: .utf8)
