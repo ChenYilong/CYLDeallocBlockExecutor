@@ -641,4 +641,57 @@ void main() {
     expect(pages.currentPage.isFailed, isTrue);
     expect(pages.currentPage.isFinished, isFalse);
   });
+  test('a torn-down target of a page\'s own forward hears nothing', () {
+    pages.pageStarted('https://a.example/');
+    final owner = Object();
+    final other = LifecycleRegistry.of(owner);
+    for (final e in WebPageController.events) {
+      other.addLifecycleCallback<Object>(e, (o, id, i) => log.add(e.name));
+    }
+    pages.currentPage.registry.forwardLifecycleEvents(other);
+    other.runDealloc();
+    pages.pageFinished();
+    pages.pageStarted('https://b.example/');
+    expect(log, isEmpty);
+  });
+
+  void onPageLeave(void Function(int? index) body) {
+    pages.registry.addLifecycleCallback<Host>(LifecycleEvent.webPageDidLeave, (o, id, info) {
+      if (info.timing == LifecycleTiming.afterSuper) body(_index(info));
+    });
+  }
+
+  test('a throw from a leave within a leave does not block the next start', () {
+    pages.pageStarted('https://a.example/');
+    onPageLeave((index) {
+      if (index == 1) pages.pageStarted('https://login.example/');
+    });
+    onPageLeave((index) {
+      if (index == 1) pages.pageStarted('https://other.example/');
+      if (index == 2) throw StateError('boom');
+    });
+    expect(() => pages.pageStarted('https://b.example/'), throwsStateError);
+    expect(pages.pageStarted('https://c.example/')?.url, 'https://c.example/');
+  });
+
+  test('a throw from the leave of a page a leave block started does not block the next start', () {
+    pages.pageStarted('https://a.example/');
+    onPageLeave((index) {
+      if (index == 1) pages.pageStarted('https://login.example/');
+      if (index == 2) throw StateError('boom');
+    });
+    expect(() => pages.pageStarted('https://b.example/'), throwsStateError);
+    expect(pages.pageStarted('https://c.example/')?.url, 'https://c.example/');
+  });
+
+  test('after a cleanup threw, a page a later leave block starts is not dropped', () {
+    pages.pageStarted('https://a.example/')!.document.addCleanup(() => throw StateError('boom'));
+    expect(() => pages.pageStarted('https://b.example/'), throwsStateError);
+    pages.pageStarted('https://c.example/');
+    onPageLeave((index) {
+      if (index == 2) pages.pageStarted('https://login.example/');
+    });
+    expect(pages.pageStarted('https://d.example/')?.index, 4);
+  });
+
 }

@@ -57,7 +57,9 @@ class LifecycleRegistry(owner: Any) {
     private var nextIdentifier = 1
     private val manual = mutableSetOf<Pair<LifecycleEvent, LifecycleTiming>>()
     private val performDepth = mutableMapOf<LifecycleEvent, Int>()
-    private var forwards = mutableListOf<Pair<WeakReference<LifecycleRegistry>, Set<LifecycleEvent>?>>()
+    /** [toHost]: a web page's forward to its host, which a torn-down host still hears. */
+    private class Forward(val target: WeakReference<LifecycleRegistry>, val events: Set<LifecycleEvent>?, val toHost: Boolean)
+    private var forwards = mutableListOf<Forward>()
 
     private val weakObjects = mutableMapOf<String, WeakObjectContainer<Any>>()
 
@@ -177,20 +179,26 @@ class LifecycleRegistry(owner: Any) {
     /**
      * Forwards the events fired on this owner to [target]'s registry (all events, or the given set), as an object that is not a
      * view gets the events of the view that shows it. The target is held weakly; forwarding to the same target again replaces the
-     * earlier forward. Posted custom events are forwarded too.
+     * earlier forward. Posted custom events are forwarded too. A torn-down target hears nothing until [markMounted].
      */
-    fun forwardLifecycleEvents(target: LifecycleRegistry, events: Set<LifecycleEvent>? = null) {
+    fun forwardLifecycleEvents(target: LifecycleRegistry, events: Set<LifecycleEvent>? = null) = forward(target, events, toHost = false)
+
+    /** A web page's forward to its host: it stays through the host's teardown, for the last leave. */
+    internal fun forwardToHost(host: LifecycleRegistry, events: Set<LifecycleEvent>) = forward(host, events, toHost = true)
+
+    private fun forward(target: LifecycleRegistry, events: Set<LifecycleEvent>?, toHost: Boolean) {
         synchronized(lock) {
-            forwards.removeAll { val t = it.first.get(); t == null || t === target }
-            forwards.add(WeakReference(target) to events)
+            forwards.removeAll { val t = it.target.get(); t == null || t === target }
+            forwards.add(Forward(WeakReference(target), events, toHost))
         }
     }
 
     private fun liveForwards(event: LifecycleEvent?): List<LifecycleRegistry> = synchronized(lock) {
-        forwards.removeAll { it.first.get() == null }
-        // A torn-down target hears nothing. A web page's forward to its host stays, for the last leave.
-        val fromPage = owner.get() is WebPage
-        forwards.mapNotNull { (ref, events) -> ref.get()?.takeIf { (fromPage || !it.isTornDown) && (event == null || events == null || event in events) } }
+        forwards.removeAll { it.target.get() == null }
+        // A torn-down target hears nothing, but for a web page's host.
+        forwards.mapNotNull { f ->
+            f.target.get()?.takeIf { (f.toHost || !it.isTornDown) && (event == null || f.events == null || event in f.events) }
+        }
     }
 
     /** Cancels one block by [identifier] or by [key]; true when one was removed. */

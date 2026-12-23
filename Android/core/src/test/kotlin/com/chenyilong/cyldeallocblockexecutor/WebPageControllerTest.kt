@@ -494,6 +494,47 @@ class WebPageControllerTest {
         }
     }
 
+    @Test fun aTornDownTargetOfAPagesOwnForwardHearsNothing() {
+        pages.pageStarted("https://a.example/")
+        val owner = Any()
+        val other = LifecycleRegistry.of(owner)
+        for (e in WebPageController.events) other.addLifecycleCallback<Any>(e) { _, _, _ -> log.add(e.name) }
+        pages.currentPage.registry.forwardLifecycleEvents(other)
+        other.runDealloc()
+        pages.pageFinished()
+        pages.pageStarted("https://b.example/")
+        assertEquals(emptyList(), log)
+    }
+
+    @Test fun aThrowFromALeaveWithinALeaveDoesNotBlockTheNextStart() {
+        pages.pageStarted("https://a.example/")
+        onLeave { if (it.webPage?.index == 1) pages.pageStarted("https://login.example/") }
+        onLeave {
+            if (it.webPage?.index == 1) pages.pageStarted("https://other.example/")
+            if (it.webPage?.index == 2) error("boom")
+        }
+        assertFailsWith<IllegalStateException> { pages.pageStarted("https://b.example/") }
+        assertEquals("https://c.example/", pages.pageStarted("https://c.example/")?.url)
+    }
+
+    @Test fun aThrowFromTheLeaveOfAPageALeaveBlockStartedDoesNotBlockTheNextStart() {
+        pages.pageStarted("https://a.example/")
+        onLeave {
+            if (it.webPage?.index == 1) pages.pageStarted("https://login.example/")
+            if (it.webPage?.index == 2) error("boom")
+        }
+        assertFailsWith<IllegalStateException> { pages.pageStarted("https://b.example/") }
+        assertEquals("https://c.example/", pages.pageStarted("https://c.example/")?.url)
+    }
+
+    @Test fun afterACleanupThrewAPageALaterLeaveBlockStartsIsNotDropped() {
+        pages.pageStarted("https://a.example/")!!.document.addCleanup { error("boom") }
+        assertFailsWith<IllegalStateException> { pages.pageStarted("https://b.example/") }
+        pages.pageStarted("https://c.example/")
+        onLeave { if (it.webPage?.index == 2) pages.pageStarted("https://login.example/") }
+        assertEquals(4, pages.pageStarted("https://d.example/")?.index)
+    }
+
     @Test fun twoLeaveBlocksThatEachStartAPageDoNotRecurse() {
         watchHost()
         pages.pageStarted("https://a.example/")

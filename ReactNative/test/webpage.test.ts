@@ -565,3 +565,44 @@ test('after a failed page, a failure for another address with no start is a page
   assert.equal(pages.pageStarted('https://b.example/'), pages.currentPage);
   assert.equal(pages.currentPage.index, 2);
 });
+
+test('a torn-down target of a page\'s own forward hears nothing', () => {
+  pages.pageStarted('https://a.example/');
+  const owner = {};
+  const other = LifecycleRegistry.of(owner);
+  for (const e of webPageEvents) other.addLifecycleCallback(e, () => { log.push(e); });
+  pages.currentPage.registry.forwardLifecycleEvents(other);
+  other.runDealloc();
+  pages.pageFinished();
+  pages.pageStarted('https://b.example/');
+  assert.deepEqual(log, []);
+});
+
+test('a throw from a leave within a leave does not block the next start', () => {
+  pages.pageStarted('https://a.example/');
+  onLeave((info) => { if ((info.webPage as WebPage).index === 1) pages.pageStarted('https://login.example/'); });
+  onLeave((info) => {
+    if ((info.webPage as WebPage).index === 1) pages.pageStarted('https://other.example/');
+    if ((info.webPage as WebPage).index === 2) throw new Error('boom');
+  });
+  assert.throws(() => pages.pageStarted('https://b.example/'), /boom/);
+  assert.equal(pages.pageStarted('https://c.example/')!.url, 'https://c.example/');
+});
+
+test('a throw from the leave of a page a leave block started does not block the next start', () => {
+  pages.pageStarted('https://a.example/');
+  onLeave((info) => {
+    if ((info.webPage as WebPage).index === 1) pages.pageStarted('https://login.example/');
+    if ((info.webPage as WebPage).index === 2) throw new Error('boom');
+  });
+  assert.throws(() => pages.pageStarted('https://b.example/'), /boom/);
+  assert.equal(pages.pageStarted('https://c.example/')!.url, 'https://c.example/');
+});
+
+test('after a cleanup threw, a page a later leave block starts is not dropped', () => {
+  pages.pageStarted('https://a.example/')!.document.addCleanup(() => { throw new Error('boom'); });
+  assert.throws(() => pages.pageStarted('https://b.example/'), /boom/);
+  pages.pageStarted('https://c.example/');
+  onLeave((info) => { if ((info.webPage as WebPage).index === 2) pages.pageStarted('https://login.example/'); });
+  assert.equal(pages.pageStarted('https://d.example/')!.index, 4);
+});

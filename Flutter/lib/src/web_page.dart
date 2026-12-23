@@ -231,7 +231,7 @@ class WebPageController {
   WebPage _newPage(int index, String? url, bool isReload) {
     final page = WebPage._(index, url, isReload);
     page.registry.hookInstalled = true;
-    page.registry.forwardLifecycleEvents(registry, events: events);
+    forwardToHost(page.registry, registry, events);
     return page;
   }
 

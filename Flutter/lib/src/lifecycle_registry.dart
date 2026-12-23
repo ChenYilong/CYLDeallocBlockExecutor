@@ -4,7 +4,6 @@ import 'lifecycle_center.dart';
 import 'lifecycle_event.dart';
 import 'lifecycle_log.dart';
 import 'weak_object_container.dart';
-import 'web_page.dart';
 
 class _Entry {
   _Entry({
@@ -93,7 +92,8 @@ class LifecycleRegistry {
 
   final Set<(LifecycleEvent, LifecycleTiming)> _manual = {};
   final Map<LifecycleEvent, int> _performDepth = {};
-  final List<(WeakReference<LifecycleRegistry>, Set<LifecycleEvent>?)> _forwards = [];
+  // The flag: a web page's forward to its host, which a torn-down host still hears.
+  final List<(WeakReference<LifecycleRegistry>, Set<LifecycleEvent>?, bool)> _forwards = [];
 
   /// Called when a block is added for [event] (the mixin uses it to attach its
   /// observers lazily).
@@ -212,24 +212,26 @@ class LifecycleRegistry {
   /// events, or [events]), as an object that is not a view gets the events of
   /// the view that shows it. The target is held weakly; forwarding to the same
   /// target again replaces the earlier forward. Posted custom events are
-  /// forwarded too.
+  /// forwarded too. A torn-down target hears nothing until [markMounted].
   void forwardLifecycleEvents(LifecycleRegistry target,
-      {Set<LifecycleEvent>? events}) {
+          {Set<LifecycleEvent>? events}) =>
+      _forward(target, events, false);
+
+  void _forward(LifecycleRegistry target, Set<LifecycleEvent>? events, bool toHost) {
     _forwards.removeWhere((f) {
       final t = f.$1.target;
       return t == null || identical(t, target);
     });
-    _forwards.add((WeakReference<LifecycleRegistry>(target), events));
+    _forwards.add((WeakReference<LifecycleRegistry>(target), events, toHost));
   }
 
   List<LifecycleRegistry> _liveForwards(LifecycleEvent? event) {
     _forwards.removeWhere((f) => f.$1.target == null);
-    // A torn-down target hears nothing. A web page's forward to its host stays, for the last leave.
-    final fromPage = _owner.target is WebPage;
+    // A torn-down target hears nothing, but for a web page's host.
     return [
       for (final f in _forwards)
         if (f.$1.target != null &&
-            (fromPage || !f.$1.target!.isTornDown) &&
+            (f.$3 || !f.$1.target!.isTornDown) &&
             (event == null || f.$2 == null || f.$2!.contains(event)))
           f.$1.target!,
     ];
@@ -449,3 +451,8 @@ class LifecycleRegistry {
     }
   }
 }
+
+/// A web page's forward to its host: it stays through the host's teardown, for the
+/// last leave. Not exported by the package.
+void forwardToHost(LifecycleRegistry page, LifecycleRegistry host, Set<LifecycleEvent> events) =>
+    page._forward(host, events, true);

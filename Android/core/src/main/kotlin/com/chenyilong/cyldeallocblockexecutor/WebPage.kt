@@ -225,7 +225,7 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
     private fun newPage(index: Int, url: String?, isReload: Boolean): WebPage {
         val page = WebPage(index, url, isReload)
         page.registry.hookInstalled = true
-        page.registry.forwardLifecycleEvents(registry, events)
+        page.registry.forwardToHost(registry, events)
         return page
     }
 
