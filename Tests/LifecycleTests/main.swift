@@ -1371,24 +1371,42 @@ func runWebPageThirdReviewTests(first: URL, second: URL) {
     check(full == [fragment] && !script.binding.currentPage.isReload, "goBack after a redirect to a fragment is a navigation",
           "\(full) \(script.left)")
 
-    // loadHTMLString page, reload() redirected: no history entry, the web view shows the new address.
-    script = WebPageScript()
-    var shown: URL? = first
-    script.binding.shownURL = { shown }
-    script.loading = true
-    script.binding.didStartProvisionalNavigation(nil)
-    script.binding.didCommit(nil)
-    script.binding.didFinish(nil)
-    script.end()
-    script.loading = true
-    script.binding.didStartProvisionalNavigation(nil)
-    shown = second
-    script.binding.historyUpdated(url: second)
-    script.binding.didCommit(nil)
-    script.binding.didFinish(nil)
-    script.end()
-    check(script.binding.currentPage.url == second, "a redirected reload of an HTML string page takes the new address",
-          "\(String(describing: script.binding.currentPage.url))")
+    // goBack() over a fragment redirect while the page still loads: a cancelled load does not settle the step.
+    for cancelled in [true, false] {
+        script = WebPageScript()
+        script.loading = true
+        script.binding.didStartProvisionalNavigation(nil, url: fragment)
+        script.entry = (item: NSObject(), url: fragment)
+        script.binding.didCommit(nil, url: fragment)
+        script.binding.historyUpdated(url: first)
+        if cancelled {
+            _ = script.binding.didFail(nil, withError: NSError(domain: NSURLErrorDomain, code: NSURLErrorCancelled))
+        }
+        script.entry = (item: NSObject(), url: first)
+        script.left = []
+        var leftAddresses: [URL?] = []
+        script.webView.cylAddLifecycleCallback(for: .webPageDidLeave) { _, _, info in leftAddresses.append(info.webPage?.url) }
+        script.binding.didStartProvisionalNavigation(nil, url: first)
+        if cancelled {
+            check(leftAddresses == [fragment] && !script.binding.currentPage.isReload,
+                  "a step over a fragment redirect, cancelled, is a navigation", "\(leftAddresses) \(script.left)")
+        } else {
+            check(script.binding.currentPage.isReload, "the same step without a failure is a reload", "\(script.left)")
+        }
+    }
+
+    // A dealloc block of the owner, added before the binding, asks for the web view's pages: the old binding has ended.
+    let observed = appBoundWebView()
+    var before: CYLWebViewPageBinding?
+    var after: CYLWebViewPageBinding?
+    autoreleasepool {
+        var owner: NSObject? = NSObject()
+        owner?.cylWillDealloc { _, _ in after = observed.cylObserveWebPages() }
+        before = observed.cylObserveWebPages(owner: owner)
+        owner = nil
+    }
+    check(after != nil && after !== before && before?.isDestroyed == true && after?.isDestroyed == false,
+          "a dealloc block of the owner gets a new binding")
 
     // A load of an address with another path and a fragment is not the page's own fragment.
     script = WebPageScript()

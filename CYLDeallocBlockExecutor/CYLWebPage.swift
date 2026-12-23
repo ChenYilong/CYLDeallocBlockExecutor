@@ -534,11 +534,6 @@ public final class CYLWebViewPageBinding: NSObject {
     public func didCommit(_ navigation: WKNavigation?, url: URL? = nil) {
         if isSuperseded(navigation) { return }
         if currentPage.isCommitted { applyPending() } else { dropPending() }
-        // A redirected page without a history entry (`loadHTMLString`, then `reload()`): the address the web view shows
-        // is the page's once nothing else starts.
-        if url == nil && !currentPage.isCommitted && historyEntry() == nil, let shown = shownURL(), shown != currentPage.url {
-            pendingURL = shown
-        }
         pages.pageCommitted(url: url ?? committedURL())
     }
 
@@ -574,6 +569,8 @@ public final class CYLWebViewPageBinding: NSObject {
 
     private func fail(_ error: Error) -> Bool {
         loadOver = true
+        // A step back that waited for the loading to end is not settled by a load that failed, cancelled ones included.
+        pendingIsStep = false
         let error = error as NSError
         if error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled { return false }
         if error.domain == "WebKitErrorDomain" && error.code == 102 { return false }
@@ -668,11 +665,13 @@ extension WKWebView {
      * - Parameter owner: with an owner (the view controller that shows the web view, or any object), the binding's
      *   `onDestroy()` also runs with the owner's teardown, on the main thread. A later call with another owner replaces it; a
      *   call without owner keeps it. Such a call can still return the old binding, which ends with the old owner, inside
-     *   that owner's `deinit`, and after a view controller or view owner was released off the main thread until the main
-     *   queue ran: pass the next owner there.
+     *   that owner's `deinit`, and, for an owner whose deallocation moves to the main thread (a view controller, a view, a
+     *   class with `isolated deinit`), after it was released off the main thread until the main queue ran: pass the next
+     *   owner there.
      *
      * Do not call this in the web view's own `deinit`: when `onDestroy()` or the owner's teardown already destroyed the
-     * binding, the call creates one for a web view that is being deallocated, and the app aborts.
+     * binding, the call creates one for a web view that is being deallocated, and the app aborts. The same happens in a
+     * `cylWillDealloc` block on the web view, even while the binding is alive.
      */
     @discardableResult
     public func cylObserveWebPages(owner: NSObject? = nil) -> CYLWebViewPageBinding {

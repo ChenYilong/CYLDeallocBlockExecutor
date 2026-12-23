@@ -2942,3 +2942,20 @@ Task, from the coordinator: fix the new items of the independent review at `4d05
 **Correction to the entry above:** "an HTML string page no longer takes the next load's address" does not hold when that address is the page it replaced, and a web view handed to the next owner after a background release gets a new living binding, not the old one.
 
 **Runs** (library code of `067b484`): 211 passed, 0 failed on iOS 27.2 (Debug and Release) and 17.5 (Debug). Real loads on 27.2 show items 2 and 10 fixed. Simulators only, no device.
+
+## DONE (2026-12-24): fourth review of pull request 98 (94/100)
+
+Task, from the coordinator: fix the six 1-point items of the independent review at `8ec6c2e`, one push, lifecycle tests on iOS 27.2 (Debug and Release) and 17.5. No merge.
+
+| Item | State |
+| :-- | :-- |
+| 1 `goBack()` over a fragment redirect, the load cancelled | fixed: a failure, cancelled ones included, no longer leaves the step waiting. Scripted test, with and without the failure |
+| 2 and 5 the `didCommit` rule for a page without a history entry | removed: it could give a page the address of a load that never started. Written as a limit in `docs/Usage-iOS.md` |
+| 3 sample in Swift 6 mode | the sample prints `@preconcurrency import CYLDeallocBlockExecutor`. Compiled with `-c` against the library built as its own module: Swift 5 no diagnostics, Swift 6 one warning on the `url` observation line, no errors. Without the attribute Swift 6 fails on the `deinit` line |
+| 4 test of the `isTornDown` rule | added; it fails when the rule is removed |
+| 6 calls without an owner | the limit names every owner whose deallocation moves to the main thread |
+| Older, next to item 6 | documented: `cylObserveWebPages` in a `cylWillDealloc` block on the web view aborts too |
+
+**Correction to the entry above:** item 10, a redirected `reload()` of an HTML string page, is no longer fixed. Real loads on iOS 27.2 without the rule, with and without `url` forwarding: the page keeps the old address, the next reload is reported as navigation, and the page it starts has the new address.
+
+**Runs:** 213 passed, 0 failed on iOS 27.2 (Debug and Release) and 17.5 (Debug): 211 before, minus the test of the removed rule, plus three checks. Simulators only, no device.
