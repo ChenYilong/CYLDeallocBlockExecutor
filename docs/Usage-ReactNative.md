@@ -57,7 +57,7 @@ function Screen({ navigation }) {
 
 ## Web page events (2026-12-17)
 
-The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. `react-native-webview` was run on an Android emulator on 2026-12-23 with the wiring before this one; the wiring below is tested against the recorded callback order only, not re-run on a real web view, and iOS has not been run. On Android, `pushState` and fragment changes still end the page. See [Cross-Platform-API.md](Cross-Platform-API.md), "Web page events".
+The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. The Android rules of the wiring below come from one recorded run of `react-native-webview` 13 on an emulator (2026-12-23) and are tested against those callback sequences; this wiring was not yet re-run on a real web view. Known limits: on Android a `pushState`, `replaceState` or fragment change made before the page has finished loading still ends the page (tested against the rule, not seen on a web view); Android computes `loading` from the load progress, so a load that is already complete when it is reported (possible for a very fast load or a back navigation from the cache) keeps the page before it unless that page failed. iOS has **not** been run: by the library's source, `pushState` does not call `onLoadStart` there, but a tap on a fragment link may, which would end the page. See [Cross-Platform-API.md](Cross-Platform-API.md), "Web page events".
 
 ```tsx
 import { useEffect, useRef } from 'react';
@@ -80,7 +80,16 @@ useEffect(() => {
 // The app's WebView calls it: no web view library is a dependency.
 const android = Platform.OS === 'android';
 <WebView
-  onLoadStart={(e) => pages.current?.pageStarted(e.nativeEvent.url)}
+  // Android also calls this for pushState and fragment changes; loading is true there while a page is still loading. A first load, or
+  // one after a failed load, counts even without it. iOS calls it before the load starts, so `loading` says nothing there.
+  onLoadStart={(e) => {
+    const n = e.nativeEvent;
+    const page = pages.current?.currentPage;
+    if (page === undefined) return;
+    const load = !android || n.loading || !page.isStarted || (page.isFailed && n.url !== page.url);
+    if (load) pages.current?.pageStarted(n.url);
+    else pages.current?.historyUpdated(n.url);
+  }}
   onLoadEnd={(e) => {
     const page = pages.current?.currentPage;
     // Also called for a failed load: after onError, and on Android once more before it, with the address about to fail.

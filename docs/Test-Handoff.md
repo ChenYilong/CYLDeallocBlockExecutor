@@ -326,3 +326,13 @@ Release dry run, without `--publish` (nothing is uploaded; the version must equa
 | Compile gate: Android, HarmonyOS, React Native, Flutter, Mini Program, iOS | Windows 11, master `0f6eb56` content (branch of PR 90), 2026-12-19: React Native `tsc -p .` exit 0; HarmonyOS `tsc -p .` exit 0 (hvigor `assembleHap` **not run**); Flutter 3.50.0 `flutter analyze --no-pub` "No issues found"; Mini Program `node --test test/syntax.test.js` 19 / 19; Android: the Gradle build inside the dry run below, BUILD SUCCESSFUL (`./gradlew assembleDebug` itself **not run**). iOS: built on the Mac, see "Compile checks and release dry run on this Mac" in Lifecycle-Callbacks.md. No device or web view was started. |
 | Compile gate, the two parts not run on Windows | macOS 27.3, 2026-12-21, `master` `9b0021e` (temporary copy): Android `./gradlew assembleDebug` BUILD SUCCESSFUL (JDK 17); HarmonyOS DevEco hvigor `assembleHar` (`cyldeallocblockexecutor`) and `assembleHap` (`entry`) BUILD SUCCESSFUL, unsigned, not run on a device or emulator |
 | `publish-platforms.sh` dry run: android, react-native, mini-program, flutter, harmonyos | Windows 11, 1.5.3, no `--publish`, nothing uploaded: `react-native` exit 0 (13 files, 28 relative imports, none missing); `mini-program` exit 0 (19 files, 16 imports, none missing); `flutter` exit 0 (0 warnings, 1 hint: a version-number hint); `android` exit 0 (BUILD SUCCESSFUL, bundle of 50 files, unsigned, so Central would refuse it); `harmonyos` exit 0, it only prints the manual steps. The Mac ran `mini-program` and `react-native` before (Lifecycle-Callbacks.md). |
+
+**Re-test of the fixes (2026-12-23, Windows, head `f6cf8e2` of PR 97; Android API 37 emulator and WeChat DevTools, no device): all five pass.**
+
+| Item | Result and condition |
+| :-- | :-- |
+| React Native Android, documented wiring | Empty response and DNS failure each give one leave (navigation), one start, one fail; no finish, no reload. The wiring changed afterwards (`pushState`, fragments), so this item runs again |
+| Android SSL with the `onReceivedSslError` override | One `webPageDidFail` (-11), no finish, on a fresh `WebView` and after a good page |
+| Android reused `WebView` | A new binding, and page events reach the second owner. The first owner was a plain object ended with `LifecycleRegistry.of(owner).runDealloc()`, not an `Activity` |
+| Flutter SSL | One `webPageDidFail`, no finish: fresh, after a good page, and again |
+| Mini Program `example/sync.sh` | The example loads, no "is not defined" |
