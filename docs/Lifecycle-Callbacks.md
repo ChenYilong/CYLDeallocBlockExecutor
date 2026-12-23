@@ -2963,3 +2963,13 @@ Task, from the coordinator: fix the six 1-point items of the independent review 
 **Correction (2026-12-24, review of `0f22eb0`, 99/100):** the fix for item 1 above also dropped a step the history already showed. After `goBack()` over a fragment, `stopLoading()` and `reload()` in one turn were reported as navigation. A failure now settles such a step first. Real loads on iOS 27.2: that case is `reload` (before: `navigation`); `goBack()` over a fragment redirect while loading stays `navigation`. Scripted test added, red on `0f22eb0`. Runs: 214 passed, 0 failed on iOS 27.2 (Debug and Release) and 17.5 (Debug).
 
 **Review of `0327d18` (2026-12-24), last point:** `didFinish()` did not end a waiting step, so `goBack()` from the load event of a redirected page, before `didFinish`, was reported as a reload (also so at `8ec6c2e`). Finishing and failing now end it the same way. Real load on iOS 27.2: `LEAVE /msg#c12 navigation` (before: `LEAVE /msg reload`). Calling the web view again before WebKit has answered is documented as a limit in `docs/Usage-iOS.md`. Runs: 215 passed, 0 failed on iOS 27.2 (Debug and Release) and 17.5 (Debug).
+
+## DONE (2026-12-23): review findings of pull requests 88 to 96 outside iOS, pull request 97
+
+Entry added by pull request 98 from the "For the log" section of pull request 97. Task, "continue fix all pr to 100 scores": the non-iOS findings of the review of PRs 88 to 96 and the items of the Windows run. Merged on 2026-12-24 (`3cbb66f`); the finding tables, the limits left and the runs are in the text of [pull request 97](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/97).
+
+## DOING (2026-12-24): merge master into pull request 98
+
+Task, from the coordinator, after pull request 97 was merged: merge `master`, add the lines of pull request 97's "For the log" still missing, record that the full local run is the rule again (owner, 2026-12-24), push once, run `Tests/run-local-ci.sh` on the pushed commit. No Swift change. No merge.
+
+Its two iOS questions, answered from `CYLWebPage.swift` (not from a run): after a failed page, iOS ignores a failure for another address and a failure repeated after the finish. The other ports report both.

@@ -599,6 +599,14 @@ The events are members of `LifecycleEvent` on Android, not custom event names: a
 
 Open on Android: an SSL failure gives no library event, and a failure that arrives before its start was not produced (`pushState` and other error kinds ran on 2026-12-23); `onReceivedHttpError` is not mapped (the server's own error page loads and finishes); `onRenderProcessGone` is not mapped.
 
+**Failures, forward targets and reused web views, since pull request 97 (2026-12-24).**
+
+- Android, Flutter, React Native, HarmonyOS, Mini Program: a failure is ignored only as a second report of the same failure (the same address, or none) before that load finishes. Any other failure after a failed page is a page of its own. **iOS differs** (read from `CYLWebPage.swift`, not from a run): after a failed page it ignores every failure until another page starts.
+- Android、Flutter、React Native、HarmonyOS、小程序：只有在该次加载完成之前、对同一次失败的第二次报告（地址相同或没有地址）才忽略；失败页面之后的其他失败是一个新页面。**iOS 不同**（依据代码，未实测）：页面失败后，在下一个页面开始之前忽略所有失败。
+- A reused web view gets a live page binding (on Android since pull request 97). / 复用的网页视图会得到可用的页面绑定（Android 自 PR 97 起）。
+- Forwarding (row "Event forwarding" above): a torn-down target hears nothing until it is mounted again (`markMounted()`). React Native and Mini Program without `WeakRef` also release it at its teardown, containers too; HarmonyOS only skips the forward. On Android and Flutter a torn-down target of a web page's own forward is silent; only the forward to the host stays (`forwardToHost` is not public).
+- React Native: `WebViewLoadEvent.nativeEvent` has `navigationType` (iOS only). HarmonyOS has no `webViewCallbacks`: it does not use `react-native-webview`.
+
 ## Current platform scores (2026-11-30)
 
 **The latest numbers are in "Round 21 (2026-12-23)" below.** This table is kept as history.

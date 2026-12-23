@@ -9,6 +9,12 @@
 - Added on Flutter, React Native, HarmonyOS and the Mini Program: the web page lifecycle of Android (`webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail`, `webPageDidLeave`, `info.webPage`, `WebPage`, `WebPageScope`, `WebPageController`). No web view dependency: the app forwards the callbacks of its web view to the controller. Mini Program: `webpage.js` is in the npm file list. The commit event has no platform signal on Flutter, React Native and the Mini Program. Host tests, then real web view runs of 2026-12-23 on emulators and WeChat DevTools, no device: HarmonyOS ArkWeb passes; Android `WebView` and Flutter pass except that an SSL failure gives no library event; the Mini Program is partial; React Native failed with the wiring documented then; use `webViewCallbacks` instead (next entry) ([docs/Cross-Platform-API.md](docs/Cross-Platform-API.md), "Web page events").
 - Added on React Native: `webViewCallbacks(() => controller, Platform.OS)`, the `<WebView>` callbacks `onLoadStart`, `onLoadEnd`, `onError` and `onNavigationStateChange` for a `WebPageController` (use all four). Still no web view dependency. `webPageDidCommit` does not fire with them. Run on an Android emulator, not on a device; limits in [docs/Usage-ReactNative.md](docs/Usage-ReactNative.md).
 - Added on Android (core) and Flutter: `LifecycleRegistry.markMounted()`, for an owner used again after a teardown (React Native and HarmonyOS had it already). A torn-down target of a forward hears nothing until it is called.
+- Android: `observeWebView` on a reused web view returns a live page binding, and the owner before no longer destroys it.
+- React Native, HarmonyOS, Mini Program: a torn-down target of a forward hears nothing until it is mounted again. React Native and Mini Program without `WeakRef` also release it at its teardown (containers too).
+- Android and Flutter: a torn-down target of a web page's own forward is silent; the forward to the host stays.
+- Web page lifecycle on Android, Flutter, React Native, HarmonyOS and the Mini Program (not iOS): a failure for another address after a failed page is reported, as a page of its own; a failure repeated after its load finished is reported again.
+- React Native: a remount of a focused screen keeps its appear state. `WebViewLoadEvent.nativeEvent` has `navigationType` (iOS only).
+- Mini Program example: it loads again (every library file is copied).
 
 ## 1.5.3 (git tag of 2026-12-17; not yet on Maven Central, npm or pub.dev)
 
