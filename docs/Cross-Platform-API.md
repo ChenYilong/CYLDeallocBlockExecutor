@@ -595,6 +595,8 @@ The events are members of `LifecycleEvent` on Android, not custom event names: a
 | Mini Program `<web-view>` | partial: DevTools gives no error signal for refused, DNS or SSL. `didTouchOutside` passes; real background activation not run |
 | React Native on HarmonyOS | not run |
 
+**Since pull request 97 (2026-12-24):** React Native has `webViewCallbacks(() => controller, Platform.OS)`, which replaces the wiring that failed above, and the SSL samples for Android `WebView` and Flutter report the failure. Run at `4fc035f` on an Android emulator (not a device; iOS not run): the stated expectations were met, with the limits in [Usage-ReactNative.md](Usage-ReactNative.md) and [Test-Handoff.md](Test-Handoff.md).
+
 Open on Android: an SSL failure gives no library event, and a failure that arrives before its start was not produced (`pushState` and other error kinds ran on 2026-12-23); `onReceivedHttpError` is not mapped (the server's own error page loads and finishes); `onRenderProcessGone` is not mapped.
 
 ## Current platform scores (2026-11-30)
@@ -628,7 +630,7 @@ Rules, the same on every platform:
 | :-- | :-- | :-- | :-- |
 | Android (core) | `WeakObjectContainer<T>`: `target`, `isAlive`, `refersTo` | `setWeakObject`, `weakObject<T>`, `isTornDown` | `WeakObjectContainerTest.kt`, 6 tests, `./gradlew :core:test :binding:testDebugUnitTest` |
 | Flutter | `WeakObjectContainer<T>` (not for numbers, strings, bools, records, as `WeakReference`) | same | `weak_object_container_test.dart`, 6 tests, `flutter test` 56 / 56, `flutter analyze` clean |
-| React Native | `WeakObjectContainer<T>` | same, plus `markMounted()`: `LifecycleController.attach()` calls it, so an owner mounted again after an unmount (React StrictMode) counts as alive again | `weak.test.ts`, 8 tests, `node --test` 69 / 69, `tsc -p .` exit 0 |
+| React Native | `WeakObjectContainer<T>` | same, plus `markMounted()`: `LifecycleController.attach()` calls it, so an owner mounted again after an unmount (React StrictMode) counts as alive again. Android (core) and Flutter have `LifecycleRegistry.markMounted()` too since pull request 97 | `weak.test.ts`, 8 tests, `node --test` 69 / 69, `tsc -p .` exit 0 |
 | HarmonyOS | `WeakObjectContainer<T>` | same as React Native | `weak.test.ts`, 8 tests, `node --test` 61 / 61, `tsc -p .` exit 0. Not compiled with hvigor, not run on a device |
 | Mini Program | `WeakObjectContainer`; on an engine without `WeakRef` it holds strongly and lets go at the first read after the teardown | `setWeakObject`, `weakObject`, `isTornDown` | `weak.test.js`, 8 tests, `node --test` 78 / 78 (with the syntax checks for the new file). Not run in WeChat DevTools |
 
@@ -667,7 +669,7 @@ Re-score, per platform (the numbers are the 2026-11-30 table; no listed deductio
 | React Native | 99 | iOS memory warning in Simulator.app (Debug > Simulate Memory Warning; Round 19 handoff row 3) | 1 | b | macOS session `cyltabbarcontroller-32`, or the owner at the Mac |
 | Mini Program | 97 | the load problem in CYLTabBarController (`Component is not found`) is gone but not traced by a run (3 of its 4 points; see the 2026-11-30 table) | 3 | b | Windows session whose name begins with `win` |
 
-**Forwarding.** A session whose name begins with `win` does not exist now. The forward step therefore failed (rule in [instructions/ci-cd.md](instructions/ci-cd.md)), and the owner has to forward the Windows batch: the HarmonyOS and Mini Program items above and the web view and screen-focus runs of [Test-Handoff.md, "Round 20 hand-over (2026-12-18, master 0f6eb56)"](Test-Handoff.md#round-20-hand-over-2026-12-18-master-0f6eb56). The macOS batch (iOS and the React Native iOS memory warning) goes to `cyltabbarcontroller-32`. Nobody waits for CI; integrators test on their own machines; the library session keeps compile checks only.
+**Forwarding.** A session whose name begins with `win` does not exist now. The forward step therefore failed (rule in [instructions/ci-cd.md](instructions/ci-cd.md)), and the owner has to forward the Windows batch: the HarmonyOS and Mini Program items above and the web view and screen-focus runs of [Test-Handoff.md, "Round 20 hand-over (2026-12-18, master 0f6eb56)"](Test-Handoff.md#round-20-hand-over-2026-12-18-master-0f6eb56). The macOS batch (iOS and the React Native iOS memory warning) goes to `cyltabbarcontroller-32`. Nobody waits for CI; integrators test on their own machines; the library session keeps compile checks only. (Owner, 2026-12-24: the full local run, `Tests/run-local-ci.sh`, is the rule again.)
 
 **Arithmetic.** Now: 89 + 100 + 93 + 100 + 99 + 97 = 578; 578 / 6 = **96.3**. This review changes no number: the new runs closed no listed deduction, and the new, unrun items (screen-focus on React Native and the Mini Program, the seven web page rows on a real web view, the weak object container on a device) have no row in the 2026-11-30 table, so they carry no points either way. If the half-credit rule of round 18 were applied to them, the estimate would be lower than 96.3; that is a rubric decision for the advisor and the owner, and no number here assumes it. **The estimate is 96.3, not 100.**
 
@@ -675,7 +677,7 @@ Re-score, per platform (the numbers are the 2026-11-30 table; no listed deductio
 
 **What (c) keeps open (owner only):** iOS 3 points (1.4.0 release steps, no real device) and HarmonyOS 2 points (no real device), so 100 is not reachable by sessions. Also open, outside the score: the 1.5.3 GitHub Release and the Carthage XCFramework are missing (the Release run 49930762975 was cancelled because no macOS runner took it); the "Publish platforms" run for tag 1.5.3 (run 49930763443) waits for the approval of the environment `release`; the mirror's GitHub description still says "Package.swift and library sources only"; no real devices; Remote Control is off in the library session, so sessions on other computers cannot be listed (`/remote-control`). The run numbers and the Remote Control state come from the owner's hand-over of 2026-12-18, not from a file of this repository.
 
-PR 88's item "`Tests/run-local-ci.sh` on master" is superseded by the owner's compile-only rule (the library session runs compile checks only, not the full suite).
+PR 88's item "`Tests/run-local-ci.sh` on master" is superseded by the owner's compile-only rule (the library session runs compile checks only, not the full suite). (Owner, 2026-12-24: superseded in turn; the full local run, `Tests/run-local-ci.sh`, is the rule again.)
 
 ## Round 21 (2026-12-23): 1.4.0 release item and two Windows runs
 

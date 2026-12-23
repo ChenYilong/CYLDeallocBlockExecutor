@@ -118,6 +118,8 @@ New in S (compiled, never run): Android `NestedScrollActivity`; React Native exa
 
 Owner rule of 2026-11-27: integrators test in their own apps on their own machines (iOS on the Mac, the rest on Windows); the library session keeps compile checks only and does not run the full suites; nobody waits for CI. No library code is missing: every point below is a run (bucket b) or an owner step (bucket c). Results go back to the library session in the section 5 format; it records them in [Cross-Platform-API.md](Cross-Platform-API.md) and re-scores.
 
+**Owner, 2026-12-24:** the full local run, `Tests/run-local-ci.sh`, is the rule again. The compile-check-only rule of 27 November, stated above, no longer applies.
+
 SHAs: library code at `5ba2813` (head of `integration/round-18`, PR #27) for iOS, Android, HarmonyOS, Flutter and React Native; `5767e41` (PR #33) for the Mini Program (adds the `onResize` size fix `b792f24`). Hold `C:/w/heavy.lock` (a `mkdir` lock with an `owner` file) for every emulator or WeChat DevTools run on the Windows machine.
 
 | # | Platform | Run | Pass | Points | Session |
@@ -287,6 +289,8 @@ Still not run: the React Native and Mini Program parts of row 1 and React Native
 
 SHA under test: `0f6eb56` (master, after PR 87). Owner rule of 2026-12-18: integrators test on their own machines (iOS on the Mac, the rest on Windows); the library session runs compile checks only, not the full suite; nobody waits for CI. Library code is not missing for any scored cell; every row below is a run. Plan and scores: [Cross-Platform-API.md](Cross-Platform-API.md#round-20-review-and-plan-2026-12-18). No session whose name begins with `win` exists now, so the owner forwards the Windows rows. Hold `C:/w/heavy.lock` for every emulator or WeChat DevTools run on the Windows machine, as in round 19.
 
+**Owner, 2026-12-24:** the full local run, `Tests/run-local-ci.sh`, is the rule again. The compile-check-only rule of 18 December, stated above, no longer applies.
+
 | # | Platform | Run (integrator session) | Pass | Runner |
 | :-: | :-- | :-- | :-- | :-- |
 | 1 | Android | Real `WebView` run of the web page events through `AndroidBinding.observeWebView`, including `pushState` (`doUpdateVisitedHistory`, address changes, the page does not end) and the `onReceivedError` kinds: HTTP-level failure, SSL, timeout, a failure that arrives before its start | order of `webPageWillStart`, commit, finish, fail, leave as in "Web page events"; one leave per page; teardown blocks once | Windows (owner forwards) |
@@ -299,6 +303,8 @@ SHA under test: `0f6eb56` (master, after PR 87). Owner rule of 2026-12-18: integ
 **How to report.** One result block per platform, in the section 5 format of this document: platform, tested SHA (and the host SHA if a host app is used), environment, command or steps, per row PASS, FAIL or NOT RUN with the log lines read, and the conditions (scratch-only host changes, forwarded calls). Send it to the library session, which records it in Cross-Platform-API.md and re-scores. A failure is recorded and the run continues.
 
 ### Compile check only, for the library session
+
+**Owner, 2026-12-24:** the full local run, `Tests/run-local-ci.sh`, is the rule again. The compile-check-only rule below (27 November and 18 December) no longer applies; it is kept as history.
 
 The library session runs only these, once, on its own machine, and does not run the full suites:
 
