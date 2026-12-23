@@ -2857,3 +2857,43 @@ Prompt (verbatim, task as dispatched):
 > An independent review of the code of PRs 88 to 96 is running now. I will send its verified findings; include them in this PR before you call it finished.
 >
 > Limits: do not change the rubric and do not claim device results. Deferring the page leave to didCommit is still an undecided owner question: leave the event order alone. No release, tag or publish. Do not merge. Compile checks plus the web page tests and simulator runs named above; no full local CI suite. Read the instruction and tag files first (cyl-simulator-run, cyl-naming). Run independent simulator runs in parallel only if the machine load allows it. Own the PR until its GitHub checks are green, then report per item: closed, or not closed and why.
+
+## DONE (2026-12-23): PR 96's deductions and the review findings, pull request 98
+
+Simulators only, not a device check. Own throwaway simulators, deleted afterwards. Xcode 27.2; iOS 27.2 (24B8117, `simslim`) and iOS 17.5 (21F79). Library code of `f1b78e9` and later is the same; commits after it change tests and documents only.
+
+| Item | State |
+| :-- | :-- |
+| `loadHTMLString` over A, then load A | closed: `navigation` in real loads on both runtimes (was `reload`) |
+| Test gaps in `runWebPageURLObservationTests` | closed except one guard (below) |
+| Other iOS versions | 17.5 run. 15.0 not run: `The iOS 15.0 simulator runtime is not supported on macOS 27.4.` (`simctl create`, code 401). No 16.x runtime installed |
+| Two wording points of the PR 96 score | could not be identified (the reviewer's text was never written out); replaced by the documents findings of the review of PRs 88 to 96 |
+| ios-1, ios-4 | reproduced with real loads, fixed |
+| ios-2 (fragment, then reload, on an HTML page) | does not reproduce on 27.2 or 17.5; code unchanged for it |
+| ios-5, 6, 8, 10; docs-1 to 5 | fixed; tests for ios-3, 7, 11 |
+| ios-9 | documented in `docs/Usage-iOS.md`: a fix would move the leave out of `destroy()` |
+
+One rule replaces the earlier history-entry tracking: while the web view is loading, an address that changes after this page's load is over (finished, failed or nothing loading), or that the history does not show, belongs to the next load.
+
+**Load orders and their tests** (seen in real loads unless marked):
+
+| Order | Test |
+| :-- | :-- |
+| `url`, start, commit, finish | `url seen before the start is not a reload` |
+| start with no `url` change (reload, same address) | `reload with no url change` |
+| `url`, start, `url` of a redirect, commit | `a redirect before the commit does not move the page`, `the commit brings the redirect's address` |
+| `pushState` / `replaceState` / fragment / `history.back()` in one document | `the page follows a script change`, `reload after ... on an HTML page`, `reload after the old entry took a new address` |
+| `history.back()` to another document, also while loading (`didFail` -999 first) | `history.back to another document ...`, `history.back while loading ...` |
+| native `goBack()` in one document, history follows later | `reload after going back inside a document`, `a matching change settles an earlier pending one` |
+| failed load: `url` goes back, then `didFailProvisionalNavigation` | `a failed load keeps its address`, `trying a failed address again is a reload` |
+| stop or download before the commit (-999, 102) | `leaving a page stopped before its commit` |
+| stop after the commit | `reload after stopping a committed page` |
+| superseded before its commit | `a superseded load keeps its own address` |
+| load asked for while a commit is on its way | `a commit in flight keeps the page's address` |
+| start of another address without its `url` change (not seen) | `a load of another address leaves the pending one` |
+
+**Mutations** (each guard broken alone, lifecycle tests run): every guard fails at least one test, except two. "The first pending address is kept" is not covered: no observed order depends on it, because WebKit reverts `url` between two loads that have not started. "The owner holds the binding weakly" cannot be observed, because `onDestroy()` cancels the owner's block.
+
+**Runs.** Lifecycle tests 186 passed, 0 failed on iOS 17.5 (Debug); 182 / 0 on 27.2 with the same library code (Debug), 181 / 0 in Release on 27.2 one commit earlier. Real loads with `url` forwarded: every section gave the same leaves, reasons and `isReload` on 27.2 and 17.5 (the first 17.5 attempt timed out on WebKit's first load under a load average near 900 and was run again). `scripts/release.sh spm`: 4 of 4 builds. No full local CI suite.
+
+**Windows results of 2026-12-23** are in [Cross-Platform-API.md](Cross-Platform-API.md), "Web page events" and "Round 21". The failures there (React Native web view with the documented wiring, SSL events on Android and Flutter, DevTools error signals on the Mini Program) are open and carry no points.

@@ -866,6 +866,46 @@ func runWebPageReviewTests(first: URL, second: URL) {
     script.binding.didStartProvisionalNavigation(nil, url: first)
     check(script.left == ["b navigation"], "history.back while loading is not a reload", "\(script.left)")
 
+    // The load is over once it finished, also before `isLoading` turns false; and once loading ended without `didFinish`.
+    for finished in [true, false] {
+        script = WebPageScript()
+        script.loading = true
+        script.binding.didStartProvisionalNavigation(nil, url: first)
+        script.entry = (item: NSObject(), url: first)
+        script.binding.didCommit(nil, url: first)
+        if finished { script.binding.didFinish(nil) } else { script.binding.loadingEnded() }
+        script.entry = (item: NSObject(), url: second)
+        script.binding.historyUpdated(url: second)
+        script.left = []
+        script.binding.didStartProvisionalNavigation(nil, url: second)
+        check(script.left == ["a navigation"], finished ? "a finished load is over" : "a load that ended without didFinish is over",
+              "\(script.left)")
+    }
+
+    // A new start: its load is not over, so a script change while it loads stays one.
+    script = WebPageScript()
+    script.load(first)
+    script.loading = true
+    script.binding.didStartProvisionalNavigation(nil, url: second)
+    script.entry = (item: NSObject(), url: second)
+    script.binding.didCommit(nil, url: second)
+    script.entry = (item: NSObject(), url: third)
+    script.binding.historyUpdated(url: third)
+    script.left = []
+    script.binding.didStartProvisionalNavigation(nil, url: third)
+    check(script.left == ["c reload"], "a start resets the finished load", "\(script.left)")
+
+    // A commit with no new history entry while the web view already shows the next address keeps the start's address.
+    script = WebPageScript()
+    script.load(first)
+    var next: URL? = second
+    script.binding.shownURL = { next }
+    script.binding.didStartProvisionalNavigation(nil)
+    next = third
+    script.binding.didCommit(nil)
+    check(script.binding.currentPage.url == second, "a commit without a new entry keeps the start's address",
+          "\(String(describing: script.binding.currentPage.url))")
+
     // load() of another page while the commit of this one is in flight: the web view already shows the next address.
     script = WebPageScript()
     script.load(first)
