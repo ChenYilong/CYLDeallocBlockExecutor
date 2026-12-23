@@ -65,7 +65,10 @@ LifecycleRegistry.of(this).addLifecycleCallback<State>(LifecycleEvent.webPageDid
 //   onPageStarted: (url) => pages.pageStarted(url),
 //   onPageFinished: (url) => pages.pageFinished(url),
 //   onWebResourceError: (e) => pages.pageFailed(url: e.url, errorCode: e.errorCode, description: e.description, isMainFrame: e.isForMainFrame ?? true),
-//   onUrlChange: (c) => pages.historyUpdated(c.url));
+//   onUrlChange: (c) => pages.historyUpdated(c.url),
+//   // An SSL failure calls neither onPageStarted nor onWebResourceError (only this, then onPageFinished): forward it too.
+//   // SslAuthError carries no address: pass the one your app is loading, else a second failure in a row is not reported.
+//   onSslAuthError: (error) { error.cancel(); pages.pageFailed(url: loadingUrl, description: error.platform.description); });
 // dispose() { pages.destroy(); super.dispose(); }
 pages.currentPage.document.addCleanup(() => bridge.unregister()); // runs when the page is left
 ```

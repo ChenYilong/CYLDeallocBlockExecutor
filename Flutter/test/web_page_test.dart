@@ -433,4 +433,30 @@ void main() {
     expect(names[names.length - 6], 'didTouchOutside');
     expect(WebPageController.events.map((e) => e.name).toList(), names.sublist(names.length - 5));
   });
+
+  test('after a failed page, a failure for another address with no start is a page of its own', () {
+    final pages = WebPageController();
+    pages.pageStarted('https://a.example/');
+    expect(pages.pageFailed(url: 'https://a.example/', errorCode: -2), isTrue);
+    expect(pages.pageFailed(url: 'https://a.example/', errorCode: -2), isFalse);
+    expect(pages.pageFailed(errorCode: -2), isFalse);
+    expect(pages.pageFailed(url: 'https://b.example/', errorCode: -11), isTrue);
+    expect(pages.currentPage.index, 2);
+    expect(pages.currentPage.url, 'https://b.example/');
+    expect(pages.pageStarted('https://b.example/'), same(pages.currentPage));
+    expect(pages.currentPage.index, 2);
+  });
+
+  // Recorded with webview_flutter 4.14.1 (2026-12-23), a self-signed page: onSslAuthError, then onPageFinished; no
+  // onPageStarted and no onWebResourceError. The app forwards the SSL callback to pageFailed with the address it loads.
+  test('an SSL error forwarded by the app fails the page and the finish after it is ignored', () {
+    final pages = WebPageController();
+    pages.pageStarted('https://a.example/');
+    pages.pageFinished();
+    expect(pages.pageFailed(url: 'https://bad.example/', description: 'SSL'), isTrue);
+    expect(pages.pageFinished('https://bad.example/'), isFalse);
+    expect(pages.currentPage.index, 2);
+    expect(pages.currentPage.isFailed, isTrue);
+    expect(pages.currentPage.isFinished, isFalse);
+  });
 }

@@ -181,4 +181,21 @@ class WebViewPagesTest {
         assertTrue(binding.isDestroyed)
         assertEquals(listOf("webPageDidStart 1", "webPageDidLeave 1"), log)
     }
+
+    // Recorded on an Android emulator (2026-12-23), a self-signed page: onReceivedSslError, then onPageFinished; no
+    // onPageStarted and no onReceivedError. The app forwards the SSL callback to onReceivedError(isForMainFrame, ...).
+    @Test fun anSslErrorForwardedByTheAppFailsThePageAndTheFinishAfterItIsIgnored() {
+        val webView = WebView(app)
+        watch(webView)
+        val binding = AndroidBinding.observeWebView(webView)
+        binding.onPageStarted("https://a.example/")
+        binding.onPageFinished("https://a.example/")
+        for (url in listOf("https://bad.example/", "https://worse.example/")) {
+            log.clear()
+            assertTrue(binding.onReceivedError(true, WebViewClient.ERROR_FAILED_SSL_HANDSHAKE, "SSL error 3", url))
+            binding.onPageFinished(url)
+            val page = binding.currentPage.index
+            assertEquals(listOf("webPageDidLeave ${page - 1}", "webPageDidStart $page", "webPageDidFail $page"), log)
+        }
+    }
 }

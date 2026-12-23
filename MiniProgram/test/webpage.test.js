@@ -414,3 +414,16 @@ test('the web page events are the last five names of LifecycleEvent', () => {
   assert.equal(names[names.length - 6], 'didTouchOutside');
   assert.deepEqual([...webPageEvents], names.slice(-5));
 });
+
+test('after a failed page, a failure for another address with no start is a page of its own', () => {
+  const pages = new WebPageController();
+  pages.pageStarted('https://a.example/');
+  assert.equal(pages.pageFailed('https://a.example/', -2), true);
+  assert.equal(pages.pageFailed('https://a.example/', -2), false);
+  assert.equal(pages.pageFailed(undefined, -2), false);
+  assert.equal(pages.pageFailed('https://b.example/', -3), true);
+  assert.equal(pages.currentPage.index, 2);
+  assert.equal(pages.currentPage.url, 'https://b.example/');
+  assert.equal(pages.pageStarted('https://b.example/'), pages.currentPage);
+  assert.equal(pages.currentPage.index, 2);
+});

@@ -271,9 +271,12 @@ class WebPageController {
   pageFailed(url, errorCode, description, isMainFrame) {
     this.adoptNext = undefined;
     const main = isMainFrame === undefined ? true : isMainFrame;
-    if (this.destroyed || !main || this.currentPage.isFailed) return false;
+    const shown = this.currentPage;
+    // A second report of the same failure. A failure for another address is a load whose start was not reported.
+    const repeated = shown.isFailed && (url === undefined || url === shown.url || url === shown.error.url);
+    if (this.destroyed || !main || repeated) return false;
     let inferred = false;
-    if (!this.currentPage.isStarted || this.currentPage.isFinished) {
+    if (!shown.isStarted || shown.isFinished || shown.isFailed) {
       if (this.pageStarted(url) === undefined) return false;
       inferred = true;
     }

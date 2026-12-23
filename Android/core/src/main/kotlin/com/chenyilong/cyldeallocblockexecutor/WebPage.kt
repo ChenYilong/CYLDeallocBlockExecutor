@@ -300,9 +300,12 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
     @JvmOverloads
     fun pageFailed(url: String? = null, errorCode: Int = 0, description: String? = null, isMainFrame: Boolean = true): Boolean {
         adoptNext = null
-        if (isDestroyed || !isMainFrame || currentPage.isFailed) return false
+        val shown = currentPage
+        // A second report of the same failure. A failure for another address is a load whose start was not reported.
+        val repeated = shown.isFailed && (url == null || url == shown.url || url == shown.error?.url)
+        if (isDestroyed || !isMainFrame || repeated) return false
         var inferred = false
-        if (!currentPage.isStarted || currentPage.isFinished) { pageStarted(url) ?: return false; inferred = true }
+        if (!shown.isStarted || shown.isFinished || shown.isFailed) { pageStarted(url) ?: return false; inferred = true }
         // A block of the start may have destroyed the web view: the page is already left, so it does not fail.
         if (isDestroyed) return false
         val page = currentPage

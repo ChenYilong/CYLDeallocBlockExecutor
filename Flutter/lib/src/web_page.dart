@@ -297,9 +297,12 @@ class WebPageController {
   /// sub-resource, for a page that already failed and after [destroy].
   bool pageFailed({String? url, int errorCode = 0, String? description, bool isMainFrame = true}) {
     _adoptNext = null;
-    if (_destroyed || !isMainFrame || currentPage.isFailed) return false;
+    final shown = currentPage;
+    // A second report of the same failure. A failure for another address is a load whose start was not reported.
+    final repeated = shown.isFailed && (url == null || url == shown.url || url == shown.error?.url);
+    if (_destroyed || !isMainFrame || repeated) return false;
     var inferred = false;
-    if (!currentPage.isStarted || currentPage.isFinished) {
+    if (!shown.isStarted || shown.isFinished || shown.isFailed) {
       if (pageStarted(url) == null) return false;
       inferred = true;
     }

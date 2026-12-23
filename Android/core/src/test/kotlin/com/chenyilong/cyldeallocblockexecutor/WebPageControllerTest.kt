@@ -440,4 +440,17 @@ class WebPageControllerTest {
         assertEquals("didTouchOutside", names[names.size - 6])
         assertEquals(WebPageController.events.map { it.name }, names.takeLast(5))
     }
+
+    @Test fun afterAFailedPageAFailureForAnotherAddressWithNoStartIsAPageOfItsOwn() {
+        val pages = WebPageController()
+        pages.pageStarted("https://a.example/")
+        assertTrue(pages.pageFailed("https://a.example/", -2))
+        assertFalse(pages.pageFailed("https://a.example/", -2))
+        assertFalse(pages.pageFailed(null, -2))
+        assertTrue(pages.pageFailed("https://b.example/", -11))
+        assertEquals(2, pages.currentPage.index)
+        assertEquals("https://b.example/", pages.currentPage.url)
+        assertSame(pages.currentPage, pages.pageStarted("https://b.example/"))
+        assertEquals(2, pages.currentPage.index)
+    }
 }

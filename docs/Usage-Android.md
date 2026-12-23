@@ -79,6 +79,12 @@ webView.webViewClient = object : WebViewClient() {                      // your 
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
         pages.onReceivedError(request, error)
     }
+    // An SSL failure calls neither onPageStarted nor onReceivedError (only this, then onPageFinished): forward it too.
+    override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+        handler.cancel()
+        // Also called for sub-resources: only the page's own address fails the page.
+        if (error.url == view.url) pages.onReceivedError(true, WebViewClient.ERROR_FAILED_SSL_HANDSHAKE, error.toString(), error.url)
+    }
     override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) = pages.doUpdateVisitedHistory(url, isReload)
 }
 
