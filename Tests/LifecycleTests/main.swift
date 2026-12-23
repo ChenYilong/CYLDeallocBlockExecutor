@@ -1388,24 +1388,26 @@ func runWebPageThirdReviewTests(first: URL, second: URL) {
           "\(full) \(script.left)")
 
     // goBack() over a fragment redirect while the page still loads: a cancelled load does not settle the step.
-    for cancelled in [true, false] {
+    for ending in ["cancelled", "finished", "none"] {
         script = WebPageScript()
         script.loading = true
         script.binding.didStartProvisionalNavigation(nil, url: fragment)
         script.entry = (item: NSObject(), url: fragment)
         script.binding.didCommit(nil, url: fragment)
         script.binding.historyUpdated(url: first)
-        if cancelled {
+        if ending == "cancelled" {
             _ = script.binding.didFail(nil, withError: NSError(domain: NSURLErrorDomain, code: NSURLErrorCancelled))
+        } else if ending == "finished" {
+            script.binding.didFinish(nil)
         }
         script.entry = (item: NSObject(), url: first)
         script.left = []
         var leftAddresses: [URL?] = []
         script.webView.cylAddLifecycleCallback(for: .webPageDidLeave) { _, _, info in leftAddresses.append(info.webPage?.url) }
         script.binding.didStartProvisionalNavigation(nil, url: first)
-        if cancelled {
+        if ending != "none" {
             check(leftAddresses == [fragment] && !script.binding.currentPage.isReload,
-                  "a step over a fragment redirect, cancelled, is a navigation", "\(leftAddresses) \(script.left)")
+                  "a step over a fragment redirect, \(ending), is a navigation", "\(leftAddresses) \(script.left)")
         } else {
             check(script.binding.currentPage.isReload, "the same step without a failure is a reload", "\(script.left)")
         }

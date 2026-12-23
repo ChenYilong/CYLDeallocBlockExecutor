@@ -551,7 +551,7 @@ public final class CYLWebViewPageBinding: NSObject {
     /// Forward `didFinish`.
     public func didFinish(_ navigation: WKNavigation?) {
         if isSuperseded(navigation) { return }
-        loadOver = true
+        endLoad()
         pages.pageFinished()
     }
 
@@ -567,12 +567,16 @@ public final class CYLWebViewPageBinding: NSObject {
         !isSuperseded(navigation) && fail(error)
     }
 
-    private func fail(_ error: Error) -> Bool {
+    /// The load finished or failed (cancelled ones included): a step back the history already shows is settled, one still
+    /// waiting is dropped, since this load does not settle it.
+    private func endLoad() {
         loadOver = true
-        // A step back the history already shows is settled. One still waiting is dropped: a load that failed, cancelled ones
-        // included, does not settle it.
         settleFragmentStep()
         pendingIsStep = false
+    }
+
+    private func fail(_ error: Error) -> Bool {
+        endLoad()
         let error = error as NSError
         if error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled { return false }
         if error.domain == "WebKitErrorDomain" && error.code == 102 { return false }
