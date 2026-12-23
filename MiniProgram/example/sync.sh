@@ -3,5 +3,6 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p miniprogram/cyl
-for f in index registry center controller log types; do cp "../$f.js" "miniprogram/cyl/$f.js"; done
+# Every library file, not a list by hand: a new module was left out once and the example did not load.
+cp ../*.js miniprogram/cyl/
 echo "synced MiniProgram/*.js into example/miniprogram/cyl"
