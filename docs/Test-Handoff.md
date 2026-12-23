@@ -289,7 +289,7 @@ SHA under test: `0f6eb56` (master, after PR 87). Owner rule of 2026-12-18: integ
 
 | # | Platform | Run (integrator session) | Pass | Runner |
 | :-: | :-- | :-- | :-- | :-- |
-| 1 | Android | Real `WebView` run of the web page events through `AndroidBinding.observeWebView`, including `pushState` (`doUpdateVisitedHistory`, address changes, the page does not end) and the `onReceivedError` kinds: HTTP-level failure, SSL, timeout, a failure that arrives before its start | order of `webPageWillStart`, commit, finish, fail, leave as in "Web page events"; one leave per page; teardown blocks once | Windows (owner forwards) |
+| 1 | Android | Real `WebView` run of the web page events through `AndroidBinding.observeWebView`, including `pushState` (`doUpdateVisitedHistory`, address changes, the page does not end) the `onReceivedError` kinds (timeout, connection refused, a failure that arrives before its start), an SSL failure (forwarded from `onReceivedSslError`, see [Usage-Android.md](Usage-Android.md)), and an HTTP status error such as 404, expected: start, commit, finish, no `webPageDidFail` (`onReceivedHttpError` is not mapped) | order of `webPageDidStart`, commit, finish, fail, leave as in "Web page events"; one leave per page; teardown blocks once | Windows (owner forwards) |
 | 2 | Flutter | The same events with `webview_flutter` (`WebPageController` fed by `onUrlChange` and the navigation delegate), on an Android emulator | as row 1; reload is a new page | Windows (owner forwards) |
 | 3 | React Native | `react-native-webview` (`onNavigationStateChange`, `onLoadStart`, `onError`) run of the web page events; and the screen-focus parts not yet run: `appDidBecomeActiveOnScreen` (one per return from the background, none at launch) and `didTouchOutside` (outside the owner only); and Test-Handoff row 9 (trim level, F12) | as rows 1 and 2; screen-focus as in "Test hand-over, one batch: screen-focus events" | Windows (owner forwards) |
 | 4 | HarmonyOS | ArkWeb run of the web page events (`onRefreshAccessedHistory`, load and error callbacks) on the Mate 70 Pro emulator | as row 1 | Windows (owner forwards) |
@@ -313,15 +313,15 @@ The library session runs only these, once, on its own machine, and does not run 
 
 Release dry run, without `--publish` (nothing is uploaded; the version must equal `s.version`, else the script exits 1): `bash scripts/publish-platforms.sh <platform> 1.5.3` for each of the five platforms: `android`, `react-native`, `mini-program`, `flutter`, `harmonyos`. For `harmonyos` the script only prints the manual steps (no package is built). `all` runs the others in one call.
 
-### Results (compile gate and dry run: done on Windows 2026-12-19; the runs of rows 1 to 6: pending)
+### Results (compile gate and dry run: done on Windows 2026-12-19; rows 1 to 5 run on Windows 2026-12-23; row 6: pending)
 
 | Row | Result |
 | :-- | :-- |
-| 1 Android web view | pending |
-| 2 Flutter `webview_flutter` | pending |
-| 3 React Native web view, screen-focus, row 9 | pending |
-| 4 HarmonyOS ArkWeb | pending |
-| 5 Mini Program `<web-view>`, screen-focus | pending |
+| 1 Android web view | 2026-12-23, Windows, `a8aaf81`: **FAIL** on SSL (no library event); the other error kinds pass; a failure before its start and connection refused **not produced** |
+| 2 Flutter `webview_flutter` | 2026-12-23, Windows, `a8aaf81`: **FAIL** on SSL (no library event); the other kinds pass; a real timeout **not produced** |
+| 3 React Native web view, screen-focus, row 9 | 2026-12-23, Windows, `a8aaf81`: web view **FAIL** (`pushState` ends the page; one failed load makes extra reload pages); screen focus PASS; trim level PASS. React Native on HarmonyOS **NOT RUN** (no RNOH host app in the repository) |
+| 4 HarmonyOS ArkWeb | 2026-12-23, Windows, `a8aaf81`: ArkWeb PASS; system memory level PASS through `aa send-memory-level -l 2`, not the Profiler GUI; arm64 **NOT RUN** (only an x86 image) |
+| 5 Mini Program `<web-view>`, screen-focus | 2026-12-23, Windows, `a8aaf81`: `<web-view>` **PARTIAL** (DevTools gives no error signal for a refused connection, DNS or SSL); `didTouchOutside` PASS; real background activation **NOT RUN**; "Component is not found" traced, its cause fixed by `87a8723` |
 | 6 iOS device checks | pending |
 | Compile gate: Android, HarmonyOS, React Native, Flutter, Mini Program, iOS | Windows 11, master `0f6eb56` content (branch of PR 90), 2026-12-19: React Native `tsc -p .` exit 0; HarmonyOS `tsc -p .` exit 0 (hvigor `assembleHap` **not run**); Flutter 3.50.0 `flutter analyze --no-pub` "No issues found"; Mini Program `node --test test/syntax.test.js` 19 / 19; Android: the Gradle build inside the dry run below, BUILD SUCCESSFUL (`./gradlew assembleDebug` itself **not run**). iOS: built on the Mac, see "Compile checks and release dry run on this Mac" in Lifecycle-Callbacks.md. No device or web view was started. |
 | Compile gate, the two parts not run on Windows | macOS 27.3, 2026-12-21, `master` `9b0021e` (temporary copy): Android `./gradlew assembleDebug` BUILD SUCCESSFUL (JDK 17); HarmonyOS DevEco hvigor `assembleHar` (`cyldeallocblockexecutor`) and `assembleHap` (`entry`) BUILD SUCCESSFUL, unsigned, not run on a device or emulator |

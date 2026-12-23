@@ -57,18 +57,37 @@ function Screen({ navigation }) {
 
 ## Web page events (2026-12-17)
 
-The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. Host tests only, **no run with a real web view** yet; see [Cross-Platform-API.md](Cross-Platform-API.md), "Web page events".
+The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. `react-native-webview` was run on an Android emulator on 2026-12-23 with the wiring before this one; the wiring below is tested against the recorded callback order only, not re-run on a real web view, and iOS has not been run. On Android, `pushState` and fragment changes still end the page. See [Cross-Platform-API.md](Cross-Platform-API.md), "Web page events".
 
-```ts
-import { WebPageController, LifecycleRegistry } from 'cyl-dealloc-block-executor-react-native';
+```tsx
+import { useEffect, useRef } from 'react';
+import { Platform } from 'react-native';
+import { WebPageController, type WebPage } from 'cyl-dealloc-block-executor-react-native';
 
-// One controller per web view; keep it in a ref. The app's WebView calls it: no web view library is a dependency.
-const pages = useRef(new WebPageController(owner)).current;
-LifecycleRegistry.of(owner).addLifecycleCallback('webPageDidLeave', (o, id, info) => { /* info.webPage.url, leaveReason */ });
-// <WebView onLoadStart={(e) => pages.pageStarted(e.nativeEvent.url)}
-//          onLoadEnd={() => pages.pageFinished()}
-//          onError={(e) => pages.pageFailed(e.nativeEvent.url, e.nativeEvent.code, e.nativeEvent.description)}
-//          onNavigationStateChange={(s) => pages.historyUpdated(s.url)} />
-useEffect(() => () => pages.destroy(), [pages]);
-pages.currentPage.document.addCleanup(() => bridge.unregister()); // runs when the page is left
+// One controller per web view, made and destroyed in the same effect: destroy() is final, and React StrictMode runs the
+// cleanup once right after the mount. Register blocks there, with keys, so a second mount does not add them twice.
+const pages = useRef<WebPageController | null>(null);
+useEffect(() => {
+  const controller = new WebPageController(owner);
+  controller.registry.addLifecycleCallback('webPageDidLeave', (o, id, info) => { /* info.webPage.url, leaveReason */ }, { key: 'web.leave' });
+  controller.registry.addLifecycleCallback('webPageDidStart', (o, id, info) => {
+    (info.webPage as WebPage).document.addCleanup(() => bridge.unregister()); // runs when the page is left
+  }, { key: 'web.bridge' });
+  pages.current = controller;
+  return () => { controller.destroy(); pages.current = null; };
+}, [owner]);
+
+// The app's WebView calls it: no web view library is a dependency.
+const android = Platform.OS === 'android';
+<WebView
+  onLoadStart={(e) => pages.current?.pageStarted(e.nativeEvent.url)}
+  onLoadEnd={(e) => {
+    const page = pages.current?.currentPage;
+    // Also called for a failed load: after onError, and on Android once more before it, with the address about to fail.
+    if (page && !page.isFailed && (!android || e.nativeEvent.url === page.url)) pages.current?.pageFinished();
+  }}
+  onError={(e) => pages.current?.pageFailed(e.nativeEvent.url, e.nativeEvent.code, e.nativeEvent.description)}
+  // iOS only: on Android this also runs just before onError, with the address of a load that has not started.
+  onNavigationStateChange={(s) => { if (!android) pages.current?.historyUpdated(s.url); }}
+/>
 ```
