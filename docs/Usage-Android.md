@@ -73,28 +73,26 @@ registry.invokeLifecycleCallbacks(LifecycleEvent.viewDidLayoutSubviews, Lifecycl
 val pages = AndroidBinding.observeWebView(webView, owner = activity)   // owner: onDestroy() runs with the activity's teardown
 
 webView.webViewClient = object : WebViewClient() {                      // your client; the library sets none
-    private var requested: String? = null      // the address of a link tap or location.href, until its page starts
-    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-        if (request.isForMainFrame) requested = request.url.toString()
-        return false                                                     // the web view still loads it
-    }
-    override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
-        requested = null
-        pages.onPageStarted(url)
-    }
+    private var sslFailed: String? = null                  // the address of the last certificate failure, until it finishes
+    override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) = pages.onPageStarted(url)
     override fun onPageCommitVisible(view: WebView, url: String?) = pages.onPageCommitVisible(url)
-    override fun onPageFinished(view: WebView, url: String?) = pages.onPageFinished(url)
+    override fun onPageFinished(view: WebView, url: String?) {
+        if (url != null && url == sslFailed) {
+            sslFailed = null
+            // An SSL failure of the page itself: it never sends a start, so report one, then the failure.
+            pages.onPageStarted(url)
+            pages.onReceivedError(true, WebViewClient.ERROR_FAILED_SSL_HANDSHAKE, "SSL error", url)
+        }
+        pages.onPageFinished(url)
+    }
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
         pages.onReceivedError(request, error)
     }
-    // An SSL failure calls neither onPageStarted nor onReceivedError (only this, then onPageFinished): forward it too.
+    // An SSL failure calls neither onPageStarted nor onReceivedError, only this, then onPageFinished. It also comes for
+    // sub-resources, whose address onPageFinished never has: so only remember it here.
     override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
-        val shown = view.url                                             // read before cancel()
         handler.cancel()
-        // Also called for sub-resources: only the page shown, or the one being opened, fails.
-        if (error.url == shown || error.url == requested) {
-            pages.onReceivedError(true, WebViewClient.ERROR_FAILED_SSL_HANDSHAKE, error.toString(), error.url)
-        }
+        sslFailed = error.url
     }
     override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) = pages.doUpdateVisitedHistory(url, isReload)
 }
@@ -114,4 +112,4 @@ pages.onDestroy()                                                       // befor
 // A web view used again (a list, a pool) needs a new observeWebView call: the binding of before stays destroyed.
 ```
 
-Not covered by the SSL lines above: `goBack` / `goForward` to an address whose certificate fails now, and a failing `POST` navigation. `shouldOverrideUrlLoading` is not asked about them and `view.url` still shows the page before, so no event comes. A link tap to a failing address was not run with this sample.
+The SSL lines rest on a measurement on an Android emulator (API 37, 2026-12-23): after a certificate failure of the page itself `onPageFinished` came with exactly the failing address (9 of 9), and for an image with a bad certificate with the page's own address. These lines as written were not run.

@@ -63,27 +63,28 @@ final pages = WebPageController(host: this); // in the State; one per web view, 
 LifecycleRegistry.of(this).addLifecycleCallback<State>(LifecycleEvent.webPageDidLeave, (o, id, info) {/* info.webPage */});
 // NavigationDelegate(
 //   onPageStarted: (url) => pages.pageStarted(url),
-//   onPageFinished: (url) => pages.pageFinished(url),
+//   onPageFinished: (url) {
+//     if (url == sslFailed) {
+//       sslFailed = null;
+//       // An SSL failure of the page itself never sends a start: report one, then the failure.
+//       pages.pageStarted(url);
+//       pages.pageFailed(url: url, description: 'SSL error');
+//     }
+//     pages.pageFinished(url);
+//   },
 //   onWebResourceError: (e) => pages.pageFailed(url: e.url, errorCode: e.errorCode, description: e.description, isMainFrame: e.isForMainFrame ?? true),
 //   onUrlChange: (c) => pages.historyUpdated(c.url),
-//   // An SSL failure calls neither onPageStarted nor onWebResourceError (only this, then onPageFinished): forward it too.
-//   // It comes for sub-resources too (an image with a bad certificate): fail the page only for the page's own address.
+//   // An SSL failure calls neither onPageStarted nor onWebResourceError, only this, then onPageFinished. It also comes for
+//   // sub-resources, whose address onPageFinished never has: so only remember it here. `sslFailed` is a String? field.
 //   onSslAuthError: (error) {
 //     error.cancel();
 //     final platform = error.platform;
-//     if (platform is AndroidSslAuthError && normal(platform.url) == normal(mainUrl)) {
-//       pages.pageFailed(url: platform.url, description: platform.description);
-//     } // iOS gives no address here: the failed main load comes through onWebResourceError (not run).
-//   },
-//   // The address of the page being opened: set it here and wherever the app calls loadRequest.
-//   onNavigationRequest: (request) {
-//     if (request.isMainFrame) mainUrl = request.url;
-//     return NavigationDecision.navigate;
+//     // Android gives the failing address; on iOS there is none, and this was not run there.
+//     if (platform is AndroidSslAuthError) sslFailed = platform.url;
 //   },
 // );
-// String normal(String url) { final u = Uri.parse(url); return (u.path.isEmpty ? u.replace(path: '/') : u).toString(); }
 // dispose() { pages.destroy(); super.dispose(); }
 pages.currentPage.document.addCleanup(() => bridge.unregister()); // runs when the page is left
 ```
 
-The `onSslAuthError` lines above were not run on a web view in this form (the re-test of 2026-12-23 passed one address straight to `pageFailed`). `AndroidSslAuthError` comes from `webview_flutter_android`.
+The SSL lines above were not run on a web view in this form. That `onPageFinished` carries the failing address is one earlier Android run for Flutter. `AndroidSslAuthError` comes from `webview_flutter_android`. On iOS they were not run.
