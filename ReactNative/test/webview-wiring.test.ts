@@ -271,7 +271,7 @@ test('limit: an empty error response reported with loading true never finishes',
   assert.deepEqual(log, replaced('/a', '/500'));
 });
 
-// Assumed order, not measured.
+// Measured at 4fc035f (8 of 8 with `loading` false both times).
 test('limit: the same empty error response again, loading false, gives no event', () => {
   loaded();
   end('/500');
@@ -458,6 +458,7 @@ test('limit: after a cancelled load, a fast load of that address is finished at 
   assert.equal(log.length, 3);
 });
 
+// Assumed order, not measured.
 test('limit: an empty error response for the address already shown, loading false, gives no event', () => {
   loaded();
   end('/a');
