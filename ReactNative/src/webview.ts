@@ -54,11 +54,13 @@ export function webViewCallbacks(controller: () => WebPageController | null | un
   };
   return {
     onLoadStart: ({ nativeEvent: { url, loading } }) => run((pages, state) => {
+      const page = pages.currentPage;
       if (!android) {
-        pages.pageStarted(url);
+        // A fragment change keeps the document.
+        if (page.isStarted && !page.isFailed && isFragmentChange(page.url, url)) pages.historyUpdated(url);
+        else pages.pageStarted(url);
         return;
       }
-      const page = pages.currentPage;
       const trailing = state.trailing;
       const unsure = state.pending !== undefined;
       state.pending = state.trailing = undefined;
@@ -73,7 +75,9 @@ export function webViewCallbacks(controller: () => WebPageController | null | un
         pages.pageStarted(url);
       }
     }),
-    onLoadEnd: ({ nativeEvent: { url } }) => run((pages, state) => {
+    onLoadEnd: ({ nativeEvent: { url, loading } }) => run((pages, state) => {
+      // iOS: the end reported for a pushState while the document is still loading is not the load's end.
+      if (!android && loading) return;
       if (state.failed?.url === url) state.failed.ends++;
       const pending = state.pending;
       if (pending?.url === url) {
@@ -97,9 +101,11 @@ export function webViewCallbacks(controller: () => WebPageController | null | un
         state.failed = { url, ends: 0 };
         // An error page (negative codes) reports one more start. An SSL failure (0 to 5) may not: nothing is skipped then.
         state.trailing = (code ?? -1) < 0 ? url : undefined;
-        if (again) pages.pageStarted(url);
+        // A failed load reports no start: one for another address than the page's is a page of its own.
+        if (again || pages.currentPage.url !== url) pages.pageStarted(url);
       }
-      pages.pageFailed(url, code, description);
+      // iOS reports the address of the page before, or none; the page that is loading has the right one.
+      pages.pageFailed(android ? url : pages.currentPage.url, code, description);
       // The next start is never this failure's own load here: without this, a start for its address would be taken as that.
       if (android) pages.historyUpdated();
     }),

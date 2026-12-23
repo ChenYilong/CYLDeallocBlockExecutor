@@ -134,7 +134,15 @@ test('an interrupted load is left', () => {
 test('a failed load does not finish the page that was still loading', () => {
   start('/slow', true);
   fail('/empty');
-  assert.equal(log.some((l) => l.startsWith('Finish')), false, log.join(', '));
+  assert.deepEqual(log, ['Start /slow', ...failed('/slow', '/empty')]);
+});
+
+test('an SSL failure of another address while a page is loading leaves that page', () => {
+  loaded();
+  start('/slow', true);
+  clear();
+  sslFail('/ssl');
+  assert.deepEqual(log, failed('/slow', '/ssl'));
 });
 
 // Known limit, pinned: the sample order of an inline pushState during a load.
@@ -219,6 +227,45 @@ test('a slow load of the address right after its SSL failure is a new page', () 
   load('/ssl', true);
   assert.deepEqual(log, [...replaced('/ssl', '/ssl', 'reload'), 'Finish /ssl']);
 });
+
+// iOS was not run; the orders below follow the library's source and a macOS WKWebView probe.
+const iosStart = (url: string) => on('ios').onLoadStart({ nativeEvent: { url, loading: true } });
+const iosEnd = (url: string, loading = false) => on('ios').onLoadEnd({ nativeEvent: { url, loading } });
+
+test('ios: a fragment change after the finish keeps the page', () => {
+  iosStart('/a');
+  iosEnd('/a');
+  clear();
+  iosStart('/a#x');
+  iosEnd('/a#x');
+  assert.deepEqual(log, []);
+  assert.equal(pages.currentPage.url, '/a#x');
+});
+
+test('ios: a fragment change during the load keeps the page', () => {
+  iosStart('/a');
+  iosStart('/a#x');
+  iosEnd('/a#x');
+  assert.deepEqual(log, ['Start /a', 'Finish /a#x']);
+});
+
+test('ios: a pushState during the load does not finish the page', () => {
+  iosStart('/a');
+  iosEnd('/pushed', true);
+  assert.deepEqual(log, ['Start /a']);
+  iosEnd('/pushed');
+  assert.deepEqual(log, ['Start /a', 'Finish /a']);
+});
+
+for (const reported of ['/a', '']) {
+  test(`ios: a failure reported with the address "${reported}" fails the page that is loading`, () => {
+    iosStart('/x');
+    clear();
+    on('ios').onError({ nativeEvent: { url: reported, code: -1 } });
+    assert.deepEqual(log, ['Fail /x']);
+    assert.equal(pages.currentPage.error?.url, '/x');
+  });
+}
 
 // iOS was not run: this follows the order of the library's source.
 test('ios: start and finish follow the callbacks, pushState only updates the address', () => {
