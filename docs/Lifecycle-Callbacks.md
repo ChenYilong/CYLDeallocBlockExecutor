@@ -2897,3 +2897,29 @@ One rule replaces the earlier history-entry tracking: while the web view is load
 **Runs.** Lifecycle tests 186 passed, 0 failed on iOS 17.5 (Debug); 182 / 0 on 27.2 with the same library code (Debug), 181 / 0 in Release on 27.2 one commit earlier. Real loads with `url` forwarded: every section gave the same leaves, reasons and `isReload` on 27.2 and 17.5 (the first 17.5 attempt timed out on WebKit's first load under a load average near 900 and was run again). `scripts/release.sh spm`: 4 of 4 builds. No full local CI suite.
 
 **Windows results of 2026-12-23** are in [Cross-Platform-API.md](Cross-Platform-API.md), "Web page events" and "Round 21". The failures there (React Native web view with the documented wiring, SSL events on Android and Flutter, DevTools error signals on the Mini Program) are open and carry no points.
+
+## DONE (2026-12-24): second review of pull request 98 (76/100), 10 findings and the two-block nested start
+
+Task, from the coordinator: fix the 10 confirmed findings of the independent review of pull request 98 at `bc9b1da`, plus a nested page start by two blocks of one leave; write each test first; run the lifecycle tests on an iOS simulator; push once. No merge, tag or publish.
+
+| Finding | State |
+| :-- | :-- |
+| 1 abort in the owner's `deinit` | fixed (owner design A: a weak reference to the owner's callback model, never to the owner) |
+| 2 old owner destroys the next owner's binding | fixed, background release and hand-over in `deinit`. Limit: a call without an owner inside the previous owner's `deinit` still gets the old binding (documented) |
+| 3 default `isWebViewLoading` untested | real-load test with no closure replaced |
+| 4 `loadHTMLString` page takes the next address | first case fixed; second case (load of the history entry's address before the commit) documented |
+| 5 hang when observing again | fixed |
+| 6 reload while loading reported as navigation | fixed by the two narrow rules; `pushState` on a loading HTML string page documented |
+| 7 `loadHTMLString` statement | limit documented in both languages and the CHANGELOG |
+| 8 three untested guards | three tests |
+| 9 "no web view run" | CHANGELOG fixed; the four usage pages of the other platforms belong to pull request 97's worker |
+| 10 redirected commit keeps the old address | fixed |
+| order-2, order-3 | fixed: an unsettled address waits and is not written into the page |
+| Sample of Usage-iOS.md | compiles as printed (type-checked) |
+| Two blocks of one leave that each start a page | fixed (the process died before) |
+
+**iOS order.** With the unchanged code, real loads on an iOS 27.2 simulator showed the reviewer's Catalyst results for items 4, 6, 7, 10 and order-3. order-2 did not show in that probe. With the fix, real loads on 27.2 are right for item 4 (first case), item 6 (both), item 10 and order-3; order-2 is covered by a scripted test only.
+
+**Red first.** On the unchanged library the new tests failed for items 1 (abort), 2, 4, 6, 10, order-2, order-3; the item 5 test never returned; the two-block test ended the process. The item 3 and item 8 tests pass on the old code by design: each fails when its guard is broken.
+
+**Runs** (library code of `c2a0f0c`): 205 passed, 0 failed on iOS 17.5 (Debug), on 27.2 (Debug) and on 27.2 (Release). Guards broken one at a time or in independent groups: the default loading closure forced to true and to false, the start entry not recorded, the nested-start flag not set, the owner block not cancelled in `onDestroy()`; each fails a test. iOS 15.0 is not supported on this macOS and no 16.x runtime is installed. Simulators only, no device.
