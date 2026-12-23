@@ -31,7 +31,7 @@ Page(withLifecycle({
 
 ## Web page events (2026-12-17)
 
-The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. A `<web-view>` was run on 2026-12-23 in WeChat DevTools, not a device: partial, because DevTools gives no error signal for a refused connection, a DNS or an SSL failure. Real background activation was not run. The table of the run is in [Cross-Platform-API.md](Cross-Platform-API.md#web-page-events-2026-12-12).
+The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. A `<web-view>` was run on 2026-12-23 in WeChat DevTools, not a device: partial, because DevTools gives no error signal for a refused connection, a DNS or an SSL failure. Real background activation was not run. The table of the run is in [Cross-Platform-API.md](Cross-Platform-API.md#web-page-events-2026-12-12). A cleanup must not throw: the cleanups after it do not run.
 
 ```js
 const { WebPageController, LifecycleRegistry, LifecycleEvent } = require('cyl-dealloc-block-executor-miniprogram');

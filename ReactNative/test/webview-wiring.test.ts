@@ -228,6 +228,15 @@ test('a slow load of the address right after its SSL failure is a new page', () 
   assert.deepEqual(log, [...replaced('/ssl', '/ssl', 'reload'), 'Finish /ssl']);
 });
 
+// Known limit, pinned: the end that comes before the error cannot be told from the end of the load.
+test('a failed reload of the address still loading reports a finish first', () => {
+  loaded();
+  start('/slow', true);
+  clear();
+  fail('/slow');
+  assert.deepEqual(log, ['Finish /slow', ...failed('/slow', '/slow', 'reload')]);
+});
+
 // iOS was not run; the orders below follow the library's source and a macOS WKWebView probe.
 const iosStart = (url: string) => on('ios').onLoadStart({ nativeEvent: { url, loading: true } });
 const iosEnd = (url: string, loading = false) => on('ios').onLoadEnd({ nativeEvent: { url, loading } });

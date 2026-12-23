@@ -329,9 +329,9 @@ class WebPageController {
   }
 
   /// A load failed. Only a failure of the main document ([isMainFrame]) fails the page: `webPageDidFail` fires once, with
-  /// [WebPage.error]. A failure reported while no load is open (before the first start, or after the current page finished)
+  /// [WebPage.error]. A failure reported while no load is open (before the first start, or after the current page finished, or after it failed, for another address)
   /// belongs to a load whose start was not reported: a new page is started for it first, then that page fails. False for a
-  /// sub-resource, for a page that already failed and after [destroy].
+  /// sub-resource, for a second report of the same failure (the same address, or none) before that load finished and after [destroy].
   bool pageFailed({String? url, int errorCode = 0, String? description, bool isMainFrame = true}) {
     _adoptNext = null;
     final shown = currentPage;

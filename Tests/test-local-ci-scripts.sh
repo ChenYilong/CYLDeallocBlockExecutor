@@ -68,8 +68,10 @@ if [[ $rc -ne 0 ]]; then ok "run-local-ci exits non-zero when jobs fail"; else b
 for name in remote lifecycle-debug lifecycle-release android flutter flutter-ios; do
   has "$work/ci.log" "$name exit=127" "a job that did not start prints exit=127: $name"
 done
+if grep -E '^failed:' "$work/ci.log" | grep -w shellcheck | grep -qw spm; then ok "run-local-ci names the failed jobs"; else bad "run-local-ci does not name shellcheck and spm as failed"; fi
 if grep -Eq '^total: [0-9]+ passed, [0-9]+ failed, [0-9]+ not started' "$work/ci.log"; then ok "run-local-ci prints a total"; else bad "run-local-ci prints no total"; fi
 
+rm -f "$work/bin/sleep"   # the watchdog of the next script needs the real one
 # The remote consumer's clone uses HTTP/1.1 (CI and local CI both run this script).
 stub xcodebuild 'git config --get http.version >> "$CYL_HTTP_LOG"; exit 1'
 CYL_HTTP_LOG="$work/http.log" TMPDIR="$work/tmp" CYL_RESOLVE_TIMEOUT=5 PATH="$work/bin:$PATH" \
@@ -85,5 +87,14 @@ TMPDIR="$work/tmp" PATH="$work/bin:$PATH" bash "$work/publish/scripts/publish-pl
 rc=$?
 if [[ $rc -ne 0 ]] && grep -qF 'missing from the package: typings' "$work/publish.log"; then ok "publish dry run stops at a missing file"
 else bad "publish dry run does not report MiniProgram/typings as missing (exit $rc)"; fi
+
+# A copy that fails inside the staging function (the README) stops the run before anything is packed.
+copy_repo "$work/readme"
+rm -f "$work/readme/docs/Usage-MiniProgram.md"
+stub npm 'echo "$1" >> "$CYL_NPM_LOG"; case "$1" in view) exit 1 ;; publish) exit 99 ;; *) exit 0 ;; esac'
+CYL_NPM_LOG="$work/npm.log" TMPDIR="$work/tmp" PATH="$work/bin:$PATH" bash "$work/readme/scripts/publish-platforms.sh" mini-program "$version" > "$work/readme.log" 2>&1
+rc=$?
+if [[ $rc -ne 0 ]] && ! grep -qx pack "$work/npm.log"; then ok "publish dry run stops when the README cannot be copied"
+else bad "publish dry run packs without the README (exit $rc)"; fi
 
 exit "$failed"

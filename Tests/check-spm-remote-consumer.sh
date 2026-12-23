@@ -67,7 +67,7 @@ resolve_cold() {
   rm -rf "$WORK/spm"
   xcodebuild -resolvePackageDependencies -clonedSourcePackagesDirPath "$WORK/spm" -disablePackageRepositoryCache &
   local pid=$!
-  ( trap 'kill "$s" 2> /dev/null' TERM; sleep "${CYL_RESOLVE_TIMEOUT:-600}" & s=$!; wait "$s"
+  ( trap 'kill "$s" 2> /dev/null; exit 0' TERM; sleep "${CYL_RESOLVE_TIMEOUT:-600}" & s=$!; wait "$s"
     echo "resolve: no result after ${CYL_RESOLVE_TIMEOUT:-600} s, stopping it" >&2; kill -TERM "$pid" 2> /dev/null ) &
   local watchdog=$! rc=0
   wait "$pid" || rc=$?

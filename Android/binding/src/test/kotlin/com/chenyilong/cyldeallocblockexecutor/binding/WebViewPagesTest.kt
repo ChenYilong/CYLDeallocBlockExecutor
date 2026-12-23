@@ -151,6 +151,14 @@ class WebViewPagesTest {
         assertEquals(listOf("webPageDidStart 1", "webPageDidLeave 1", "document"), log)
     }
 
+    @Test fun aDestroyedBindingLeavesNoBlockOnItsOwner() {
+        val owner = Any()
+        val binding = AndroidBinding.observeWebView(WebView(app), owner = owner)
+        assertEquals(1, LifecycleRegistry.of(owner).blockCount)
+        binding.onDestroy()
+        assertEquals(0, LifecycleRegistry.of(owner).blockCount)
+    }
+
     @Test fun aWebViewObservedAgainAfterItsOwnerIsGoneGetsALiveBinding() {
         val webView = WebView(app)
         watch(webView)
