@@ -2923,3 +2923,22 @@ Task, from the coordinator: fix the 10 confirmed findings of the independent rev
 **Red first.** On the unchanged library the new tests failed for items 1 (abort), 2, 4, 6, 10, order-2, order-3; the item 5 test never returned; the two-block test ended the process. The item 3 and item 8 tests pass on the old code by design: each fails when its guard is broken.
 
 **Runs** (library code of `c2a0f0c`): 205 passed, 0 failed on iOS 17.5 (Debug), on 27.2 (Debug) and on 27.2 (Release). Guards broken one at a time or in independent groups: the default loading closure forced to true and to false, the start entry not recorded, the nested-start flag not set, the owner block not cancelled in `onDestroy()`; each fails a test. iOS 15.0 is not supported on this macOS and no 16.x runtime is installed. Simulators only, no device.
+
+## DONE (2026-12-24): third review of pull request 98 (87/100)
+
+Task, from the coordinator: fix the new items of the independent review at `4d059a4`, add the SonarCloud fix to the same push, run the lifecycle tests on iOS 27.2 (Debug and Release) and 17.5. No merge.
+
+| Item | State |
+| :-- | :-- |
+| 1 crash: owner released in the background while `onDestroy()` runs | fixed: the owner holds an anchor, the anchor's `deinit` runs the model's `tearDown()`. A race test of 20000 rounds ended the process before the fix |
+| 2 `goBack()` after a redirect to a fragment reported as reload | fixed with `pendingIsStep`; scripted test |
+| 3, 5, 6 | limits documented in `docs/Usage-iOS.md` and the API comment |
+| 4 sentence about `goBack()` while loading | corrected in both languages |
+| 7 two false sentences | corrected in `CHANGELOG.md` and the pull request text |
+| 8 three missing checks | added; each fails when its rule is removed |
+| 10 redirected reload of an HTML string page | reproduced on iOS 27.2 and fixed. The `webPageDidCommit` event still reports the old address; the page takes the new one when the loading ends |
+| 9, and the two older findings | not changed here: the four usage pages belong to pull request 97, which is to merge first |
+
+**Correction to the entry above:** "an HTML string page no longer takes the next load's address" does not hold when that address is the page it replaced, and a web view handed to the next owner after a background release gets a new living binding, not the old one.
+
+**Runs** (library code of `067b484`): 211 passed, 0 failed on iOS 27.2 (Debug and Release) and 17.5 (Debug). Real loads on 27.2 show items 2 and 10 fixed. Simulators only, no device.
