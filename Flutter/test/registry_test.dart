@@ -197,4 +197,20 @@ void main() {
     r.runDealloc();
     expect(log, isEmpty);
   });
+
+  test('a torn-down forward target hears nothing, and hears again after a remount', () {
+    final from = Object(), to = Object();
+    final source = LifecycleRegistry.of(from), target = LifecycleRegistry.of(to);
+    final log = <String>[];
+    source.forwardLifecycleEvents(target);
+    target.addLifecycleCallback<Object>(LifecycleEvent.didEnterScreen, (o, id, i) => log.add('event'));
+    target.runDealloc();
+    source.fireAutomatic(LifecycleEvent.didEnterScreen, LifecycleTiming.afterSuper,
+        const LifecycleInfo(event: LifecycleEvent.didEnterScreen, timing: LifecycleTiming.afterSuper));
+    expect(log, isEmpty);
+    target.markMounted();
+    source.fireAutomatic(LifecycleEvent.didEnterScreen, LifecycleTiming.afterSuper,
+        const LifecycleInfo(event: LifecycleEvent.didEnterScreen, timing: LifecycleTiming.afterSuper));
+    expect(log, ['event']);
+  });
 }

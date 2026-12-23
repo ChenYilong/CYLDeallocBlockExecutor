@@ -47,6 +47,7 @@ class LifecycleController<T : Any>(owner: T) {
     private var activationPending = false
 
     init {
+        registry.markMounted()
         registry.hookInstalled = true
     }
 

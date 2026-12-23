@@ -108,6 +108,9 @@ class WebPage internal constructor(
     var isFinished = false
         internal set
 
+    /** A failed page got its finish: a later failure, also for the same address, is another load. */
+    internal var failureOver = false
+
     /** Set from `webPageDidFail` on. */
     var error: WebPageError? = null
         internal set
@@ -209,6 +212,12 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
     /** The page that a failure reported without a start created: only the very next call, a start for the same address, may adopt it. */
     private var adoptNext: WebPage? = null
 
+    /** True while a page that a leave block started is left: that leave cannot start another one. */
+    private var replacing = false
+
+    /** How many leaves are running now: more than one while a block of a leave starts a page. */
+    private var leaving = 0
+
     /** True after [destroy]: no page is shown and every later call is ignored. */
     var isDestroyed = false
         private set
@@ -216,7 +225,7 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
     private fun newPage(index: Int, url: String?, isReload: Boolean): WebPage {
         val page = WebPage(index, url, isReload)
         page.registry.hookInstalled = true
-        page.registry.forwardLifecycleEvents(registry, events)
+        page.registry.forwardToHost(registry, events)
         return page
     }
 
@@ -230,8 +239,17 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
         // A block of the leave may destroy the web view: the page is already being left, so it is not left a second time.
         if (page.isLeft) return
         page.leaveReason = reason
-        if (page.isStarted) fire(page, LifecycleEvent.webPageDidLeave)
-        page.release()
+        leaving++
+        // The cleanups run also when a block of the leave throws.
+        try {
+            if (page.isStarted) fire(page, LifecycleEvent.webPageDidLeave)
+        } finally {
+            try {
+                page.release()
+            } finally {
+                leaving--
+            }
+        }
     }
 
     /**
@@ -241,9 +259,11 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
      * Returns the new page, or null after [destroy]. Exception: when the call right before this one was [pageFailed] for a failure that had no start
      * (it started a page of its own) and [url] is that page's address, the load is the same: that page is returned, no page is left or started
      * and nothing fires. Any other call in between (the error page's commit or finish) ends that chance, and the start is a new load.
+     * A page that a block or cleanup of the leave starts is left too, before the page that was asked for is made; while that
+     * second page is left, a start is ignored.
      */
     fun pageStarted(url: String? = null): WebPage? {
-        if (isDestroyed) return null
+        if (isDestroyed || replacing) return null
         val before = currentPage
         // The start that comes right after a failure reported without a start, for the same address, is that same load: the page the failure
         // started is kept (no second page, no reload). Any other call in between ends the chance (see [adoptNext]).
@@ -251,10 +271,28 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
         adoptNext = null
         if (adopt != null && adopt === before && !before.isLeft && url == before.url) return before
         val isReload = before.isStarted && url != null && url == before.url
-        leave(before, if (isReload) WebPageLeaveReason.reload else WebPageLeaveReason.navigation)
+        // A second block of a running leave starts a page: the page the first one started is left, and that leave starts none.
+        val inLeave = leaving > 0 && !before.isLeft
+        if (inLeave) replacing = true
+        try {
+            leave(before, if (isReload) WebPageLeaveReason.reload else WebPageLeaveReason.navigation)
+        } finally {
+            if (inLeave) replacing = false
+        }
         // A block of the leave may have destroyed the web view.
         if (isDestroyed) return null
-        val page = newPage(before.index + 1, url, isReload)
+        // Or started a page: that one is left too, so that every started page gets its leave and its cleanups.
+        val nested = currentPage
+        if (nested !== before) {
+            replacing = true
+            try {
+                leave(nested, WebPageLeaveReason.navigation)
+            } finally {
+                replacing = false
+            }
+            if (isDestroyed) return null
+        }
+        val page = newPage(nested.index + 1, url, isReload)
         page.isStarted = true
         currentPage = page
         fire(page, LifecycleEvent.webPageDidStart)
@@ -284,6 +322,7 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
     fun pageFinished(url: String? = null): Boolean {
         val page = currentPage
         adoptNext = null
+        if (page.isFailed) page.failureOver = true
         if (isDestroyed || !page.isStarted || page.isFinished || page.isFailed) return false
         page.isFinished = true
         fire(page, LifecycleEvent.webPageDidFinish)
@@ -293,16 +332,19 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
     /**
      * A load failed (`WebViewClient.onReceivedError`). Only a failure of the main document ([isMainFrame]) fails the page:
      * `webPageDidFail` fires once, with [WebPage.error]. A failure reported while no load is open (before the first start, or
-     * after the current page finished) belongs to a load whose start was not reported: a new page is started for it first
-     * (the page before it is left), then that page fails. Ignored (false) for a sub-resource, for a page that already failed and
+     * after the current page finished, or after it failed, for another address) belongs to a load whose start was not reported: a new page is started for it first
+     * (the page before it is left), then that page fails. Ignored (false) for a sub-resource, for a second report of the same failure (the same address, or none) before that load finished and
      * after [destroy].
      */
     @JvmOverloads
     fun pageFailed(url: String? = null, errorCode: Int = 0, description: String? = null, isMainFrame: Boolean = true): Boolean {
         adoptNext = null
-        if (isDestroyed || !isMainFrame || currentPage.isFailed) return false
+        val shown = currentPage
+        // A second report of the same failure. A failure for another address is a load whose start was not reported.
+        val repeated = shown.isFailed && !shown.failureOver && (url == null || url == shown.url || url == shown.error?.url)
+        if (isDestroyed || !isMainFrame || repeated) return false
         var inferred = false
-        if (!currentPage.isStarted || currentPage.isFinished) { pageStarted(url) ?: return false; inferred = true }
+        if (!shown.isStarted || shown.isFinished || shown.isFailed) { pageStarted(url) ?: return false; inferred = true }
         // A block of the start may have destroyed the web view: the page is already left, so it does not fail.
         if (isDestroyed) return false
         val page = currentPage

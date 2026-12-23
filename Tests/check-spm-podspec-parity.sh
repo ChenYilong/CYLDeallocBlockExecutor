@@ -29,6 +29,11 @@ field() { local key="$1"; sed -n "s/^ *s\.$key *= *[\"']\([^\"']*\)[\"'].*/\1/p"
 check "name" "$(sed -n 's/^ *name: *"\([^"]*\)".*/\1/p' "$PKG" | head -1)" "$(field name)"
 check "source URL" "$(sed -n "s/^SPM_URL='\(.*\)'/\1/p" "$ROOT/scripts/release.sh")" "$(sed -n 's/.*:git *=> *"\([^"]*\)".*/\1/p' "$SPEC" | head -1)"
 check "version" "$(sh "$ROOT/scripts/release.sh" version)" "$(field version)"
+# Claude Code caches a plugin by its version: a plugin.json left behind ships an update nobody gets.
+plugin_version="$(sed -n 's/^.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$ROOT/.claude-plugin/plugin.json" | head -1)"
+release_version="$(sh "$ROOT/scripts/release.sh" version)"
+if [[ "$plugin_version" == "$release_version" ]]; then echo "OK   plugin version: $plugin_version"
+else echo "FAIL plugin version: .claude-plugin/plugin.json '$plugin_version', s.version '$release_version'" >&2; fail=1; fi
 if [[ -f "$ROOT/LICENSE" ]] && grep -q ":file => 'LICENSE'" "$SPEC"; then echo "OK   license file"; else echo "FAIL license file" >&2; fail=1; fi
 # Attributes `pod lib lint` required.
 for key in summary homepage; do

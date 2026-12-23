@@ -154,3 +154,19 @@ test('scroll start and stop fire begin, end drag without deceleration and end sc
   c.scrollStopped();
   assert.deepEqual(log, ['scrollWillBeginDragging', 'scrollDidEndDragging false', 'scrollDidEndScrolling']);
 });
+
+test('a second controller for the same owner brings its torn-down registry back', () => {
+  const owner = {};
+  const source = LifecycleRegistry.of({});
+  const target = LifecycleRegistry.of(owner);
+  const heard: string[] = [];
+  source.forwardLifecycleEvents(target);
+  target.addLifecycleCallback('didEnterScreen', () => heard.push('event'));
+  const first = new LifecycleController(owner);
+  first.aboutToAppear();
+  first.aboutToDisappear();
+  new LifecycleController(owner).aboutToAppear();
+  source.fireAutomatic('didEnterScreen', 'afterSuper');
+  assert.deepEqual(heard, ['event']);
+  assert.equal(target.isTornDown, false);
+});

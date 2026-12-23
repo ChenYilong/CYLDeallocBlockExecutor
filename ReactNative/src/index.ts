@@ -10,3 +10,5 @@ export { LifecycleController, mountLifecycle, dispatchTouchStart, MEMORY_WARNING
 export type { ControllerOptions, PlatformSources, TouchStart } from './controller.ts';
 export { WebPage, WebPageScope, WebPageController, WebPageLeaveReason, webPageEvents, WEB_PAGE_DOCUMENT } from './webpage.ts';
 export type { WebPageError, WebPageLeaveReasonValue } from './webpage.ts';
+export { webViewCallbacks } from './webview.ts';
+export type { WebViewCallbacks, WebViewLoadEvent, WebViewErrorEvent } from './webview.ts';

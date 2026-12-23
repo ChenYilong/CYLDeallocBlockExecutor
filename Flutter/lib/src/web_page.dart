@@ -122,6 +122,9 @@ class WebPage {
   /// Set from `webPageDidFail` on.
   WebPageError? error;
 
+  /// A failed page got its finish: a later failure, also for the same address, is another load.
+  bool _failureOver = false;
+
   /// Set when the page is left, before `webPageDidLeave` fires.
   WebPageLeaveReason? leaveReason;
 
@@ -181,7 +184,7 @@ class WebPage {
 ///
 /// Events (each fires `beforeSuper` then `afterSuper` back to back, with `info.webPage`):
 /// - `webPageDidStart`: [pageStarted]. Every call is a new page, also a second call for a redirect;
-/// - `webPageDidCommit`: [pageCommitted], once per page. Flutter web view packages have no commit signal: the event fires only
+/// - `webPageDidCommit`: [pageCommitted], once per page. `webview_flutter` has no commit callback: the event fires only
 ///   when the app calls it;
 /// - `webPageDidFinish`: [pageFinished], once per page and never after a failure;
 /// - `webPageDidFail`: [pageFailed] for the main document, once per page; a failure of a sub-resource is ignored;
@@ -216,6 +219,10 @@ class WebPageController {
   /// The page that a failure reported without a start created: only the very next call, a start for the same address, may adopt it.
   WebPage? _adoptNext;
 
+  /// True while a page that a leave block started is left: that leave cannot start another one.
+  bool _replacing = false;
+  /// How many leaves are running now: more than one while a block of a leave starts a page.
+  int _leaving = 0;
   bool _destroyed = false;
 
   /// True after [destroy]: no page is shown and every later call is ignored.
@@ -224,7 +231,7 @@ class WebPageController {
   WebPage _newPage(int index, String? url, bool isReload) {
     final page = WebPage._(index, url, isReload);
     page.registry.hookInstalled = true;
-    page.registry.forwardLifecycleEvents(registry, events: events);
+    forwardToHost(page.registry, registry, events);
     return page;
   }
 
@@ -239,8 +246,17 @@ class WebPageController {
     // A block of the leave may destroy the web view: the page is already being left, so it is not left a second time.
     if (page.isLeft) return;
     page.leaveReason = reason;
-    if (page.isStarted) _fire(page, LifecycleEvent.webPageDidLeave);
-    page._release();
+    _leaving++;
+    // The cleanups run also when a block of the leave throws.
+    try {
+      if (page.isStarted) _fire(page, LifecycleEvent.webPageDidLeave);
+    } finally {
+      try {
+        page._release();
+      } finally {
+        _leaving--;
+      }
+    }
   }
 
   /// A page starts to load at [url]: the page before it is left (`webPageDidLeave`, its scopes and teardown blocks), then
@@ -249,8 +265,10 @@ class WebPageController {
   /// [destroy]. Exception: when the call right before this one was [pageFailed] for a failure that had no start (it started a
   /// page of its own) and [url] is that page's address, the load is the same: that page is returned, no page is left or started
   /// and nothing fires. Any other call in between (the error page's commit or finish) ends that chance, and the start is a new load.
+  /// A page that a block or cleanup of the leave starts is left too, before the page that was asked for is made; while that
+  /// second page is left, a start is ignored.
   WebPage? pageStarted([String? url]) {
-    if (_destroyed) return null;
+    if (_destroyed || _replacing) return null;
     final before = currentPage;
     final adopt = _adoptNext;
     _adoptNext = null;
@@ -258,10 +276,28 @@ class WebPageController {
       return before;
     }
     final isReload = before.isStarted && url != null && url == before.url;
-    _leave(before, isReload ? WebPageLeaveReason.reload : WebPageLeaveReason.navigation);
+    // A second block of a running leave starts a page: the page the first one started is left, and that leave starts none.
+    final inLeave = _leaving > 0 && !before.isLeft;
+    if (inLeave) _replacing = true;
+    try {
+      _leave(before, isReload ? WebPageLeaveReason.reload : WebPageLeaveReason.navigation);
+    } finally {
+      if (inLeave) _replacing = false;
+    }
     // A block of the leave may have destroyed the web view.
     if (_destroyed) return null;
-    final page = _newPage(before.index + 1, url, isReload);
+    // Or started a page: that one is left too, so that every started page gets its leave and its cleanups.
+    final nested = currentPage;
+    if (!identical(nested, before)) {
+      _replacing = true;
+      try {
+        _leave(nested, WebPageLeaveReason.navigation);
+      } finally {
+        _replacing = false;
+      }
+      if (_destroyed) return null;
+    }
+    final page = _newPage(nested.index + 1, url, isReload);
     page.isStarted = true;
     currentPage = page;
     _fire(page, LifecycleEvent.webPageDidStart);
@@ -285,6 +321,7 @@ class WebPageController {
   bool pageFinished([String? url]) {
     final page = currentPage;
     _adoptNext = null;
+    if (page.isFailed) page._failureOver = true;
     if (_destroyed || !page.isStarted || page.isFinished || page.isFailed) return false;
     page.isFinished = true;
     _fire(page, LifecycleEvent.webPageDidFinish);
@@ -292,14 +329,17 @@ class WebPageController {
   }
 
   /// A load failed. Only a failure of the main document ([isMainFrame]) fails the page: `webPageDidFail` fires once, with
-  /// [WebPage.error]. A failure reported while no load is open (before the first start, or after the current page finished)
+  /// [WebPage.error]. A failure reported while no load is open (before the first start, or after the current page finished, or after it failed, for another address)
   /// belongs to a load whose start was not reported: a new page is started for it first, then that page fails. False for a
-  /// sub-resource, for a page that already failed and after [destroy].
+  /// sub-resource, for a second report of the same failure (the same address, or none) before that load finished and after [destroy].
   bool pageFailed({String? url, int errorCode = 0, String? description, bool isMainFrame = true}) {
     _adoptNext = null;
-    if (_destroyed || !isMainFrame || currentPage.isFailed) return false;
+    final shown = currentPage;
+    // A second report of the same failure. A failure for another address is a load whose start was not reported.
+    final repeated = shown.isFailed && !shown._failureOver && (url == null || url == shown.url || url == shown.error?.url);
+    if (_destroyed || !isMainFrame || repeated) return false;
     var inferred = false;
-    if (!currentPage.isStarted || currentPage.isFinished) {
+    if (!shown.isStarted || shown.isFinished || shown.isFailed) {
       if (pageStarted(url) == null) return false;
       inferred = true;
     }

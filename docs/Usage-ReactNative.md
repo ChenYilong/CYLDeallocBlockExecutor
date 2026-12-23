@@ -57,18 +57,47 @@ function Screen({ navigation }) {
 
 ## Web page events (2026-12-17)
 
-The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. Host tests only, **no run with a real web view** yet; see [Cross-Platform-API.md](Cross-Platform-API.md), "Web page events".
+The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. `webViewCallbacks` gives the four callbacks of `react-native-webview`'s `<WebView>`; use all four. At `e447699` it was tested on an Android emulator (not a device) on 2026-12-23 with `react-native-webview` 13, with two exceptions, both with SSL failures: the same address failing again was not reported (fixed, and passed a re-run on `0259c61`: 12 of 12 failures, 8 of 8 successful loads after them), and a page that navigates itself is not reported (below). The `0259c61` runs showed three more misses: an empty HTTP 500 (3 of 5), a failed load of another address while a slow page was loading (5 of 5) and a reload after a lost body (1 of 5). They were fixed from the recorded orders. At `4fc035f` (2026-12-24, same emulator) every reload after a lost connection was reported (10 of 10, 3 of them in the order missed on `0259c61`), as were a refused link clicked by script during a slow page (3 of 3), fast loads (10 of 10), and a repeated SSL failure with the good load after it. What the empty HTTP 500 still does is listed below. iOS has not been run. The run is recorded in [Test-Handoff.md](Test-Handoff.md#round-20-hand-over-2026-12-18-master-0f6eb56), "Results". A cleanup must not throw: the cleanups after it do not run. `webPageDidCommit` does not fire with `webViewCallbacks`: `react-native-webview` has no commit signal. It fires only when you call `pageCommitted()` yourself.
 
-```ts
-import { WebPageController, LifecycleRegistry } from 'cyl-dealloc-block-executor-react-native';
+On Android:
 
-// One controller per web view; keep it in a ref. The app's WebView calls it: no web view library is a dependency.
-const pages = useRef(new WebPageController(owner)).current;
-LifecycleRegistry.of(owner).addLifecycleCallback('webPageDidLeave', (o, id, info) => { /* info.webPage.url, leaveReason */ });
-// <WebView onLoadStart={(e) => pages.pageStarted(e.nativeEvent.url)}
-//          onLoadEnd={() => pages.pageFinished()}
-//          onError={(e) => pages.pageFailed(e.nativeEvent.url, e.nativeEvent.code, e.nativeEvent.description)}
-//          onNavigationStateChange={(s) => pages.historyUpdated(s.url)} />
-useEffect(() => () => pages.destroy(), [pages]);
-pages.currentPage.document.addCleanup(() => bridge.unregister()); // runs when the page is left
+- A fast load is reported at its end: `webPageDidStart` comes together with `webPageDidFinish`. Until then `currentPage` is the page before, already with the new address.
+- A `pushState` or `replaceState` during a load can split the page in two. When a fast load changes its own address inline, the page left may report the first address of that load.
+- A fragment change right after a `pushState`, a repeated identical fragment, and going back from a fragment to the address without it, may count as a load.
+- A failed load of the address a `pushState` had set gives one page too many.
+- A form or a redirect that loads the page's own address with another `#fragment` is taken for a fragment change and is not reported.
+- After a cancelled or stopped load, a `pushState` to that address counts as a load, and a fast real load of it is reported as finished at its start.
+- A load that fails after its document started (a reload of a slow page that fails, a connection lost in the body: 10 of 10 runs on `4fc035f`, 4 of 5 before) gives two pages, the first with a false `webPageDidFinish`. After such a failure of a reload, the next failure of that address gives one page too many as well (derived from the recorded orders, not measured).
+- An empty HTTP 500 reported with `loading` true starts a page without a finish (2 of 15 first loads on `4fc035f`, 2 of 5 before); if the same address is then loaded again with `loading` false, its `onLoadEnd` can finish that first page late (1 run). The same empty 500 loaded again with `loading` false gives no new page (9 of 9). A reload of a good page that answers with an empty 500 with `loading` false is expected to give no event too (an assumed order, not measured).
+- After an SSL failure reached through `location.href`, a later good load of that address with `loading` false is reported as finished at its start.
+- A page that navigates itself (`location.href`) to an address with an SSL error gives no `onError`, only `onLoadEnd` at best, so the library reports nothing. An address that had not failed before behaves the same (3 of 3 on the emulator).
+
+On iOS:
+
+- When the address changed after the page loaded (a `#fragment`, `pushState` or `replaceState`), the app's `reload()` and pull-to-refresh are not reported, and going back to such an address from another page may not be reported (when WebKit restores the page from its back/forward cache): `react-native-webview` gives no `onLoadStart` for them. `location.reload()` run in the page is reported (macOS WKWebView probe and WebKit source, not run on iOS).
+- A GET form that is sent to the page's own address with a `#fragment` (the same query sent again, with the fragment in the form's `action` or, for a form without `action`, already in the page's address) counts as a load, although the document stays. Without a `#fragment` the document is loaded anew, and that is reported (macOS WKWebView probe, not run on iOS).
+- `location.href` set to the page's own `#fragment` address again counts as a reload.
+
+See [Cross-Platform-API.md](Cross-Platform-API.md), "Web page events".
+
+```tsx
+import { useEffect, useRef } from 'react';
+import { Platform } from 'react-native';
+import { WebPageController, webViewCallbacks, type WebPage } from 'cyl-dealloc-block-executor-react-native';
+
+// One controller per web view, made and destroyed in the same effect: destroy() is final, and React StrictMode runs the
+// cleanup once right after the mount. Register blocks there, with keys, so a second mount does not add them twice.
+const pages = useRef<WebPageController | null>(null);
+useEffect(() => {
+  const controller = new WebPageController(owner);
+  controller.registry.addLifecycleCallback('webPageDidLeave', (o, id, info) => { /* info.webPage.url, leaveReason */ }, { key: 'web.leave' });
+  controller.registry.addLifecycleCallback('webPageDidStart', (o, id, info) => {
+    (info.webPage as WebPage).document.addCleanup(() => bridge.unregister()); // runs when the page is left
+  }, { key: 'web.bridge' });
+  pages.current = controller;
+  return () => { controller.destroy(); pages.current = null; };
+}, [owner]);
+
+// The app's WebView calls the callbacks: no web view library is a dependency.
+<WebView {...webViewCallbacks(() => pages.current, Platform.OS)} />
 ```
