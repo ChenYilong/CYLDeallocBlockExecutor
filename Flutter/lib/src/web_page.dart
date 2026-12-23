@@ -184,7 +184,7 @@ class WebPage {
 ///
 /// Events (each fires `beforeSuper` then `afterSuper` back to back, with `info.webPage`):
 /// - `webPageDidStart`: [pageStarted]. Every call is a new page, also a second call for a redirect;
-/// - `webPageDidCommit`: [pageCommitted], once per page. Flutter web view packages have no commit signal: the event fires only
+/// - `webPageDidCommit`: [pageCommitted], once per page. `webview_flutter` has no commit callback: the event fires only
 ///   when the app calls it;
 /// - `webPageDidFinish`: [pageFinished], once per page and never after a failure;
 /// - `webPageDidFail`: [pageFailed] for the main document, once per page; a failure of a sub-resource is ignored;

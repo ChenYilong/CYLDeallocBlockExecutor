@@ -45,6 +45,8 @@ function isFragmentChange(from: string | undefined, to: string): boolean {
 /**
  * The four `<WebView>` callbacks for the controller that `controller()` returns at the time of the event (none: ignored).
  * `platform` is `Platform.OS`. Use all four.
+ * `webPageDidCommit` does not fire with these: `react-native-webview` has no commit signal. It fires only when you call
+ * `pageCommitted()` yourself.
  */
 export function webViewCallbacks(controller: () => WebPageController | null | undefined, platform: string): WebViewCallbacks {
   const android = platform === 'android';
