@@ -694,4 +694,13 @@ void main() {
     expect(pages.pageStarted('https://d.example/')?.index, 4);
   });
 
+  test('limit: the finish of another navigation finishes the loading page', () {
+    watchHost();
+    final page = pages.pageStarted('https://p.example/')!;
+    expect(pages.pageFinished('https://x.example/'), isTrue);
+    expect(pages.pageFinished('https://p.example/'), isFalse);
+    expect(log, ['webPageDidStart 1', 'webPageDidFinish 1']);
+    expect(page.url, 'https://p.example/');
+  });
+
 }

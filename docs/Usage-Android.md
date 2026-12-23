@@ -114,6 +114,10 @@ pages.onDestroy()                                                       // befor
 // A web view used again (a list, a pool) needs a new observeWebView call: the binding of before stays destroyed.
 ```
 
+`shouldOverrideUrlLoading` 返回 true 而取消的主框架导航、被第二次点击替换掉的导航，以及 `#fragment` 导航，WebView 也会调用 `onPageFinished`。页面仍在加载时，这样的调用会被当作它的完成，因此 `webPageDidFinish` 可能提前触发。
+
+WebView also calls `onPageFinished` for a cancelled main-frame navigation (`shouldOverrideUrlLoading` returned true, or a second tap replaced the first) and for a `#fragment` navigation. While a page is still loading, such a call counts as its finish, so `webPageDidFinish` can come early.
+
 SSL 部分依据 Android 模拟器（API 37，2026-12-23）上的测量：页面自身的证书失败后，`onPageFinished` 带的正是失败地址（9/9）；图片证书错误时带的是页面自己的地址。按现在写法的这些代码尚未运行。
 
 The SSL lines rest on a measurement on an Android emulator (API 37, 2026-12-23): after a certificate failure of the page itself `onPageFinished` came with exactly the failing address (9 of 9), and for an image with a bad certificate with the page's own address. These lines as written are not yet run.

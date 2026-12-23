@@ -535,6 +535,16 @@ class WebPageControllerTest {
         assertEquals(4, pages.pageStarted("https://d.example/")?.index)
     }
 
+    /** A known limit: onPageFinished of a cancelled or #fragment navigation is taken for the loading page's finish. */
+    @Test fun limitTheFinishOfAnotherNavigationFinishesTheLoadingPage() {
+        watchHost()
+        val page = pages.pageStarted("https://p.example/")!!
+        assertTrue(pages.pageFinished("https://x.example/"))
+        assertFalse(pages.pageFinished("https://p.example/"))
+        assertEquals(listOf("webPageDidStart 1", "webPageDidFinish 1"), log)
+        assertEquals("https://p.example/", page.url)
+    }
+
     @Test fun twoLeaveBlocksThatEachStartAPageDoNotRecurse() {
         watchHost()
         pages.pageStarted("https://a.example/")

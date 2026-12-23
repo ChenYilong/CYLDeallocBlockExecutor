@@ -74,7 +74,8 @@ On Android:
 
 On iOS:
 
-- A reload of a page whose `#fragment` was added after it loaded, and going back to such a page from another page, are not reported: `react-native-webview` gives no `onLoadStart` for them (seen in a macOS WKWebView probe, not run on iOS).
+- When the address changed after the page loaded (a `#fragment`, `pushState` or `replaceState`), the app's `reload()` and pull-to-refresh are not reported, and going back to such an address from another page may not be reported (when WebKit restores the page from its back/forward cache): `react-native-webview` gives no `onLoadStart` for them. `location.reload()` run in the page is reported (macOS WKWebView probe and WebKit source, not run on iOS).
+- A GET form whose address differs from the page's at most in the `#fragment` (the same query sent again) counts as a load, although the document stays.
 - `location.href` set to the page's own `#fragment` address again counts as a reload.
 
 See [Cross-Platform-API.md](Cross-Platform-API.md), "Web page events".

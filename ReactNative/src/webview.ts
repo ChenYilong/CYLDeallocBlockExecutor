@@ -59,7 +59,8 @@ export function webViewCallbacks(controller: () => WebPageController | null | un
     onLoadStart: ({ nativeEvent: { url, loading, navigationType } }) => run((pages, state) => {
       const page = pages.currentPage;
       if (!android) {
-        // A fragment change keeps the document, as a second tap on the same #link does. A form or a reload loads it anew.
+        // A fragment change keeps the document, as a second tap on the same #link does. A POST form or a reload loads it anew;
+        // a GET form to a #fragment does not, but looks the same here.
         const newDocument = navigationType === 'formsubmit' || navigationType === 'formresubmit' || navigationType === 'reload';
         const tappedAgain = navigationType === 'click' && url === page.url && url.includes('#');
         const sameDocument = !newDocument && (tappedAgain || isFragmentChange(page.url, url));

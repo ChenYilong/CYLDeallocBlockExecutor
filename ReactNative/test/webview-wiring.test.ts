@@ -408,6 +408,31 @@ test('limit: ios: going back to a page with an added fragment from another page 
   assert.deepEqual(log, []);
 });
 
+test('ios: a second tap on a link that failed starts it again', () => {
+  iosAt('/a');
+  iosNav('/dead#k', 'click');
+  on('ios').onError({ nativeEvent: { url: '/a', code: -1003, description: 'no host' } });
+  iosEnd('/a');
+  clear();
+  iosNav('/dead#k', 'click');
+  assert.deepEqual(log, replaced('/dead#k', '/dead#k', 'reload'));
+});
+
+test('limit: ios: a reload after a pushState gives no start and is not seen', () => {
+  iosAt('/a');
+  iosEnd('/p');
+  iosEnd('/p');
+  assert.deepEqual(log, []);
+});
+
+test('limit: ios: going back to a pushState address restored from the back/forward cache is not seen', () => {
+  iosAt('/b');
+  iosEnd('/b2');
+  iosAt('/post');
+  iosEnd('/b2');
+  assert.deepEqual(log, []);
+});
+
 test('limit: a real load of the page address with another fragment is not reported', () => {
   load('/post');
   clear();
