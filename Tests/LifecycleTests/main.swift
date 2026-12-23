@@ -535,9 +535,12 @@ func runTests(window: UIWindow) {
         for (name, passed) in CYLRunObjCCompatChecks().sorted(by: { $0.key < $1.key }) {
             check(passed.boolValue, name)
         }
-        print("RESULT: \(failures.isEmpty ? "PASS" : "FAIL") \(passes) passed, \(failures.count) failed \(failures)")
-        fflush(stdout)
-        exit(failures.isEmpty ? 0 : 1)
+        Task { @MainActor in
+            await runWebPageAsyncTests()
+            print("RESULT: \(failures.isEmpty ? "PASS" : "FAIL") \(passes) passed, \(failures.count) failed \(failures)")
+            fflush(stdout)
+            exit(failures.isEmpty ? 0 : 1)
+        }
     }
 }
 
@@ -662,7 +665,9 @@ func runWebPageURLObservationTests(first: URL, second: URL) {
     let binding = webView.cylObserveWebPages()
     var item = first
     let entry = NSObject()
+    var loading = true
     binding.historyEntry = { (item: entry, url: item) }
+    binding.isWebViewLoading = { loading }
     var left: [String] = []
     webView.cylAddLifecycleCallback(for: .webPageDidLeave) { _, _, info in
         left.append("\(info.webPage?.url?.lastPathComponent ?? "-") \(info.webPage?.leaveReason == .reload ? "reload" : "navigation")")
@@ -695,6 +700,7 @@ func runWebPageURLObservationTests(first: URL, second: URL) {
     item = first
     binding.historyUpdated(url: second)
     item = second
+    loading = false
     binding.loadingEnded()
     left = []
     binding.didStartProvisionalNavigation(nil, url: second)
@@ -705,6 +711,7 @@ func runWebPageURLObservationTests(first: URL, second: URL) {
     let htmlView = appBoundWebView()
     let htmlBinding = htmlView.cylObserveWebPages()
     htmlBinding.historyEntry = { nil }
+    htmlBinding.isWebViewLoading = { true }
     htmlBinding.didStartProvisionalNavigation(nil, url: first)
     htmlBinding.didCommit(nil, url: first)
     htmlBinding.historyUpdated(url: second)
@@ -714,6 +721,7 @@ func runWebPageURLObservationTests(first: URL, second: URL) {
 
     runWebPageStaleEntryTests(first: first, second: second)
     runWebPageURLOrderTests(first: first, second: second)
+    runWebPageReviewTests(first: first, second: second)
 }
 
 /// A binding with a scripted history entry and loading state, and what each left page reported.
@@ -781,11 +789,22 @@ func runWebPageStaleEntryTests(first: URL, second: URL) {
     script.load(first)
     check(script.left == ["a reload"], "reload after replaceState on an HTML page", "\(script.left)")
 
-    // pushState makes a new entry, also while the page loads.
+    // replaceState to that address while the HTML page is still loading (run with a slow image).
+    script = WebPageScript()
+    script.load(first)
+    script.loading = true
+    script.binding.historyUpdated(url: second)
+    script.binding.didStartProvisionalNavigation(nil, url: second)
+    script.binding.didCommit(nil, url: second)
+    script.binding.historyUpdated(url: first)
+    script.left = []
+    script.binding.didStartProvisionalNavigation(nil, url: first)
+    check(script.left == ["a reload"], "reload after replaceState on a loading HTML page", "\(script.left)")
+
+    // pushState makes a new entry.
     script = WebPageScript()
     script.load(first)
     script.loadString(second)
-    script.loading = true
     script.entry = (item: NSObject(), url: first)
     script.binding.historyUpdated(url: first)
     script.left = []
@@ -798,7 +817,6 @@ func runWebPageStaleEntryTests(first: URL, second: URL) {
     script.loadString(second)
     let pushed = webPageURL("pushed")
     script.entry = script.entry.map { (item: $0.item, url: pushed) }
-    script.loading = true
     script.binding.historyUpdated(url: pushed)
     script.left = []
     script.load(pushed)
@@ -812,6 +830,223 @@ func runWebPageStaleEntryTests(first: URL, second: URL) {
     script.left = []
     script.load(first)
     check(script.left == ["a reload"], "reload after a script change while loading", "\(script.left)")
+}
+
+/// The cases of the review of PRs 93 and 96.
+func runWebPageReviewTests(first: URL, second: URL) {
+    let third = webPageURL("c")
+
+    // history.back() in a script, to another document: url and the history entry change together, while loading.
+    var script = WebPageScript()
+    script.load(first)
+    script.load(second)
+    script.left = []
+    script.loading = true
+    script.entry = (item: NSObject(), url: first)
+    script.binding.historyUpdated(url: first)
+    script.binding.didStartProvisionalNavigation(nil, url: first)
+    check(script.left == ["b navigation"] && !script.binding.currentPage.isReload, "history.back to another document is not a reload",
+          "\(script.left)")
+
+    // The same while the page is still loading: WebKit cancels it first (didFail -999).
+    script = WebPageScript()
+    script.load(first)
+    script.loading = true
+    script.binding.historyUpdated(url: second)
+    script.binding.didStartProvisionalNavigation(nil, url: second)
+    script.entry = (item: NSObject(), url: second)
+    script.binding.didCommit(nil, url: second)
+    _ = script.binding.didFail(nil, withError: NSError(domain: NSURLErrorDomain, code: NSURLErrorCancelled))
+    script.entry = (item: NSObject(), url: first)
+    script.left = []
+    script.binding.historyUpdated(url: first)
+    script.binding.didStartProvisionalNavigation(nil, url: first)
+    check(script.left == ["b navigation"], "history.back while loading is not a reload", "\(script.left)")
+
+    // load() of another page while the commit of this one is in flight: the web view already shows the next address.
+    script = WebPageScript()
+    script.load(first)
+    var shown: URL? = second
+    script.binding.shownURL = { shown }
+    script.loading = true
+    script.binding.historyUpdated(url: second)
+    script.binding.didStartProvisionalNavigation(nil)
+    shown = third
+    script.binding.historyUpdated(url: third)
+    script.entry = (item: NSObject(), url: second)
+    script.binding.didCommit(nil)
+    check(script.binding.currentPage.url == second, "a commit in flight keeps the page's address",
+          "\(String(describing: script.binding.currentPage.url))")
+    script.left = []
+    script.binding.didStartProvisionalNavigation(nil)
+    check(script.left == ["b navigation"] && !script.binding.currentPage.isReload, "the load after a commit in flight is not a reload",
+          "\(script.left)")
+
+    // The commit takes the new entry's address when the web view shows neither.
+    script = WebPageScript()
+    script.load(first)
+    shown = second
+    script.binding.shownURL = { shown }
+    script.binding.didStartProvisionalNavigation(nil)
+    shown = webPageURL("x")
+    script.entry = (item: NSObject(), url: third)
+    script.binding.didCommit(nil)
+    check(script.binding.currentPage.url == third, "the commit takes the new history entry's address")
+
+    // A redirect and callbacks forwarded without a url argument.
+    script = WebPageScript()
+    shown = first
+    script.binding.shownURL = { shown }
+    script.binding.didStartProvisionalNavigation(nil)
+    check(script.binding.currentPage.url == first, "a start without url takes the web view's address")
+    shown = third
+    script.entry = (item: NSObject(), url: third)
+    script.binding.didCommit(nil)
+    check(script.binding.currentPage.url == third, "a commit without url takes the web view's address")
+
+    // A destroyed binding is replaced; a change of owner does not let the old one destroy it.
+    let reused = appBoundWebView()
+    var owner1: NSObject? = NSObject()
+    let firstBinding = reused.cylObserveWebPages(owner: owner1)
+    owner1 = nil
+    let secondBinding = reused.cylObserveWebPages(owner: NSObject.keepAlive)
+    check(firstBinding.isDestroyed && secondBinding !== firstBinding && !secondBinding.isDestroyed,
+          "a reused web view gets a new binding after its first owner is gone")
+    let shared = appBoundWebView()
+    var old: NSObject? = NSObject()
+    let new = NSObject()
+    let binding = shared.cylObserveWebPages(owner: old)
+    _ = shared.cylObserveWebPages(owner: new)
+    _ = shared.cylObserveWebPages()
+    old = nil
+    check(!binding.isDestroyed, "the owner before does not destroy the binding")
+    var current: NSObject? = NSObject()
+    _ = shared.cylObserveWebPages(owner: current)
+    _ = shared.cylObserveWebPages()
+    current = nil
+    check(binding.isDestroyed, "a call without owner keeps the current owner")
+
+    // Two web views with one owner.
+    let one = appBoundWebView()
+    let two = appBoundWebView()
+    var both: NSObject? = NSObject()
+    let bindings = [one.cylObserveWebPages(owner: both), two.cylObserveWebPages(owner: both)]
+    both = nil
+    check(bindings.allSatisfy { $0.isDestroyed }, "one owner of two web views destroys both bindings")
+
+    // A long-lived owner keeps no destroyed binding.
+    let lasting = NSObject()
+    weak var released: CYLWebViewPageBinding?
+    autoreleasepool {
+        let view = appBoundWebView()
+        let b = view.cylObserveWebPages(owner: lasting)
+        released = b
+        b.onDestroy()
+    }
+    RunLoop.current.run(until: Date(timeIntervalSinceNow: 1))
+    check(released == nil, "a long-lived owner keeps no destroyed binding")
+
+    // A leave block that starts a page: that page is left too.
+    var log: [String] = []
+    let host = NSObject()
+    let controller = CYLWebPageController(host: host)
+    controller.pageStarted(url: first)
+    var nested: CYLWebPage?
+    host.cylAddLifecycleCallback(for: .webPageDidLeave, invokeOnce: true) { [unowned controller] _, _, _ in
+        nested = controller.pageStarted(url: third)
+        nested?.document.addCleanup { log.append("nested cleanup") }
+    }
+    let after = controller.pageStarted(url: second)
+    check(nested?.isLeft == true && log == ["nested cleanup"] && controller.currentPage === after && after?.url == second,
+          "a page started by a leave block is left", "\(log)")
+
+    // The sample of docs/Usage-iOS.md: the screen deallocates.
+    weak var sample: WebSampleScreen?
+    autoreleasepool {
+        let screen = WebSampleScreen()
+        sample = screen
+        screen.viewDidLoad()
+        screen.pages.didStartProvisionalNavigation(nil, url: first)
+    }
+    check(sample == nil, "the Usage-iOS web page sample deallocates")
+}
+
+extension NSObject {
+    /// An owner that lives as long as the test process.
+    static let keepAlive = NSObject()
+}
+
+final class WebPageOwnerBox: @unchecked Sendable {
+    private var object: NSObject?
+    init(_ object: NSObject?) { self.object = object }
+    func release() { object = nil }
+}
+
+func webPagePause(_ seconds: Double) async {
+    try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+}
+
+/// The web page checks that need the main queue and WebKit's callbacks to run.
+@MainActor
+func runWebPageAsyncTests() async {
+    let first = webPageURL("a")
+    let second = webPageURL("b")
+    // An owner released on a background queue destroys on the main thread.
+    let backgroundView = appBoundWebView()
+    var carried: NSObject? = NSObject()
+    let background = backgroundView.cylObserveWebPages(owner: carried)
+    var onMain = false
+    background.didStartProvisionalNavigation(nil, url: first)
+    background.currentPage.document.addCleanup { onMain = Thread.isMainThread }
+    let box = WebPageOwnerBox(carried)
+    carried = nil
+    DispatchQueue.global().async { box.release() }
+    await webPagePause(1)
+    check(background.isDestroyed && onMain, "an owner released in the background destroys on the main thread")
+
+    // The real closures: the history entry follows the web view, and the end of a load settles a pending address.
+    let real = WKWebView()
+    let realBinding = real.cylObserveWebPages()
+    let file = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("cyl-web-page.html")
+    try? "<p>x".write(to: file, atomically: true, encoding: .utf8)
+    func settle() async {
+        var waited = 0
+        repeat {
+            await webPagePause(0.5)
+            waited += 1
+        } while real.isLoading && waited < 60
+        await webPagePause(0.5)
+    }
+    real.loadFileURL(file, allowingReadAccessTo: file)
+    await settle()
+    check(realBinding.historyEntry()?.url.lastPathComponent == file.lastPathComponent && realBinding.shownURL() == real.url,
+          "the history entry and address come from the web view", "\(String(describing: realBinding.historyEntry()?.url))")
+    realBinding.didStartProvisionalNavigation(nil, url: first)
+    realBinding.didCommit(nil, url: first)
+    realBinding.isWebViewLoading = { true }
+    realBinding.historyUpdated(url: second)
+    real.reload()
+    await settle()
+    var realLeft: [String] = []
+    real.cylAddLifecycleCallback(for: .webPageDidLeave) { _, _, info in realLeft.append(info.webPage?.url?.lastPathComponent ?? "-") }
+    realBinding.didStartProvisionalNavigation(nil, url: second)
+    check(realLeft == ["b"], "the end of a real load settles a pending address", "\(realLeft)")
+    realBinding.onDestroy()
+}
+
+/// The sample of docs/Usage-iOS.md, "Web page events", as written there.
+final class WebSampleScreen: NSObject {
+    let webView = appBoundWebView()
+    var pages: CYLWebViewPageBinding!
+    func pageWasLeft() { /* the test is about deallocation */ }
+    func viewDidLoad() {
+        pages = webView.cylObserveWebPages(owner: self)
+        webView.cylAddLifecycleCallback(for: .webPageDidStart) { [weak self] _, _, info in
+            // Runs once, when this page is left. Never capture self strongly here (see below).
+            info.webPage?.document.addCleanup { [weak self] in self?.pageWasLeft() }
+        }
+    }
+    deinit { pages.onDestroy() }
 }
 
 /// The other orders of `url`, start, commit, failure and cancel.
@@ -855,13 +1090,14 @@ func runWebPageURLOrderTests(first: URL, second: URL) {
     script.load(first)
     script.loading = true
     script.binding.historyUpdated(url: second)
+    script.loading = false
     script.entry = (item: NSObject(), url: third)
     script.binding.historyUpdated(url: third)
     script.left = []
     script.binding.didStartProvisionalNavigation(nil, url: third)
     check(script.left == ["c reload"], "a matching change settles an earlier pending one", "\(script.left)")
 
-    // goBack inside one document, then another address before the loading ends: the page keeps where it went back to.
+    // Synthetic order (not seen from WebKit): a start without its url change keeps what is pending out of it.
     script = WebPageScript()
     script.load(first)
     script.loading = true

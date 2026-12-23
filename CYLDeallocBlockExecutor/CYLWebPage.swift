@@ -241,6 +241,9 @@ public final class CYLWebPageController: NSObject {
     /// The page that a failure reported without a start created: only the very next call, a start for the same address, may adopt it.
     private var adoptNext: CYLWebPage?
 
+    /// True while a page that a leave block started is left: that leave cannot start another one.
+    private var isReplacing = false
+
     /// True after `destroy()`: no page is shown and every later call is ignored.
     public private(set) var isDestroyed = false
 
@@ -282,7 +285,7 @@ public final class CYLWebPageController: NSObject {
      */
     @discardableResult
     public func pageStarted(url: URL? = nil) -> CYLWebPage? {
-        if isDestroyed { return nil }
+        if isDestroyed || isReplacing { return nil }
         let before = currentPage
         let adopt = adoptNext
         adoptNext = nil
@@ -291,7 +294,15 @@ public final class CYLWebPageController: NSObject {
         leave(before, isReload ? .reload : .navigation)
         // A block of the leave may have destroyed the web view.
         if isDestroyed { return nil }
-        let page = CYLWebPage(index: before.index + 1, url: url, isReload: isReload)
+        // Or started a page: that one is left too, so that every started page gets its leave and its cleanups.
+        let nested = currentPage
+        if nested !== before {
+            isReplacing = true
+            leave(nested, .navigation)
+            isReplacing = false
+            if isDestroyed { return nil }
+        }
+        let page = CYLWebPage(index: nested.index + 1, url: url, isReload: isReload)
         forward(page)
         page.isStarted = true
         currentPage = page
@@ -421,6 +432,7 @@ public final class CYLWebViewPageBinding: NSObject {
         super.init()
         historyEntry = { [weak webView] in webView?.backForwardList.currentItem.map { (item: $0, url: $0.url) } }
         isWebViewLoading = { [weak webView] in webView?.isLoading ?? false }
+        shownURL = { [weak webView] in webView?.url }
         loadingObservation = webView.observe(\.isLoading) { [weak self] webView, _ in
             if !webView.isLoading { self?.loadingEnded() }
         }
@@ -428,6 +440,9 @@ public final class CYLWebViewPageBinding: NSObject {
 
     /// The web view's current history entry and its address. Replaced by the tests, which load no page.
     var historyEntry: () -> (item: AnyObject, url: URL)? = { nil }
+
+    /// The address the web view shows. Replaced by the tests.
+    var shownURL: () -> URL? = { nil }
 
     /// Whether the web view is loading. Replaced by the tests.
     var isWebViewLoading: () -> Bool = { false }
@@ -438,12 +453,17 @@ public final class CYLWebViewPageBinding: NSObject {
     /// `goBack()` inside one document. nil when the page's address is settled.
     private var settledURL: URL?
 
-    /// The history entry that was current, with another address, when the page was committed: the page has none of its own
-    /// (`loadHTMLString`), and the entry belongs to the page before it.
-    private var foreignEntry: (item: AnyObject, url: URL)?
+    /// The load of the current page is over (finished, failed, or nothing is loading): an address that changes while the web
+    /// view is loading again belongs to the next load, also when the history already shows it (`history.back()`, an address
+    /// whose entry `loadHTMLString` left in place).
+    private var loadOver = false
+
+    /// The history entry that was current when the page started to load.
+    private var startItem: AnyObject?
 
     /// Nothing is loading, so an address still pending was not the one of a new load.
     func loadingEnded() {
+        loadOver = true
         settledURL = nil
     }
 
@@ -462,7 +482,9 @@ public final class CYLWebViewPageBinding: NSObject {
         if isSuperseded(navigation) { return }
         if let previous = self.navigation, previous !== navigation { superseded.add(previous) }
         self.navigation = navigation
-        let url = url ?? webView?.url
+        let url = url ?? shownURL()
+        loadOver = false
+        startItem = historyEntry()?.item
         // The app forwarded this load's address before its start: the page being left keeps its own.
         if let settledURL, currentPage.url == url { pages.historyUpdated(url: settledURL) }
         settledURL = nil
@@ -473,14 +495,23 @@ public final class CYLWebViewPageBinding: NSObject {
     public func didCommit(_ navigation: WKNavigation?, url: URL? = nil) {
         if isSuperseded(navigation) { return }
         settledURL = nil
-        let url = url ?? webView?.url
-        foreignEntry = historyEntry().flatMap { $0.url == url ? nil : $0 }
-        pages.pageCommitted(url: url)
+        pages.pageCommitted(url: url ?? committedURL())
+    }
+
+    /// The address a commit brought. The web view can already show the address of the next load, asked for while this commit
+    /// was on its way; then the new history entry has this page's address, and without one (nil) the page keeps its own.
+    private func committedURL() -> URL? {
+        let shown = shownURL()
+        let entry = historyEntry()
+        if shown == currentPage.url || shown == entry?.url { return shown }
+        guard let entry else { return shown }
+        return entry.item === startItem ? nil : entry.url
     }
 
     /// Forward `didFinish`.
     public func didFinish(_ navigation: WKNavigation?) {
         if isSuperseded(navigation) { return }
+        loadOver = true
         pages.pageFinished()
     }
 
@@ -497,6 +528,7 @@ public final class CYLWebViewPageBinding: NSObject {
     }
 
     private func fail(_ error: Error) -> Bool {
+        loadOver = true
         let error = error as NSError
         if error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled { return false }
         if error.domain == "WebKitErrorDomain" && error.code == 102 { return false }
@@ -511,10 +543,9 @@ public final class CYLWebViewPageBinding: NSObject {
         var newURL: URL?
         if let url, page.isCommitted {
             newURL = url
-            let entry = historyEntry()
-            // The untouched entry of the page before, while loading: the address of a load about to start.
-            let isForeign = isWebViewLoading() && foreignEntry.map { $0.item === entry?.item && $0.url == url } == true
-            if entry?.url != url || isForeign {
+            // While loading: an address after this page's load is over, or one the history does not show, is the next load's
+            // (or that of a `goBack()` inside one document, settled when the loading ends).
+            if isWebViewLoading() && (loadOver || historyEntry()?.url != url) {
                 if settledURL == nil { settledURL = page.url }
             } else {
                 settledURL = nil
@@ -523,8 +554,30 @@ public final class CYLWebViewPageBinding: NSObject {
         pages.historyUpdated(url: newURL, isReload: isReload)
     }
 
+    /// The object whose teardown also destroys the binding.
+    private weak var owner: NSObject?
+
+    private var ownerKey: String { "cyl.webview.\(serial)" }
+
+    /// One owner at a time: the block on the owner before is cancelled.
+    func setOwner(_ newOwner: NSObject) {
+        if let owner, owner !== newOwner { owner.cylCancelDeallocCallback(key: ownerKey) }
+        owner = newOwner
+        // The owner holds the binding weakly: a long-lived owner keeps no destroyed binding, and no page.
+        newOwner.cylWillDealloc(key: ownerKey) { [weak self] _, _, _ in
+            guard let binding = self else { return }
+            if Thread.isMainThread {
+                binding.onDestroy()
+            } else {
+                DispatchQueue.main.async { binding.onDestroy() }
+            }
+        }
+    }
+
     /// The current page is left and its blocks run. A second call does nothing.
     public func onDestroy() {
+        owner?.cylCancelDeallocCallback(key: ownerKey)
+        owner = nil
         pages.destroy()
     }
 }
@@ -534,16 +587,18 @@ private var webPageBindingKey: UInt8 = 0
 extension WKWebView {
 
     /**
-     * The page lifecycle of this web view, created on first use (one per web view). Nothing is installed on the navigation
+     * The page lifecycle of this web view, created on first use (one per web view, a new one after `onDestroy()`: forward the
+     * delegate callbacks to the binding this call returns). Nothing is installed on the navigation
      * delegate: forward its callbacks to the returned binding.
      *
      * - Parameter owner: with an owner (the view controller that shows the web view, or any object), the binding's
-     *   `onDestroy()` also runs with the owner's teardown.
+     *   `onDestroy()` also runs with the owner's teardown, on the main thread. A later call with another owner replaces it; a
+     *   call without owner keeps it.
      */
     @discardableResult
     public func cylObserveWebPages(owner: NSObject? = nil) -> CYLWebViewPageBinding {
         let binding: CYLWebViewPageBinding
-        if let existing = objc_getAssociatedObject(self, &webPageBindingKey) as? CYLWebViewPageBinding {
+        if let existing = objc_getAssociatedObject(self, &webPageBindingKey) as? CYLWebViewPageBinding, !existing.isDestroyed {
             binding = existing
         } else {
             binding = CYLWebViewPageBinding(webView: self)
@@ -551,10 +606,7 @@ extension WKWebView {
             // The block holds the binding, and the binding holds the web view weakly: no cycle.
             cylWillDealloc(key: "cyl.webview.self") { _, _, _ in binding.onDestroy() }
         }
-        // One key per web view: observing again replaces the block on that owner.
-        owner?.cylWillDealloc(key: "cyl.webview.\(binding.serial)") { _, _, _ in
-            binding.onDestroy()
-        }
+        if let owner { binding.setOwner(owner) }
         return binding
     }
 }
