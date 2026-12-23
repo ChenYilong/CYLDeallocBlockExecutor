@@ -69,7 +69,7 @@ export declare class LifecycleRegistry {
     /**
      * Forwards the events fired on this owner to `target`'s registry (all events, or the given set), as an object that is
      * not a view gets the events of the view that shows it. The target is held weakly; forwarding to the same target again
-     * replaces the earlier forward. Posted custom events are forwarded too.
+     * replaces the earlier forward. Posted custom events are forwarded too. A torn-down target hears nothing more.
      */
     forwardLifecycleEvents(target: LifecycleRegistry, events?: readonly LifecycleEvent[]): void;
     private liveForwards;

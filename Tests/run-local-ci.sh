@@ -5,6 +5,8 @@
 # The commit of the job `remote` must be pushed (it is fetched from GitHub). Use an APFS volume for TMPDIR, not exFAT.
 # The Android job needs JDK 17: CYL_JAVA_HOME (default ~/develop/jdk/jdk-17.0.21+9/Contents/Home) replaces JAVA_HOME, which may point to an older JDK.
 # Own simulators are named cyl-cdbe-* and are deleted at the end; never shut down other simulators.
+# Every job prints "<job> exit=<code>"; a job that could not start (no simulator, no Android SDK, no Flutter) prints exit=127.
+# The script exits 1 when any job failed or did not start.
 # shellcheck disable=SC2016  # the single-quoted job bodies expand $0 in the child shell on purpose
 set -uo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
@@ -16,6 +18,7 @@ echo "base $BASE, commit $SHA"
 git clone -q --no-hardlinks "$SRC" "$BASE/repo" && git -C "$BASE/repo" checkout -q "$SHA" || exit 1
 cd "$BASE/repo" || exit 1
 { sw_vers; xcodebuild -version; swift --version; carthage version; node --version; } > "$LOG/versions.log" 2>&1
+passed=0 failed='' not_started='' # plain strings: an empty array is "unbound" under set -u in macOS bash 3.2
 job() { # name, command...
   local name=$1 start rc
   shift
@@ -23,6 +26,12 @@ job() { # name, command...
   ( "$@" ) > "$LOG/$name.log" 2>&1
   rc=$?
   echo "$name exit=$rc $(( $(date +%s) - start ))s $(date +%H:%M:%S)"
+  if [[ $rc -eq 0 ]]; then passed=$(( passed + 1 )); else failed="$failed $name"; fi
+}
+skip() { # reason, job names...
+  local reason=$1 name
+  shift
+  for name in "$@"; do echo "$name exit=127 not started: $reason"; not_started="$not_started $name"; done
 }
 new_sim() { # name -> UDID, booted
   local udid
@@ -39,6 +48,8 @@ retry() { # attempts, command...: runs the command again after a pause when it f
   while true; do
     "$@" && return 0
     rc=$?
+    # 65: the input is wrong (a pubspec that cannot resolve, a failed build); 126, 127: the command cannot run. Not the network.
+    case $rc in 65|126|127) return "$rc" ;; esac
     [[ $i -ge $n ]] && return "$rc"
     echo "retry: attempt $i of $n failed (exit $rc): $*" >&2
     sleep $(( i * 15 ))
@@ -46,18 +57,25 @@ retry() { # attempts, command...: runs the command again after a pause when it f
   done
 }
 net_check() { # fail fast and say so when a host that a job needs cannot be reached (the jobs otherwise wait 75 s per git clone and report a bare exit code)
-  local h
-  for h in "$@"; do retry 4 curl -sSf -o /dev/null --max-time 15 -I "https://$h" || { echo "error: cannot reach https://$h (network, proxy or sandbox); not a code failure" >&2; return 75; }; done
+  local h i
+  for h in "$@"; do
+    i=1
+    until curl -sSf -o /dev/null --connect-timeout 5 --max-time 15 -I "https://$h"; do
+      [[ $i -ge 3 ]] && { echo "error: cannot reach https://$h (network, proxy or sandbox); not a code failure" >&2; return 75; }
+      sleep 3
+      i=$(( i + 1 ))
+    done
+  done
 }
 export -f retry net_check # the jobs below run in child shells
 drop_sim() { local udid=$1; xcrun simctl shutdown "$udid" > /dev/null 2>&1; xcrun simctl delete "$udid" > /dev/null 2>&1; }
 
 job shellcheck bash -c 'shellcheck Tests/*.sh scripts/release.sh scripts/sync-swift-mirror.sh scripts/publish-platforms.sh'
 job node bash -c 'set -e; node Tests/check-no-dependencies.mjs; (cd ReactNative && node --test "test/*.test.ts"); (cd HarmonyOS && node --import ./test/register.mjs --test "test/*.test.ts"); (cd MiniProgram && node --test "test/*.test.js")'
-job guards bash -c 'set -e; bash Tests/check-no-docs-images.sh; bash Tests/check-spm-podspec-parity.sh; bash Tests/test-release-bump.sh'
+job guards bash -c 'set -e; bash Tests/check-no-docs-images.sh; bash Tests/check-spm-podspec-parity.sh; bash Tests/test-release-bump.sh; bash Tests/test-local-ci-scripts.sh'
 job consumers bash Tests/check-spm-consumers.sh
 job spm bash -c 'set -e; P="$0/package"; mkdir -p "$P"; cp -R Package.swift CYLDeallocBlockExecutor "$P/"; cd "$P"; xcodebuild build -scheme CYLDeallocBlockExecutor -destination "generic/platform=iOS Simulator" -derivedDataPath "$0/dd-spm" SWIFT_TREAT_WARNINGS_AS_ERRORS=YES' "$BASE"
-if U=$(new_sim cyl-cdbe-remote); then job remote bash Tests/check-spm-remote-consumer.sh "$SHA" "$U"; drop_sim "$U"; else echo "remote: simulator create failed"; fi
+if U=$(new_sim cyl-cdbe-remote); then job remote bash Tests/check-spm-remote-consumer.sh "$SHA" "$U"; drop_sim "$U"; else skip "simulator create failed" remote; fi
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.version GIT_CONFIG_VALUE_0=HTTP/1.1
 job spm-release sh scripts/release.sh spm HEAD
 sp_list() { # every SourcePackages folder of the Carthage and the default Xcode DerivedData (the caches persist here, so never delete them)
@@ -76,15 +94,19 @@ job carthage bash -c 'set -e; carthage build --no-skip-current --use-xcframework
 job carthage-no-packages sp_check "$BASE/sp-before.txt"
 rm -rf "$BASE/repo/Carthage"
 job example bash -c 'set -e; net_check github.com; retry 4 xcodebuild -resolvePackageDependencies -project .examples/CYLDeallocBlockExecutor-Example.xcodeproj -scheme CYLDeallocBlockExecutor-Example -derivedDataPath "$0/dd-example"; xcodebuild build -project .examples/CYLDeallocBlockExecutor-Example.xcodeproj -scheme CYLDeallocBlockExecutor-Example -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO -derivedDataPath "$0/dd-example"' "$BASE"
-job flutter-ios bash -c 'set -e; export PATH="$HOME/develop/flutter/bin:$PATH"; cd Flutter/example; net_check pub.dev; retry 4 flutter pub get; flutter build ios --simulator --debug; test ! -e ios/Podfile'
+FLUTTER="${FLUTTER:-$HOME/develop/flutter/bin/flutter}"
+if [[ -x "$FLUTTER" ]]; then job flutter-ios bash -c 'set -e; export PATH="$(dirname "$0"):$PATH"; cd Flutter/example; net_check pub.dev; retry 4 "$0" pub get; "$0" build ios --simulator --debug; test ! -e ios/Podfile' "$FLUTTER"; else skip "flutter not found" flutter-ios; fi
 if U=$(new_sim cyl-cdbe-lifecycle); then
   for c in debug release; do job "lifecycle-$c" env CYL_TEST_CONFIGURATION=$c bash Tests/run-lifecycle-tests.sh "$U"; done
   drop_sim "$U"
-else echo "lifecycle: simulator create failed"; fi
+else skip "simulator create failed" lifecycle-debug lifecycle-release; fi
 if [[ -d "$HOME/Library/Android/sdk" ]]; then
   job android env JAVA_HOME="${CYL_JAVA_HOME:-$HOME/develop/jdk/jdk-17.0.21+9/Contents/Home}" ANDROID_HOME="$HOME/Library/Android/sdk" bash -c 'cd Android && ./gradlew :core:test :binding:testDebugUnitTest --console=plain'
-else echo "android: no SDK at the default place"; fi
-FLUTTER="${FLUTTER:-$HOME/develop/flutter/bin/flutter}"
-if [[ -x "$FLUTTER" ]]; then job flutter bash -c 'set -e; cd Flutter; net_check pub.dev; retry 4 "$0" pub get; "$0" analyze; "$0" test' "$FLUTTER"; else echo "flutter: not found"; fi
+else skip "no Android SDK at the default place" android; fi
+if [[ -x "$FLUTTER" ]]; then job flutter bash -c 'set -e; cd Flutter; net_check pub.dev; retry 4 "$0" pub get; "$0" analyze; "$0" test' "$FLUTTER"; else skip "flutter not found" flutter; fi
 echo "own simulators left: $(xcrun simctl list devices | grep -c cyl-cdbe-)"
+echo "total: $passed passed, $(echo "$failed" | wc -w | tr -d ' ') failed, $(echo "$not_started" | wc -w | tr -d ' ') not started"
+[[ -z "$failed" ]] || echo "failed:$failed"
+[[ -z "$not_started" ]] || echo "not started:$not_started"
 echo ALL DONE
+[[ -z "$failed$not_started" ]]

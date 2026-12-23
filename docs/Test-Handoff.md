@@ -289,7 +289,7 @@ SHA under test: `0f6eb56` (master, after PR 87). Owner rule of 2026-12-18: integ
 
 | # | Platform | Run (integrator session) | Pass | Runner |
 | :-: | :-- | :-- | :-- | :-- |
-| 1 | Android | Real `WebView` run of the web page events through `AndroidBinding.observeWebView`, including `pushState` (`doUpdateVisitedHistory`, address changes, the page does not end) and the `onReceivedError` kinds: HTTP-level failure, SSL, timeout, a failure that arrives before its start | order of `webPageWillStart`, commit, finish, fail, leave as in "Web page events"; one leave per page; teardown blocks once | Windows (owner forwards) |
+| 1 | Android | Real `WebView` run of the web page events through `AndroidBinding.observeWebView`, including `pushState` (`doUpdateVisitedHistory`, address changes, the page does not end) the `onReceivedError` kinds (timeout, connection refused, a failure that arrives before its start), an SSL failure (forwarded from `onReceivedSslError`, see [Usage-Android.md](Usage-Android.md)), and an HTTP status error such as 404, expected: start, commit, finish, no `webPageDidFail` (`onReceivedHttpError` is not mapped) | order of `webPageDidStart`, commit, finish, fail, leave as in "Web page events"; one leave per page; teardown blocks once | Windows (owner forwards) |
 | 2 | Flutter | The same events with `webview_flutter` (`WebPageController` fed by `onUrlChange` and the navigation delegate), on an Android emulator | as row 1; reload is a new page | Windows (owner forwards) |
 | 3 | React Native | `react-native-webview` (`onNavigationStateChange`, `onLoadStart`, `onError`) run of the web page events; and the screen-focus parts not yet run: `appDidBecomeActiveOnScreen` (one per return from the background, none at launch) and `didTouchOutside` (outside the owner only); and Test-Handoff row 9 (trim level, F12) | as rows 1 and 2; screen-focus as in "Test hand-over, one batch: screen-focus events" | Windows (owner forwards) |
 | 4 | HarmonyOS | ArkWeb run of the web page events (`onRefreshAccessedHistory`, load and error callbacks) on the Mate 70 Pro emulator | as row 1 | Windows (owner forwards) |
@@ -313,16 +313,43 @@ The library session runs only these, once, on its own machine, and does not run 
 
 Release dry run, without `--publish` (nothing is uploaded; the version must equal `s.version`, else the script exits 1): `bash scripts/publish-platforms.sh <platform> 1.5.3` for each of the five platforms: `android`, `react-native`, `mini-program`, `flutter`, `harmonyos`. For `harmonyos` the script only prints the manual steps (no package is built). `all` runs the others in one call.
 
-### Results (compile gate and dry run: done on Windows 2026-12-19; the runs of rows 1 to 6: pending)
+### Results (compile gate and dry run: done on Windows 2026-12-19; rows 1 to 5 run on Windows 2026-12-23; row 6: pending)
 
 | Row | Result |
 | :-- | :-- |
-| 1 Android web view | pending |
-| 2 Flutter `webview_flutter` | pending |
-| 3 React Native web view, screen-focus, row 9 | pending |
-| 4 HarmonyOS ArkWeb | pending |
-| 5 Mini Program `<web-view>`, screen-focus | pending |
+| 1 Android web view | 2026-12-23, Windows, `a8aaf81`: **FAIL** on SSL (no library event); the other error kinds pass; a failure before its start and connection refused **not produced** |
+| 2 Flutter `webview_flutter` | 2026-12-23, Windows, `a8aaf81`: **FAIL** on SSL (no library event); the other kinds pass; a real timeout **not produced** |
+| 3 React Native web view, screen-focus, row 9 | 2026-12-23, Windows, `a8aaf81`: web view **FAIL** (`pushState` ends the page; one failed load makes extra reload pages); screen focus PASS; trim level PASS. React Native on HarmonyOS **NOT RUN** (no RNOH host app in the repository) |
+| 4 HarmonyOS ArkWeb | 2026-12-23, Windows, `a8aaf81`: ArkWeb PASS; system memory level PASS through `aa send-memory-level -l 2`, not the Profiler GUI; arm64 **NOT RUN** (only an x86 image) |
+| 5 Mini Program `<web-view>`, screen-focus | 2026-12-23, Windows, `a8aaf81`: `<web-view>` **PARTIAL** (DevTools gives no error signal for a refused connection, DNS or SSL); `didTouchOutside` PASS; real background activation **NOT RUN**; "Component is not found" traced, its cause fixed by `87a8723` |
 | 6 iOS device checks | pending |
 | Compile gate: Android, HarmonyOS, React Native, Flutter, Mini Program, iOS | Windows 11, master `0f6eb56` content (branch of PR 90), 2026-12-19: React Native `tsc -p .` exit 0; HarmonyOS `tsc -p .` exit 0 (hvigor `assembleHap` **not run**); Flutter 3.50.0 `flutter analyze --no-pub` "No issues found"; Mini Program `node --test test/syntax.test.js` 19 / 19; Android: the Gradle build inside the dry run below, BUILD SUCCESSFUL (`./gradlew assembleDebug` itself **not run**). iOS: built on the Mac, see "Compile checks and release dry run on this Mac" in Lifecycle-Callbacks.md. No device or web view was started. |
 | Compile gate, the two parts not run on Windows | macOS 27.3, 2026-12-21, `master` `9b0021e` (temporary copy): Android `./gradlew assembleDebug` BUILD SUCCESSFUL (JDK 17); HarmonyOS DevEco hvigor `assembleHar` (`cyldeallocblockexecutor`) and `assembleHap` (`entry`) BUILD SUCCESSFUL, unsigned, not run on a device or emulator |
 | `publish-platforms.sh` dry run: android, react-native, mini-program, flutter, harmonyos | Windows 11, 1.5.3, no `--publish`, nothing uploaded: `react-native` exit 0 (13 files, 28 relative imports, none missing); `mini-program` exit 0 (19 files, 16 imports, none missing); `flutter` exit 0 (0 warnings, 1 hint: a version-number hint); `android` exit 0 (BUILD SUCCESSFUL, bundle of 50 files, unsigned, so Central would refuse it); `harmonyos` exit 0, it only prints the manual steps. The Mac ran `mini-program` and `react-native` before (Lifecycle-Callbacks.md). |
+
+**Re-test of the fixes (2026-12-23, Windows, head `f6cf8e2` of PR 97; Android API 37 emulator and WeChat DevTools, no device): all five pass.**
+
+| Item | Result and condition |
+| :-- | :-- |
+| React Native Android, documented wiring | Empty response and DNS failure each give one leave (navigation), one start, one fail; no finish, no reload. The wiring changed afterwards (`pushState`, fragments), so this item runs again |
+| Android SSL with the `onReceivedSslError` override | One `webPageDidFail` (-11), no finish, on a fresh `WebView` and after a good page. The sample was replaced afterwards; the new one ran at `4fc035f` (below) |
+| Android reused `WebView` | A new binding, and page events reach the second owner. The first owner was a plain object ended with `LifecycleRegistry.of(owner).runDealloc()`, not an `Activity` |
+| Flutter SSL | One `webPageDidFail`, no finish: fresh, after a good page, and again. The sample was replaced afterwards; the new one ran at `4fc035f` (below) |
+| Mini Program `example/sync.sh` | The example loads, no "is not defined" |
+
+Head `c120ca9` then skipped `onLoadStart` with `loading` false as a history change. Same emulator: **real fast loads failed**, only 10 of 25 gave `webPageDidStart`, every miss had `loading` false, and a missed load never leaves the page before it. That wiring was removed; `loading` cannot be used for this.
+
+`webViewCallbacks` at `e447699` (same emulator, release APK): 50 of 50 fast loads, redirects, inline `location.hash` / `replaceState`, failures and recovery, history changes and a slow document passed. Two SSL cases missed: the same address failing again (0 of 6, since fixed in the helper; re-run on `0259c61`: 12 of 12 failures, 8 of 8 good loads after them) and a page navigating itself to a failing address (no `onError`; a documented limit; on `0259c61`, for an address that never failed before, 3 of 3 gave only `onLoadEnd`).
+
+Raw event orders at `0259c61` (same emulator, 5 runs per case: a lost body, an empty HTTP 500, a failed load during a slow page, SSL on plain Android and on Flutter) showed three more React Native misses (empty 500 3 of 5, another address during a slow page 5 of 5, reload after a lost body 1 of 5). They are fixed from these orders and were re-run at `4fc035f` (below). The Android sample of that head gave no event for an SSL failure reached by a link or `location.href` (9 of 9), and the Flutter sample failed a good page for one bad image (5 of 5); both samples were replaced.
+
+**Run at `4fc035f` (PR 97; 2026-12-24, 02:11 to 02:23 NZDT; Android API 37 emulator, not a device; iOS not run): every stated expectation was met.** The commits of PR 97 after `4fc035f` change no library behaviour (tests, documents and code comments).
+
+| Item | Result and condition |
+| :-- | :-- |
+| Plain Android SSL sample as written | `location.href` 5/5, link tap 5/5, a page still loading 5/5, a repeated failure 10/10, a good page with one bad image 5/5, a bad image and then a failing address 3/3 |
+| Flutter SSL sample as written | `location.href` 5/5, a repeated failure 5/5, one bad image 5/5. A link tap was not run |
+| React Native `webViewCallbacks` | A reload after a lost connection 10/10 (3 in the order missed on `0259c61`), a slow page and then a refused link clicked by script 3/3, fast loads 10/10, a repeated SSL failure and the good load after it |
+| React Native limits, as measured | A lost body gives two pages 10/10. The same empty 500 loaded again with `loading` false gives no new page 9/9. An empty 500 with `loading` true starts without a finish in 2 of 15 first loads |
+
+**Flutter on iOS (2026-12-24, macOS; iOS 26.5 simulator, not a device; `webview_flutter` 4.14.1; a scripted probe app, 3 identical rounds per wiring):** load, `loadRequest`, `goBack`, a scripted link click, reload, `pushState` then reload, and a self-signed address. With `onUrlChange` always forwarded, `loadRequest` and `goBack` were reported as reloads; with the line now in `Usage-Flutter.md` they are navigations. A reload after `pushState` is reported as a navigation. The self-signed address gives `onUrlChange`, `onPageStarted`, `onSslAuthError` (twice), `onUrlChange` back to the page before, `onWebResourceError` -999, so `webPageDidFail` fires with that earlier address as the page's and the failing one in `error.url`: use `error.url` for a retry. Loading the failed address again is therefore reported as a navigation, and loading the page before again as a reload (the latter two from the controller's rules, not run here).

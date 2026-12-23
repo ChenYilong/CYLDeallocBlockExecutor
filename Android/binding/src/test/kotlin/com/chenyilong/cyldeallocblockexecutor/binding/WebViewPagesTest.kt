@@ -150,4 +150,60 @@ class WebViewPagesTest {
         assertTrue(binding.isDestroyed)
         assertEquals(listOf("webPageDidStart 1", "webPageDidLeave 1", "document"), log)
     }
+
+    @Test fun aDestroyedBindingLeavesNoBlockOnItsOwner() {
+        val owner = Any()
+        val binding = AndroidBinding.observeWebView(WebView(app), owner = owner)
+        assertEquals(1, LifecycleRegistry.of(owner).blockCount)
+        binding.onDestroy()
+        assertEquals(0, LifecycleRegistry.of(owner).blockCount)
+    }
+
+    @Test fun aWebViewObservedAgainAfterItsOwnerIsGoneGetsALiveBinding() {
+        val webView = WebView(app)
+        watch(webView)
+        val first = Any()
+        val old = AndroidBinding.observeWebView(webView, owner = first)
+        LifecycleRegistry.of(first).runDealloc()
+        assertTrue(old.isDestroyed)
+        val binding = AndroidBinding.observeWebView(webView, owner = Any())
+        assertFalse(binding.isDestroyed)
+        binding.onPageStarted("https://a.example/")
+        assertEquals(listOf("webPageDidStart 1"), log)
+        assertSame(binding, AndroidBinding.observeWebView(webView))
+    }
+
+    @Test fun theOwnerBeforeNoLongerDestroysTheBindingOfAReusedWebView() {
+        val webView = WebView(app)
+        watch(webView)
+        val first = Any()
+        val second = Any()
+        val binding = AndroidBinding.observeWebView(webView, owner = first)
+        assertSame(binding, AndroidBinding.observeWebView(webView, owner = second))
+        binding.onPageStarted("https://a.example/")
+        LifecycleRegistry.of(first).runDealloc()
+        assertFalse(binding.isDestroyed)
+        // A call without an owner keeps the current one.
+        AndroidBinding.observeWebView(webView)
+        LifecycleRegistry.of(second).runDealloc()
+        assertTrue(binding.isDestroyed)
+        assertEquals(listOf("webPageDidStart 1", "webPageDidLeave 1"), log)
+    }
+
+    // Recorded on an Android emulator (2026-12-23), a self-signed page: onReceivedSslError, then onPageFinished; no
+    // onPageStarted and no onReceivedError. The app forwards the SSL callback to onReceivedError(isForMainFrame, ...).
+    @Test fun anSslErrorForwardedByTheAppFailsThePageAndTheFinishAfterItIsIgnored() {
+        val webView = WebView(app)
+        watch(webView)
+        val binding = AndroidBinding.observeWebView(webView)
+        binding.onPageStarted("https://a.example/")
+        binding.onPageFinished("https://a.example/")
+        for (url in listOf("https://bad.example/", "https://worse.example/")) {
+            log.clear()
+            assertTrue(binding.onReceivedError(true, WebViewClient.ERROR_FAILED_SSL_HANDSHAKE, "SSL error 3", url))
+            binding.onPageFinished(url)
+            val page = binding.currentPage.index
+            assertEquals(listOf("webPageDidLeave ${page - 1}", "webPageDidStart $page", "webPageDidFail $page"), log)
+        }
+    }
 }

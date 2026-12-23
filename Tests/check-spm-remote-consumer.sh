@@ -10,6 +10,9 @@ set -euo pipefail
 REVISION="${1:?usage: check-spm-remote-consumer.sh <full revision SHA> [simulator UDID]}"
 UDID="${2:-}"
 URL="${CYL_REPO_URL:-https://github.com/ChenYilong/CYLDeallocBlockExecutor.git}"
+# GitHub over HTTP/1.1 (the `git` tag of AGENTS.md): SwiftPM runs git itself. Added to any GIT_CONFIG_* already set.
+n="${GIT_CONFIG_COUNT:-0}"
+export "GIT_CONFIG_KEY_$n=http.version" "GIT_CONFIG_VALUE_$n=HTTP/1.1" GIT_CONFIG_COUNT=$(( n + 1 ))
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/Sources/RemoteConsumer" "$WORK/Tests/RemoteConsumerTests"
@@ -64,7 +67,7 @@ resolve_cold() {
   rm -rf "$WORK/spm"
   xcodebuild -resolvePackageDependencies -clonedSourcePackagesDirPath "$WORK/spm" -disablePackageRepositoryCache &
   local pid=$!
-  ( trap 'kill "$s" 2> /dev/null' TERM; sleep "${CYL_RESOLVE_TIMEOUT:-600}" & s=$!; wait "$s"
+  ( trap 'kill "$s" 2> /dev/null; exit 0' TERM; sleep "${CYL_RESOLVE_TIMEOUT:-600}" & s=$!; wait "$s"
     echo "resolve: no result after ${CYL_RESOLVE_TIMEOUT:-600} s, stopping it" >&2; kill -TERM "$pid" 2> /dev/null ) &
   local watchdog=$! rc=0
   wait "$pid" || rc=$?

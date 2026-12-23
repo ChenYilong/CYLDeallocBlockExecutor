@@ -94,6 +94,7 @@ class WebPage {
     this.isFinished = false; // NOSONAR S7757: WeChat DevTools drops class fields
     /** Set from `webPageDidFail` on: `{ code, description, url }`. */
     this.error = undefined;
+    this.failureOver = false;
     /** Set when the page is left, before `webPageDidLeave` fires. */
     this.leaveReason = undefined;
     this.scopes = new Map();
@@ -187,6 +188,8 @@ class WebPageController {
     /** The page that a failure reported without a start created: only the very next call, a start for the same address, may adopt it. */
     this.adoptNext = undefined;
     this.destroyed = false;
+    this.replacing = false;
+    this.leaving = 0;
     /** The page that is shown, held strongly here (a registry holds its owner weakly). Index 0 is the blank page before the first load. */
     this.currentPage = this.newPage(0, undefined, false);
   }
@@ -199,7 +202,7 @@ class WebPageController {
   newPage(index, url, isReload) {
     const page = new WebPage(index, url, isReload);
     page.registry.hookInstalled = true;
-    page.registry.forwardLifecycleEvents(this.registry, webPageEvents);
+    page.registry.forwardToHost(this.registry, webPageEvents);
     return page;
   }
 
@@ -212,8 +215,17 @@ class WebPageController {
     // A block of the leave may destroy the web view: the page is already being left, so it is not left a second time.
     if (page.isLeft) return;
     page.leaveReason = reason;
-    if (page.isStarted) this.fire(page, LifecycleEvent.webPageDidLeave);
-    page.release();
+    this.leaving++;
+    // The cleanups run also when a block of the leave throws.
+    try {
+      if (page.isStarted) this.fire(page, LifecycleEvent.webPageDidLeave);
+    } finally {
+      try {
+        page.release();
+      } finally {
+        this.leaving--;
+      }
+    }
   }
 
   /**
@@ -222,19 +234,37 @@ class WebPageController {
    * the page before it showed, else `navigation`. Returns the new page, or undefined after `destroy`. Exception: when the call
    * right before this one was `pageFailed` for a failure that had no start (it started a page of its own) and `url` is that
    * page's address, the load is the same: that page is returned, no page is left or started and nothing fires. Any other call in
-   * between (the error page's commit or finish) ends that chance, and the start is a new load.
+   * between (the error page's commit or finish) ends that chance, and the start is a new load. A page that a block or cleanup of the leave starts is left too, before the page that was asked for is made; while that second page is left, a start is ignored.
    */
   pageStarted(url) {
-    if (this.destroyed) return undefined;
+    if (this.destroyed || this.replacing) return undefined;
     const before = this.currentPage;
     const adopt = this.adoptNext;
     this.adoptNext = undefined;
     if (adopt !== undefined && adopt === before && !before.isLeft && url === before.url) return before;
     const isReload = before.isStarted && url !== undefined && url === before.url;
-    this.leave(before, isReload ? WebPageLeaveReason.reload : WebPageLeaveReason.navigation);
+    // A second block of a running leave starts a page: the page the first one started is left, and that leave starts none.
+    const inLeave = this.leaving > 0 && !before.isLeft;
+    if (inLeave) this.replacing = true;
+    try {
+      this.leave(before, isReload ? WebPageLeaveReason.reload : WebPageLeaveReason.navigation);
+    } finally {
+      if (inLeave) this.replacing = false;
+    }
     // A block of the leave may have destroyed the web view.
     if (this.destroyed) return undefined;
-    const page = this.newPage(before.index + 1, url, isReload);
+    // Or started a page: that one is left too, so that every started page gets its leave and its cleanups.
+    const nested = this.currentPage;
+    if (nested !== before) {
+      this.replacing = true;
+      try {
+        this.leave(nested, WebPageLeaveReason.navigation);
+      } finally {
+        this.replacing = false;
+      }
+      if (this.destroyed) return undefined;
+    }
+    const page = this.newPage(nested.index + 1, url, isReload);
     page.isStarted = true;
     this.currentPage = page;
     this.fire(page, LifecycleEvent.webPageDidStart);
@@ -256,6 +286,7 @@ class WebPageController {
   pageFinished() {
     const page = this.currentPage;
     this.adoptNext = undefined;
+    if (page.isFailed) page.failureOver = true;
     if (this.destroyed || !page.isStarted || page.isFinished || page.isFailed) return false;
     page.isFinished = true;
     this.fire(page, LifecycleEvent.webPageDidFinish);
@@ -265,15 +296,19 @@ class WebPageController {
   /**
    * A load failed. Only a failure of the main document (`isMainFrame`, true by default) fails the page: `webPageDidFail` fires
    * once, with `WebPage.error`. A failure reported while no load is open (before the first start, or after the current page
-   * finished) belongs to a load whose start was not reported: a new page is started for it first, then that page fails. False
-   * for a sub-resource, for a page that already failed and after `destroy`.
+   * finished, or after it failed, for another address) belongs to a load whose start was not reported: a new page is started for it first, then that page fails. False
+   * for a sub-resource, for a second report of
+   * the same failure (the same address, or none) before that load finished, and after `destroy`.
    */
   pageFailed(url, errorCode, description, isMainFrame) {
     this.adoptNext = undefined;
     const main = isMainFrame === undefined ? true : isMainFrame;
-    if (this.destroyed || !main || this.currentPage.isFailed) return false;
+    const shown = this.currentPage;
+    // A second report of the same failure. A failure for another address is a load whose start was not reported.
+    const repeated = shown.isFailed && !shown.failureOver && (url === undefined || url === shown.url || url === shown.error.url);
+    if (this.destroyed || !main || repeated) return false;
     let inferred = false;
-    if (!this.currentPage.isStarted || this.currentPage.isFinished) {
+    if (!shown.isStarted || shown.isFinished || shown.isFailed) {
       if (this.pageStarted(url) === undefined) return false;
       inferred = true;
     }

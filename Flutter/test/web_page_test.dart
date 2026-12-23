@@ -415,6 +415,188 @@ void main() {
     expect(log, ['leave navigation', 'document']);
   });
 
+  test('a page started by a leave block gets its own leave before the page that was asked for', () {
+    watchHost();
+    pages.pageStarted('https://a.example/');
+    var nested = 0;
+    pages.registry.addLifecycleCallback<Host>(LifecycleEvent.webPageDidLeave, (o, id, info) {
+      if (info.timing != LifecycleTiming.afterSuper || nested++ > 0) return;
+      pages.pageStarted('https://login.example/')!.document.addCleanup(() => log.add('login document'));
+    });
+    final page = pages.pageStarted('https://b.example/')!;
+    expect(log, ['webPageDidStart 1', 'webPageDidLeave 1', 'webPageDidStart 2', 'webPageDidLeave 2', 'login document', 'webPageDidStart 3']);
+    expect(pages.currentPage, same(page));
+    expect(page.index, 3);
+  });
+
+  test('a leave block that starts a page on every leave does not loop', () {
+    watchHost();
+    pages.pageStarted('https://a.example/');
+    var calls = 0;
+    pages.registry.addLifecycleCallback<Host>(LifecycleEvent.webPageDidLeave, (o, id, info) {
+      // The bound of 10 only keeps a wrong fix from hanging the test.
+      if (info.timing != LifecycleTiming.afterSuper || ++calls > 10) return;
+      pages.pageStarted('https://login.example/');
+    });
+    final page = pages.pageStarted('https://b.example/')!;
+    expect(calls, 2);
+    expect(log, ['webPageDidStart 1', 'webPageDidLeave 1', 'webPageDidStart 2', 'webPageDidLeave 2', 'webPageDidStart 3']);
+    expect(pages.currentPage, same(page));
+  });
+
+  test('a leave block that always starts a page: no index twice, every page left once, every cleanup once', () {
+    final started = <int>[], left = <int>[], cleaned = <int>[];
+    // The bound only keeps a wrong implementation from hanging the test.
+    var calls = 0;
+    void again() {
+      if (++calls < 100) pages.pageStarted('https://login.example/');
+    }
+
+    pages.registry.addLifecycleCallback<Host>(LifecycleEvent.webPageDidStart, (o, id, info) {
+      if (info.timing != LifecycleTiming.afterSuper) return;
+      final page = info.webPage as WebPage;
+      started.add(page.index);
+      page.document.addCleanup(() {
+        cleaned.add(page.index);
+      });
+    });
+    pages.registry.addLifecycleCallback<Host>(LifecycleEvent.webPageDidLeave, (o, id, info) {
+      if (info.timing != LifecycleTiming.afterSuper) return;
+      left.add((info.webPage as WebPage).index);
+      again();
+    });
+    for (final url in ['a', 'b', 'b', 'c']) {
+      pages.pageStarted('https://$url.example/');
+    }
+    pages.destroy();
+    expect(calls, lessThan(100));
+    expect(started.toSet().length, started.length, reason: 'indexes $started');
+    expect(left..sort(), [...started]..sort());
+    expect(cleaned..sort(), [...started]..sort());
+  });
+
+  test('a cleanup that always starts a page: no index twice, every page left once, every cleanup once', () {
+    final started = <int>[], left = <int>[], cleaned = <int>[];
+    // The bound only keeps a wrong implementation from hanging the test.
+    var calls = 0;
+    void again() {
+      if (++calls < 100) pages.pageStarted('https://login.example/');
+    }
+
+    pages.registry.addLifecycleCallback<Host>(LifecycleEvent.webPageDidStart, (o, id, info) {
+      if (info.timing != LifecycleTiming.afterSuper) return;
+      final page = info.webPage as WebPage;
+      started.add(page.index);
+      page.document.addCleanup(() {
+        cleaned.add(page.index);
+        again();
+      });
+    });
+    pages.registry.addLifecycleCallback<Host>(LifecycleEvent.webPageDidLeave, (o, id, info) {
+      if (info.timing != LifecycleTiming.afterSuper) return;
+      left.add((info.webPage as WebPage).index);
+    });
+    for (final url in ['a', 'b', 'b', 'c']) {
+      pages.pageStarted('https://$url.example/');
+    }
+    pages.destroy();
+    expect(calls, lessThan(100));
+    expect(started.toSet().length, started.length, reason: 'indexes $started');
+    expect(left..sort(), [...started]..sort());
+    expect(cleaned..sort(), [...started]..sort());
+  });
+
+  void onLeave(void Function(LifecycleInfo info) body) {
+    pages.registry.addLifecycleCallback<Host>(LifecycleEvent.webPageDidLeave, (o, id, info) {
+      if (info.timing == LifecycleTiming.afterSuper) body(info);
+    });
+  }
+
+  test('two leave blocks that each start a page do not recurse', () {
+    watchHost();
+    pages.pageStarted('https://a.example/');
+    var calls = 0;
+    void start() {
+      if (++calls < 50) pages.pageStarted('https://login.example/');
+    }
+
+    onLeave((_) => start());
+    onLeave((_) => start());
+    final page = pages.pageStarted('https://b.example/')!;
+    expect(calls, lessThan(50));
+    expect(log, ['webPageDidStart 1', 'webPageDidLeave 1', 'webPageDidStart 2', 'webPageDidLeave 2', 'webPageDidStart 3', 'webPageDidLeave 3', 'webPageDidStart 4']);
+    expect(pages.currentPage, same(page));
+  });
+
+  test('the page a leave block started is left for a navigation', () {
+    pages.pageStarted('https://a.example/');
+    final reasons = <WebPageLeaveReason?>[];
+    var nested = 0;
+    onLeave((info) {
+      reasons.add((info.webPage as WebPage).leaveReason);
+      if (nested++ == 0) pages.pageStarted('https://b.example/');
+    });
+    pages.pageStarted('https://b.example/');
+    expect(reasons, [WebPageLeaveReason.navigation, WebPageLeaveReason.navigation]);
+  });
+
+  test('a leave block that throws keeps the cleanups and does not block later pages', () {
+    final cleaned = <int>[];
+    pages.pageStarted('https://a.example/')!.document.addCleanup(() => cleaned.add(1));
+    var calls = 0;
+    onLeave((_) {
+      if (++calls == 1) {
+        pages.pageStarted('https://login.example/')!.document.addCleanup(() => cleaned.add(2));
+      } else if (calls == 2) {
+        throw StateError('boom');
+      }
+    });
+    expect(() => pages.pageStarted('https://b.example/'), throwsStateError);
+    expect(cleaned, [1, 2]);
+    expect(pages.pageStarted('https://c.example/'), isNotNull);
+  });
+
+  test('destroy inside the second leave ends it', () {
+    final cleaned = <int>[];
+    pages.pageStarted('https://a.example/');
+    var calls = 0;
+    onLeave((_) {
+      if (++calls == 1) {
+        pages.pageStarted('https://login.example/')!.document.addCleanup(() => cleaned.add(2));
+      } else {
+        pages.destroy();
+      }
+    });
+    expect(pages.pageStarted('https://b.example/'), isNull);
+    expect(calls, 2);
+    expect(cleaned, [2]);
+  });
+
+  test('a failure for either address of a failed page is the same failure', () {
+    pages.pageStarted('http://a.example/');
+    expect(pages.pageFailed(url: 'https://a.example/', errorCode: -1), isTrue);
+    expect(pages.pageFailed(url: 'http://a.example/', errorCode: -1), isFalse);
+    expect(pages.pageFailed(url: 'https://a.example/', errorCode: -1), isFalse);
+    expect(pages.currentPage.index, 1);
+  });
+
+  test('a host torn down before destroy() still hears the last webPageDidLeave', () {
+    watchHost();
+    pages.pageStarted('https://a.example/');
+    pages.registry.runDealloc();
+    pages.destroy();
+    expect(log, ['webPageDidStart 1', 'webPageDidLeave 1']);
+  });
+
+  test('a failure after the failed page finished is a new page', () {
+    watchHost();
+    pages.pageStarted('https://a.example/');
+    expect(pages.pageFailed(url: 'https://a.example/', errorCode: -1), isTrue);
+    expect(pages.pageFinished(), isFalse);
+    expect(pages.pageFailed(url: 'https://a.example/', errorCode: -1), isTrue);
+    expect(log, ['webPageDidStart 1', 'webPageDidFail 1', 'webPageDidLeave 1', 'webPageDidStart 2', 'webPageDidFail 2']);
+  });
+
   test('without a host the controller is the owner and two controllers stay apart', () {
     final a = WebPageController();
     final b = WebPageController();
@@ -433,4 +615,92 @@ void main() {
     expect(names[names.length - 6], 'didTouchOutside');
     expect(WebPageController.events.map((e) => e.name).toList(), names.sublist(names.length - 5));
   });
+
+  test('after a failed page, a failure for another address with no start is a page of its own', () {
+    final pages = WebPageController();
+    pages.pageStarted('https://a.example/');
+    expect(pages.pageFailed(url: 'https://a.example/', errorCode: -2), isTrue);
+    expect(pages.pageFailed(url: 'https://a.example/', errorCode: -2), isFalse);
+    expect(pages.pageFailed(errorCode: -2), isFalse);
+    expect(pages.pageFailed(url: 'https://b.example/', errorCode: -11), isTrue);
+    expect(pages.currentPage.index, 2);
+    expect(pages.currentPage.url, 'https://b.example/');
+    expect(pages.pageStarted('https://b.example/'), same(pages.currentPage));
+    expect(pages.currentPage.index, 2);
+  });
+
+  // Recorded with webview_flutter 4.14.1 (2026-12-23), a self-signed page: onSslAuthError, then onPageFinished; no
+  // onPageStarted and no onWebResourceError. The app forwards the SSL callback to pageFailed with the address it loads.
+  test('an SSL error forwarded by the app fails the page and the finish after it is ignored', () {
+    final pages = WebPageController();
+    pages.pageStarted('https://a.example/');
+    pages.pageFinished();
+    expect(pages.pageFailed(url: 'https://bad.example/', description: 'SSL'), isTrue);
+    expect(pages.pageFinished('https://bad.example/'), isFalse);
+    expect(pages.currentPage.index, 2);
+    expect(pages.currentPage.isFailed, isTrue);
+    expect(pages.currentPage.isFinished, isFalse);
+  });
+  test('a torn-down target of a page\'s own forward hears nothing', () {
+    pages.pageStarted('https://a.example/');
+    final owner = Object();
+    final other = LifecycleRegistry.of(owner);
+    for (final e in WebPageController.events) {
+      other.addLifecycleCallback<Object>(e, (o, id, i) => log.add(e.name));
+    }
+    pages.currentPage.registry.forwardLifecycleEvents(other);
+    other.runDealloc();
+    pages.pageFinished();
+    pages.pageStarted('https://b.example/');
+    expect(log, isEmpty);
+  });
+
+  void onPageLeave(void Function(int? index) body) {
+    pages.registry.addLifecycleCallback<Host>(LifecycleEvent.webPageDidLeave, (o, id, info) {
+      if (info.timing == LifecycleTiming.afterSuper) body(_index(info));
+    });
+  }
+
+  test('a throw from a leave within a leave does not block the next start', () {
+    pages.pageStarted('https://a.example/');
+    onPageLeave((index) {
+      if (index == 1) pages.pageStarted('https://login.example/');
+    });
+    onPageLeave((index) {
+      if (index == 1) pages.pageStarted('https://other.example/');
+      if (index == 2) throw StateError('boom');
+    });
+    expect(() => pages.pageStarted('https://b.example/'), throwsStateError);
+    expect(pages.pageStarted('https://c.example/')?.url, 'https://c.example/');
+  });
+
+  test('a throw from the leave of a page a leave block started does not block the next start', () {
+    pages.pageStarted('https://a.example/');
+    onPageLeave((index) {
+      if (index == 1) pages.pageStarted('https://login.example/');
+      if (index == 2) throw StateError('boom');
+    });
+    expect(() => pages.pageStarted('https://b.example/'), throwsStateError);
+    expect(pages.pageStarted('https://c.example/')?.url, 'https://c.example/');
+  });
+
+  test('after a cleanup threw, a page a later leave block starts is not dropped', () {
+    pages.pageStarted('https://a.example/')!.document.addCleanup(() => throw StateError('boom'));
+    expect(() => pages.pageStarted('https://b.example/'), throwsStateError);
+    pages.pageStarted('https://c.example/');
+    onPageLeave((index) {
+      if (index == 2) pages.pageStarted('https://login.example/');
+    });
+    expect(pages.pageStarted('https://d.example/')?.index, 4);
+  });
+
+  test('limit: the finish of another navigation finishes the loading page', () {
+    watchHost();
+    final page = pages.pageStarted('https://p.example/')!;
+    expect(pages.pageFinished('https://x.example/'), isTrue);
+    expect(pages.pageFinished('https://p.example/'), isFalse);
+    expect(log, ['webPageDidStart 1', 'webPageDidFinish 1']);
+    expect(page.url, 'https://p.example/');
+  });
+
 }

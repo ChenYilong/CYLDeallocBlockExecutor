@@ -109,7 +109,7 @@ test('without WeakRef the registry, forwards and containers still work', () => {
     assert.equal(box.target, owner);
     r.runDealloc();
     assert.equal(box.target, undefined);
-    assert.equal((box as unknown as { ref: unknown }).ref, undefined, 'the box lets go of a torn-down object');
+    assert.equal((box as unknown as { ref: { deref(): unknown } }).ref.deref(), undefined, 'the box lets go of a torn-down object');
     r.markMounted();
     assert.equal(box.target, owner, 'and has it again after a remount');
   } finally {

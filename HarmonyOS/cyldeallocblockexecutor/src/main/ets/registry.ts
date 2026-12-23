@@ -68,7 +68,7 @@ export class LifecycleRegistry {
   private nextIdentifier = 1;
   private readonly manual = new Set<string>();
   private readonly performDepth = new Map<LifecycleEvent, number>();
-  private forwards: { target: WeakRef<LifecycleRegistry>; events: Set<LifecycleEvent> | undefined }[] = [];
+  private forwards: { target: WeakRef<LifecycleRegistry>; events: Set<LifecycleEvent> | undefined; toHost: boolean }[] = [];
 
   private readonly weakObjects = new Map<string, WeakObjectContainer<object>>();
   private tornDown = false;
@@ -216,14 +216,32 @@ export class LifecycleRegistry {
   /**
    * Forwards the events fired on this owner to `target`'s registry (all events, or the given set), as an object that is
    * not a view gets the events of the view that shows it. The target is held weakly; forwarding to the same target again
-   * replaces the earlier forward. Posted custom events are forwarded too.
+   * replaces the earlier forward. Posted custom events are forwarded too. A target that was torn down hears nothing until
+   * it is mounted again (`markMounted`).
    */
   forwardLifecycleEvents(target: LifecycleRegistry, events?: readonly LifecycleEvent[]): void {
+    this.addForward(target, new WeakRef(target), events, false);
+  }
+
+  /**
+   * @internal The forward of a web page to its host (`WebPageController`). It also reaches a torn-down host: a host that is
+   * torn down before the web view is destroyed still hears the last `webPageDidLeave`.
+   */
+  forwardToHost(host: LifecycleRegistry, events: readonly LifecycleEvent[]): void {
+    this.addForward(host, new WeakRef(host), events, true);
+  }
+
+  private addForward(
+    target: LifecycleRegistry,
+    ref: WeakRef<LifecycleRegistry>,
+    events: readonly LifecycleEvent[] | undefined,
+    toHost: boolean,
+  ): void {
     this.forwards = this.forwards.filter((f) => {
       const t = f.target.deref();
       return t !== undefined && t !== target;
     });
-    this.forwards.push({ target: new WeakRef(target), events: events ? new Set(events) : undefined });
+    this.forwards.push({ target: ref, events: events ? new Set(events) : undefined, toHost });
   }
 
   private liveForwards(event: LifecycleEvent | undefined): LifecycleRegistry[] {
@@ -231,7 +249,8 @@ export class LifecycleRegistry {
     this.forwards = this.forwards.filter((f) => f.target.deref() !== undefined);
     for (const f of this.forwards) {
       const t = f.target.deref();
-      if (t !== undefined && (event === undefined || f.events === undefined || f.events.has(event))) live.push(t);
+      if (t === undefined || (t.isTornDown && !f.toHost)) continue;
+      if (event === undefined || f.events === undefined || f.events.has(event)) live.push(t);
     }
     return live;
   }

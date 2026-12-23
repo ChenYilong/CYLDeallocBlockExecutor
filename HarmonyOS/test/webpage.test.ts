@@ -399,6 +399,164 @@ test('destroy inside a leave block leaves the page only once', () => {
   assert.deepEqual(log, ['leave navigation', 'document']);
 });
 
+test('a page started by a leave block gets its own leave before the page that was asked for', () => {
+  watchHost();
+  pages.pageStarted('https://a.example/');
+  let nested = 0;
+  pages.registry.addLifecycleCallback(LifecycleEvent.webPageDidLeave, (_o, _i, info) => {
+    if (info.timing !== 'afterSuper' || nested++ > 0) return;
+    pages.pageStarted('https://login.example/')!.document.addCleanup(() => log.push('login document'));
+  });
+  const page = pages.pageStarted('https://b.example/')!;
+  assert.deepEqual(log, ['webPageDidStart 1', 'webPageDidLeave 1', 'webPageDidStart 2', 'webPageDidLeave 2', 'login document', 'webPageDidStart 3']);
+  assert.equal(pages.currentPage, page);
+  assert.equal(page.index, 3);
+});
+
+test('a leave block that starts a page on every leave does not loop', () => {
+  watchHost();
+  pages.pageStarted('https://a.example/');
+  let calls = 0;
+  pages.registry.addLifecycleCallback(LifecycleEvent.webPageDidLeave, (_o, _i, info) => {
+    // The bound of 10 only keeps a wrong fix from hanging the test.
+    if (info.timing !== 'afterSuper' || ++calls > 10) return;
+    pages.pageStarted('https://login.example/');
+  });
+  const page = pages.pageStarted('https://b.example/')!;
+  assert.equal(calls, 2);
+  assert.deepEqual(log, ['webPageDidStart 1', 'webPageDidLeave 1', 'webPageDidStart 2', 'webPageDidLeave 2', 'webPageDidStart 3']);
+  assert.equal(pages.currentPage, page);
+});
+
+test('a leave block that always starts a page: no index twice, every page left once, every cleanup once', () => {
+  const started: number[] = [];
+  const left: number[] = [];
+  const cleaned: number[] = [];
+  // The bound only keeps a wrong implementation from hanging the test.
+  let calls = 0;
+  const again = () => { if (++calls < 100) pages.pageStarted('https://login.example/'); };
+  pages.registry.addLifecycleCallback(LifecycleEvent.webPageDidStart, (_o, _i, info) => {
+    if (info.timing !== 'afterSuper') return;
+    const page = (info.webPage as WebPage);
+    started.push(page.index);
+    page.document.addCleanup(() => {
+      cleaned.push(page.index);
+    });
+  });
+  pages.registry.addLifecycleCallback(LifecycleEvent.webPageDidLeave, (_o, _i, info) => {
+    if (info.timing !== 'afterSuper') return;
+    left.push((info.webPage as WebPage).index);
+    again();
+  });
+  for (const url of ['a', 'b', 'b', 'c']) pages.pageStarted(`https://${url}.example/`);
+  pages.destroy();
+  assert.ok(calls < 100);
+  assert.equal(new Set(started).size, started.length, `indexes ${started}`);
+  assert.deepEqual([...left].sort((x, y) => x - y), [...started].sort((x, y) => x - y));
+  assert.deepEqual([...cleaned].sort((x, y) => x - y), [...started].sort((x, y) => x - y));
+});
+
+test('a cleanup that always starts a page: no index twice, every page left once, every cleanup once', () => {
+  const started: number[] = [];
+  const left: number[] = [];
+  const cleaned: number[] = [];
+  // The bound only keeps a wrong implementation from hanging the test.
+  let calls = 0;
+  const again = () => { if (++calls < 100) pages.pageStarted('https://login.example/'); };
+  pages.registry.addLifecycleCallback(LifecycleEvent.webPageDidStart, (_o, _i, info) => {
+    if (info.timing !== 'afterSuper') return;
+    const page = (info.webPage as WebPage);
+    started.push(page.index);
+    page.document.addCleanup(() => {
+      cleaned.push(page.index);
+      again();
+    });
+  });
+  pages.registry.addLifecycleCallback(LifecycleEvent.webPageDidLeave, (_o, _i, info) => {
+    if (info.timing === 'afterSuper') left.push((info.webPage as WebPage).index);
+  });
+  for (const url of ['a', 'b', 'b', 'c']) pages.pageStarted(`https://${url}.example/`);
+  pages.destroy();
+  assert.ok(calls < 100);
+  assert.equal(new Set(started).size, started.length, `indexes ${started}`);
+  assert.deepEqual([...left].sort((x, y) => x - y), [...started].sort((x, y) => x - y));
+  assert.deepEqual([...cleaned].sort((x, y) => x - y), [...started].sort((x, y) => x - y));
+});
+
+const onLeave = (body: (info: { webPage?: unknown }) => void) =>
+  pages.registry.addLifecycleCallback(LifecycleEvent.webPageDidLeave, (_o, _i, info) => {
+    if (info.timing === 'afterSuper') body(info);
+  });
+
+test('two leave blocks that each start a page do not recurse', () => {
+  watchHost();
+  pages.pageStarted('https://a.example/');
+  let calls = 0;
+  const start = () => { if (++calls < 50) pages.pageStarted('https://login.example/'); };
+  onLeave(start);
+  pages.registry.addLifecycleCallback(LifecycleEvent.webPageDidLeave, (_o, _i, info) => { if (info.timing === 'afterSuper') start(); });
+  const page = pages.pageStarted('https://b.example/')!;
+  assert.ok(calls < 50);
+  assert.deepEqual(log, ['webPageDidStart 1', 'webPageDidLeave 1', 'webPageDidStart 2', 'webPageDidLeave 2', 'webPageDidStart 3', 'webPageDidLeave 3', 'webPageDidStart 4']);
+  assert.equal(pages.currentPage, page);
+});
+
+test('the page a leave block started is left for a navigation', () => {
+  pages.pageStarted('https://a.example/');
+  const reasons: Array<string | undefined> = [];
+  let nested = 0;
+  onLeave((info) => {
+    reasons.push((info.webPage as WebPage).leaveReason);
+    if (nested++ === 0) pages.pageStarted('https://b.example/');
+  });
+  pages.pageStarted('https://b.example/');
+  assert.deepEqual(reasons, ['navigation', 'navigation']);
+});
+
+test('a leave block that throws keeps the cleanups and does not block later pages', () => {
+  const cleaned: number[] = [];
+  const first = pages.pageStarted('https://a.example/')!;
+  first.document.addCleanup(() => cleaned.push(1));
+  let calls = 0;
+  onLeave(() => {
+    if (++calls === 1) pages.pageStarted('https://login.example/')!.document.addCleanup(() => cleaned.push(2));
+    else if (calls === 2) throw new Error('boom');
+  });
+  assert.throws(() => pages.pageStarted('https://b.example/'), /boom/);
+  assert.deepEqual(cleaned, [1, 2]);
+  assert.ok(pages.pageStarted('https://c.example/'));
+});
+
+test('destroy inside the second leave ends it', () => {
+  const cleaned: number[] = [];
+  pages.pageStarted('https://a.example/');
+  let calls = 0;
+  onLeave(() => {
+    if (++calls === 1) pages.pageStarted('https://login.example/')!.document.addCleanup(() => cleaned.push(2));
+    else pages.destroy();
+  });
+  assert.equal(pages.pageStarted('https://b.example/'), undefined);
+  assert.equal(calls, 2);
+  assert.deepEqual(cleaned, [2]);
+});
+
+test('a failure for either address of a failed page is the same failure', () => {
+  pages.pageStarted('http://a.example/');
+  assert.equal(pages.pageFailed('https://a.example/', -1, 'x'), true);
+  assert.equal(pages.pageFailed('http://a.example/', -1, 'x'), false);
+  assert.equal(pages.pageFailed('https://a.example/', -1, 'x'), false);
+  assert.equal(pages.currentPage.index, 1);
+});
+
+test('a failure after the failed page finished is a new page', () => {
+  watchHost();
+  pages.pageStarted('https://a.example/');
+  assert.equal(pages.pageFailed('https://a.example/', -1, 'x'), true);
+  assert.equal(pages.pageFinished(), false);
+  assert.equal(pages.pageFailed('https://a.example/', -1, 'x'), true);
+  assert.deepEqual(log, ['webPageDidStart 1', 'webPageDidFail 1', 'webPageDidLeave 1', 'webPageDidStart 2', 'webPageDidFail 2']);
+});
+
 test('without a host the controller is the owner and two controllers stay apart', () => {
   const a = new WebPageController();
   const b = new WebPageController();
@@ -414,4 +572,58 @@ test('the web page events are the last five names of LifecycleEvent', () => {
   const names = Object.keys(LifecycleEvent);
   assert.equal(names[names.length - 6], 'didTouchOutside');
   assert.deepEqual([...webPageEvents], names.slice(-5));
+});
+
+test('after a failed page, a failure for another address with no start is a page of its own', () => {
+  const pages = new WebPageController();
+  pages.pageStarted('https://a.example/');
+  assert.equal(pages.pageFailed('https://a.example/', -2), true);
+  assert.equal(pages.pageFailed('https://a.example/', -2), false);
+  assert.equal(pages.pageFailed(undefined, -2), false);
+  assert.equal(pages.pageFailed('https://b.example/', -3), true);
+  assert.equal(pages.currentPage.index, 2);
+  assert.equal(pages.currentPage.url, 'https://b.example/');
+  assert.equal(pages.pageStarted('https://b.example/'), pages.currentPage);
+  assert.equal(pages.currentPage.index, 2);
+});
+
+test('a torn-down target of a page\'s own forward hears nothing', () => {
+  pages.pageStarted('https://a.example/');
+  const owner = {};
+  const other = LifecycleRegistry.of(owner);
+  for (const e of webPageEvents) other.addLifecycleCallback(e, () => { log.push(e); });
+  pages.currentPage.registry.forwardLifecycleEvents(other);
+  other.runDealloc();
+  pages.pageFinished();
+  pages.pageStarted('https://b.example/');
+  assert.deepEqual(log, []);
+});
+
+test('a throw from a leave within a leave does not block the next start', () => {
+  pages.pageStarted('https://a.example/');
+  onLeave((info) => { if ((info.webPage as WebPage).index === 1) pages.pageStarted('https://login.example/'); });
+  onLeave((info) => {
+    if ((info.webPage as WebPage).index === 1) pages.pageStarted('https://other.example/');
+    if ((info.webPage as WebPage).index === 2) throw new Error('boom');
+  });
+  assert.throws(() => pages.pageStarted('https://b.example/'), /boom/);
+  assert.equal(pages.pageStarted('https://c.example/')!.url, 'https://c.example/');
+});
+
+test('a throw from the leave of a page a leave block started does not block the next start', () => {
+  pages.pageStarted('https://a.example/');
+  onLeave((info) => {
+    if ((info.webPage as WebPage).index === 1) pages.pageStarted('https://login.example/');
+    if ((info.webPage as WebPage).index === 2) throw new Error('boom');
+  });
+  assert.throws(() => pages.pageStarted('https://b.example/'), /boom/);
+  assert.equal(pages.pageStarted('https://c.example/')!.url, 'https://c.example/');
+});
+
+test('after a cleanup threw, a page a later leave block starts is not dropped', () => {
+  pages.pageStarted('https://a.example/')!.document.addCleanup(() => { throw new Error('boom'); });
+  assert.throws(() => pages.pageStarted('https://b.example/'), /boom/);
+  pages.pageStarted('https://c.example/');
+  onLeave((info) => { if ((info.webPage as WebPage).index === 2) pages.pageStarted('https://login.example/'); });
+  assert.equal(pages.pageStarted('https://d.example/')!.index, 4);
 });
