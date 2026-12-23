@@ -7,7 +7,8 @@
 import type { WebPageController } from './webpage.ts';
 
 export interface WebViewLoadEvent {
-  nativeEvent: { url: string; loading?: boolean };
+  /** `navigationType` comes on iOS only. */
+  nativeEvent: { url: string; loading?: boolean; navigationType?: string };
 }
 export interface WebViewErrorEvent {
   nativeEvent: { url: string; code?: number; description?: string };
@@ -55,11 +56,14 @@ export function webViewCallbacks(controller: () => WebPageController | null | un
     body(pages, state);
   };
   return {
-    onLoadStart: ({ nativeEvent: { url, loading } }) => run((pages, state) => {
+    onLoadStart: ({ nativeEvent: { url, loading, navigationType } }) => run((pages, state) => {
       const page = pages.currentPage;
       if (!android) {
-        // A fragment change keeps the document.
-        if (page.isStarted && !page.isFailed && isFragmentChange(page.url, url)) pages.historyUpdated(url);
+        // A fragment change keeps the document, as a second tap on the same #link does. A form or a reload loads it anew.
+        const newDocument = navigationType === 'formsubmit' || navigationType === 'formresubmit' || navigationType === 'reload';
+        const tappedAgain = navigationType === 'click' && url === page.url && url.includes('#');
+        const sameDocument = !newDocument && (tappedAgain || isFragmentChange(page.url, url));
+        if (page.isStarted && !page.isFailed && sameDocument) pages.historyUpdated(url);
         else pages.pageStarted(url);
         return;
       }

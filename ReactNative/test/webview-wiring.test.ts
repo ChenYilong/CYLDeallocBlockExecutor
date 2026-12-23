@@ -350,6 +350,103 @@ test('ios: start and finish follow the callbacks, pushState only updates the add
   assert.equal(pages.currentPage.url, '/pushed');
 });
 
+const iosNav = (url: string, navigationType: string, loading = false) => on('ios').onLoadStart({ nativeEvent: { url, loading, navigationType } });
+// A finished page at `url`, with the log cleared.
+const iosAt = (url: string) => { iosStart(url); iosEnd(url); clear(); };
+
+for (const type of ['formsubmit', 'formresubmit', 'reload']) {
+  // The helper's rule only: for a real reload the library may send no start (the limit pinned below).
+  test(`ios: a start of type ${type} is never taken for a fragment change`, () => {
+    iosAt('/a');
+    iosNav('/a#', type);
+    iosEnd('/a#');
+    assert.deepEqual(log, [...replaced('/a', '/a#'), 'Finish /a#']);
+  });
+}
+
+test('ios: a second tap on the same fragment link keeps the page', () => {
+  for (const url of ['/a#x', '/a#']) {
+    iosAt('/a');
+    iosNav(url, 'click');
+    iosEnd(url);
+    clear();
+    iosNav(url, 'click');
+    iosEnd(url);
+    assert.deepEqual(log, [], url);
+  }
+});
+
+test('ios: a tap on a link to the same address without a fragment is a reload', () => {
+  iosAt('/a');
+  iosNav('/a', 'click', true);
+  assert.deepEqual(log, replaced('/a', '/a', 'reload'));
+});
+
+// Known limits, pinned.
+test('limit: ios: location.href set to the same fragment address again counts as a reload', () => {
+  iosAt('/a#x');
+  iosNav('/a#x', 'other');
+  iosEnd('/a#x');
+  assert.deepEqual(log, [...replaced('/a#x', '/a#x', 'reload'), 'Finish /a#x']);
+});
+
+test('limit: ios: a reload of a page whose fragment was added later gives no start and is not seen', () => {
+  iosAt('/a');
+  iosNav('/a#z', 'click');
+  iosEnd('/a#z');
+  clear();
+  iosEnd('/a#z');
+  assert.deepEqual(log, []);
+});
+
+test('limit: ios: going back to a page with an added fragment from another page is not seen', () => {
+  iosAt('/b');
+  iosNav('/b#x', 'click');
+  iosEnd('/b#x');
+  iosAt('/post');
+  iosEnd('/b#x');
+  assert.deepEqual(log, []);
+});
+
+test('limit: a real load of the page address with another fragment is not reported', () => {
+  load('/post');
+  clear();
+  load('/post#c5');
+  load('/post#c6', true);
+  assert.deepEqual(log, []);
+});
+
+test('limit: after a cancelled load, a pushState to that address counts as a load', () => {
+  loaded();
+  end('/d');
+  push('/d');
+  assert.deepEqual(log, [...replaced('/a', '/d'), 'Finish /d']);
+});
+
+test('limit: after a cancelled load, a fast load of that address is finished at its start', () => {
+  loaded();
+  end('/d');
+  start('/d');
+  assert.deepEqual(log, [...replaced('/a', '/d'), 'Finish /d']);
+  nav('/d');
+  end('/d');
+  assert.equal(log.length, 3);
+});
+
+test('limit: an empty error response for the address already shown, loading false, gives no event', () => {
+  loaded();
+  end('/a');
+  start('/a');
+  assert.deepEqual(log, []);
+});
+
+test('a replaceState with its own address after a fast first load is no load', () => {
+  start('/a');
+  end('/a');
+  push('/a');
+  assert.deepEqual(log, ['Start /a', 'Finish /a']);
+});
+
 test('events without a controller or after destroy are ignored', () => {
   webViewCallbacks(() => null, 'android').onLoadEnd({ nativeEvent: { url: '/a' } });
   pages.destroy();
