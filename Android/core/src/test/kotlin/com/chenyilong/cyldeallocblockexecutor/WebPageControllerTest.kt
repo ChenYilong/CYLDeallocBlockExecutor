@@ -424,6 +424,91 @@ class WebPageControllerTest {
         assertEquals(listOf("leave navigation", "document"), log)
     }
 
+    @Test fun aPageStartedByALeaveBlockGetsItsOwnLeaveBeforeThePageThatWasAskedFor() {
+        watchHost()
+        pages.pageStarted("https://a.example/")
+        var nested = 0
+        pages.registry.addLifecycleCallback<Any>(LifecycleEvent.webPageDidLeave) { _, _, info ->
+            if (info.timing == LifecycleTiming.afterSuper && nested++ == 0) {
+                pages.pageStarted("https://login.example/")!!.document.addCleanup { log.add("login document") }
+            }
+        }
+        val page = pages.pageStarted("https://b.example/")!!
+        assertEquals(listOf("webPageDidStart 1", "webPageDidLeave 1", "webPageDidStart 2", "webPageDidLeave 2", "login document", "webPageDidStart 3"), log)
+        assertSame(page, pages.currentPage)
+        assertEquals(3, page.index)
+    }
+
+    @Test fun aLeaveBlockThatStartsAPageOnEveryLeaveDoesNotLoop() {
+        watchHost()
+        pages.pageStarted("https://a.example/")
+        var calls = 0
+        pages.registry.addLifecycleCallback<Any>(LifecycleEvent.webPageDidLeave) { _, _, info ->
+            // The bound of 10 only keeps a wrong fix from hanging the test.
+            if (info.timing == LifecycleTiming.afterSuper && ++calls <= 10) pages.pageStarted("https://login.example/")
+        }
+        val page = pages.pageStarted("https://b.example/")!!
+        assertEquals(2, calls)
+        assertEquals(listOf("webPageDidStart 1", "webPageDidLeave 1", "webPageDidStart 2", "webPageDidLeave 2", "webPageDidStart 3"), log)
+        assertSame(page, pages.currentPage)
+    }
+
+    @Test fun aLeaveBlockThatAlwaysStartsAPageUsesNoIndexTwiceAndLeavesAndCleansEveryPageOnce() {
+        val started = mutableListOf<Int>()
+        val left = mutableListOf<Int>()
+        val cleaned = mutableListOf<Int>()
+        // The bound only keeps a wrong implementation from hanging the test.
+        var calls = 0
+        fun again() { if (++calls < 100) pages.pageStarted("https://login.example/") }
+        pages.registry.addLifecycleCallback<Any>(LifecycleEvent.webPageDidStart) { _, _, info ->
+            if (info.timing != LifecycleTiming.afterSuper) return@addLifecycleCallback
+            val page = info.webPage!!
+            started.add(page.index)
+            page.document.addCleanup {
+                cleaned.add(page.index)
+            }
+        }
+        pages.registry.addLifecycleCallback<Any>(LifecycleEvent.webPageDidLeave) { _, _, info ->
+            if (info.timing != LifecycleTiming.afterSuper) return@addLifecycleCallback
+            left.add(info.webPage!!.index)
+            again()
+        }
+        for (url in listOf("a", "b", "b", "c")) pages.pageStarted("https://$url.example/")
+        pages.destroy()
+        assertTrue(calls < 100)
+        assertEquals(started.size, started.toSet().size, "indexes $started")
+        assertEquals(started.sorted(), left.sorted())
+        assertEquals(started.sorted(), cleaned.sorted())
+    }
+
+    @Test fun aCleanupThatAlwaysStartsAPageUsesNoIndexTwiceAndLeavesAndCleansEveryPageOnce() {
+        val started = mutableListOf<Int>()
+        val left = mutableListOf<Int>()
+        val cleaned = mutableListOf<Int>()
+        // The bound only keeps a wrong implementation from hanging the test.
+        var calls = 0
+        fun again() { if (++calls < 100) pages.pageStarted("https://login.example/") }
+        pages.registry.addLifecycleCallback<Any>(LifecycleEvent.webPageDidStart) { _, _, info ->
+            if (info.timing != LifecycleTiming.afterSuper) return@addLifecycleCallback
+            val page = info.webPage!!
+            started.add(page.index)
+            page.document.addCleanup {
+                cleaned.add(page.index)
+                again()
+            }
+        }
+        pages.registry.addLifecycleCallback<Any>(LifecycleEvent.webPageDidLeave) { _, _, info ->
+            if (info.timing != LifecycleTiming.afterSuper) return@addLifecycleCallback
+            left.add(info.webPage!!.index)
+        }
+        for (url in listOf("a", "b", "b", "c")) pages.pageStarted("https://$url.example/")
+        pages.destroy()
+        assertTrue(calls < 100)
+        assertEquals(started.size, started.toSet().size, "indexes $started")
+        assertEquals(started.sorted(), left.sorted())
+        assertEquals(started.sorted(), cleaned.sorted())
+    }
+
     @Test fun withoutAHostTheControllerIsTheOwnerAndTwoControllersStayApart() {
         val a = WebPageController()
         val b = WebPageController()

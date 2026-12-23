@@ -415,6 +415,97 @@ void main() {
     expect(log, ['leave navigation', 'document']);
   });
 
+  test('a page started by a leave block gets its own leave before the page that was asked for', () {
+    watchHost();
+    pages.pageStarted('https://a.example/');
+    var nested = 0;
+    pages.registry.addLifecycleCallback<Host>(LifecycleEvent.webPageDidLeave, (o, id, info) {
+      if (info.timing != LifecycleTiming.afterSuper || nested++ > 0) return;
+      pages.pageStarted('https://login.example/')!.document.addCleanup(() => log.add('login document'));
+    });
+    final page = pages.pageStarted('https://b.example/')!;
+    expect(log, ['webPageDidStart 1', 'webPageDidLeave 1', 'webPageDidStart 2', 'webPageDidLeave 2', 'login document', 'webPageDidStart 3']);
+    expect(pages.currentPage, same(page));
+    expect(page.index, 3);
+  });
+
+  test('a leave block that starts a page on every leave does not loop', () {
+    watchHost();
+    pages.pageStarted('https://a.example/');
+    var calls = 0;
+    pages.registry.addLifecycleCallback<Host>(LifecycleEvent.webPageDidLeave, (o, id, info) {
+      // The bound of 10 only keeps a wrong fix from hanging the test.
+      if (info.timing != LifecycleTiming.afterSuper || ++calls > 10) return;
+      pages.pageStarted('https://login.example/');
+    });
+    final page = pages.pageStarted('https://b.example/')!;
+    expect(calls, 2);
+    expect(log, ['webPageDidStart 1', 'webPageDidLeave 1', 'webPageDidStart 2', 'webPageDidLeave 2', 'webPageDidStart 3']);
+    expect(pages.currentPage, same(page));
+  });
+
+  test('a leave block that always starts a page: no index twice, every page left once, every cleanup once', () {
+    final started = <int>[], left = <int>[], cleaned = <int>[];
+    // The bound only keeps a wrong implementation from hanging the test.
+    var calls = 0;
+    void again() {
+      if (++calls < 100) pages.pageStarted('https://login.example/');
+    }
+
+    pages.registry.addLifecycleCallback<Host>(LifecycleEvent.webPageDidStart, (o, id, info) {
+      if (info.timing != LifecycleTiming.afterSuper) return;
+      final page = info.webPage as WebPage;
+      started.add(page.index);
+      page.document.addCleanup(() {
+        cleaned.add(page.index);
+      });
+    });
+    pages.registry.addLifecycleCallback<Host>(LifecycleEvent.webPageDidLeave, (o, id, info) {
+      if (info.timing != LifecycleTiming.afterSuper) return;
+      left.add((info.webPage as WebPage).index);
+      again();
+    });
+    for (final url in ['a', 'b', 'b', 'c']) {
+      pages.pageStarted('https://$url.example/');
+    }
+    pages.destroy();
+    expect(calls, lessThan(100));
+    expect(started.toSet().length, started.length, reason: 'indexes $started');
+    expect(left..sort(), [...started]..sort());
+    expect(cleaned..sort(), [...started]..sort());
+  });
+
+  test('a cleanup that always starts a page: no index twice, every page left once, every cleanup once', () {
+    final started = <int>[], left = <int>[], cleaned = <int>[];
+    // The bound only keeps a wrong implementation from hanging the test.
+    var calls = 0;
+    void again() {
+      if (++calls < 100) pages.pageStarted('https://login.example/');
+    }
+
+    pages.registry.addLifecycleCallback<Host>(LifecycleEvent.webPageDidStart, (o, id, info) {
+      if (info.timing != LifecycleTiming.afterSuper) return;
+      final page = info.webPage as WebPage;
+      started.add(page.index);
+      page.document.addCleanup(() {
+        cleaned.add(page.index);
+        again();
+      });
+    });
+    pages.registry.addLifecycleCallback<Host>(LifecycleEvent.webPageDidLeave, (o, id, info) {
+      if (info.timing != LifecycleTiming.afterSuper) return;
+      left.add((info.webPage as WebPage).index);
+    });
+    for (final url in ['a', 'b', 'b', 'c']) {
+      pages.pageStarted('https://$url.example/');
+    }
+    pages.destroy();
+    expect(calls, lessThan(100));
+    expect(started.toSet().length, started.length, reason: 'indexes $started');
+    expect(left..sort(), [...started]..sort());
+    expect(cleaned..sort(), [...started]..sort());
+  });
+
   test('without a host the controller is the owner and two controllers stay apart', () {
     final a = WebPageController();
     final b = WebPageController();

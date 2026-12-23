@@ -205,6 +205,8 @@ export class WebPageController {
   currentPage: WebPage;
   /** The page that a failure reported without a start created: only the very next call, a start for the same address, may adopt it. */
   private adoptNext: WebPage | undefined;
+  /** True while a page that a leave block started is left: that leave cannot start another one. */
+  private replacing = false;
   private destroyed = false;
   private readonly host: object;
 
@@ -246,10 +248,10 @@ export class WebPageController {
    * the page before it showed, else `navigation`. Returns the new page, or undefined after `destroy`. Exception: when the call
    * right before this one was `pageFailed` for a failure that had no start (it started a page of its own) and `url` is that
    * page's address, the load is the same: that page is returned, no page is left or started and nothing fires. Any other call in
-   * between (the error page's commit or finish) ends that chance, and the start is a new load.
+   * between (the error page's commit or finish) ends that chance, and the start is a new load. A page that a block or cleanup of the leave starts is left too, before the page that was asked for is made; while that second page is left, a start is ignored.
    */
   pageStarted(url?: string): WebPage | undefined {
-    if (this.destroyed) return undefined;
+    if (this.destroyed || this.replacing) return undefined;
     const before = this.currentPage;
     // The start that comes right after a failure reported without a start, for the same address, is that same load: the page the
     // failure started is kept (no second page, no reload). Any other call in between ends the chance (see `adoptNext`).
@@ -260,7 +262,18 @@ export class WebPageController {
     this.leave(before, isReload ? WebPageLeaveReason.reload : WebPageLeaveReason.navigation);
     // A block of the leave may have destroyed the web view.
     if (this.destroyed) return undefined;
-    const page = this.newPage(before.index + 1, url, isReload);
+    // Or started a page: that one is left too, so that every started page gets its leave and its cleanups.
+    const nested = this.currentPage;
+    if (nested !== before) {
+      this.replacing = true;
+      try {
+        this.leave(nested, WebPageLeaveReason.navigation);
+      } finally {
+        this.replacing = false;
+      }
+      if (this.destroyed) return undefined;
+    }
+    const page = this.newPage(nested.index + 1, url, isReload);
     page.isStarted = true;
     this.currentPage = page;
     this.fire(page, LifecycleEvent.webPageDidStart);

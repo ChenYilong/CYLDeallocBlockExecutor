@@ -209,6 +209,9 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
     /** The page that a failure reported without a start created: only the very next call, a start for the same address, may adopt it. */
     private var adoptNext: WebPage? = null
 
+    /** True while a page that a leave block started is left: that leave cannot start another one. */
+    private var replacing = false
+
     /** True after [destroy]: no page is shown and every later call is ignored. */
     var isDestroyed = false
         private set
@@ -241,9 +244,11 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
      * Returns the new page, or null after [destroy]. Exception: when the call right before this one was [pageFailed] for a failure that had no start
      * (it started a page of its own) and [url] is that page's address, the load is the same: that page is returned, no page is left or started
      * and nothing fires. Any other call in between (the error page's commit or finish) ends that chance, and the start is a new load.
+     * A page that a block or cleanup of the leave starts is left too, before the page that was asked for is made; while that
+     * second page is left, a start is ignored.
      */
     fun pageStarted(url: String? = null): WebPage? {
-        if (isDestroyed) return null
+        if (isDestroyed || replacing) return null
         val before = currentPage
         // The start that comes right after a failure reported without a start, for the same address, is that same load: the page the failure
         // started is kept (no second page, no reload). Any other call in between ends the chance (see [adoptNext]).
@@ -254,7 +259,18 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
         leave(before, if (isReload) WebPageLeaveReason.reload else WebPageLeaveReason.navigation)
         // A block of the leave may have destroyed the web view.
         if (isDestroyed) return null
-        val page = newPage(before.index + 1, url, isReload)
+        // Or started a page: that one is left too, so that every started page gets its leave and its cleanups.
+        val nested = currentPage
+        if (nested !== before) {
+            replacing = true
+            try {
+                leave(nested, WebPageLeaveReason.navigation)
+            } finally {
+                replacing = false
+            }
+            if (isDestroyed) return null
+        }
+        val page = newPage(nested.index + 1, url, isReload)
         page.isStarted = true
         currentPage = page
         fire(page, LifecycleEvent.webPageDidStart)

@@ -216,6 +216,8 @@ class WebPageController {
   /// The page that a failure reported without a start created: only the very next call, a start for the same address, may adopt it.
   WebPage? _adoptNext;
 
+  /// True while a page that a leave block started is left: that leave cannot start another one.
+  bool _replacing = false;
   bool _destroyed = false;
 
   /// True after [destroy]: no page is shown and every later call is ignored.
@@ -249,8 +251,10 @@ class WebPageController {
   /// [destroy]. Exception: when the call right before this one was [pageFailed] for a failure that had no start (it started a
   /// page of its own) and [url] is that page's address, the load is the same: that page is returned, no page is left or started
   /// and nothing fires. Any other call in between (the error page's commit or finish) ends that chance, and the start is a new load.
+  /// A page that a block or cleanup of the leave starts is left too, before the page that was asked for is made; while that
+  /// second page is left, a start is ignored.
   WebPage? pageStarted([String? url]) {
-    if (_destroyed) return null;
+    if (_destroyed || _replacing) return null;
     final before = currentPage;
     final adopt = _adoptNext;
     _adoptNext = null;
@@ -261,7 +265,18 @@ class WebPageController {
     _leave(before, isReload ? WebPageLeaveReason.reload : WebPageLeaveReason.navigation);
     // A block of the leave may have destroyed the web view.
     if (_destroyed) return null;
-    final page = _newPage(before.index + 1, url, isReload);
+    // Or started a page: that one is left too, so that every started page gets its leave and its cleanups.
+    final nested = currentPage;
+    if (!identical(nested, before)) {
+      _replacing = true;
+      try {
+        _leave(nested, WebPageLeaveReason.navigation);
+      } finally {
+        _replacing = false;
+      }
+      if (_destroyed) return null;
+    }
+    final page = _newPage(nested.index + 1, url, isReload);
     page.isStarted = true;
     currentPage = page;
     _fire(page, LifecycleEvent.webPageDidStart);

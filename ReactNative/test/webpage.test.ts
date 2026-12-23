@@ -399,6 +399,90 @@ test('destroy inside a leave block leaves the page only once', () => {
   assert.deepEqual(log, ['leave navigation', 'document']);
 });
 
+test('a page started by a leave block gets its own leave before the page that was asked for', () => {
+  watchHost();
+  pages.pageStarted('https://a.example/');
+  let nested = 0;
+  pages.registry.addLifecycleCallback(LifecycleEvent.webPageDidLeave, (_o, _i, info) => {
+    if (info.timing !== 'afterSuper' || nested++ > 0) return;
+    pages.pageStarted('https://login.example/')!.document.addCleanup(() => log.push('login document'));
+  });
+  const page = pages.pageStarted('https://b.example/')!;
+  assert.deepEqual(log, ['webPageDidStart 1', 'webPageDidLeave 1', 'webPageDidStart 2', 'webPageDidLeave 2', 'login document', 'webPageDidStart 3']);
+  assert.equal(pages.currentPage, page);
+  assert.equal(page.index, 3);
+});
+
+test('a leave block that starts a page on every leave does not loop', () => {
+  watchHost();
+  pages.pageStarted('https://a.example/');
+  let calls = 0;
+  pages.registry.addLifecycleCallback(LifecycleEvent.webPageDidLeave, (_o, _i, info) => {
+    // The bound of 10 only keeps a wrong fix from hanging the test.
+    if (info.timing !== 'afterSuper' || ++calls > 10) return;
+    pages.pageStarted('https://login.example/');
+  });
+  const page = pages.pageStarted('https://b.example/')!;
+  assert.equal(calls, 2);
+  assert.deepEqual(log, ['webPageDidStart 1', 'webPageDidLeave 1', 'webPageDidStart 2', 'webPageDidLeave 2', 'webPageDidStart 3']);
+  assert.equal(pages.currentPage, page);
+});
+
+test('a leave block that always starts a page: no index twice, every page left once, every cleanup once', () => {
+  const started: number[] = [];
+  const left: number[] = [];
+  const cleaned: number[] = [];
+  // The bound only keeps a wrong implementation from hanging the test.
+  let calls = 0;
+  const again = () => { if (++calls < 100) pages.pageStarted('https://login.example/'); };
+  pages.registry.addLifecycleCallback(LifecycleEvent.webPageDidStart, (_o, _i, info) => {
+    if (info.timing !== 'afterSuper') return;
+    const page = (info.webPage as WebPage);
+    started.push(page.index);
+    page.document.addCleanup(() => {
+      cleaned.push(page.index);
+    });
+  });
+  pages.registry.addLifecycleCallback(LifecycleEvent.webPageDidLeave, (_o, _i, info) => {
+    if (info.timing !== 'afterSuper') return;
+    left.push((info.webPage as WebPage).index);
+    again();
+  });
+  for (const url of ['a', 'b', 'b', 'c']) pages.pageStarted(`https://${url}.example/`);
+  pages.destroy();
+  assert.ok(calls < 100);
+  assert.equal(new Set(started).size, started.length, `indexes ${started}`);
+  assert.deepEqual([...left].sort((x, y) => x - y), [...started].sort((x, y) => x - y));
+  assert.deepEqual([...cleaned].sort((x, y) => x - y), [...started].sort((x, y) => x - y));
+});
+
+test('a cleanup that always starts a page: no index twice, every page left once, every cleanup once', () => {
+  const started: number[] = [];
+  const left: number[] = [];
+  const cleaned: number[] = [];
+  // The bound only keeps a wrong implementation from hanging the test.
+  let calls = 0;
+  const again = () => { if (++calls < 100) pages.pageStarted('https://login.example/'); };
+  pages.registry.addLifecycleCallback(LifecycleEvent.webPageDidStart, (_o, _i, info) => {
+    if (info.timing !== 'afterSuper') return;
+    const page = (info.webPage as WebPage);
+    started.push(page.index);
+    page.document.addCleanup(() => {
+      cleaned.push(page.index);
+      again();
+    });
+  });
+  pages.registry.addLifecycleCallback(LifecycleEvent.webPageDidLeave, (_o, _i, info) => {
+    if (info.timing === 'afterSuper') left.push((info.webPage as WebPage).index);
+  });
+  for (const url of ['a', 'b', 'b', 'c']) pages.pageStarted(`https://${url}.example/`);
+  pages.destroy();
+  assert.ok(calls < 100);
+  assert.equal(new Set(started).size, started.length, `indexes ${started}`);
+  assert.deepEqual([...left].sort((x, y) => x - y), [...started].sort((x, y) => x - y));
+  assert.deepEqual([...cleaned].sort((x, y) => x - y), [...started].sort((x, y) => x - y));
+});
+
 test('without a host the controller is the owner and two controllers stay apart', () => {
   const a = new WebPageController();
   const b = new WebPageController();
