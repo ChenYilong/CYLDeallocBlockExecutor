@@ -8,20 +8,35 @@ export function cylWeakRef<T extends object>(object: T): { deref(): T | undefine
 
 const tornDown = new WeakSet<object>();
 
-// Without WeakRef only: the containers that let go of a torn-down object, so that `markAlive` can give it back. The key is
-// weak and no closure holds the object, so the object can be collected.
-const released = new WeakMap<object, Set<(object: object) => void>>();
+// Without WeakRef only: the one cell that every container of an object reads through. The key is weak and teardown empties
+// the cell, so a torn-down object can be collected without anyone reading a container; a remount fills it again.
+interface Cell {
+  value: object | undefined;
+  deref(): object | undefined;
+}
+const cells = new WeakMap<object, Cell>();
+
+function cellOf(object: object): Cell {
+  let cell = cells.get(object);
+  if (cell === undefined) {
+    cell = { value: tornDown.has(object) ? undefined : object, deref() { return this.value; } };
+    cells.set(object, cell);
+  }
+  return cell;
+}
 
 /** For the registry: marks `owner` as torn down. */
 export function markTornDown(owner: object): void {
   tornDown.add(owner);
+  const cell = cells.get(owner);
+  if (cell !== undefined) cell.value = undefined;
 }
 
 /** For the registry: marks `owner` as mounted again, after a teardown. */
 export function markAlive(owner: object): void {
   tornDown.delete(owner);
-  released.get(owner)?.forEach((restore) => restore(owner));
-  released.delete(owner);
+  const cell = cells.get(owner);
+  if (cell !== undefined) cell.value = owner;
 }
 
 /**
@@ -35,27 +50,16 @@ export function markAlive(owner: object): void {
  * a `Set` or a key of a `Map` for its whole life.
  */
 export class WeakObjectContainer<T extends object = object> {
-  private ref: { deref(): T | undefined } | undefined;
-  private readonly holdsStrongly: boolean;
+  private readonly ref: { deref(): T | undefined };
 
   constructor(object: T) {
-    this.holdsStrongly = typeof WeakRef !== 'function';
-    this.ref = cylWeakRef(object);
+    this.ref = typeof WeakRef === 'function' ? new WeakRef(object) : (cellOf(object) as { deref(): T | undefined });
   }
 
   /** The object, or `undefined` once it was collected or torn down. */
   get target(): T | undefined {
-    const o = this.ref?.deref();
-    if (o === undefined) return undefined;
-    if (!tornDown.has(o)) return o;
-    if (this.holdsStrongly) {
-      // The holder is a strong reference: drop it, or the box would keep the torn-down object.
-      this.ref = undefined;
-      const boxes = released.get(o) ?? new Set<(object: object) => void>();
-      boxes.add((object) => { this.ref = cylWeakRef(object as T); });
-      released.set(o, boxes);
-    }
-    return undefined;
+    const o = this.ref.deref();
+    return o === undefined || tornDown.has(o) ? undefined : o;
   }
 
   /** True while `target` is an object. */

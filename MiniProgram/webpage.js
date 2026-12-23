@@ -199,7 +199,7 @@ class WebPageController {
   newPage(index, url, isReload) {
     const page = new WebPage(index, url, isReload);
     page.registry.hookInstalled = true;
-    page.registry.forwardLifecycleEvents(this.registry, webPageEvents);
+    page.registry.forwardToHost(this.registry, webPageEvents);
     return page;
   }
 

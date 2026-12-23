@@ -41,7 +41,11 @@ export interface PlatformSources {
     getColorScheme(): string | null | undefined;
   };
   /** A React Navigation `navigation` object (`transitionStart`, `transitionEnd`, `focus`, `blur`). */
-  navigation?: { addListener(type: string, listener: (e?: any) => void): Sub };
+  navigation?: {
+    addListener(type: string, listener: (e?: any) => void): Sub;
+    /** `navigation.isFocused`: a remount of a focused screen gets no new `focus` event. */
+    isFocused?(): boolean;
+  };
   /** Safe area insets (for example `react-native-safe-area-context`). */
   safeAreaInsets?: { get(): Insets; subscribe(listener: (insets: Insets) => void): Sub };
 }
@@ -113,6 +117,9 @@ export function dispatchTouchStart(event?: TouchStart): void {
   for (const controller of [...mounted]) controller.rootTouchStart(event); // NOSONAR: a snapshot, a callback may add or remove entries during the loop
 }
 
+/** How far the appear events had got when a controller was detached, for the next controller of the same owner. */
+const interruptedAppear = new WeakMap<LifecycleRegistry, 'is' | 'did'>();
+
 export class LifecycleController<T extends object> {
   readonly registry: LifecycleRegistry;
   private readonly owner: T;
@@ -160,11 +167,25 @@ export class LifecycleController<T extends object> {
     this.around('viewDidLoad');
     this.around('didMoveToParent', { parentAttached: true });
     this.subscribeAll();
+    this.resumeAppear();
+  }
+
+  /**
+   * A remount of a screen that is still focused (React StrictMode, a new `safeAreaInsets` object): run the appear events up
+   * to where the controller before it had got. Never on a first mount, which waits for the navigation's own events.
+   */
+  private resumeAppear(): void {
+    const reached = interruptedAppear.get(this.registry);
+    interruptedAppear.delete(this.registry);
+    if (reached === undefined || !this.removers.has('navigation') || this.sources.navigation?.isFocused?.() !== true) return;
+    if (reached === 'did') this.didAppear();
+    else this.isAppearing(); // `transitionEnd` still closes the sequence
   }
 
   /** The owner was removed (unmount): disappear events if it was visible, move events, sources removed, teardown blocks run. */
   detach(): void {
     if (this.detached) return;
+    if (this.appear === 'is' || this.appear === 'did') interruptedAppear.set(this.registry, this.appear);
     this.flushPending();
     // A screen removed while visible (a stack pop, a replace) gets no `blur`; UIKit still sends the disappear events
     // before the view controller goes away, so send them here, before the move events and the teardown blocks.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { LifecycleController, MEMORY_WARNING_EVENT, mountLifecycle } from '../src/index.ts';
+import { LifecycleController, LifecycleRegistry, MEMORY_WARNING_EVENT, mountLifecycle } from '../src/index.ts';
 import type { Insets, LifecycleEvent, PlatformSources } from '../src/index.ts';
 
 type Fn = (...a: any[]) => void;
@@ -378,4 +378,52 @@ test('memory warning on HarmonyOS comes from the RNOH device event memoryWarning
   assert.deepEqual(log, ['mem']);
   harmony.detach();
   assert.equal(f.host.length, 0, 'removed on detach');
+});
+
+// A remount of a focused screen (React StrictMode, or a new safeAreaInsets object): no `focus` is sent again.
+for (const mode of ['immediate', 'stack'] as const) {
+  test(`${mode} mode: a remount of a focused screen is on screen again`, () => {
+    const sources = f.sources();
+    sources.navigation!.isFocused = () => true;
+    const appState: Fn[] = [];
+    sources.appState = { currentState: 'active', addEventListener: (_t, l) => { appState.push(l); return () => appState.splice(appState.indexOf(l), 1); } };
+    for (const e of ['viewDidAppear', 'didEnterScreen', 'viewDidDisappear', 'appDidBecomeActiveOnScreen'] as const) {
+      LifecycleRegistry.of(owner).addLifecycleCallback(e, () => log.push(e), { key: e });
+    }
+    const first = mountLifecycle(owner, sources, { navigation: mode });
+    f.emit('focus');
+    if (mode === 'stack') f.emit('transitionEnd', { data: { closing: false } });
+    first.unmount();
+    log.length = 0;
+    mountLifecycle(owner, sources, { navigation: mode });
+    assert.deepEqual(log, ['viewDidAppear', 'didEnterScreen']);
+    log.length = 0;
+    appState.forEach((l) => l('background'));
+    appState.forEach((l) => l('active'));
+    assert.deepEqual(log, ['appDidBecomeActiveOnScreen']);
+  });
+}
+
+test('stack mode: a first mount with isFocused() true waits for transitionEnd', () => {
+  const sources = f.sources();
+  sources.navigation!.isFocused = () => true;
+  LifecycleRegistry.of(owner).addLifecycleCallback('viewDidAppear', () => log.push('viewDidAppear'));
+  mountLifecycle(owner, sources);
+  assert.deepEqual(log, []);
+  f.emit('transitionEnd', { data: { closing: false } });
+  assert.deepEqual(log, ['viewDidAppear']);
+});
+
+test('a remount of a screen that lost focus stays off screen', () => {
+  const sources = f.sources();
+  let focused = true;
+  sources.navigation!.isFocused = () => focused;
+  LifecycleRegistry.of(owner).addLifecycleCallback('viewDidAppear', () => log.push('viewDidAppear'));
+  const first = mountLifecycle(owner, sources, { navigation: 'immediate' });
+  f.emit('focus');
+  first.unmount();
+  log.length = 0;
+  focused = false;
+  mountLifecycle(owner, sources, { navigation: 'immediate' });
+  assert.deepEqual(log, []);
 });

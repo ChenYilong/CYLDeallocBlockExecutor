@@ -54,6 +54,7 @@ class LifecycleRegistry {
     this.hookInstalled = false;
     this.weakObjects = new Map();
     this.tornDown = false;
+    this.cell = undefined;
   }
 
   // weak objects
@@ -182,19 +183,45 @@ class LifecycleRegistry {
   /**
    * Forwards the events fired on this owner to `target`'s registry (all events, or the given set), as an object that is
    * not a view gets the events of the view that shows it. The target is held weakly; forwarding to the same target again
-   * replaces the earlier forward. Posted custom events are forwarded too.
+   * replaces the earlier forward. Posted custom events are forwarded too. A target that was torn down hears nothing more.
    */
   forwardLifecycleEvents(target                   , events                            )       {
+    this.addForward(target, target.forwardRef(), events, false);
+  }
+
+  /**
+   * @internal The forward of a web page to its host (`WebPageController`). It also reaches a torn-down host: a host that is
+   * torn down before the web view is destroyed still hears the last `webPageDidLeave`.
+   */
+  forwardToHost(host                   , events                  )       {
+    this.addForward(host, cylWeakRef(host), events, true);
+  }
+
+  /** What a forward holds this registry through: a `WeakRef`, or without one a cell that the teardown empties. */
+          forwardRef() {
+    if (typeof WeakRef === 'function') return new WeakRef(this);
+    if (this.cell === undefined) {
+      // An object with its own deref, not a closure: a closure made where the target is in scope would keep it alive.
+      this.cell = { value: this.tornDown ? undefined : this, deref() { return this.value; } };
+    }
+    return this.cell;
+  }
+
+          addForward(target, ref, events, toHost)       {
     this.forwards = this.forwards.filter((f) => {
       const t = f.target.deref();
       return t !== undefined && t !== target;
     });
-    this.forwards.push({ target: cylWeakRef(target), events: events ? new Set(events) : undefined });
+    this.forwards.push({ target: ref, events: events ? new Set(events) : undefined, toHost });
   }
 
           liveForwards(event                            )                      {
     const live                      = [];
-    this.forwards = this.forwards.filter((f) => f.target.deref() !== undefined);
+    // A teardown is final here (no `markMounted`), so a torn-down target leaves the list; the host of a web page stays.
+    this.forwards = this.forwards.filter((f) => {
+      const t = f.target.deref();
+      return t !== undefined && (f.toHost || !t.isTornDown);
+    });
     for (const f of this.forwards) {
       const t = f.target.deref();
       if (t !== undefined && (event === undefined || f.events === undefined || f.events.has(event))) live.push(t);
@@ -278,6 +305,7 @@ class LifecycleRegistry {
     }
     this.weakObjects.clear();
     this.tornDown = true;
+    if (this.cell !== undefined) this.cell.value = undefined;
     markTornDown(owner);
     LifecycleCenter.dispatchDealloc(LifecycleLog.describe(owner));
   }

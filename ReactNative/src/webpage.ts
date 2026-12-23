@@ -223,7 +223,7 @@ export class WebPageController {
   private newPage(index: number, url: string | undefined, isReload: boolean): WebPage {
     const page = new WebPage(index, url, isReload);
     page.registry.hookInstalled = true;
-    page.registry.forwardLifecycleEvents(this.registry, webPageEvents);
+    page.registry.forwardToHost(this.registry, webPageEvents);
     return page;
   }
 
