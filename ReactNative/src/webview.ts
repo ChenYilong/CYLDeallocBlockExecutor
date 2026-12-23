@@ -29,6 +29,8 @@ interface State {
   trailing?: string;
   /** The last failure's address and the `onLoadEnd`s for it since. Two of them: the last one's, then a new load's. */
   failed?: { url: string; ends: number };
+  /** The last `onLoadEnd`, until the next start or error: `finished` when it finished the page, `unknown` when no page had its address. */
+  end?: { url: string; finished: boolean; unknown: boolean };
 }
 
 // Per controller, so the callbacks can be made again on every render.
@@ -63,9 +65,13 @@ export function webViewCallbacks(controller: () => WebPageController | null | un
       }
       const trailing = state.trailing;
       const unsure = state.pending !== undefined;
-      state.pending = state.trailing = undefined;
+      const end = state.end;
+      state.pending = state.trailing = state.end = undefined;
       if (!loading && trailing === url) {
         pages.historyUpdated(url);
+      } else if (!loading && end?.unknown && end.url === url) {
+        pages.pageStarted(url);
+        pages.pageFinished();
       } else if (!loading) {
         state.pending = { url, before: page.url, unsure };
         pages.historyUpdated(url);
@@ -80,6 +86,7 @@ export function webViewCallbacks(controller: () => WebPageController | null | un
       if (!android && loading) return;
       if (state.failed?.url === url) state.failed.ends++;
       const pending = state.pending;
+      const unknown = pending?.url !== url && pages.currentPage.url !== url;
       if (pending?.url === url) {
         state.pending = undefined;
         const page = pages.currentPage;
@@ -91,7 +98,8 @@ export function webViewCallbacks(controller: () => WebPageController | null | un
       }
       // Also called for a failed load: after onError, and on Android once more before it, with the address about to fail.
       const page = pages.currentPage;
-      if (!page.isFailed && (!android || url === page.url)) pages.pageFinished();
+      const finished = !page.isFailed && (!android || url === page.url) && pages.pageFinished();
+      state.end = { url, finished, unknown };
     }),
     onError: ({ nativeEvent: { url, code, description } }) => run((pages, state) => {
       if (android) {
@@ -100,7 +108,9 @@ export function webViewCallbacks(controller: () => WebPageController | null | un
         state.pending = undefined;
         state.failed = { url, ends: 0 };
         // An error page (negative codes) reports one more start. An SSL failure (0 to 5) may not: nothing is skipped then.
-        state.trailing = (code ?? -1) < 0 ? url : undefined;
+        // Nor does a load whose document had already started: its onLoadEnd finished the page.
+        state.trailing = (code ?? -1) < 0 && !(state.end?.finished && state.end.url === url) ? url : undefined;
+        state.end = undefined;
         // A failed load reports no start: one for another address than the page's is a page of its own.
         if (again || pages.currentPage.url !== url) pages.pageStarted(url);
       }

@@ -237,6 +237,70 @@ test('a failed reload of the address still loading reports a finish first', () =
   assert.deepEqual(log, ['Finish /slow', ...failed('/slow', '/slow', 'reload')]);
 });
 
+// Orders measured at 0259c61 on an Android emulator (API 37, 5 runs per case). `end` / `start` / `error` as above.
+/** A load whose body is cut off after its document started (4 of 5 runs): no onLoadStart follows the error. */
+const cutOff = (url: string) => { start(url, true); end(url); error(url); end(url); };
+
+test('after a load that failed with its document started, a fast reload is reported', () => {
+  loaded();
+  cutOff('/x');
+  clear();
+  start('/x');
+  end('/x');
+  assert.deepEqual(log, [...replaced('/x', '/x', 'reload'), 'Finish /x']);
+});
+
+test('an end before its start, with loading false, is one load', () => {
+  loaded();
+  end('/500');
+  start('/500');
+  assert.deepEqual(log, [...replaced('/a', '/500'), 'Finish /500']);
+});
+
+// Known limits, pinned.
+test('limit: a load that fails after its document started gives two pages, the first with a false finish', () => {
+  loaded();
+  cutOff('/x');
+  assert.deepEqual(log, [...replaced('/a', '/x'), 'Finish /x', ...failed('/x', '/x', 'reload')]);
+});
+
+test('limit: an empty error response reported with loading true never finishes', () => {
+  loaded();
+  end('/500');
+  start('/500', true);
+  assert.deepEqual(log, replaced('/a', '/500'));
+});
+
+// Assumed order, not measured.
+test('limit: the same empty error response again, loading false, gives no event', () => {
+  loaded();
+  end('/500');
+  start('/500');
+  clear();
+  end('/500');
+  start('/500');
+  assert.deepEqual(log, []);
+});
+
+// Derived from the measured orders, not measured as a whole.
+test('limit: after a failed reload of a loading page, the next failure gives one page too many', () => {
+  loaded();
+  start('/slow', true);
+  fail('/slow');
+  clear();
+  fail('/slow');
+  assert.equal(log.filter((l) => l.startsWith('Start ')).length, 2, log.join(', '));
+  assert.ok(log.some((l) => l.startsWith('Finish ')), log.join(', '));
+  assert.equal(log.at(-1), 'Fail /slow');
+});
+
+test('limit: after an SSL failure through location.href, a fast load of that address finishes at its start', () => {
+  loaded();
+  end('/ssl');
+  start('/ssl');
+  assert.deepEqual(log, [...replaced('/a', '/ssl'), 'Finish /ssl']);
+});
+
 // iOS was not run; the orders below follow the library's source and a macOS WKWebView probe.
 const iosStart = (url: string) => on('ios').onLoadStart({ nativeEvent: { url, loading: true } });
 const iosEnd = (url: string, loading = false) => on('ios').onLoadEnd({ nativeEvent: { url, loading } });

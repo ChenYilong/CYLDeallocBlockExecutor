@@ -65,10 +65,12 @@ On Android:
 - A `pushState` or `replaceState` during a load can split the page in two. When a fast load changes its own address inline, the page left may report the first address of that load.
 - A fragment change right after a `pushState`, a repeated identical fragment, and going back from a fragment to the address without it, may count as a load.
 - A failed load of the address a `pushState` had set gives one page too many.
-- When the address that is still loading fails (a reload of a slow page, a connection lost in the body), `webPageDidFinish` may come right before `webPageDidFail`, with one page too many.
+- A load that fails after its document started (a reload of a slow page that fails, a connection lost in the body: 4 of 5 runs) gives two pages, the first with a false `webPageDidFinish`. After such a failure of a reload, the next failure of that address gives one page too many as well (derived from the recorded orders, not measured).
+- An empty HTTP 500 reported with `loading` true starts a page that never finishes (2 of 5). The same empty 500 loaded again with `loading` false gives no event (an assumed order, not measured).
+- After an SSL failure reached through `location.href`, a later good load of that address with `loading` false is reported as finished at its start.
+- A page that navigates itself (`location.href`) to an address with an SSL error gives no `onError`, only `onLoadEnd` at best, so the library reports nothing. An address that had not failed before behaves the same (3 of 3 on the emulator).
 
 On iOS, going back from a `#fragment` to the address without it counts as a load.
-- A page that navigates itself (`location.href`) to an address with an SSL error gives no `onError`, only `onLoadEnd` at best, so the library reports nothing. An address that had not failed before behaves the same (3 of 3 on the emulator).
 
 See [Cross-Platform-API.md](Cross-Platform-API.md), "Web page events".
 
