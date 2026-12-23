@@ -1276,6 +1276,22 @@ func runWebPageSecondReviewTests(first: URL, second: URL) {
     script.binding.didStartProvisionalNavigation(nil, url: first)
     check(script.left == ["a reload"], "reload after going back over a fragment while loading", "\(script.left)")
 
+    // The same, the load cancelled once the entry has moved back: the step is still settled.
+    script = WebPageScript()
+    let backItem = NSObject()
+    script.loading = true
+    script.binding.didStartProvisionalNavigation(nil, url: first)
+    script.entry = (item: backItem, url: first)
+    script.binding.didCommit(nil, url: first)
+    script.entry = (item: NSObject(), url: fragment)
+    script.binding.historyUpdated(url: fragment)
+    script.binding.historyUpdated(url: first)
+    script.entry = (item: backItem, url: first)
+    _ = script.binding.didFail(nil, withError: NSError(domain: NSURLErrorDomain, code: NSURLErrorCancelled))
+    script.left = []
+    script.binding.didStartProvisionalNavigation(nil, url: first)
+    check(script.left == ["a reload"], "reload after going back over a fragment, the load cancelled", "\(script.left)")
+
     // A fragment on a loading page without a history entry, then reload().
     script = WebPageScript()
     script.loading = true

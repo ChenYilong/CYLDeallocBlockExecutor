@@ -569,7 +569,9 @@ public final class CYLWebViewPageBinding: NSObject {
 
     private func fail(_ error: Error) -> Bool {
         loadOver = true
-        // A step back that waited for the loading to end is not settled by a load that failed, cancelled ones included.
+        // A step back the history already shows is settled. One still waiting is dropped: a load that failed, cancelled ones
+        // included, does not settle it.
+        settleFragmentStep()
         pendingIsStep = false
         let error = error as NSError
         if error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled { return false }

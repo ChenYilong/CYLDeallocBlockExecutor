@@ -2959,3 +2959,5 @@ Task, from the coordinator: fix the six 1-point items of the independent review 
 **Correction to the entry above:** item 10, a redirected `reload()` of an HTML string page, is no longer fixed. Real loads on iOS 27.2 without the rule, with and without `url` forwarding: the page keeps the old address, the next reload is reported as navigation, and the page it starts has the new address.
 
 **Runs:** 213 passed, 0 failed on iOS 27.2 (Debug and Release) and 17.5 (Debug): 211 before, minus the test of the removed rule, plus three checks. Simulators only, no device.
+
+**Correction (2026-12-24, review of `0f22eb0`, 99/100):** the fix for item 1 above also dropped a step the history already showed. After `goBack()` over a fragment, `stopLoading()` and `reload()` in one turn were reported as navigation. A failure now settles such a step first. Real loads on iOS 27.2: that case is `reload` (before: `navigation`); `goBack()` over a fragment redirect while loading stays `navigation`. Scripted test added, red on `0f22eb0`. Runs: 214 passed, 0 failed on iOS 27.2 (Debug and Release) and 17.5 (Debug).
