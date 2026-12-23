@@ -336,3 +336,5 @@ Release dry run, without `--publish` (nothing is uploaded; the version must equa
 | Android reused `WebView` | A new binding, and page events reach the second owner. The first owner was a plain object ended with `LifecycleRegistry.of(owner).runDealloc()`, not an `Activity` |
 | Flutter SSL | One `webPageDidFail`, no finish: fresh, after a good page, and again |
 | Mini Program `example/sync.sh` | The example loads, no "is not defined" |
+
+Head `c120ca9` then skipped `onLoadStart` with `loading` false as a history change. Same emulator: **real fast loads failed**, only 10 of 25 gave `webPageDidStart`, every miss had `loading` false, and a missed load never leaves the page before it. That wiring was removed; `loading` cannot be used for this.
