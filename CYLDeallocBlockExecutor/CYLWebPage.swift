@@ -465,6 +465,10 @@ public final class CYLWebViewPageBinding: NSObject {
     /// The history entry that was current when `pendingURL` started to wait.
     private var pendingItem: AnyObject?
 
+    /// The page was still loading when `pendingURL` started to wait, so it can be a `goBack()` inside that page. After a
+    /// finished load it is the address of the next one.
+    private var pendingIsStep = false
+
     /// The load of the current page is over (finished, failed, or nothing is loading): an address that changes while the web
     /// view is loading again belongs to the next load, also when the history already shows it (`history.back()`, an address
     /// whose entry `loadHTMLString` left in place).
@@ -482,6 +486,7 @@ public final class CYLWebViewPageBinding: NSObject {
     private func dropPending() {
         pendingURL = nil
         pendingItem = nil
+        pendingIsStep = false
     }
 
     private func applyPending() {
@@ -496,7 +501,7 @@ public final class CYLWebViewPageBinding: NSObject {
     /// `goBack()` inside one document changes `url` before the history entry moves. The pending address was that step when
     /// another entry now has it and it differs from the page's only in the fragment.
     private func settleFragmentStep() {
-        guard let pending = pendingURL, let entry = historyEntry(), entry.url == pending, entry.item !== pendingItem,
+        guard pendingIsStep, let pending = pendingURL, let entry = historyEntry(), entry.url == pending, entry.item !== pendingItem,
               withoutFragment(pending) == withoutFragment(currentPage.url) else { return }
         applyPending()
     }
@@ -529,6 +534,11 @@ public final class CYLWebViewPageBinding: NSObject {
     public func didCommit(_ navigation: WKNavigation?, url: URL? = nil) {
         if isSuperseded(navigation) { return }
         if currentPage.isCommitted { applyPending() } else { dropPending() }
+        // A redirected page without a history entry (`loadHTMLString`, then `reload()`): the address the web view shows
+        // is the page's once nothing else starts.
+        if url == nil && !currentPage.isCommitted && historyEntry() == nil, let shown = shownURL(), shown != currentPage.url {
+            pendingURL = shown
+        }
         pages.pageCommitted(url: url ?? committedURL())
     }
 
@@ -590,6 +600,7 @@ public final class CYLWebViewPageBinding: NSObject {
                 } else {
                     pendingURL = url
                     pendingItem = historyEntry()?.item
+                    pendingIsStep = !loadOver
                 }
             } else {
                 dropPending()
@@ -606,7 +617,7 @@ public final class CYLWebViewPageBinding: NSObject {
     private var ownerGeneration: UInt = 0
 
     /// The owner is gone, or going, and its block has not run yet (it waits for the main queue).
-    var isOwnerGone: Bool { hadOwner && ownerModel == nil }
+    var isOwnerGone: Bool { hadOwner && (ownerModel?.isTornDown ?? true) }
 
     private var ownerKey: String { "cyl.webview.\(serial)" }
 
@@ -656,7 +667,12 @@ extension WKWebView {
      *
      * - Parameter owner: with an owner (the view controller that shows the web view, or any object), the binding's
      *   `onDestroy()` also runs with the owner's teardown, on the main thread. A later call with another owner replaces it; a
-     *   call without owner keeps it.
+     *   call without owner keeps it. Such a call can still return the old binding, which ends with the old owner, inside
+     *   that owner's `deinit`, and after a view controller or view owner was released off the main thread until the main
+     *   queue ran: pass the next owner there.
+     *
+     * Do not call this in the web view's own `deinit`: when `onDestroy()` or the owner's teardown already destroyed the
+     * binding, the call creates one for a web view that is being deallocated, and the app aborts.
      */
     @discardableResult
     public func cylObserveWebPages(owner: NSObject? = nil) -> CYLWebViewPageBinding {

@@ -726,6 +726,7 @@ func runWebPageURLObservationTests(first: URL, second: URL) {
     runWebPageURLOrderTests(first: first, second: second)
     runWebPageReviewTests(first: first, second: second)
     runWebPageSecondReviewTests(first: first, second: second)
+    runWebPageThirdReviewTests(first: first, second: second)
 }
 
 /// A binding with a scripted history entry and loading state, and what each left page reported.
@@ -1039,6 +1040,25 @@ func webPageWait(until done: () -> Bool) async {
     while !done() && Date() < end { await webPagePause(0.05) }
 }
 
+/// Releases owners on a background queue while the main thread destroys their bindings. A callback model that outlives
+/// its owner runs the owner's blocks on freed memory: the process dies.
+func raceOwnerReleaseAgainstOnDestroy(rounds: Int) {
+    let view = appBoundWebView()
+    let group = DispatchGroup()
+    let queue = DispatchQueue(label: "cyl.test.owners", attributes: .concurrent)
+    for _ in 0..<rounds {
+        autoreleasepool {
+            var owner: NSObject? = NSObject()
+            let binding = view.cylObserveWebPages(owner: owner)
+            let box = WebPageOwnerBox(owner)
+            owner = nil
+            queue.async(group: group) { box.release() }
+            binding.onDestroy()
+        }
+    }
+    group.wait()
+}
+
 /// Drops the owner on a background thread while the main thread waits, so the main queue has not run yet.
 func releaseInBackground(_ box: WebPageOwnerBox) {
     let group = DispatchGroup()
@@ -1191,6 +1211,9 @@ func runWebPageAsyncTests() async {
         check(shown && started == ended, withCleanup ? "a leave block and a cleanup that each start a page"
               : "two leave blocks that each start a page", "start \(started) leave \(ended)")
     }
+
+    raceOwnerReleaseAgainstOnDestroy(rounds: 20000)
+    check(true, "owners released in the background while the main thread destroys their bindings")
 }
 
 /// The creation and `deinit` of the sample of docs/Usage-iOS.md, "Web page events".
@@ -1326,6 +1349,86 @@ func runWebPageSecondReviewTests(first: URL, second: URL) {
         holder = nil
     }
     check(handed?.isDestroyed == false && pooled.cylObserveWebPages() === handed, "a hand-over in the owner's deinit survives it")
+}
+
+/// The cases of the second review of PR 98.
+func runWebPageThirdReviewTests(first: URL, second: URL) {
+    let third = webPageURL("c")
+    let fragment = URL(string: first.absoluteString + "#s")!
+    let thirdFragment = URL(string: third.absoluteString + "#x")!
+
+    // A redirect to a fragment, finished, then goBack() to the address without it: not a reload.
+    var script = WebPageScript()
+    script.load(first)
+    script.load(fragment)
+    script.left = []
+    var full: [URL?] = []
+    script.webView.cylAddLifecycleCallback(for: .webPageDidLeave) { _, _, info in full.append(info.webPage?.url) }
+    script.loading = true
+    script.binding.historyUpdated(url: first)
+    script.entry = (item: NSObject(), url: first)
+    script.binding.didStartProvisionalNavigation(nil, url: first)
+    check(full == [fragment] && !script.binding.currentPage.isReload, "goBack after a redirect to a fragment is a navigation",
+          "\(full) \(script.left)")
+
+    // loadHTMLString page, reload() redirected: no history entry, the web view shows the new address.
+    script = WebPageScript()
+    var shown: URL? = first
+    script.binding.shownURL = { shown }
+    script.loading = true
+    script.binding.didStartProvisionalNavigation(nil)
+    script.binding.didCommit(nil)
+    script.binding.didFinish(nil)
+    script.end()
+    script.loading = true
+    script.binding.didStartProvisionalNavigation(nil)
+    shown = second
+    script.binding.historyUpdated(url: second)
+    script.binding.didCommit(nil)
+    script.binding.didFinish(nil)
+    script.end()
+    check(script.binding.currentPage.url == second, "a redirected reload of an HTML string page takes the new address",
+          "\(String(describing: script.binding.currentPage.url))")
+
+    // A load of an address with another path and a fragment is not the page's own fragment.
+    script = WebPageScript()
+    script.loading = true
+    script.binding.didStartProvisionalNavigation(nil, url: first)
+    script.entry = (item: NSObject(), url: first)
+    script.binding.didCommit(nil, url: first)
+    script.left = []
+    script.binding.historyUpdated(url: thirdFragment)
+    script.binding.didStartProvisionalNavigation(nil, url: thirdFragment)
+    check(script.left == ["a navigation"] && !script.binding.currentPage.isReload, "a load of another page with a fragment",
+          "\(script.left)")
+
+    // load() of the page's address without its fragment while it still loads.
+    script = WebPageScript()
+    script.loading = true
+    script.binding.didStartProvisionalNavigation(nil, url: fragment)
+    script.entry = (item: NSObject(), url: fragment)
+    script.binding.didCommit(nil, url: fragment)
+    script.binding.historyUpdated(url: first)
+    script.binding.didStartProvisionalNavigation(nil, url: first)
+    check(!script.binding.currentPage.isReload, "dropping the fragment by load while loading is not a reload", "\(script.left)")
+
+    // Fragment, back, then load() of another page: the step back is settled when the next address is announced.
+    script = WebPageScript()
+    let plainItem = NSObject()
+    let hashItem = NSObject()
+    var leftURLs: [URL?] = []
+    script.webView.cylAddLifecycleCallback(for: .webPageDidLeave) { _, _, info in leftURLs.append(info.webPage?.url) }
+    script.loading = true
+    script.binding.didStartProvisionalNavigation(nil, url: first)
+    script.entry = (item: plainItem, url: first)
+    script.binding.didCommit(nil, url: first)
+    script.entry = (item: hashItem, url: fragment)
+    script.binding.historyUpdated(url: fragment)
+    script.binding.historyUpdated(url: first)
+    script.entry = (item: plainItem, url: first)
+    script.binding.historyUpdated(url: third)
+    script.binding.didStartProvisionalNavigation(nil, url: third)
+    check(leftURLs == [first], "a step back is settled before the next address", "\(leftURLs)")
 }
 
 final class WebPageDeinitHook: NSObject {
