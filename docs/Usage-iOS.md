@@ -184,22 +184,28 @@ override func viewDidLoad() {
 `WKWebView` 的页面生命周期；代理不会被替换，由应用转发回调。 The page lifecycle of a `WKWebView`; your delegate is not replaced, it forwards its callbacks.
 
 ```swift
-let pages = webView.cylObserveWebPages(owner: self)   // self: the view controller; navigationDelegate = self
-webView.cylAddLifecycleCallback(for: .webPageDidStart) { [weak self] _, _, info in
-    // Runs once, when this page is left. Never capture self strongly here (see below).
-    info.webPage?.document.addCleanup { [weak self] in self?.pageWasLeft() }
+var pages: CYLWebViewPageBinding?
+
+override func viewDidLoad() {
+    super.viewDidLoad()
+    webView.navigationDelegate = self
+    pages = webView.cylObserveWebPages(owner: self)   // self: the view controller
+    webView.cylAddLifecycleCallback(for: .webPageDidStart) { [weak self] _, _, info in
+        // Runs once, when this page is left. Never capture self strongly here (see below).
+        info.webPage?.document.addCleanup { [weak self] in self?.pageWasLeft() }
+    }
 }
 
-deinit { pages.onDestroy() }   // so blocks on the web view hear the last leave
+deinit { pages?.onDestroy() }   // so blocks on the web view hear the last leave
 
-func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { pages.didStartProvisionalNavigation(navigation) }
-func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { pages.didCommit(navigation) }
-func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { pages.didFinish(navigation) }
+func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { pages?.didStartProvisionalNavigation(navigation) }
+func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { pages?.didCommit(navigation) }
+func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { pages?.didFinish(navigation) }
 func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-    pages.didFailProvisionalNavigation(navigation, withError: error)
+    pages?.didFailProvisionalNavigation(navigation, withError: error)
 }
 func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-    pages.didFail(navigation, withError: error)
+    pages?.didFail(navigation, withError: error)
 }
 ```
 
@@ -211,10 +217,14 @@ urlObservation = webView.observe(\.url) { [weak pages] webView, _ in pages?.hist
 
 - [EN] **Forward every `url` change.** WebKit changes `url` before `didStartProvisionalNavigation`; the binding gives the page being left its own address back, and ignores changes while a page is not committed. Without the observation, `info.webPage?.url` stays at the last committed address, and a reload after `pushState` is reported as a navigation.
 - [CN] **`url` 的每次变化都可以转发。** WebKit 在 `didStartProvisionalNavigation` 之前就改了 `url`；binding 会把即将离开的页面地址改回去，页面尚未提交时忽略变化。不观察 `url` 时，`info.webPage?.url` 停在上次提交的地址，`pushState` 后刷新会报成跳转而不是刷新。
-- [EN] **After `loadHTMLString`** WebKit keeps the history entry of the page it replaced, at address A. Loading A again is reported as `navigation`: the binding notices that this entry is not the HTML page's own. Forward `url` inside the observation block, not later: after the load has ended the change can no longer be told from a `replaceState`.
-- [CN] **`loadHTMLString` 之后**，WebKit 仍保留被替换页面（地址 A）的历史条目。再次加载 A 会报 `navigation`：binding 能发现这个条目并不属于 HTML 页面。`url` 要在观察回调里直接转发，不要延后：加载结束后，这个变化就无法与 `replaceState` 区分了。
-- [EN] **Owner and binding.** After `onDestroy()`, or once the owner is gone, `cylObserveWebPages` returns a new binding: forward the delegate callbacks to the binding the last call returned. A call with another owner replaces the owner; a call without one keeps it. An owner released off the main thread destroys the binding on the main thread.
-- [CN] **owner 与 binding。** `onDestroy()` 之后，或 owner 已释放，`cylObserveWebPages` 返回新的 binding：代理回调要转发给最后一次调用返回的 binding。传入另一个 owner 会替换原来的；不传 owner 则保留。owner 在后台线程释放时，binding 在主线程销毁。
+- [EN] **After `loadHTMLString`** WebKit keeps the history entry of the page it replaced, at address A. Loading A again is reported as `navigation`: the binding notices that this entry is not the HTML page's own. This holds once the HTML page has finished loading: while it is still loading, loading A is reported as `reload`, because it cannot be told from a `replaceState`. A load of A asked for before the HTML page is committed can also give that page address A and report a reload. Forward `url` inside the observation block, not later: after the load has ended the change can no longer be told from a `replaceState`.
+- [CN] **`loadHTMLString` 之后**，WebKit 仍保留被替换页面（地址 A）的历史条目。再次加载 A 会报 `navigation`：binding 能发现这个条目并不属于 HTML 页面。以上结论要等 HTML 页面加载完成才成立：它仍在加载时，再加载 A 会报 `reload`，因为无法与 `replaceState` 区分。HTML 页面尚未提交时发起的 A 加载，也可能让该页面取得地址 A 并报刷新。`url` 要在观察回调里直接转发，不要延后：加载结束后，这个变化就无法与 `replaceState` 区分了。
+- [EN] **An HTML string page that is still loading does not follow `pushState`**: it keeps the address it had, and a reload then is reported as `navigation`.
+- [CN] **仍在加载的 HTML 字符串页面不跟随 `pushState`**：它保留原地址，此时刷新会报成 `navigation`。
+- [EN] **While a page is still loading**, an address the history does not show yet (a `goBack()` inside one document) reaches `info.webPage?.url` when the loading ends or the next page starts.
+- [CN] **页面仍在加载时**，历史记录尚未反映的地址（同一文档内的 `goBack()`）要到加载结束或下一页开始时才写入 `info.webPage?.url`。
+- [EN] **Owner and binding.** After `onDestroy()`, or once the owner is gone, `cylObserveWebPages` returns a new binding: forward the delegate callbacks to the binding the last call returned. A call with another owner replaces the owner; a call without one keeps it. An owner released off the main thread destroys the binding on the main thread. After you handed a web view to another owner, the earlier one must not call `onDestroy()` on the shared binding. A call without an owner inside the previous owner's `deinit` still returns the old binding, which ends when that owner is gone: pass the new owner there.
+- [CN] **owner 与 binding。** `onDestroy()` 之后，或 owner 已释放，`cylObserveWebPages` 返回新的 binding：代理回调要转发给最后一次调用返回的 binding。传入另一个 owner 会替换原来的；不传 owner 则保留。owner 在后台线程释放时，binding 在主线程销毁。web view 交给另一个 owner 后，原 owner 不要再对共用的 binding 调用 `onDestroy()`。在上一个 owner 的 `deinit` 里不传 owner 调用，仍会拿到旧 binding（该 owner 释放后结束）：这里请传入新的 owner。
 - [EN] **Destroying from a `webPageDidFail` block.** The leave fires inside that call, so observers that run after yours hear `webPageDidLeave` before `webPageDidFail`, with `isLeft` true.
 - [CN] **在 `webPageDidFail` 回调里销毁。** 离开事件在该调用内触发，因此排在你之后的观察者会先收到 `webPageDidLeave`，再收到 `webPageDidFail`，且 `isLeft` 为 true。
 - [EN] **No strong `self` in a cleanup, or in a block on the web view** (a nested `[weak self]` also makes the outer block capture `self`: give the outer block `[weak self]` too).
