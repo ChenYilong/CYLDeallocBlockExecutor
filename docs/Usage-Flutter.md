@@ -91,4 +91,4 @@ pages.currentPage.document.addCleanup(() => bridge.unregister()); // runs when t
 
 On Android, WebView also calls `onPageFinished` for a cancelled main-frame navigation (`NavigationDecision.prevent`, or a second tap replaced the first) and for a `#fragment` navigation. While a page is still loading, such a call counts as its finish, so `webPageDidFinish` can come early.
 
-The SSL lines above are not yet run on a web view. That `onPageFinished` carries the failing address is one earlier Android run for Flutter. `AndroidSslAuthError` comes from `webview_flutter_android`.
+The SSL lines above were run as written on 2026-12-24 on an Android emulator (API 37, not a device) at `4fc035f`: `location.href` 5 of 5, a repeated failure 5 of 5, a good page with one bad image 5 of 5. A link tap was not run on Flutter, and nothing was run on iOS. `AndroidSslAuthError` comes from `webview_flutter_android`.

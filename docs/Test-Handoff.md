@@ -332,13 +332,22 @@ Release dry run, without `--publish` (nothing is uploaded; the version must equa
 | Item | Result and condition |
 | :-- | :-- |
 | React Native Android, documented wiring | Empty response and DNS failure each give one leave (navigation), one start, one fail; no finish, no reload. The wiring changed afterwards (`pushState`, fragments), so this item runs again |
-| Android SSL with the `onReceivedSslError` override | One `webPageDidFail` (-11), no finish, on a fresh `WebView` and after a good page. The sample was replaced afterwards, so this item runs again |
+| Android SSL with the `onReceivedSslError` override | One `webPageDidFail` (-11), no finish, on a fresh `WebView` and after a good page. The sample was replaced afterwards; the new one ran at `4fc035f` (below) |
 | Android reused `WebView` | A new binding, and page events reach the second owner. The first owner was a plain object ended with `LifecycleRegistry.of(owner).runDealloc()`, not an `Activity` |
-| Flutter SSL | One `webPageDidFail`, no finish: fresh, after a good page, and again. The sample was replaced afterwards, so this item runs again |
+| Flutter SSL | One `webPageDidFail`, no finish: fresh, after a good page, and again. The sample was replaced afterwards; the new one ran at `4fc035f` (below) |
 | Mini Program `example/sync.sh` | The example loads, no "is not defined" |
 
 Head `c120ca9` then skipped `onLoadStart` with `loading` false as a history change. Same emulator: **real fast loads failed**, only 10 of 25 gave `webPageDidStart`, every miss had `loading` false, and a missed load never leaves the page before it. That wiring was removed; `loading` cannot be used for this.
 
 `webViewCallbacks` at `e447699` (same emulator, release APK): 50 of 50 fast loads, redirects, inline `location.hash` / `replaceState`, failures and recovery, history changes and a slow document passed. Two SSL cases missed: the same address failing again (0 of 6, since fixed in the helper; re-run on `0259c61`: 12 of 12 failures, 8 of 8 good loads after them) and a page navigating itself to a failing address (no `onError`; a documented limit; on `0259c61`, for an address that never failed before, 3 of 3 gave only `onLoadEnd`).
 
-Raw event orders at `0259c61` (same emulator, 5 runs per case: a lost body, an empty HTTP 500, a failed load during a slow page, SSL on plain Android and on Flutter) showed three more React Native misses (empty 500 3 of 5, another address during a slow page 5 of 5, reload after a lost body 1 of 5). They are fixed from these orders, not yet re-run. The Android sample of that head gave no event for an SSL failure reached by a link or `location.href` (9 of 9), and the Flutter sample failed a good page for one bad image (5 of 5); both samples were replaced and are not yet run.
+Raw event orders at `0259c61` (same emulator, 5 runs per case: a lost body, an empty HTTP 500, a failed load during a slow page, SSL on plain Android and on Flutter) showed three more React Native misses (empty 500 3 of 5, another address during a slow page 5 of 5, reload after a lost body 1 of 5). They are fixed from these orders and were re-run at `4fc035f` (below). The Android sample of that head gave no event for an SSL failure reached by a link or `location.href` (9 of 9), and the Flutter sample failed a good page for one bad image (5 of 5); both samples were replaced.
+
+**Run at `4fc035f` (PR 97; 2026-12-24, 02:11 to 02:23 NZDT; Android API 37 emulator, not a device; iOS not run): every stated expectation was met.** The commits of PR 97 after `4fc035f` change no library behaviour (tests, documents and one code comment).
+
+| Item | Result and condition |
+| :-- | :-- |
+| Plain Android SSL sample as written | `location.href` 5/5, link tap 5/5, a page still loading 5/5, a repeated failure 10/10, a good page with one bad image 5/5, a bad image and then a failing address 3/3 |
+| Flutter SSL sample as written | `location.href` 5/5, a repeated failure 5/5, one bad image 5/5. A link tap was not run |
+| React Native `webViewCallbacks` | A reload after a lost connection 10/10 (3 in the order missed on `0259c61`), a slow page and then a refused link clicked by script 3/3, fast loads 10/10, a repeated SSL failure and the good load after it |
+| React Native limits, as measured | A lost body gives two pages 10/10. The same empty 500 loaded again with `loading` false gives no new page 9/9. An empty 500 with `loading` true starts without a finish in 2 of 15 first loads |
