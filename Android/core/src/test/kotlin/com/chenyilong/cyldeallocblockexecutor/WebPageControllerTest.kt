@@ -454,53 +454,31 @@ class WebPageControllerTest {
         assertSame(page, pages.currentPage)
     }
 
-    @Test fun aLeaveBlockThatAlwaysStartsAPageUsesNoIndexTwiceAndLeavesAndCleansEveryPageOnce() {
-        val started = mutableListOf<Int>()
-        val left = mutableListOf<Int>()
-        val cleaned = mutableListOf<Int>()
-        // The bound only keeps a wrong implementation from hanging the test.
-        var calls = 0
-        fun again() { if (++calls < 100) pages.pageStarted("https://login.example/") }
-        pages.registry.addLifecycleCallback<Any>(LifecycleEvent.webPageDidStart) { _, _, info ->
-            if (info.timing != LifecycleTiming.afterSuper) return@addLifecycleCallback
-            val page = info.webPage!!
-            started.add(page.index)
-            page.document.addCleanup {
-                cleaned.add(page.index)
-            }
-        }
-        pages.registry.addLifecycleCallback<Any>(LifecycleEvent.webPageDidLeave) { _, _, info ->
-            if (info.timing != LifecycleTiming.afterSuper) return@addLifecycleCallback
-            left.add(info.webPage!!.index)
-            again()
-        }
-        for (url in listOf("a", "b", "b", "c")) pages.pageStarted("https://$url.example/")
-        pages.destroy()
-        assertTrue(calls < 100)
-        assertEquals(started.size, started.toSet().size, "indexes $started")
-        assertEquals(started.sorted(), left.sorted())
-        assertEquals(started.sorted(), cleaned.sorted())
-    }
+    @Test fun aLeaveBlockThatAlwaysStartsAPageUsesNoIndexTwiceAndLeavesAndCleansEveryPageOnce() = restartFrom(fromLeave = true)
 
-    @Test fun aCleanupThatAlwaysStartsAPageUsesNoIndexTwiceAndLeavesAndCleansEveryPageOnce() {
+    @Test fun aCleanupThatAlwaysStartsAPageUsesNoIndexTwiceAndLeavesAndCleansEveryPageOnce() = restartFrom(fromLeave = false)
+
+    /** Starts the next page from every leave block, or from every page's cleanup. */
+    private fun restartFrom(fromLeave: Boolean) {
         val started = mutableListOf<Int>()
         val left = mutableListOf<Int>()
         val cleaned = mutableListOf<Int>()
         // The bound only keeps a wrong implementation from hanging the test.
         var calls = 0
-        fun again() { if (++calls < 100) pages.pageStarted("https://login.example/") }
+        fun again(leaving: Boolean) { if (leaving == fromLeave && ++calls < 100) pages.pageStarted("https://login.example/") }
         pages.registry.addLifecycleCallback<Any>(LifecycleEvent.webPageDidStart) { _, _, info ->
             if (info.timing != LifecycleTiming.afterSuper) return@addLifecycleCallback
             val page = info.webPage!!
             started.add(page.index)
             page.document.addCleanup {
                 cleaned.add(page.index)
-                again()
+                again(leaving = false)
             }
         }
         pages.registry.addLifecycleCallback<Any>(LifecycleEvent.webPageDidLeave) { _, _, info ->
             if (info.timing != LifecycleTiming.afterSuper) return@addLifecycleCallback
             left.add(info.webPage!!.index)
+            again(leaving = true)
         }
         for (url in listOf("a", "b", "b", "c")) pages.pageStarted("https://$url.example/")
         pages.destroy()

@@ -428,25 +428,27 @@ test('a leave block that starts a page on every leave does not loop', () => {
   assert.equal(pages.currentPage, page);
 });
 
-test('a leave block that always starts a page: no index twice, every page left once, every cleanup once', () => {
+// Starts the next page from every leave block, or from every page's cleanup.
+function restartFrom(source: 'leave block' | 'cleanup'): void {
   const started: number[] = [];
   const left: number[] = [];
   const cleaned: number[] = [];
   // The bound only keeps a wrong implementation from hanging the test.
   let calls = 0;
-  const again = () => { if (++calls < 100) pages.pageStarted('https://login.example/'); };
+  const again = (from: typeof source) => { if (from === source && ++calls < 100) pages.pageStarted('https://login.example/'); };
   pages.registry.addLifecycleCallback(LifecycleEvent.webPageDidStart, (_o, _i, info) => {
     if (info.timing !== 'afterSuper') return;
     const page = (info.webPage as WebPage);
     started.push(page.index);
     page.document.addCleanup(() => {
       cleaned.push(page.index);
+      again('cleanup');
     });
   });
   pages.registry.addLifecycleCallback(LifecycleEvent.webPageDidLeave, (_o, _i, info) => {
     if (info.timing !== 'afterSuper') return;
     left.push((info.webPage as WebPage).index);
-    again();
+    again('leave block');
   });
   for (const url of ['a', 'b', 'b', 'c']) pages.pageStarted(`https://${url}.example/`);
   pages.destroy();
@@ -454,34 +456,11 @@ test('a leave block that always starts a page: no index twice, every page left o
   assert.equal(new Set(started).size, started.length, `indexes ${started}`);
   assert.deepEqual([...left].sort((x, y) => x - y), [...started].sort((x, y) => x - y));
   assert.deepEqual([...cleaned].sort((x, y) => x - y), [...started].sort((x, y) => x - y));
-});
+}
 
-test('a cleanup that always starts a page: no index twice, every page left once, every cleanup once', () => {
-  const started: number[] = [];
-  const left: number[] = [];
-  const cleaned: number[] = [];
-  // The bound only keeps a wrong implementation from hanging the test.
-  let calls = 0;
-  const again = () => { if (++calls < 100) pages.pageStarted('https://login.example/'); };
-  pages.registry.addLifecycleCallback(LifecycleEvent.webPageDidStart, (_o, _i, info) => {
-    if (info.timing !== 'afterSuper') return;
-    const page = (info.webPage as WebPage);
-    started.push(page.index);
-    page.document.addCleanup(() => {
-      cleaned.push(page.index);
-      again();
-    });
-  });
-  pages.registry.addLifecycleCallback(LifecycleEvent.webPageDidLeave, (_o, _i, info) => {
-    if (info.timing === 'afterSuper') left.push((info.webPage as WebPage).index);
-  });
-  for (const url of ['a', 'b', 'b', 'c']) pages.pageStarted(`https://${url}.example/`);
-  pages.destroy();
-  assert.ok(calls < 100);
-  assert.equal(new Set(started).size, started.length, `indexes ${started}`);
-  assert.deepEqual([...left].sort((x, y) => x - y), [...started].sort((x, y) => x - y));
-  assert.deepEqual([...cleaned].sort((x, y) => x - y), [...started].sort((x, y) => x - y));
-});
+for (const source of ['leave block', 'cleanup'] as const) {
+  test(`a ${source} that always starts a page: no index twice, every page left once, every cleanup once`, () => restartFrom(source));
+}
 
 const onLeave = (body: (info: { webPage?: unknown }) => void) =>
   pages.registry.addLifecycleCallback(LifecycleEvent.webPageDidLeave, (_o, _i, info) => {
