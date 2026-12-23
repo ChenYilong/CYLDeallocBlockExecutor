@@ -547,6 +547,15 @@ test('a failure for either address of a failed page is the same failure', () => 
   assert.equal(pages.currentPage.index, 1);
 });
 
+test('a failure after the failed page finished is a new page', () => {
+  watchHost();
+  pages.pageStarted('https://a.example/');
+  assert.equal(pages.pageFailed('https://a.example/', -1, 'x'), true);
+  assert.equal(pages.pageFinished(), false);
+  assert.equal(pages.pageFailed('https://a.example/', -1, 'x'), true);
+  assert.deepEqual(log, ['webPageDidStart 1', 'webPageDidFail 1', 'webPageDidLeave 1', 'webPageDidStart 2', 'webPageDidFail 2']);
+});
+
 test('without a host the controller is the owner and two controllers stay apart', () => {
   const a = new WebPageController();
   const b = new WebPageController();

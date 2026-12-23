@@ -575,6 +575,23 @@ class WebPageControllerTest {
         assertEquals(1, pages.currentPage.index)
     }
 
+    @Test fun aFailureAfterTheFailedPageFinishedIsANewPage() {
+        watchHost()
+        pages.pageStarted("https://a.example/")
+        assertTrue(pages.pageFailed("https://a.example/", -1, "x"))
+        assertFalse(pages.pageFinished())
+        assertTrue(pages.pageFailed("https://a.example/", -1, "x"))
+        assertEquals(listOf("webPageDidStart 1", "webPageDidFail 1", "webPageDidLeave 1", "webPageDidStart 2", "webPageDidFail 2"), log)
+    }
+
+    @Test fun aHostTornDownBeforeDestroyStillHearsTheLastLeave() {
+        watchHost()
+        pages.pageStarted("https://a.example/")
+        pages.registry.runDealloc()
+        pages.destroy()
+        assertEquals(listOf("webPageDidStart 1", "webPageDidLeave 1"), log)
+    }
+
     @Test fun withoutAHostTheControllerIsTheOwnerAndTwoControllersStayApart() {
         val a = WebPageController()
         val b = WebPageController()

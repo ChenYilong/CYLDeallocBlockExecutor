@@ -197,6 +197,8 @@ export class LifecycleController<T extends object> {
     for (const remove of this.removers.values()) remove();
     this.removers.clear();
     this.registry.runDealloc();
+    // A React remount runs in the same commit as this cleanup: a later mount is a new visit of the screen.
+    void Promise.resolve().then(() => interruptedAppear.delete(this.registry));
   }
 
   // Screen and scrolling (design v5)

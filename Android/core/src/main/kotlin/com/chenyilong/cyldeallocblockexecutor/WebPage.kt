@@ -108,6 +108,9 @@ class WebPage internal constructor(
     var isFinished = false
         internal set
 
+    /** A failed page got its finish: a later failure, also for the same address, is another load. */
+    internal var failureOver = false
+
     /** Set from `webPageDidFail` on. */
     var error: WebPageError? = null
         internal set
@@ -319,6 +322,7 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
     fun pageFinished(url: String? = null): Boolean {
         val page = currentPage
         adoptNext = null
+        if (page.isFailed) page.failureOver = true
         if (isDestroyed || !page.isStarted || page.isFinished || page.isFailed) return false
         page.isFinished = true
         fire(page, LifecycleEvent.webPageDidFinish)
@@ -337,7 +341,7 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
         adoptNext = null
         val shown = currentPage
         // A second report of the same failure. A failure for another address is a load whose start was not reported.
-        val repeated = shown.isFailed && (url == null || url == shown.url || url == shown.error?.url)
+        val repeated = shown.isFailed && !shown.failureOver && (url == null || url == shown.url || url == shown.error?.url)
         if (isDestroyed || !isMainFrame || repeated) return false
         var inferred = false
         if (!shown.isStarted || shown.isFinished || shown.isFailed) { pageStarted(url) ?: return false; inferred = true }

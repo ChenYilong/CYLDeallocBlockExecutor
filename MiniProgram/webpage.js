@@ -94,6 +94,7 @@ class WebPage {
     this.isFinished = false; // NOSONAR S7757: WeChat DevTools drops class fields
     /** Set from `webPageDidFail` on: `{ code, description, url }`. */
     this.error = undefined;
+    this.failureOver = false;
     /** Set when the page is left, before `webPageDidLeave` fires. */
     this.leaveReason = undefined;
     this.scopes = new Map();
@@ -285,6 +286,7 @@ class WebPageController {
   pageFinished() {
     const page = this.currentPage;
     this.adoptNext = undefined;
+    if (page.isFailed) page.failureOver = true;
     if (this.destroyed || !page.isStarted || page.isFinished || page.isFailed) return false;
     page.isFinished = true;
     this.fire(page, LifecycleEvent.webPageDidFinish);
@@ -302,7 +304,7 @@ class WebPageController {
     const main = isMainFrame === undefined ? true : isMainFrame;
     const shown = this.currentPage;
     // A second report of the same failure. A failure for another address is a load whose start was not reported.
-    const repeated = shown.isFailed && (url === undefined || url === shown.url || url === shown.error.url);
+    const repeated = shown.isFailed && !shown.failureOver && (url === undefined || url === shown.url || url === shown.error.url);
     if (this.destroyed || !main || repeated) return false;
     let inferred = false;
     if (!shown.isStarted || shown.isFinished || shown.isFailed) {

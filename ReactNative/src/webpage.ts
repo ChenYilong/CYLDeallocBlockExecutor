@@ -105,6 +105,8 @@ export class WebPage {
   isFinished = false;
   /** Set from `webPageDidFail` on. */
   error: WebPageError | undefined;
+  /** @internal A failed page got its finish: a later failure, also for the same address, is another load. */
+  failureOver = false;
   /** Set when the page is left, before `webPageDidLeave` fires. */
   leaveReason: WebPageLeaveReasonValue | undefined;
   /** The scope of the page's document: it ends when the page is left, after the named scopes and before the page's teardown blocks. */
@@ -313,6 +315,7 @@ export class WebPageController {
   pageFinished(): boolean {
     const page = this.currentPage;
     this.adoptNext = undefined;
+    if (page.isFailed) page.failureOver = true;
     if (this.destroyed || !page.isStarted || page.isFinished || page.isFailed) return false;
     page.isFinished = true;
     this.fire(page, LifecycleEvent.webPageDidFinish);
@@ -329,7 +332,7 @@ export class WebPageController {
     this.adoptNext = undefined;
     const shown = this.currentPage;
     // A second report of the same failure. A failure for another address is a load whose start was not reported.
-    const repeated = shown.isFailed && (url === undefined || url === shown.url || url === shown.error?.url);
+    const repeated = shown.isFailed && !shown.failureOver && (url === undefined || url === shown.url || url === shown.error?.url);
     if (this.destroyed || !isMainFrame || repeated) return false;
     let inferred = false;
     if (!shown.isStarted || shown.isFinished || shown.isFailed) {

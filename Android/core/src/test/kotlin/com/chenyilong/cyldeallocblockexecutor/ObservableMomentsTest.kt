@@ -237,4 +237,21 @@ class DebugLogTest {
         assertEquals(1, seen.size)
     }
 
+
+    @Test fun aTornDownForwardTargetHearsNothingAndHearsAgainAfterARemount() {
+        val from = Any()
+        val to = Any()
+        val source = LifecycleRegistry.of(from)
+        val target = LifecycleRegistry.of(to)
+        val log = mutableListOf<String>()
+        source.forwardLifecycleEvents(target)
+        target.addLifecycleCallback<Any>(LifecycleEvent.didEnterScreen) { _, _, _ -> log.add("event") }
+        target.runDealloc()
+        source.fireAutomatic(LifecycleEvent.didEnterScreen, LifecycleTiming.afterSuper)
+        assertEquals(emptyList<String>(), log)
+        LifecycleController(to)
+        source.fireAutomatic(LifecycleEvent.didEnterScreen, LifecycleTiming.afterSuper)
+        assertEquals(listOf("event"), log)
+        assertFalse(target.isTornDown)
+    }
 }

@@ -580,6 +580,23 @@ void main() {
     expect(pages.currentPage.index, 1);
   });
 
+  test('a host torn down before destroy() still hears the last webPageDidLeave', () {
+    watchHost();
+    pages.pageStarted('https://a.example/');
+    pages.registry.runDealloc();
+    pages.destroy();
+    expect(log, ['webPageDidStart 1', 'webPageDidLeave 1']);
+  });
+
+  test('a failure after the failed page finished is a new page', () {
+    watchHost();
+    pages.pageStarted('https://a.example/');
+    expect(pages.pageFailed(url: 'https://a.example/', errorCode: -1), isTrue);
+    expect(pages.pageFinished(), isFalse);
+    expect(pages.pageFailed(url: 'https://a.example/', errorCode: -1), isTrue);
+    expect(log, ['webPageDidStart 1', 'webPageDidFail 1', 'webPageDidLeave 1', 'webPageDidStart 2', 'webPageDidFail 2']);
+  });
+
   test('without a host the controller is the owner and two controllers stay apart', () {
     final a = WebPageController();
     final b = WebPageController();

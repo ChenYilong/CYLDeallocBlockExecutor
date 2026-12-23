@@ -427,3 +427,35 @@ test('a remount of a screen that lost focus stays off screen', () => {
   mountLifecycle(owner, sources, { navigation: 'immediate' });
   assert.deepEqual(log, []);
 });
+
+test('stack mode: a later visit of an owner that outlived its component waits for transitionEnd', async () => {
+  const sources = f.sources();
+  sources.navigation!.isFocused = () => true;
+  LifecycleRegistry.of(owner).addLifecycleCallback('viewDidAppear', () => log.push('viewDidAppear'), { key: 'k' });
+  const first = mountLifecycle(owner, sources);
+  f.emit('focus');
+  f.emit('transitionEnd', { data: { closing: false } });
+  first.unmount();
+  await new Promise((done) => setTimeout(done, 0));
+  log.length = 0;
+  mountLifecycle(owner, sources);
+  assert.deepEqual(log, []);
+  f.emit('focus');
+  f.emit('transitionEnd', { data: { closing: false } });
+  assert.deepEqual(log, ['viewDidAppear']);
+});
+
+// Group 22: the resume stops at `viewIsAppearing` when the screen had not finished appearing.
+test('stack mode: a remount before transitionEnd does not report viewDidAppear early', () => {
+  const sources = f.sources();
+  sources.navigation!.isFocused = () => true;
+  LifecycleRegistry.of(owner).addLifecycleCallback('viewDidAppear', () => log.push('viewDidAppear'), { key: 'k' });
+  const first = mountLifecycle(owner, sources);
+  f.emit('focus');
+  first.unmount();
+  log.length = 0; // the unmount closes the sequence it interrupts
+  mountLifecycle(owner, sources);
+  assert.deepEqual(log, []);
+  f.emit('transitionEnd', { data: { closing: false } });
+  assert.deepEqual(log, ['viewDidAppear']);
+});

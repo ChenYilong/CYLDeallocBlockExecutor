@@ -134,6 +134,8 @@ export class LifecycleController<T extends object> {
   aboutToAppear(): void {
     if (this.attached) return;
     this.attached = true;
+    // A second controller for an owner that was torn down: it hears forwarded events again.
+    this.registry.markMounted();
     this.around('willMoveToParent', { parentAttached: true });
     this.around('viewDidLoad');
     this.around('didMoveToParent', { parentAttached: true });

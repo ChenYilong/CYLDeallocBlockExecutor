@@ -66,6 +66,11 @@ class LifecycleRegistry(owner: Any) {
     var isTornDown = false
         private set
 
+    /** The owner is used again after a teardown: it hears forwarded events again. */
+    fun markMounted() {
+        isTornDown = false
+    }
+
     /** Called after a block is added for an event (the binding registers its listeners lazily). */
     @Volatile
     var onRegister: ((LifecycleEvent) -> Unit)? = null
@@ -183,7 +188,9 @@ class LifecycleRegistry(owner: Any) {
 
     private fun liveForwards(event: LifecycleEvent?): List<LifecycleRegistry> = synchronized(lock) {
         forwards.removeAll { it.first.get() == null }
-        forwards.mapNotNull { (ref, events) -> ref.get()?.takeIf { event == null || events == null || event in events } }
+        // A torn-down target hears nothing. A web page's forward to its host stays, for the last leave.
+        val fromPage = owner.get() is WebPage
+        forwards.mapNotNull { (ref, events) -> ref.get()?.takeIf { (fromPage || !it.isTornDown) && (event == null || events == null || event in events) } }
     }
 
     /** Cancels one block by [identifier] or by [key]; true when one was removed. */

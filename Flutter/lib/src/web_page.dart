@@ -122,6 +122,9 @@ class WebPage {
   /// Set from `webPageDidFail` on.
   WebPageError? error;
 
+  /// A failed page got its finish: a later failure, also for the same address, is another load.
+  bool _failureOver = false;
+
   /// Set when the page is left, before `webPageDidLeave` fires.
   WebPageLeaveReason? leaveReason;
 
@@ -318,6 +321,7 @@ class WebPageController {
   bool pageFinished([String? url]) {
     final page = currentPage;
     _adoptNext = null;
+    if (page.isFailed) page._failureOver = true;
     if (_destroyed || !page.isStarted || page.isFinished || page.isFailed) return false;
     page.isFinished = true;
     _fire(page, LifecycleEvent.webPageDidFinish);
@@ -332,7 +336,7 @@ class WebPageController {
     _adoptNext = null;
     final shown = currentPage;
     // A second report of the same failure. A failure for another address is a load whose start was not reported.
-    final repeated = shown.isFailed && (url == null || url == shown.url || url == shown.error?.url);
+    final repeated = shown.isFailed && !shown._failureOver && (url == null || url == shown.url || url == shown.error?.url);
     if (_destroyed || !isMainFrame || repeated) return false;
     var inferred = false;
     if (!shown.isStarted || shown.isFinished || shown.isFailed) {

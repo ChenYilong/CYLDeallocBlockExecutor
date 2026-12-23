@@ -4,6 +4,7 @@ import 'lifecycle_center.dart';
 import 'lifecycle_event.dart';
 import 'lifecycle_log.dart';
 import 'weak_object_container.dart';
+import 'web_page.dart';
 
 class _Entry {
   _Entry({
@@ -63,6 +64,9 @@ class LifecycleRegistry {
   /// True once the teardown blocks ran ([runDealloc]): a
   /// [WeakObjectContainer] of the owner then reports no object.
   bool get isTornDown => _tornDown;
+
+  /// The owner is used again after a teardown: it hears forwarded events again.
+  void markMounted() => _tornDown = false;
 
   /// Stores [object] under [key] without keeping it alive (a delegate, a
   /// parent, a partner object); null removes the key. The registry forgets
@@ -220,9 +224,12 @@ class LifecycleRegistry {
 
   List<LifecycleRegistry> _liveForwards(LifecycleEvent? event) {
     _forwards.removeWhere((f) => f.$1.target == null);
+    // A torn-down target hears nothing. A web page's forward to its host stays, for the last leave.
+    final fromPage = _owner.target is WebPage;
     return [
       for (final f in _forwards)
         if (f.$1.target != null &&
+            (fromPage || !f.$1.target!.isTornDown) &&
             (event == null || f.$2 == null || f.$2!.contains(event)))
           f.$1.target!,
     ];
