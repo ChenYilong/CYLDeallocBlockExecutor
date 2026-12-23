@@ -7,6 +7,7 @@ import androidx.annotation.RequiresApi
 import com.chenyilong.cyldeallocblockexecutor.LifecycleRegistry
 import com.chenyilong.cyldeallocblockexecutor.WebPage
 import com.chenyilong.cyldeallocblockexecutor.WebPageController
+import java.lang.ref.WeakReference
 import java.util.WeakHashMap
 
 /**
@@ -29,6 +30,24 @@ import java.util.WeakHashMap
  * The web view is not held: this object keeps only its registry, which holds it weakly. Main thread only, as the callbacks are.
  */
 class WebViewPageBinding internal constructor(webView: WebView, internal val number: Int) {
+    /** The owner whose teardown calls [onDestroy]; held weakly. */
+    private var owner: WeakReference<Any>? = null
+
+    private val ownerKey get() = "cyl.webview.$number"
+
+    /** Ties the binding to [newOwner]'s teardown; the owner before no longer destroys it. */
+    internal fun setOwner(newOwner: Any) {
+        if (owner?.get() !== newOwner) releaseOwner()
+        owner = WeakReference(newOwner)
+        // The block holds the binding, not the web view. One key per binding: observing again replaces the block.
+        LifecycleRegistry.of(newOwner).addDeallocCallback<Any>(key = ownerKey) { _, _, _ -> onDestroy() }
+    }
+
+    private fun releaseOwner() {
+        owner?.get()?.let { LifecycleRegistry.of(it).cancelDeallocCallback(key = ownerKey) }
+        owner = null
+    }
+
     /** The state machine behind the binding (`:core`, no Android type). */
     val pages: WebPageController = WebPageController(webView)
 
@@ -79,27 +98,32 @@ class WebViewPageBinding internal constructor(webView: WebView, internal val num
     fun doUpdateVisitedHistory(url: String?, isReload: Boolean) = pages.historyUpdated(url, isReload)
 
     /** Call before `WebView.destroy()`: the current page is left and its blocks run. A second call does nothing. */
-    fun onDestroy() = pages.destroy()
+    fun onDestroy() {
+        releaseOwner()
+        pages.destroy()
+    }
 }
 
 private val webViewBindings = WeakHashMap<WebView, WebViewPageBinding>()
 private var nextWebViewBindingNumber = 1
 
 /**
- * The page lifecycle of [webView], created on first use (one per web view). Nothing is installed on the web view: forward the
+ * The page lifecycle of [webView], created on first use and again after it was destroyed (one live binding per web view). Nothing is installed on the web view: forward the
  * callbacks of your `WebViewClient` to the returned [WebViewPageBinding].
  *
  * With an [owner] (the `Activity` or `Fragment` that shows the web view, or any object with teardown blocks), the binding's
- * `onDestroy()` runs with the owner's teardown, so the last page is released without a call of your own. `AndroidBinding.install`
+ * `onDestroy()` runs with the owner's teardown, so the last page is released without a call of your own. Another owner given
+ * later takes over. A reused web view gets a new binding after the old one was destroyed: forward your client's callbacks to
+ * the binding this call returned. `AndroidBinding.install`
  * runs an activity's teardown blocks from the platform's `Activity.onDestroy`, that is during your `super.onDestroy()` call:
  * before or after your `WebView.destroy()`, depending on where you call `super`. To release the page at a point you choose,
  * call `onDestroy()` yourself (calling both is fine).
  */
 fun AndroidBinding.observeWebView(webView: WebView, owner: Any? = null): WebViewPageBinding {
-    val binding = synchronized(webViewBindings) { webViewBindings.getOrPut(webView) { WebViewPageBinding(webView, nextWebViewBindingNumber++) } }
-    if (owner != null) {
-        // The block holds the binding, not the web view. One key per web view: observing again replaces the block.
-        LifecycleRegistry.of(owner).addDeallocCallback<Any>(key = "cyl.webview.${binding.number}") { _, _, _ -> binding.onDestroy() }
+    val binding = synchronized(webViewBindings) {
+        webViewBindings[webView]?.takeUnless { it.isDestroyed }
+            ?: WebViewPageBinding(webView, nextWebViewBindingNumber++).also { webViewBindings[webView] = it }
     }
+    if (owner != null) binding.setOwner(owner)
     return binding
 }
