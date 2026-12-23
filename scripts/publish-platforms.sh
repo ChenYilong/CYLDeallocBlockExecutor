@@ -51,9 +51,14 @@ need_secret() { # name, how to run by hand
 # --- npm (React Native, Mini Program) ---------------------------------------------------------------------------------
 stage_npm() { # dir, name, files...  -> $WORK/npm-<name>
   local dir="$1" name="$2"; shift 2
+  # Called in $( ), where bash turns errexit off: without this a failed copy still ends with status 0.
+  set -e
   local out="$WORK/npm-$name"
   mkdir -p "$out"
-  for f in "$@"; do cp -R "$ROOT/$dir/$f" "$out/"; done
+  for f in "$@"; do
+    [[ -e "$ROOT/$dir/$f" ]] || { echo "error: missing from the package: $f (no $dir/$f)" >&2; exit 1; }
+    cp -R "$ROOT/$dir/$f" "$out/"
+  done
   cp "$ROOT/LICENSE" "$out/LICENSE"
   node - "$ROOT/$dir/package.json" "$out/package.json" "$name" "$VERSION" "$dir" "$REPO_URL" "$@" <<'JS'
 const fs = require('fs');
@@ -74,6 +79,9 @@ JS
     MiniProgram) cp "$ROOT/docs/Usage-MiniProgram.md" "$out/README.md" ;;
     *) ;;
   esac
+  for f in "$@"; do
+    [[ -e "$out/$f" ]] || { echo "error: missing from the package: $f" >&2; return 1; }
+  done
   echo "$out"
 }
 

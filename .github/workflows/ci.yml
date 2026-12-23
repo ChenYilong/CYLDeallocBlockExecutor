@@ -49,6 +49,14 @@ jobs:
       # would otherwise skip it with the other jobs.
       - name: No images under docs/
         run: bash Tests/check-no-docs-images.sh
+      # These two guards read documents (README.md, docs/, the skills, LICENSE), so a documents-only head can break them. When
+      # the decision skips the shellcheck job they run here; a code change runs them there, so a failure never skips the builds.
+      - name: release.sh bump moves every version pin (documents only)
+        if: steps.decide.outputs.code == 'false'
+        run: bash Tests/test-release-bump.sh
+      - name: Package.swift and the podspec agree (documents only)
+        if: steps.decide.outputs.code == 'false'
+        run: bash Tests/check-spm-podspec-parity.sh
 
   shellcheck:
     name: shellcheck
@@ -67,6 +75,8 @@ jobs:
         run: bash Tests/check-spm-podspec-parity.sh
       - name: release.sh bump moves every version pin
         run: bash Tests/test-release-bump.sh
+      - name: Guard, local CI and publish dry-run scripts
+        run: bash Tests/test-local-ci-scripts.sh
 
   build:
     name: SPM + Example build

@@ -10,6 +10,9 @@ set -euo pipefail
 REVISION="${1:?usage: check-spm-remote-consumer.sh <full revision SHA> [simulator UDID]}"
 UDID="${2:-}"
 URL="${CYL_REPO_URL:-https://github.com/ChenYilong/CYLDeallocBlockExecutor.git}"
+# GitHub over HTTP/1.1 (the `git` tag of AGENTS.md): SwiftPM runs git itself. Added to any GIT_CONFIG_* already set.
+n="${GIT_CONFIG_COUNT:-0}"
+export "GIT_CONFIG_KEY_$n=http.version" "GIT_CONFIG_VALUE_$n=HTTP/1.1" GIT_CONFIG_COUNT=$(( n + 1 ))
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/Sources/RemoteConsumer" "$WORK/Tests/RemoteConsumerTests"
