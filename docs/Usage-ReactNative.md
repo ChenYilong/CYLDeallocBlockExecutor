@@ -57,7 +57,7 @@ function Screen({ navigation }) {
 
 ## Web page events (2026-12-17)
 
-The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. `webViewCallbacks` gives the four callbacks of `react-native-webview`'s `<WebView>`; use all four. It was tested on an Android emulator (not a device) on 2026-12-23 with `react-native-webview` 13, with two exceptions, both with SSL failures: the same address failing again was not reported (fixed since, and passed a re-run: 12 of 12 failures, 8 of 8 successful loads after them), and a page that navigates itself is not reported (below). iOS has not been run. The run is recorded in [Test-Handoff.md](Test-Handoff.md#round-20-hand-over-2026-12-18-master-0f6eb56), "Results". A cleanup must not throw: the cleanups after it do not run.
+The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. `webViewCallbacks` gives the four callbacks of `react-native-webview`'s `<WebView>`; use all four. At `e447699` it was tested on an Android emulator (not a device) on 2026-12-23 with `react-native-webview` 13, with two exceptions, both with SSL failures: the same address failing again was not reported (fixed, and passed a re-run on `0259c61`: 12 of 12 failures, 8 of 8 successful loads after them), and a page that navigates itself is not reported (below). The `0259c61` runs showed three more misses: an empty HTTP 500 (3 of 5), a failed load of another address while a slow page was loading (5 of 5) and a reload after a lost body (1 of 5). They are fixed from the recorded orders; the helper as it is now is not yet run on a web view. iOS has not been run. The run is recorded in [Test-Handoff.md](Test-Handoff.md#round-20-hand-over-2026-12-18-master-0f6eb56), "Results". A cleanup must not throw: the cleanups after it do not run.
 
 On Android:
 
@@ -65,12 +65,17 @@ On Android:
 - A `pushState` or `replaceState` during a load can split the page in two. When a fast load changes its own address inline, the page left may report the first address of that load.
 - A fragment change right after a `pushState`, a repeated identical fragment, and going back from a fragment to the address without it, may count as a load.
 - A failed load of the address a `pushState` had set gives one page too many.
+- A form or a redirect that loads the page's own address with another `#fragment` is taken for a fragment change and is not reported.
+- After a cancelled or stopped load, a `pushState` to that address counts as a load, and a fast real load of it is reported as finished at its start.
 - A load that fails after its document started (a reload of a slow page that fails, a connection lost in the body: 4 of 5 runs) gives two pages, the first with a false `webPageDidFinish`. After such a failure of a reload, the next failure of that address gives one page too many as well (derived from the recorded orders, not measured).
-- An empty HTTP 500 reported with `loading` true starts a page that never finishes (2 of 5). The same empty 500 loaded again with `loading` false gives no event (an assumed order, not measured).
+- An empty HTTP 500 reported with `loading` true starts a page that never finishes (2 of 5). An empty HTTP error for the address that is already shown (a reload of a good page, or the same empty 500 again) with `loading` false gives no event (an assumed order, not measured).
 - After an SSL failure reached through `location.href`, a later good load of that address with `loading` false is reported as finished at its start.
 - A page that navigates itself (`location.href`) to an address with an SSL error gives no `onError`, only `onLoadEnd` at best, so the library reports nothing. An address that had not failed before behaves the same (3 of 3 on the emulator).
 
-On iOS, going back from a `#fragment` to the address without it counts as a load.
+On iOS:
+
+- A reload of a page whose `#fragment` was added after it loaded, and going back to such a page from another page, are not reported: `react-native-webview` gives no `onLoadStart` for them (seen in a macOS WKWebView probe, not run on iOS).
+- `location.href` set to the page's own `#fragment` address again counts as a reload.
 
 See [Cross-Platform-API.md](Cross-Platform-API.md), "Web page events".
 

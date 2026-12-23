@@ -73,12 +73,14 @@ registry.invokeLifecycleCallbacks(LifecycleEvent.viewDidLayoutSubviews, Lifecycl
 val pages = AndroidBinding.observeWebView(webView, owner = activity)   // owner: onDestroy() runs with the activity's teardown
 
 webView.webViewClient = object : WebViewClient() {                      // your client; the library sets none
-    private var sslFailed: String? = null                  // the address of the last certificate failure, until it finishes
-    override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) = pages.onPageStarted(url)
+    private val sslFailed = mutableSetOf<String>()         // the addresses with a certificate failure since the last start
+    override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+        sslFailed.clear()
+        pages.onPageStarted(url)
+    }
     override fun onPageCommitVisible(view: WebView, url: String?) = pages.onPageCommitVisible(url)
     override fun onPageFinished(view: WebView, url: String?) {
-        if (url != null && url == sslFailed) {
-            sslFailed = null
+        if (url != null && sslFailed.remove(url)) {
             // An SSL failure of the page itself: it never sends a start, so report one, then the failure.
             pages.onPageStarted(url)
             pages.onReceivedError(true, WebViewClient.ERROR_FAILED_SSL_HANDSHAKE, "SSL error", url)
@@ -92,7 +94,7 @@ webView.webViewClient = object : WebViewClient() {                      // your 
     // sub-resources, whose address onPageFinished never has: so only remember it here.
     override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
         handler.cancel()
-        sslFailed = error.url
+        sslFailed.add(error.url)
     }
     override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) = pages.doUpdateVisitedHistory(url, isReload)
 }
@@ -112,4 +114,6 @@ pages.onDestroy()                                                       // befor
 // A web view used again (a list, a pool) needs a new observeWebView call: the binding of before stays destroyed.
 ```
 
-The SSL lines rest on a measurement on an Android emulator (API 37, 2026-12-23): after a certificate failure of the page itself `onPageFinished` came with exactly the failing address (9 of 9), and for an image with a bad certificate with the page's own address. These lines as written were not run.
+SSL 部分依据 Android 模拟器（API 37，2026-12-23）上的测量：页面自身的证书失败后，`onPageFinished` 带的正是失败地址（9/9）；图片证书错误时带的是页面自己的地址。按现在写法的这些代码尚未运行。
+
+The SSL lines rest on a measurement on an Android emulator (API 37, 2026-12-23): after a certificate failure of the page itself `onPageFinished` came with exactly the failing address (9 of 9), and for an image with a bad certificate with the page's own address. These lines as written are not yet run.

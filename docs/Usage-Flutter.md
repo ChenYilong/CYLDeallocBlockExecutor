@@ -56,16 +56,18 @@ class _PageState extends State<Page> with CYLLifecycleMixin<Page> {
 
 ## Web page events (2026-12-17)
 
-The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. `webview_flutter` was run on 2026-12-23 on an emulator, not a device: it passed except for SSL failures, which gave no library event. With the forwarding of `onSslAuthError` shown below, a re-test the same day gave one `webPageDidFail`. A real timeout was not produced. The table of the run is in [Cross-Platform-API.md](Cross-Platform-API.md#web-page-events-2026-12-12). A cleanup must not throw: the cleanups after it do not run.
+The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. `webview_flutter` was run on 2026-12-23 on an emulator, not a device: it passed except for SSL failures, which gave no library event. A real timeout was not produced. The table of the run is in [Cross-Platform-API.md](Cross-Platform-API.md#web-page-events-2026-12-12). A cleanup must not throw: the cleanups after it do not run.
 
 ```dart
 final pages = WebPageController(host: this); // in the State; one per web view, no web view package is a dependency
 LifecycleRegistry.of(this).addLifecycleCallback<State>(LifecycleEvent.webPageDidLeave, (o, id, info) {/* info.webPage */});
 // NavigationDelegate(
-//   onPageStarted: (url) => pages.pageStarted(url),
+//   onPageStarted: (url) {
+//     sslFailed.clear();
+//     pages.pageStarted(url);
+//   },
 //   onPageFinished: (url) {
-//     if (url == sslFailed) {
-//       sslFailed = null;
+//     if (sslFailed.remove(url)) {
 //       // An SSL failure of the page itself never sends a start: report one, then the failure.
 //       pages.pageStarted(url);
 //       pages.pageFailed(url: url, description: 'SSL error');
@@ -75,16 +77,16 @@ LifecycleRegistry.of(this).addLifecycleCallback<State>(LifecycleEvent.webPageDid
 //   onWebResourceError: (e) => pages.pageFailed(url: e.url, errorCode: e.errorCode, description: e.description, isMainFrame: e.isForMainFrame ?? true),
 //   onUrlChange: (c) => pages.historyUpdated(c.url),
 //   // An SSL failure calls neither onPageStarted nor onWebResourceError, only this, then onPageFinished. It also comes for
-//   // sub-resources, whose address onPageFinished never has: so only remember it here. `sslFailed` is a String? field.
+//   // sub-resources, whose address onPageFinished never has: so only remember it here. `sslFailed` is a field: `final sslFailed = <String>{};`.
 //   onSslAuthError: (error) {
 //     error.cancel();
 //     final platform = error.platform;
 //     // Android gives the failing address; on iOS there is none, and this was not run there.
-//     if (platform is AndroidSslAuthError) sslFailed = platform.url;
+//     if (platform is AndroidSslAuthError) sslFailed.add(platform.url);
 //   },
 // );
 // dispose() { pages.destroy(); super.dispose(); }
 pages.currentPage.document.addCleanup(() => bridge.unregister()); // runs when the page is left
 ```
 
-The SSL lines above were not run on a web view in this form. That `onPageFinished` carries the failing address is one earlier Android run for Flutter. `AndroidSslAuthError` comes from `webview_flutter_android`. On iOS they were not run.
+The SSL lines above are not yet run on a web view. That `onPageFinished` carries the failing address is one earlier Android run for Flutter. `AndroidSslAuthError` comes from `webview_flutter_android`.
