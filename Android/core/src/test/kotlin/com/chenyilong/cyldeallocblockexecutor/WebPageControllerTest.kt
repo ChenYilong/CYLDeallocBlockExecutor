@@ -4,6 +4,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -507,6 +508,71 @@ class WebPageControllerTest {
         assertEquals(started.size, started.toSet().size, "indexes $started")
         assertEquals(started.sorted(), left.sorted())
         assertEquals(started.sorted(), cleaned.sorted())
+    }
+
+    private fun onLeave(body: (LifecycleInfo) -> Unit) {
+        pages.registry.addLifecycleCallback<Any>(LifecycleEvent.webPageDidLeave) { _, _, info ->
+            if (info.timing == LifecycleTiming.afterSuper) body(info)
+        }
+    }
+
+    @Test fun twoLeaveBlocksThatEachStartAPageDoNotRecurse() {
+        watchHost()
+        pages.pageStarted("https://a.example/")
+        var calls = 0
+        fun start() { if (++calls < 50) pages.pageStarted("https://login.example/") }
+        onLeave { start() }
+        onLeave { start() }
+        val page = pages.pageStarted("https://b.example/")!!
+        assertTrue(calls < 50)
+        assertEquals(listOf("webPageDidStart 1", "webPageDidLeave 1", "webPageDidStart 2", "webPageDidLeave 2", "webPageDidStart 3", "webPageDidLeave 3", "webPageDidStart 4"), log)
+        assertSame(page, pages.currentPage)
+    }
+
+    @Test fun thePageALeaveBlockStartedIsLeftForANavigation() {
+        pages.pageStarted("https://a.example/")
+        val reasons = mutableListOf<WebPageLeaveReason?>()
+        var nested = 0
+        onLeave { info ->
+            reasons.add(info.webPage!!.leaveReason)
+            if (nested++ == 0) pages.pageStarted("https://b.example/")
+        }
+        pages.pageStarted("https://b.example/")
+        assertEquals(listOf<WebPageLeaveReason?>(WebPageLeaveReason.navigation, WebPageLeaveReason.navigation), reasons)
+    }
+
+    @Test fun aLeaveBlockThatThrowsKeepsTheCleanupsAndDoesNotBlockLaterPages() {
+        val cleaned = mutableListOf<Int>()
+        pages.pageStarted("https://a.example/")!!.document.addCleanup { cleaned.add(1) }
+        var calls = 0
+        onLeave {
+            if (++calls == 1) pages.pageStarted("https://login.example/")!!.document.addCleanup { cleaned.add(2) }
+            else if (calls == 2) error("boom")
+        }
+        assertFailsWith<IllegalStateException> { pages.pageStarted("https://b.example/") }
+        assertEquals(listOf(1, 2), cleaned)
+        assertTrue(pages.pageStarted("https://c.example/") != null)
+    }
+
+    @Test fun destroyInsideTheSecondLeaveEndsIt() {
+        val cleaned = mutableListOf<Int>()
+        pages.pageStarted("https://a.example/")
+        var calls = 0
+        onLeave {
+            if (++calls == 1) pages.pageStarted("https://login.example/")!!.document.addCleanup { cleaned.add(2) }
+            else pages.destroy()
+        }
+        assertNull(pages.pageStarted("https://b.example/"))
+        assertEquals(2, calls)
+        assertEquals(listOf(2), cleaned)
+    }
+
+    @Test fun aFailureForEitherAddressOfAFailedPageIsTheSameFailure() {
+        pages.pageStarted("http://a.example/")
+        assertTrue(pages.pageFailed("https://a.example/", -1, "x"))
+        assertFalse(pages.pageFailed("http://a.example/", -1, "x"))
+        assertFalse(pages.pageFailed("https://a.example/", -1, "x"))
+        assertEquals(1, pages.currentPage.index)
     }
 
     @Test fun withoutAHostTheControllerIsTheOwnerAndTwoControllersStayApart() {

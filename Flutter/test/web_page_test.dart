@@ -506,6 +506,80 @@ void main() {
     expect(cleaned..sort(), [...started]..sort());
   });
 
+  void onLeave(void Function(LifecycleInfo info) body) {
+    pages.registry.addLifecycleCallback<Host>(LifecycleEvent.webPageDidLeave, (o, id, info) {
+      if (info.timing == LifecycleTiming.afterSuper) body(info);
+    });
+  }
+
+  test('two leave blocks that each start a page do not recurse', () {
+    watchHost();
+    pages.pageStarted('https://a.example/');
+    var calls = 0;
+    void start() {
+      if (++calls < 50) pages.pageStarted('https://login.example/');
+    }
+
+    onLeave((_) => start());
+    onLeave((_) => start());
+    final page = pages.pageStarted('https://b.example/')!;
+    expect(calls, lessThan(50));
+    expect(log, ['webPageDidStart 1', 'webPageDidLeave 1', 'webPageDidStart 2', 'webPageDidLeave 2', 'webPageDidStart 3', 'webPageDidLeave 3', 'webPageDidStart 4']);
+    expect(pages.currentPage, same(page));
+  });
+
+  test('the page a leave block started is left for a navigation', () {
+    pages.pageStarted('https://a.example/');
+    final reasons = <WebPageLeaveReason?>[];
+    var nested = 0;
+    onLeave((info) {
+      reasons.add((info.webPage as WebPage).leaveReason);
+      if (nested++ == 0) pages.pageStarted('https://b.example/');
+    });
+    pages.pageStarted('https://b.example/');
+    expect(reasons, [WebPageLeaveReason.navigation, WebPageLeaveReason.navigation]);
+  });
+
+  test('a leave block that throws keeps the cleanups and does not block later pages', () {
+    final cleaned = <int>[];
+    pages.pageStarted('https://a.example/')!.document.addCleanup(() => cleaned.add(1));
+    var calls = 0;
+    onLeave((_) {
+      if (++calls == 1) {
+        pages.pageStarted('https://login.example/')!.document.addCleanup(() => cleaned.add(2));
+      } else if (calls == 2) {
+        throw StateError('boom');
+      }
+    });
+    expect(() => pages.pageStarted('https://b.example/'), throwsStateError);
+    expect(cleaned, [1, 2]);
+    expect(pages.pageStarted('https://c.example/'), isNotNull);
+  });
+
+  test('destroy inside the second leave ends it', () {
+    final cleaned = <int>[];
+    pages.pageStarted('https://a.example/');
+    var calls = 0;
+    onLeave((_) {
+      if (++calls == 1) {
+        pages.pageStarted('https://login.example/')!.document.addCleanup(() => cleaned.add(2));
+      } else {
+        pages.destroy();
+      }
+    });
+    expect(pages.pageStarted('https://b.example/'), isNull);
+    expect(calls, 2);
+    expect(cleaned, [2]);
+  });
+
+  test('a failure for either address of a failed page is the same failure', () {
+    pages.pageStarted('http://a.example/');
+    expect(pages.pageFailed(url: 'https://a.example/', errorCode: -1), isTrue);
+    expect(pages.pageFailed(url: 'http://a.example/', errorCode: -1), isFalse);
+    expect(pages.pageFailed(url: 'https://a.example/', errorCode: -1), isFalse);
+    expect(pages.currentPage.index, 1);
+  });
+
   test('without a host the controller is the owner and two controllers stay apart', () {
     final a = WebPageController();
     final b = WebPageController();

@@ -188,6 +188,7 @@ class WebPageController {
     this.adoptNext = undefined;
     this.destroyed = false;
     this.replacing = false;
+    this.leaving = 0;
     /** The page that is shown, held strongly here (a registry holds its owner weakly). Index 0 is the blank page before the first load. */
     this.currentPage = this.newPage(0, undefined, false);
   }
@@ -213,8 +214,17 @@ class WebPageController {
     // A block of the leave may destroy the web view: the page is already being left, so it is not left a second time.
     if (page.isLeft) return;
     page.leaveReason = reason;
-    if (page.isStarted) this.fire(page, LifecycleEvent.webPageDidLeave);
-    page.release();
+    this.leaving++;
+    // The cleanups run also when a block of the leave throws.
+    try {
+      if (page.isStarted) this.fire(page, LifecycleEvent.webPageDidLeave);
+    } finally {
+      try {
+        page.release();
+      } finally {
+        this.leaving--;
+      }
+    }
   }
 
   /**
@@ -232,7 +242,14 @@ class WebPageController {
     this.adoptNext = undefined;
     if (adopt !== undefined && adopt === before && !before.isLeft && url === before.url) return before;
     const isReload = before.isStarted && url !== undefined && url === before.url;
-    this.leave(before, isReload ? WebPageLeaveReason.reload : WebPageLeaveReason.navigation);
+    // A second block of a running leave starts a page: the page the first one started is left, and that leave starts none.
+    const inLeave = this.leaving > 0 && !before.isLeft;
+    if (inLeave) this.replacing = true;
+    try {
+      this.leave(before, isReload ? WebPageLeaveReason.reload : WebPageLeaveReason.navigation);
+    } finally {
+      if (inLeave) this.replacing = false;
+    }
     // A block of the leave may have destroyed the web view.
     if (this.destroyed) return undefined;
     // Or started a page: that one is left too, so that every started page gets its leave and its cleanups.

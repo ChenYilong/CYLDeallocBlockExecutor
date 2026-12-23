@@ -212,6 +212,9 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
     /** True while a page that a leave block started is left: that leave cannot start another one. */
     private var replacing = false
 
+    /** How many leaves are running now: more than one while a block of a leave starts a page. */
+    private var leaving = 0
+
     /** True after [destroy]: no page is shown and every later call is ignored. */
     var isDestroyed = false
         private set
@@ -233,8 +236,17 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
         // A block of the leave may destroy the web view: the page is already being left, so it is not left a second time.
         if (page.isLeft) return
         page.leaveReason = reason
-        if (page.isStarted) fire(page, LifecycleEvent.webPageDidLeave)
-        page.release()
+        leaving++
+        // The cleanups run also when a block of the leave throws.
+        try {
+            if (page.isStarted) fire(page, LifecycleEvent.webPageDidLeave)
+        } finally {
+            try {
+                page.release()
+            } finally {
+                leaving--
+            }
+        }
     }
 
     /**
@@ -256,7 +268,14 @@ class WebPageController @JvmOverloads constructor(host: Any? = null) {
         adoptNext = null
         if (adopt != null && adopt === before && !before.isLeft && url == before.url) return before
         val isReload = before.isStarted && url != null && url == before.url
-        leave(before, if (isReload) WebPageLeaveReason.reload else WebPageLeaveReason.navigation)
+        // A second block of a running leave starts a page: the page the first one started is left, and that leave starts none.
+        val inLeave = leaving > 0 && !before.isLeft
+        if (inLeave) replacing = true
+        try {
+            leave(before, if (isReload) WebPageLeaveReason.reload else WebPageLeaveReason.navigation)
+        } finally {
+            if (inLeave) replacing = false
+        }
         // A block of the leave may have destroyed the web view.
         if (isDestroyed) return null
         // Or started a page: that one is left too, so that every started page gets its leave and its cleanups.

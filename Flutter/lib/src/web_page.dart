@@ -218,6 +218,8 @@ class WebPageController {
 
   /// True while a page that a leave block started is left: that leave cannot start another one.
   bool _replacing = false;
+  /// How many leaves are running now: more than one while a block of a leave starts a page.
+  int _leaving = 0;
   bool _destroyed = false;
 
   /// True after [destroy]: no page is shown and every later call is ignored.
@@ -241,8 +243,17 @@ class WebPageController {
     // A block of the leave may destroy the web view: the page is already being left, so it is not left a second time.
     if (page.isLeft) return;
     page.leaveReason = reason;
-    if (page.isStarted) _fire(page, LifecycleEvent.webPageDidLeave);
-    page._release();
+    _leaving++;
+    // The cleanups run also when a block of the leave throws.
+    try {
+      if (page.isStarted) _fire(page, LifecycleEvent.webPageDidLeave);
+    } finally {
+      try {
+        page._release();
+      } finally {
+        _leaving--;
+      }
+    }
   }
 
   /// A page starts to load at [url]: the page before it is left (`webPageDidLeave`, its scopes and teardown blocks), then
@@ -262,7 +273,14 @@ class WebPageController {
       return before;
     }
     final isReload = before.isStarted && url != null && url == before.url;
-    _leave(before, isReload ? WebPageLeaveReason.reload : WebPageLeaveReason.navigation);
+    // A second block of a running leave starts a page: the page the first one started is left, and that leave starts none.
+    final inLeave = _leaving > 0 && !before.isLeft;
+    if (inLeave) _replacing = true;
+    try {
+      _leave(before, isReload ? WebPageLeaveReason.reload : WebPageLeaveReason.navigation);
+    } finally {
+      if (inLeave) _replacing = false;
+    }
     // A block of the leave may have destroyed the web view.
     if (_destroyed) return null;
     // Or started a page: that one is left too, so that every started page gets its leave and its cleanups.
