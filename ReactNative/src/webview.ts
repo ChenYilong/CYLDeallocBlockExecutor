@@ -1,0 +1,107 @@
+// The callbacks of `react-native-webview`'s `<WebView>` for a `WebPageController`. It holds no React Native type and imports no
+// web view library: an event is anything with these fields. Only erasable TypeScript syntax, so Node can run it directly.
+//
+// Android, as recorded with react-native-webview 13 (2026-12-23): `onLoadStart` also comes for pushState and fragment changes,
+// and its `loading` is false for many real loads. `onLoadEnd` comes once for every real load and never for pushState. So a load
+// reported with `loading` true starts its page at once; any other one starts it at `onLoadEnd`, together with the finish.
+import type { WebPageController } from './webpage.ts';
+
+export interface WebViewLoadEvent {
+  nativeEvent: { url: string; loading?: boolean };
+}
+export interface WebViewErrorEvent {
+  nativeEvent: { url: string; code?: number; description?: string };
+}
+export interface WebViewCallbacks {
+  onLoadStart(event: WebViewLoadEvent): void;
+  onLoadEnd(event: WebViewLoadEvent): void;
+  onError(event: WebViewErrorEvent): void;
+  onNavigationStateChange(state: { url: string }): void;
+}
+
+interface State {
+  /**
+   * An `onLoadStart` whose page has not started: its address, and the page's address before it. `unsure`: another one was
+   * still unresolved, so this may be a load that changed its own address, and no fragment rule applies.
+   */
+  pending?: { url: string; before: string | undefined; unsure: boolean };
+  /** The address of a failure whose trailing `onLoadStart` is still to come. */
+  trailing?: string;
+  /** The trailing start came: another failure for this address is another load. */
+  settled?: string;
+}
+
+// Per controller, so the callbacks can be made again on every render.
+const states = new WeakMap<WebPageController, State>();
+
+/** A change of the fragment only, within the same document. The identical address is not one: it is a reload. */
+function isFragmentChange(from: string | undefined, to: string): boolean {
+  return from !== undefined && to !== from && to.includes('#') && to.split('#')[0] === from.split('#')[0];
+}
+
+/**
+ * The four `<WebView>` callbacks for the controller that `controller()` returns at the time of the event (none: ignored).
+ * `platform` is `Platform.OS`. Use all four.
+ */
+export function webViewCallbacks(controller: () => WebPageController | null | undefined, platform: string): WebViewCallbacks {
+  const android = platform === 'android';
+  const run = (body: (pages: WebPageController, state: State) => void): void => {
+    const pages = controller();
+    if (!pages || pages.isDestroyed) return;
+    let state = states.get(pages);
+    if (state === undefined) states.set(pages, state = {});
+    body(pages, state);
+  };
+  return {
+    onLoadStart: ({ nativeEvent: { url, loading } }) => run((pages, state) => {
+      if (!android) {
+        pages.pageStarted(url);
+        return;
+      }
+      const page = pages.currentPage;
+      const trailing = state.trailing;
+      const unsure = state.pending !== undefined;
+      state.pending = state.trailing = state.settled = undefined;
+      if (!loading && trailing === url) {
+        state.settled = url;
+        pages.historyUpdated(url);
+      } else if (!loading) {
+        state.pending = { url, before: page.url, unsure };
+        pages.historyUpdated(url);
+      } else if (!unsure && page.isStarted && !page.isFailed && isFragmentChange(page.url, url)) {
+        pages.historyUpdated(url);
+      } else {
+        pages.pageStarted(url);
+      }
+    }),
+    onLoadEnd: ({ nativeEvent: { url } }) => run((pages, state) => {
+      const pending = state.pending;
+      if (pending?.url === url) {
+        state.pending = undefined;
+        const page = pages.currentPage;
+        if (pending.unsure || !page.isStarted || page.isFailed || !isFragmentChange(pending.before, url)) {
+          // The page that is left gets its own address back first.
+          pages.historyUpdated(pending.before);
+          pages.pageStarted(url);
+        }
+      }
+      // Also called for a failed load: after onError, and on Android once more before it, with the address about to fail.
+      const page = pages.currentPage;
+      if (!page.isFailed && (!android || url === page.url)) pages.pageFinished();
+    }),
+    onError: ({ nativeEvent: { url, code, description } }) => run((pages, state) => {
+      if (android) {
+        const again = state.settled === url && pages.currentPage.isFailed;
+        state.pending = state.settled = undefined;
+        // An error page (negative codes) reports one more start. An SSL failure (0 to 5) may not: nothing is skipped then.
+        state.trailing = (code ?? -1) < 0 ? url : undefined;
+        if (again) pages.pageStarted(url);
+      }
+      pages.pageFailed(url, code, description);
+    }),
+    // iOS only: on Android this also runs just before onError, with the address of a load that has not started.
+    onNavigationStateChange: ({ url }) => run((pages) => {
+      if (!android) pages.historyUpdated(url);
+    }),
+  };
+}

@@ -1,77 +1,210 @@
-// The `<WebView>` wiring of docs/Usage-ReactNative.md, fed with the callback order recorded with react-native-webview 13 on an
-// Android emulator (2026-12-23). `onLoad`, `onLoadEnd`, `onError` also follow the library's `WebViewShared.tsx`: every finish
-// event ends with `onNavigationStateChange`, and Android sends a finish before the error of a failed load.
+// `webViewCallbacks`, fed with the callback sequences recorded with react-native-webview 13 on an Android emulator (API 37,
+// 2026-12-23). `loading` is what each onLoadStart carried.
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { LifecycleCenter, WebPageController, webPageEvents } from '../src/index.ts';
+import { LifecycleCenter, WebPageController, webPageEvents, webViewCallbacks } from '../src/index.ts';
 
 let pages: WebPageController;
 let log: string[];
 
-const platform: string = 'android';
-const android = platform === 'android';
-const wiring = {
-  onLoadStart: (url: string) => pages.pageStarted(url),
-  onLoadEnd: (url: string) => {
-    const page = pages.currentPage;
-    if (!page.isFailed && (!android || url === page.url)) pages.pageFinished();
-  },
-  onError: (url: string, code: number, description: string) => pages.pageFailed(url, code, description),
-  onNavigationStateChange: (url: string) => { if (!android) pages.historyUpdated(url); },
-};
-
-// What react-native-webview calls for one native event.
-const loadStart = (url: string) => { wiring.onLoadStart(url); wiring.onNavigationStateChange(url); };
-const loadFinish = (url: string) => { wiring.onLoadEnd(url); wiring.onNavigationStateChange(url); };
-const loadError = (url: string, code: number, description: string) => { wiring.onError(url, code, description); wiring.onLoadEnd(url); };
+function watch(): void {
+  for (const e of webPageEvents) {
+    pages.registry.addLifecycleCallback(e, (_o, _i, info) => {
+      if (info.timing !== 'afterSuper') return;
+      const page = info.webPage as { url?: string; isReload: boolean; leaveReason?: string };
+      const note = e === 'webPageDidLeave' ? ` (${page.leaveReason})` : '';
+      log.push(`${e.slice('webPageDid'.length)} ${page.url}${note}`);
+    });
+  }
+}
 
 beforeEach(() => {
   LifecycleCenter.reset();
   pages = new WebPageController({});
   log = [];
-  for (const e of webPageEvents) {
-    pages.registry.addLifecycleCallback(e, (_o, _i, info) => {
-      const page = info.webPage as { url?: string; isReload: boolean; leaveReason?: string };
-      log.push(`${e} ${page.url}${e === 'webPageDidStart' && page.isReload ? ' reload' : ''}`);
-    });
-  }
-  loadStart('http://h/500');
-  loadFinish('http://h/500');
-  log.length = 0;
+  watch();
 });
 
-// `loading` was false for many fast real loads on Android, so every onLoadStart is a new page, a pushState included.
-test(`${platform}: every load start leaves the page before and starts one`, () => {
-  loadStart('http://h/d');
-  assert.deepEqual(log, ['webPageDidLeave http://h/500', 'webPageDidStart http://h/d']);
+// Made for every event, as a component that renders again does.
+const on = (platform = 'android') => webViewCallbacks(() => pages, platform);
+const start = (url: string, loading = false) => on().onLoadStart({ nativeEvent: { url, loading } });
+const nav = (url: string) => on().onNavigationStateChange({ url });
+const end = (url: string) => on().onLoadEnd({ nativeEvent: { url, loading: false } });
+const error = (url: string) => on().onError({ nativeEvent: { url, code: -1, description: 'net::ERR_EMPTY_RESPONSE' } });
+
+const load = (url: string, loading = false) => { start(url, loading); nav(url); end(url); nav(url); };
+const push = (url: string) => { start(url); nav(url); };
+const fail = (url: string) => { end(url); nav(url); error(url); end(url); start(url); nav(url); };
+const clear = () => { log.length = 0; };
+const loaded = () => { load('/a'); clear(); };
+const replaced = (from: string, to: string, reason = 'navigation') => [`Leave ${from} (${reason})`, `Start ${to}`];
+
+test('a fast first load starts and finishes at its end', () => {
+  start('/a');
+  nav('/a');
+  assert.deepEqual(log, []);
+  end('/a');
+  assert.deepEqual(log, ['Start /a', 'Finish /a']);
 });
 
-/** One failed load as recorded: finish, error, finish, then a start. */
-function failedLoad(url: string, code: number, description: string): void {
-  loadFinish(url);
-  loadError(url, code, description);
-  loadStart(url);
+test('a slow load starts at once', () => {
+  loaded();
+  start('/b', true);
+  assert.deepEqual(log, replaced('/a', '/b'));
+  end('/b');
+  assert.deepEqual(log, [...replaced('/a', '/b'), 'Finish /b']);
+});
+
+test('a fast load leaves the page before with its own address', () => {
+  loaded();
+  load('/b');
+  assert.deepEqual(log, [...replaced('/a', '/b'), 'Finish /b']);
+});
+
+test('a fast reload is a new page with reason reload', () => {
+  loaded();
+  load('/a');
+  assert.deepEqual(log, [...replaced('/a', '/a', 'reload'), 'Finish /a']);
+});
+
+test('pushState: no event, the page has the new address', () => {
+  loaded();
+  push('/pushed');
+  assert.deepEqual(log, []);
+  assert.equal(pages.currentPage.url, '/pushed');
+});
+
+test('a fragment change, with loading false or true: no event', () => {
+  loaded();
+  load('/a#x');
+  load('/a#y', true);
+  assert.deepEqual(log, []);
+  assert.equal(pages.currentPage.url, '/a#y');
+});
+
+test('going back from a fragment to the address without it counts as a load', () => {
+  loaded();
+  load('/a#x');
+  load('/a');
+  assert.deepEqual(log, [...replaced('/a#x', '/a'), 'Finish /a']);
+});
+
+const failed = (from: string, url: string, reason = 'navigation') => [...replaced(from, url, reason), `Fail ${url}`];
+
+test('a failed load: one leave, one start, one fail', () => {
+  loaded();
+  fail('/empty');
+  assert.deepEqual(log, failed('/a', '/empty'));
+});
+
+test('a failed load after pushState leaves the pushed address', () => {
+  loaded();
+  push('/pushed');
+  fail('/empty');
+  assert.deepEqual(log, failed('/pushed', '/empty'));
+});
+
+test('the same address failing again is one more page', () => {
+  loaded();
+  fail('/empty');
+  clear();
+  fail('/empty');
+  assert.deepEqual(log, failed('/empty', '/empty', 'reload'));
+});
+
+for (const loading of [false, true]) {
+  test(`the same address loading after a failure, loading ${loading}`, () => {
+    loaded();
+    fail('/empty');
+    clear();
+    load('/empty', loading);
+    assert.deepEqual(log, [...replaced('/empty', '/empty', 'reload'), 'Finish /empty']);
+  });
 }
 
-test(`${platform}: a failed load is one page that fails, and it never finishes`, () => {
-  failedLoad('http://h/empty', -1, 'net::ERR_EMPTY_RESPONSE');
-  assert.deepEqual(log, [
-    'webPageDidLeave http://h/500', 'webPageDidStart http://h/empty', 'webPageDidFail http://h/empty',
-  ]);
+test('an interrupted load is left', () => {
+  loaded();
+  start('/x', true);
+  clear();
+  start('/y', true);
+  end('/y');
+  assert.deepEqual(log, [...replaced('/x', '/y'), 'Finish /y']);
 });
 
-test(`${platform}: a second failed load after it is one more page`, () => {
-  failedLoad('http://h/empty', -1, 'net::ERR_EMPTY_RESPONSE');
-  log.length = 0;
-  failedLoad('http://nohost.invalid/', -2, 'net::ERR_NAME_NOT_RESOLVED');
-  assert.deepEqual(log, [
-    'webPageDidLeave http://h/empty', 'webPageDidStart http://nohost.invalid/', 'webPageDidFail http://nohost.invalid/',
-  ]);
+test('a failed load does not finish the page that was still loading', () => {
+  start('/slow', true);
+  fail('/empty');
+  assert.equal(log.some((l) => l.startsWith('Finish')), false, log.join(', '));
 });
 
-test(`${platform}: a failed load does not finish the page that was still loading`, () => {
-  loadStart('http://h/slow');
-  log.length = 0;
-  failedLoad('http://h/empty', -1, 'net::ERR_EMPTY_RESPONSE');
-  assert.equal(log.some((l) => l.startsWith('webPageDidFinish')), false, log.join(', '));
+// Known limit, pinned: the sample order of an inline pushState during a load.
+test('a pushState during a load splits the page', () => {
+  loaded();
+  start('/inline-push', true);
+  nav('/inline-push');
+  clear();
+  start('/inline-pushed', true);
+  end('/inline-pushed');
+  assert.deepEqual(log, [...replaced('/inline-push', '/inline-pushed'), 'Finish /inline-pushed']);
+});
+
+// A hash router: the loading page changes its own fragment before its load ends. No real load may be missed.
+for (const [first, second] of [[false, false], [false, true]]) {
+  test(`a fast load that changes its fragment inline is not missed, loading ${first} then ${second}`, () => {
+    loaded();
+    start('/b', first);
+    nav('/b');
+    start('/b#x', second);
+    nav('/b#x');
+    end('/b#x');
+    assert.equal(log.filter((l) => l.startsWith('Start ')).length, 1, log.join(', '));
+    assert.equal(log.filter((l) => l.startsWith('Leave ')).length, 1, log.join(', '));
+    assert.equal(log.at(-1), 'Finish /b#x');
+  });
+}
+
+// The price of the two tests above: the same callbacks come for a pushState and a later fragment change.
+test('a fragment change right after a pushState counts as a load', () => {
+  loaded();
+  push('/pushed');
+  load('/pushed#frag');
+  assert.deepEqual(log, [...replaced('/pushed', '/pushed#frag'), 'Finish /pushed#frag']);
+});
+
+// Known limit, pinned: the end that comes before the error looks like the end of the pushState.
+test('a failed load of the pushed address gives one page too many', () => {
+  loaded();
+  push('/p');
+  fail('/p');
+  assert.equal(log.filter((l) => l.startsWith('Start ')).length, 2, log.join(', '));
+  assert.equal(log.at(-1), 'Fail /p');
+});
+
+// The library reports an SSL failure with the certificate error code (0 to 5), and no error page may follow it.
+test('a load of the same address right after an SSL failure is not missed', () => {
+  loaded();
+  end('/ssl');
+  on().onError({ nativeEvent: { url: '/ssl', code: 3, description: 'SSL error' } });
+  end('/ssl');
+  clear();
+  load('/ssl');
+  assert.deepEqual(log, [...replaced('/ssl', '/ssl', 'reload'), 'Finish /ssl']);
+});
+
+// iOS was not run: this follows the order of the library's source.
+test('ios: start and finish follow the callbacks, pushState only updates the address', () => {
+  const ios = on('ios');
+  ios.onLoadStart({ nativeEvent: { url: '/a', loading: false } });
+  ios.onLoadEnd({ nativeEvent: { url: '/a' } });
+  ios.onNavigationStateChange({ url: '/pushed' });
+  assert.deepEqual(log, ['Start /a', 'Finish /a']);
+  assert.equal(pages.currentPage.url, '/pushed');
+});
+
+test('events without a controller or after destroy are ignored', () => {
+  webViewCallbacks(() => null, 'android').onLoadEnd({ nativeEvent: { url: '/a' } });
+  pages.destroy();
+  load('/a', true);
+  fail('/b');
+  assert.deepEqual(log, []);
 });

@@ -57,12 +57,22 @@ function Screen({ navigation }) {
 
 ## Web page events (2026-12-17)
 
-The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. `react-native-webview` was run on an Android emulator on 2026-12-23 with the wiring below; iOS has not been run. On Android, `pushState` and fragment changes still end the page: that is deliberate, because the event's `loading` value cannot tell them from a real load (it was false for 15 of 25 fast real loads), and a page that is left too early still runs its cleanups, while a missed load never does. See [Cross-Platform-API.md](Cross-Platform-API.md), "Web page events".
+The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. `webViewCallbacks` gives the four callbacks of `react-native-webview`'s `<WebView>`; use all four. Its Android rules come from recorded runs of `react-native-webview` 13 on an emulator (2026-12-23) and are tested against those sequences; the helper itself was not yet run on a real web view, and iOS has not been run.
+
+On Android:
+
+- A fast load is reported at its end: `webPageDidStart` comes together with `webPageDidFinish`. Until then `currentPage` is the page before, already with the new address.
+- A `pushState` or `replaceState` during a load can split the page in two. When a fast load changes its own address inline, the page left may report the first address of that load.
+- A fragment change right after a `pushState`, a repeated identical fragment, and going back from a fragment to the address without it, may count as a load.
+- A failed load of the address a `pushState` had set gives one page too many.
+- A large or slowly arriving main document was not recorded.
+
+See [Cross-Platform-API.md](Cross-Platform-API.md), "Web page events".
 
 ```tsx
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
-import { WebPageController, type WebPage } from 'cyl-dealloc-block-executor-react-native';
+import { WebPageController, webViewCallbacks, type WebPage } from 'cyl-dealloc-block-executor-react-native';
 
 // One controller per web view, made and destroyed in the same effect: destroy() is final, and React StrictMode runs the
 // cleanup once right after the mount. Register blocks there, with keys, so a second mount does not add them twice.
@@ -77,17 +87,6 @@ useEffect(() => {
   return () => { controller.destroy(); pages.current = null; };
 }, [owner]);
 
-// The app's WebView calls it: no web view library is a dependency.
-const android = Platform.OS === 'android';
-<WebView
-  onLoadStart={(e) => pages.current?.pageStarted(e.nativeEvent.url)}
-  onLoadEnd={(e) => {
-    const page = pages.current?.currentPage;
-    // Also called for a failed load: after onError, and on Android once more before it, with the address about to fail.
-    if (page && !page.isFailed && (!android || e.nativeEvent.url === page.url)) pages.current?.pageFinished();
-  }}
-  onError={(e) => pages.current?.pageFailed(e.nativeEvent.url, e.nativeEvent.code, e.nativeEvent.description)}
-  // iOS only: on Android this also runs just before onError, with the address of a load that has not started.
-  onNavigationStateChange={(s) => { if (!android) pages.current?.historyUpdated(s.url); }}
-/>
+// The app's WebView calls the callbacks: no web view library is a dependency.
+<WebView {...webViewCallbacks(() => pages.current, Platform.OS)} />
 ```
