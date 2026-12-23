@@ -102,5 +102,5 @@ On iOS (run on an iOS 26.5 simulator, not a device, on 2026-12-24 with `webview_
 
 - With `onUrlChange` always forwarded, `loadRequest` and `goBack` after a finished page were reported as a reload with the new address. With the lines above they are a navigation.
 - After `pushState` on a finished page the address stays old, and a later `reload()` is reported as a navigation. A fragment change is expected to do the same (not run).
-- A certificate failure does send `onPageStarted`, then `onWebResourceError` (-999), so `webPageDidFail` fires. By then `onUrlChange` has set the page's address back to that of the page before; `error.url` has the failing one.
+- A certificate failure does send `onPageStarted`, then `onWebResourceError` (-999), so `webPageDidFail` fires. On iOS 26, `onUrlChange` has by then set the page's address back to that of the page before; `error.url` has the failing one, so use `error.url` for a retry. Loading the failed address again is therefore reported as a navigation, and loading the page before again as a reload. A refused connection or a DNS failure does the same (macOS WKWebView probe and the plugin source, not run on iOS).
 - `loadRequest` or `goBack` while the page before is still loading is still reported as a reload with the new address (from a macOS WKWebView probe and the plugin source, not run on iOS).
