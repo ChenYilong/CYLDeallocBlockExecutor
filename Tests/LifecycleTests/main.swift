@@ -645,7 +645,10 @@ func runWebPageTests() {
     binding.didStartProvisionalNavigation(oldNavigation, url: first)
     binding.didStartProvisionalNavigation(newNavigation, url: second)
     binding.didFinish(oldNavigation)
+    binding.didCommit(oldNavigation, url: first)
     let stale = NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut)
+    check(!binding.didFailProvisionalNavigation(oldNavigation, withError: stale) && !binding.currentPage.isCommitted,
+          "a late commit or provisional failure of a replaced navigation is ignored")
     check(!binding.didFail(oldNavigation, withError: stale) && !binding.currentPage.isFinished && !binding.currentPage.isFailed,
           "late callbacks of a replaced navigation are ignored")
     log = []
