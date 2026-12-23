@@ -666,7 +666,7 @@ PR 88's item "`Tests/run-local-ci.sh` on master" is superseded by the owner's co
 
 ## Written, unverified (2026-12-21)
 
-Written without a test run, then run by CI and the local CI in unit tests only: no real page load, no RNOH run. No score changed.
+Written without a test run, then run by CI and the local CI in unit tests only. Since then (2026-12-22) the iOS web page events also ran with real page loads on a simulator, not on a device (first row below); there is still no RNOH run. No score changed.
 
 | Item | State | Deviations from the reference table |
 | :-- | :-- | :-- |
