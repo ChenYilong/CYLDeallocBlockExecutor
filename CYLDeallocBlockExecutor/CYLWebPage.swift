@@ -4,8 +4,8 @@
 //
 //  Copyright © 2026 https://github.com/ChenYilong . All rights reserved.
 //
-//  Status (2026-12-21): unit-tested on a simulator; no real page load in a WKWebView yet. The iOS port of Android's
-//  WebPageController, WebPage and WebViewPageBinding.
+//  Status (2026-12-22): unit-tested, and run with real page loads in a WKWebView on a simulator; not run on a device.
+//  The iOS port of Android's WebPageController, WebPage and WebViewPageBinding.
 //
 
 import Foundation
@@ -383,7 +383,10 @@ public final class CYLWebPageController: NSObject {
  * - `webView(_:didFinish:)`: `didFinish(navigation)`;
  * - `webView(_:didFailProvisionalNavigation:withError:)`: `didFailProvisionalNavigation(navigation, withError:)`;
  * - `webView(_:didFail:withError:)`: `didFail(navigation, withError:)`;
- * - a `url` change the app observes without a load (`pushState`, a fragment): `historyUpdated(url:isReload:)`.
+ * - a change of the web view's `url` the app observes (`pushState`, a fragment): `historyUpdated(url:isReload:)`.
+ *
+ * WebKit changes `url` before `didStartProvisionalNavigation`, so the app can forward every change: an address that belongs
+ * to a load that then starts is taken back from the page being left, and a page that is not committed takes no address.
  *
  * Cancelled loads (`NSURLErrorCancelled`, and WebKit's "frame load interrupted", 102) are not failures. The current page is
  * left by `onDestroy()`, by the teardown of the `owner` given to `cylObserveWebPages(owner:)`, or when the web view is
@@ -416,6 +419,24 @@ public final class CYLWebViewPageBinding: NSObject {
         self.webView = webView
         pages = CYLWebPageController(host: webView)
         super.init()
+        historyItemURL = { [weak webView] in webView?.backForwardList.currentItem?.url }
+        loadingObservation = webView.observe(\.isLoading) { [weak self] webView, _ in
+            if !webView.isLoading { self?.loadingEnded() }
+        }
+    }
+
+    /// The address of the web view's current history entry. Replaced by the tests, which load no page.
+    var historyItemURL: () -> URL? = { nil }
+
+    private var loadingObservation: NSKeyValueObservation?
+
+    /// The page's address before an update the web view's history did not show yet: that of a load about to start, or of a
+    /// `goBack()` inside one document. nil when the page's address is settled.
+    private var settledURL: URL?
+
+    /// Nothing is loading, so an address still pending was not the one of a new load.
+    func loadingEnded() {
+        settledURL = nil
     }
 
     /// The navigation of the current page.
@@ -433,12 +454,17 @@ public final class CYLWebViewPageBinding: NSObject {
         if isSuperseded(navigation) { return }
         if let previous = self.navigation, previous !== navigation { superseded.add(previous) }
         self.navigation = navigation
-        pages.pageStarted(url: url ?? webView?.url)
+        let url = url ?? webView?.url
+        // The app forwarded this load's address before its start: the page being left keeps its own.
+        if let settledURL, currentPage.url == url { pages.historyUpdated(url: settledURL) }
+        settledURL = nil
+        pages.pageStarted(url: url)
     }
 
     /// Forward `didCommit`.
     public func didCommit(_ navigation: WKNavigation?, url: URL? = nil) {
         if isSuperseded(navigation) { return }
+        settledURL = nil
         pages.pageCommitted(url: url ?? webView?.url)
     }
 
@@ -468,9 +494,20 @@ public final class CYLWebViewPageBinding: NSObject {
                                 domain: error.domain, description: error.localizedDescription)
     }
 
-    /// The address changed without a new load: the page's address follows it; the page is not left.
+    /// The web view's address changed: a committed page follows it and is not left. Ignored while the page is not committed,
+    /// where the change is a redirect (`didCommit` brings the address) or WebKit going back to the old document's address.
     public func historyUpdated(url: URL?, isReload: Bool = false) {
-        pages.historyUpdated(url: url, isReload: isReload)
+        let page = currentPage
+        var newURL: URL?
+        if let url, page.isCommitted {
+            newURL = url
+            if historyItemURL() != url {
+                if settledURL == nil { settledURL = page.url }
+            } else {
+                settledURL = nil
+            }
+        }
+        pages.historyUpdated(url: newURL, isReload: isReload)
     }
 
     /// The current page is left and its blocks run. A second call does nothing.

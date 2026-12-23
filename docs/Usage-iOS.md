@@ -179,7 +179,7 @@ override func viewDidLoad() {
 - [EN] A `CYLLifecycleCenter` scroll observer gets the `UIScrollView` as `owner`, once per moment, whatever number of views subscribed to it. Details: [Observing-and-Debugging](Observing-and-Debugging.md).
 - [CN] `CYLLifecycleCenter` 的滚动观察者收到的 `owner` 是 `UIScrollView`，每个时机一次，与订阅它的视图数量无关。详见 [Observing-and-Debugging](Observing-and-Debugging.md)。
 
-## Web page events (unit-tested; no real page load yet) / 网页事件（已单测；尚无真实页面加载）
+## Web page events (run on a simulator, not on a device) / 网页事件（已在模拟器实测，未在真机验证）
 
 `WKWebView` 的页面生命周期；代理不会被替换，由应用转发回调。 The page lifecycle of a `WKWebView`; your delegate is not replaced, it forwards its callbacks.
 
@@ -203,6 +203,16 @@ func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError 
 }
 ```
 
+To keep the page's address after `pushState` or a fragment change, observe `url` and forward every change (keep the returned observation):
+
+```swift
+urlObservation = webView.observe(\.url) { [weak pages] webView, _ in pages?.historyUpdated(url: webView.url) }
+```
+
+- [EN] **Forward every `url` change.** WebKit changes `url` before `didStartProvisionalNavigation`; the binding gives the page being left its own address back, and ignores changes while a page is not committed. Without the observation, `info.webPage?.url` stays at the last committed address, and a reload after `pushState` is reported as a navigation.
+- [CN] **`url` 的每次变化都可以转发。** WebKit 在 `didStartProvisionalNavigation` 之前就改了 `url`；binding 会把即将离开的页面地址改回去，页面尚未提交时忽略变化。不观察 `url` 时，`info.webPage?.url` 停在上次提交的地址，`pushState` 后刷新会报成跳转而不是刷新。
+- [EN] **One case still reads as a reload.** After `loadHTMLString` replaced the page at address A (WebKit keeps A as the history entry), loading A again with `url` forwarded reports `reload`.
+- [CN] **仍有一种情况会报成刷新。** `loadHTMLString` 替换了地址 A 的页面后（WebKit 的历史条目仍是 A），在转发 `url` 的情况下再次加载 A 会报 `reload`。
 - [EN] **No strong `self` in a cleanup.** Controller → web view → page → cleanup → controller is a cycle that closing the screen does not break. Use `[weak self]`, or capture the object to release (`[bridge]`). In `deinit` a weak `self` is already nil, so work that must run at close needs the object itself.
 - [CN] **清理块里不要强引用 `self`。** 控制器 → web view → 页面 → 清理块 → 控制器会成环，关闭页面也不会打破。用 `[weak self]`，或只捕获要释放的对象（`[bridge]`）。`deinit` 期间弱引用的 `self` 已是 nil，关闭时必须做的事要捕获对象本身。
 - [EN] **A cancelled load still leaves the old page.** After stop, a download (`-999`, WebKit 102) or a failed provisional load, `WKWebView` may keep showing the old document, but its page was already left and its cleanups ran: a JavaScript bridge registered there is gone until the next load or a reload.

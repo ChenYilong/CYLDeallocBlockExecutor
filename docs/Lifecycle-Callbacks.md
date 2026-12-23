@@ -2794,3 +2794,49 @@ Prompt (verbatim, owner): the same instruction as the entry "merge all open pull
 - PR 94 merged after green checks (`b494d20`); no conflict, no review threads.
 - Branch `ChenYilong/track-after-94` is the only tracking branch. To do here: the 4 SonarCloud issues of PR 94, the `hashValue` owner key, the docs tidy-up.
 - Done: the three items above, on draft PR 95. What is left needs a device, a web view run on a Windows or macOS integrator session, or the owner.
+
+## DONE (2026-12-22): merge PR 95 and track what is still pending on one branch
+
+Prompt (verbatim, owner): the same instruction as the entry "merge all open pull requests and track the rest on one branch" of 2026-12-21, sent a third time.
+
+- PR 95 merged after green checks (`ce48931`); no conflict, no reviews, no review threads, 0 SonarCloud issues.
+- Branch `ChenYilong/track-after-95` is the only tracking branch. It carries this entry only: every item still pending needs a device, a web view run by an integrator session, or the owner, so no work was invented.
+
+## TODO (2026-12-22), closed by the DONE entry below: iOS WKWebView web page run in a simulator (first item of PR 96's list)
+
+Task (coordinator, verbatim): "ChenYilong/CYLDeallocBlockExecutor: run the iOS WKWebView web page check in a simulator on this Mac. It is the first item on draft PR #96's list (\"iOS: real WKWebView run: load, reload, offline failure, stop and download, pushState, close the screen; check that url observation does not report a new load before its start\"). The feature came in PR #93." The message continues with the run rules (own throwaway simulator, harness outside the tracked source, no system network changes, record per step, fix bugs with a test, keep PR 96 draft, no merge or release).
+
+Owner: replied "continue" after being told the run goes beyond the 2026-12-18 compile-only rule for library sessions, then said "run iOS simulator check".
+
+## DONE (2026-12-22): iOS WKWebView web page run in a simulator (first item of PR 96's list)
+
+Simulator only, not a device check. A throwaway app (not in this repository) with a real `WKWebView` in a window, a local HTTP server on `127.0.0.1`, and its own simulators (deleted afterwards). Xcode 27.2; iOS 27.2 (24B8117, slimmed with `simslim`) for the full run, iOS 17.5 (21F79, not slimmed: `simslim` needs 18.5) for the address-order probe only, which gave the same order.
+
+| Step | Result | Evidence (events seen) |
+| :-- | :-- | :-- |
+| Load, link click, back, forward, 302 redirect | pass | start, commit, finish once each; old page left with `navigation`; the redirect's final address at commit |
+| Reload, load of the same address | pass | left with `reload`, new page `isReload` true |
+| Offline failure | pass for what was simulated | closed local port: `webPageDidFail` `NSURLErrorDomain` -1004; unknown host: -1003. Not covered: -1009 (no network), a connection lost after commit, a change of network during a load (system network settings were not changed) |
+| Stop before and after commit | pass (documented limit) | -999 ignored: the page never finishes or fails; before the commit, the old page was already left although its document stays on screen |
+| Download | pass (documented limit) | `.download` policy: WebKit 102 ignored, download finished; the old page was left, the download page never finishes. In one of the runs the policy callback arrived only with the next step |
+| `pushState`, `replaceState`, fragment | pass when the app forwards `url` | without forwarding, the address stays and a reload after `pushState` is reported as `navigation` |
+| Close the screen | pass with `deinit { onDestroy() }` | one `destroyed` leave, also while loading; web view and binding deallocated (checked on a presented screen). With `owner:` alone, a presented screen heard the leave; a screen embedded as a child did not hear it on the web view (documented in Usage-iOS) |
+| `url` observation reports a new load before its start | **it does: fixed** | WebKit changes `url` before `didStartProvisionalNavigation`. With every change forwarded, each navigation was reported as `reload`, the old page took the new address, and a failed page took the old one |
+| Late callbacks of a replaced navigation | not observed | the replaced load's -999 arrived before the next start; unit test only |
+
+- Fix (`CYLWebViewPageBinding`): a page that is not committed takes no address from `historyUpdated`; an address the back-forward list does not show yet is taken back from the leaving page when that load starts. No event order changed. Test `runWebPageURLObservationTests` replays the seen orders: 138 passed, 2 failed without the fix; 140 passed in Debug and Release with it. The real-load run was repeated with the fix and every `url` change forwarded.
+- Second commit: the first fix treated a web view with no history entry (`loadHTMLString` on a fresh view) as settled, so the next load was still a `reload`. Reproduced with a real load, fixed, unit test added (140 passed, 1 failed before; 141 passed in Debug and Release after), real loads repeated. Also run with real loads and `url` forwarded: reload after `pushState` (`reload`), leaving a page that is still loading (`navigation`), and the four close cases.
+- Known limit, seen with a real load: after `loadHTMLString` replaced the page at address A, loading A again is reported as `reload`.
+- Not covered: the fix ran on iOS 27.2 only (the 17.5 probe ran before it); iOS 15 and 16 were not run.
+- For the owner's `didCommit` question: stop, download and a failed provisional load all leave a page whose document is still shown.
+- Real devices stay open (hand-over row 6 and the PR's "Real devices" line are unchanged).
+
+## DONE (2026-12-23): bring PR 96 to merge-ready by an independent score
+
+Prompt (verbatim, owner's order as given to the worker):
+
+> Owner's direct order (23 Dec 2026 16:58 NZDT). DEADLINE 19:58 NZDT today; report by 19:45 latest. Run `date` first. You own PR 96 (ChenYilong/CYLDeallocBlockExecutor, branch ChenYilong/track-after-95) until ready to merge. Rules: 1. Mark PR 96 "Ready for Review" and update its state line in the same step, citing this order (remove the "Draft / not to be merged yet" wording). 2. Fix every open review comment and every listed score deduction; reply on the threads. 3. Need score >= 90/100, then keep going toward 100. A score counts only from a fresh review of the CURRENT head sha by an advisor/reviewer that did not write the code. Never raise a score yourself. If under 90, fix and re-score until it passes or the deadline. 4. Implement with your default model (Sonnet); ask your advisor for the score and plan. 5. Test locally: iOS on this Mac, other platforms on the Windows machine. Compile checks only, no full suites. Do not wait for CI before reporting. 6. Merge only when: base is master, score 90+ on the current head, zero unresolved threads, required checks green. Plain `gh pr merge`, no --admin, no force push. Do NOT tag, release, publish or re-run the 1.5.3 release run. 7. If 90 can't be reached by code (needs owner, a device, or another repo), say so and name the single decision/action needed. Do not drop or move scope out of the PR to lift the score without the owner's yes. Non-iOS items (Android, Flutter, RN, HarmonyOS, Mini Program) go to bot "Windows/CYLDeallocBlockExecutor android" via orca orchestration send. 8. Another worker (9d9e4f56, workspace chiton, branch ChenYilong/test-ios-wkwebview-simulator) is active and its title mentions merging PR 96. Do not edit its branch; message it via orca orchestration to coordinate so only one of you edits/merges PR 96 (you own it). Report to me by mail: score, who scored which head sha, ready/merged state, blockers.
+
+- Done: PR 96 marked Ready for Review; no review thread was open. Documents: the two stale sentences the reviewer found (CHANGELOG Android entry, "Written, unverified" intro) are corrected. The non-iOS runs were sent to the Windows bot.
+- 1.4.0 release steps (PR body), checked: tag `1.4.0` and the trunk push of 1.4.0 (2026-12-02) exist; CYLTabBarController's `Package.swift` asks for the mirror `from: "1.4.0"` and `CYLUtils.podspec` depends on the pod without a version; CYLTabBarController 823 is closed and 824 merged.
+- Scores, review results and merge state are recorded in the PR's comments.
