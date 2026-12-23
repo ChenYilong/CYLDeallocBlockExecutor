@@ -39,7 +39,7 @@ struct Page {
 
 ## Web page events (2026-12-17)
 
-The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. Host tests only, **no run with a real web view** yet; see [Cross-Platform-API.md](Cross-Platform-API.md), "Web page events".
+The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. ArkWeb was run on 2026-12-23 on an emulator, not a device: it passed. The table of the run is in [Cross-Platform-API.md](Cross-Platform-API.md#web-page-events-2026-12-12).
 
 ```ts
 import { WebPageController, LifecycleRegistry, LifecycleEvent } from 'cyldeallocblockexecutor';

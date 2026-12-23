@@ -191,6 +191,35 @@ test('a load of the same address right after an SSL failure is not missed', () =
   assert.deepEqual(log, [...replaced('/ssl', '/ssl', 'reload'), 'Finish /ssl']);
 });
 
+// As logged for an SSL failure (2026-12-23): no onLoadStart at all, not before and not after.
+const sslFail = (url: string) => { end(url); on().onError({ nativeEvent: { url, code: 3, description: 'SSL error' } }); end(url); };
+
+test('the same address failing SSL again and again is a new page each time', () => {
+  loaded();
+  sslFail('/ssl');
+  assert.deepEqual(log, failed('/a', '/ssl'));
+  clear();
+  sslFail('/ssl');
+  sslFail('/ssl');
+  assert.deepEqual(log, [...failed('/ssl', '/ssl', 'reload'), ...failed('/ssl', '/ssl', 'reload')]);
+});
+
+test('an error reported twice with no new load end is one failure', () => {
+  loaded();
+  sslFail('/ssl');
+  clear();
+  on().onError({ nativeEvent: { url: '/ssl', code: 3 } });
+  assert.deepEqual(log, []);
+});
+
+test('a slow load of the address right after its SSL failure is a new page', () => {
+  loaded();
+  sslFail('/ssl');
+  clear();
+  load('/ssl', true);
+  assert.deepEqual(log, [...replaced('/ssl', '/ssl', 'reload'), 'Finish /ssl']);
+});
+
 // iOS was not run: this follows the order of the library's source.
 test('ios: start and finish follow the callbacks, pushState only updates the address', () => {
   const ios = on('ios');

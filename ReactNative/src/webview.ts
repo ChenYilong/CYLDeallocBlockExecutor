@@ -27,8 +27,8 @@ interface State {
   pending?: { url: string; before: string | undefined; unsure: boolean };
   /** The address of a failure whose trailing `onLoadStart` is still to come. */
   trailing?: string;
-  /** The trailing start came: another failure for this address is another load. */
-  settled?: string;
+  /** The last failure's address and the `onLoadEnd`s for it since. Two of them: the last one's, then a new load's. */
+  failed?: { url: string; ends: number };
 }
 
 // Per controller, so the callbacks can be made again on every render.
@@ -61,9 +61,8 @@ export function webViewCallbacks(controller: () => WebPageController | null | un
       const page = pages.currentPage;
       const trailing = state.trailing;
       const unsure = state.pending !== undefined;
-      state.pending = state.trailing = state.settled = undefined;
+      state.pending = state.trailing = undefined;
       if (!loading && trailing === url) {
-        state.settled = url;
         pages.historyUpdated(url);
       } else if (!loading) {
         state.pending = { url, before: page.url, unsure };
@@ -75,6 +74,7 @@ export function webViewCallbacks(controller: () => WebPageController | null | un
       }
     }),
     onLoadEnd: ({ nativeEvent: { url } }) => run((pages, state) => {
+      if (state.failed?.url === url) state.failed.ends++;
       const pending = state.pending;
       if (pending?.url === url) {
         state.pending = undefined;
@@ -91,13 +91,17 @@ export function webViewCallbacks(controller: () => WebPageController | null | un
     }),
     onError: ({ nativeEvent: { url, code, description } }) => run((pages, state) => {
       if (android) {
-        const again = state.settled === url && pages.currentPage.isFailed;
-        state.pending = state.settled = undefined;
+        // Every failed load gives onLoadEnd, onError, onLoadEnd; an SSL failure gives no onLoadStart to tell two apart.
+        const again = state.failed?.url === url && state.failed.ends >= 2 && pages.currentPage.isFailed;
+        state.pending = undefined;
+        state.failed = { url, ends: 0 };
         // An error page (negative codes) reports one more start. An SSL failure (0 to 5) may not: nothing is skipped then.
         state.trailing = (code ?? -1) < 0 ? url : undefined;
         if (again) pages.pageStarted(url);
       }
       pages.pageFailed(url, code, description);
+      // The next start is never this failure's own load here: without this, a start for its address would be taken as that.
+      if (android) pages.historyUpdated();
     }),
     // iOS only: on Android this also runs just before onError, with the address of a load that has not started.
     onNavigationStateChange: ({ url }) => run((pages) => {

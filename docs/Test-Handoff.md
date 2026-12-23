@@ -338,3 +338,5 @@ Release dry run, without `--publish` (nothing is uploaded; the version must equa
 | Mini Program `example/sync.sh` | The example loads, no "is not defined" |
 
 Head `c120ca9` then skipped `onLoadStart` with `loading` false as a history change. Same emulator: **real fast loads failed**, only 10 of 25 gave `webPageDidStart`, every miss had `loading` false, and a missed load never leaves the page before it. That wiring was removed; `loading` cannot be used for this.
+
+`webViewCallbacks` at `e447699` (same emulator, release APK): 50 of 50 fast loads, redirects, inline `location.hash` / `replaceState`, failures and recovery, history changes and a slow document passed. Two SSL cases missed: the same address failing again (0 of 6, since fixed in the helper, to re-run) and a page navigating itself to a failing address (no `onError`; a documented limit).

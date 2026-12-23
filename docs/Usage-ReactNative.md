@@ -57,7 +57,7 @@ function Screen({ navigation }) {
 
 ## Web page events (2026-12-17)
 
-The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. `webViewCallbacks` gives the four callbacks of `react-native-webview`'s `<WebView>`; use all four. Its Android rules come from recorded runs of `react-native-webview` 13 on an emulator (2026-12-23) and are tested against those sequences; the helper itself was not yet run on a real web view, and iOS has not been run.
+The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. `webViewCallbacks` gives the four callbacks of `react-native-webview`'s `<WebView>`; use all four. It was tested on an Android emulator (not a device) on 2026-12-23 with `react-native-webview` 13, with two exceptions, both with SSL failures: the same address failing again was not reported (fixed since from the logged order, not yet re-run), and a page that navigates itself is not reported (below). iOS has not been run. The table of the run is in [Cross-Platform-API.md](Cross-Platform-API.md#web-page-events-2026-12-12).
 
 On Android:
 
@@ -65,7 +65,7 @@ On Android:
 - A `pushState` or `replaceState` during a load can split the page in two. When a fast load changes its own address inline, the page left may report the first address of that load.
 - A fragment change right after a `pushState`, a repeated identical fragment, and going back from a fragment to the address without it, may count as a load.
 - A failed load of the address a `pushState` had set gives one page too many.
-- A large or slowly arriving main document was not recorded.
+- A page that navigates itself (`location.href`) to an address with an SSL error gives no `onError`, only `onLoadEnd` at best, so the library reports nothing. Addresses that had not failed before were not tested.
 
 See [Cross-Platform-API.md](Cross-Platform-API.md), "Web page events".
 
