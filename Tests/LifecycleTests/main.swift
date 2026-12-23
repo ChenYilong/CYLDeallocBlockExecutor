@@ -1162,7 +1162,7 @@ func runWebPageAsyncTests() async {
         let binding = again.cylObserveWebPages()
         binding.didStartProvisionalNavigation(nil, url: first)
         let token = WebPageCancelsOnDeinit(again)
-        binding.currentPage.cylAddLifecycleCallback(for: .webPageDidLeave) { _, _, _ in withExtendedLifetime(token) {} }
+        binding.currentPage.cylAddLifecycleCallback(for: .webPageDidLeave) { _, _, _ in _ = token } // the block only holds the token
         binding.onDestroy()
     }
     check(!again.cylObserveWebPages().isDestroyed, "observing again after onDestroy does not hang")
@@ -1364,11 +1364,15 @@ final class WebPageForwarder: NSObject, WKNavigationDelegate {
         }
     }
 
-    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+    /// The test loads local files only: every other navigation is cancelled.
+    func webView(_: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+        action.request.url?.isFileURL == true ? .allow : .cancel
+    }
+    func webView(_: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         binding.didStartProvisionalNavigation(navigation)
     }
-    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { binding.didCommit(navigation) }
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { binding.didFinish(navigation) }
+    func webView(_: WKWebView, didCommit navigation: WKNavigation!) { binding.didCommit(navigation) }
+    func webView(_: WKWebView, didFinish navigation: WKNavigation!) { binding.didFinish(navigation) }
 }
 
 /// The other orders of `url`, start, commit, failure and cancel.
