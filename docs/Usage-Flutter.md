@@ -56,7 +56,7 @@ class _PageState extends State<Page> with CYLLifecycleMixin<Page> {
 
 ## Web page events (2026-12-17)
 
-The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. `webview_flutter` was run on 2026-12-23 on an emulator, not a device: it passed except for SSL failures, which gave no library event. A real timeout was not produced. The table of the run is in [Cross-Platform-API.md](Cross-Platform-API.md#web-page-events-2026-12-12). A cleanup must not throw: the cleanups after it do not run.
+The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. `webview_flutter` was run on 2026-12-23 on an emulator, not a device: it passed except for SSL failures, which gave no library event. A real timeout was not produced. The table of the run is in [Cross-Platform-API.md](Cross-Platform-API.md#web-page-events-2026-12-12). A cleanup must not throw: the cleanups after it do not run. `webPageDidCommit` does not fire with the wiring below: `webview_flutter` has no commit callback. It fires only when you call `pageCommitted()`, for example from `onPageCommitVisible` of `flutter_inappwebview`.
 
 ```dart
 final pages = WebPageController(host: this); // in the State; one per web view, no web view package is a dependency
@@ -75,13 +75,18 @@ LifecycleRegistry.of(this).addLifecycleCallback<State>(LifecycleEvent.webPageDid
 //     pages.pageFinished(url);
 //   },
 //   onWebResourceError: (e) => pages.pageFailed(url: e.url, errorCode: e.errorCode, description: e.description, isMainFrame: e.isForMainFrame ?? true),
-//   onUrlChange: (c) => pages.historyUpdated(c.url),
-//   // An SSL failure calls neither onPageStarted nor onWebResourceError, only this, then onPageFinished. It also comes for
+//   onUrlChange: (c) {
+//     // iOS changes the URL before onPageStarted for loadRequest and goBack: after the page has finished, the change may
+//     // belong to the next page. `Platform` is from dart:io.
+//     final page = pages.currentPage;
+//     if (Platform.isAndroid || !(page.isFinished || page.isFailed)) pages.historyUpdated(c.url);
+//   },
+//   // On Android, an SSL failure of the page calls neither onPageStarted nor onWebResourceError, only this, then onPageFinished. It also comes for
 //   // sub-resources, whose address onPageFinished never has: so only remember it here. `sslFailed` is a field: `final sslFailed = <String>{};`.
 //   onSslAuthError: (error) {
 //     error.cancel();
 //     final platform = error.platform;
-//     // Android gives the failing address; on iOS there is none, and this was not run there.
+//     // Android gives the failing address; on iOS there is none (see below).
 //     if (platform is AndroidSslAuthError) sslFailed.add(platform.url);
 //   },
 // );
@@ -91,4 +96,11 @@ pages.currentPage.document.addCleanup(() => bridge.unregister()); // runs when t
 
 On Android, WebView also calls `onPageFinished` for a cancelled main-frame navigation (`NavigationDecision.prevent`, or a second tap replaced the first) and for a `#fragment` navigation. While a page is still loading, such a call counts as its finish, so `webPageDidFinish` can come early.
 
-The SSL lines above were run as written on 2026-12-24 on an Android emulator (API 37, not a device) at `4fc035f`: `location.href` 5 of 5, a repeated failure 5 of 5, a good page with one bad image 5 of 5. A link tap was not run on Flutter, and nothing was run on iOS. `AndroidSslAuthError` comes from `webview_flutter_android`.
+The SSL lines above were run as written on 2026-12-24 on an Android emulator (API 37, not a device) at `4fc035f`: `location.href` 5 of 5, a repeated failure 5 of 5, a good page with one bad image 5 of 5. A link tap was not run on Flutter. `AndroidSslAuthError` comes from `webview_flutter_android`.
+
+On iOS (run on an iOS 26.5 simulator, not a device, on 2026-12-24 with `webview_flutter` 4.14.1, 3 times each):
+
+- With `onUrlChange` always forwarded, `loadRequest` and `goBack` after a finished page were reported as a reload with the new address. With the lines above they are a navigation.
+- After `pushState` on a finished page the address stays old, and a later `reload()` is reported as a navigation. A fragment change is expected to do the same (not run).
+- A certificate failure does send `onPageStarted`, then `onWebResourceError` (-999), so `webPageDidFail` fires. By then `onUrlChange` has set the page's address back to that of the page before; `error.url` has the failing one.
+- `loadRequest` or `goBack` while the page before is still loading is still reported as a reload with the new address (from a macOS WKWebView probe and the plugin source, not run on iOS).
