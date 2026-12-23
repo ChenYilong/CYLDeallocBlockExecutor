@@ -661,7 +661,8 @@ func runWebPageURLObservationTests(first: URL, second: URL) {
     let webView = appBoundWebView()
     let binding = webView.cylObserveWebPages()
     var item = first
-    binding.historyItemURL = { item }
+    let entry = NSObject()
+    binding.historyEntry = { (item: entry, url: item) }
     var left: [String] = []
     webView.cylAddLifecycleCallback(for: .webPageDidLeave) { _, _, info in
         left.append("\(info.webPage?.url?.lastPathComponent ?? "-") \(info.webPage?.leaveReason == .reload ? "reload" : "navigation")")
@@ -703,13 +704,236 @@ func runWebPageURLObservationTests(first: URL, second: URL) {
     // An HTML string makes no history entry: the next load's address is announced while there is none.
     let htmlView = appBoundWebView()
     let htmlBinding = htmlView.cylObserveWebPages()
-    htmlBinding.historyItemURL = { nil }
+    htmlBinding.historyEntry = { nil }
     htmlBinding.didStartProvisionalNavigation(nil, url: first)
     htmlBinding.didCommit(nil, url: first)
     htmlBinding.historyUpdated(url: second)
     htmlBinding.didStartProvisionalNavigation(nil, url: second)
     check(!htmlBinding.currentPage.isReload, "url seen before the start with no history entry is not a reload")
     htmlBinding.onDestroy()
+
+    runWebPageStaleEntryTests(first: first, second: second)
+    runWebPageURLOrderTests(first: first, second: second)
+}
+
+/// A binding with a scripted history entry and loading state, and what each left page reported.
+final class WebPageScript {
+    let webView = appBoundWebView()
+    let binding: CYLWebViewPageBinding
+    var entry: (item: AnyObject, url: URL)?
+    var loading = false
+    var left: [String] = []
+
+    init() {
+        binding = webView.cylObserveWebPages()
+        binding.historyEntry = { [unowned self] in self.entry }
+        binding.isWebViewLoading = { [unowned self] in self.loading }
+        webView.cylAddLifecycleCallback(for: .webPageDidLeave) { [unowned self] _, _, info in
+            let reason = info.webPage?.leaveReason == .reload ? "reload" : "navigation"
+            left.append("\(info.webPage?.url?.lastPathComponent ?? "-") \(reason)")
+        }
+    }
+
+    /// The order of a load: `url`, start, commit (with a new history entry), finish, not loading.
+    func load(_ url: URL) {
+        loading = true
+        binding.historyUpdated(url: url)
+        binding.didStartProvisionalNavigation(nil, url: url)
+        entry = (item: NSObject(), url: url)
+        binding.didCommit(nil, url: url)
+        binding.didFinish(nil)
+        end()
+    }
+
+    /// A load that makes no history entry: the one before stays current (`loadHTMLString`).
+    func loadString(_ url: URL) {
+        loading = true
+        binding.historyUpdated(url: url)
+        binding.didStartProvisionalNavigation(nil, url: url)
+        binding.didCommit(nil, url: url)
+        binding.didFinish(nil)
+        end()
+    }
+
+    func end() {
+        loading = false
+        binding.loadingEnded()
+    }
+}
+
+/// After `loadHTMLString` the history entry of the page before is still current, so loading its address again looked like a
+/// script change of the address and then like a reload.
+func runWebPageStaleEntryTests(first: URL, second: URL) {
+    var script = WebPageScript()
+    script.load(first)
+    script.loadString(second)
+    script.left = []
+    script.load(first)
+    check(script.left == ["b navigation"] && !script.binding.currentPage.isReload,
+          "loading the address again after an HTML string is not a reload", "\(script.left)")
+
+    // replaceState to the old entry's address on the HTML page changes that entry while nothing loads: a reload stays one.
+    script = WebPageScript()
+    script.load(first)
+    script.loadString(second)
+    script.binding.historyUpdated(url: first)
+    script.left = []
+    script.load(first)
+    check(script.left == ["a reload"], "reload after replaceState on an HTML page", "\(script.left)")
+
+    // pushState makes a new entry, also while the page loads.
+    script = WebPageScript()
+    script.load(first)
+    script.loadString(second)
+    script.loading = true
+    script.entry = (item: NSObject(), url: first)
+    script.binding.historyUpdated(url: first)
+    script.left = []
+    script.load(first)
+    check(script.left == ["a reload"], "reload after pushState on an HTML page", "\(script.left)")
+
+    // A fragment changes the same entry and its address.
+    script = WebPageScript()
+    script.load(first)
+    script.loadString(second)
+    let pushed = webPageURL("pushed")
+    script.entry = script.entry.map { (item: $0.item, url: pushed) }
+    script.loading = true
+    script.binding.historyUpdated(url: pushed)
+    script.left = []
+    script.load(pushed)
+    check(script.left == ["pushed reload"], "reload after the old entry took a new address", "\(script.left)")
+
+    // A page with its own entry: a script change of the address while it loads is not taken back.
+    script = WebPageScript()
+    script.load(first)
+    script.loading = true
+    script.binding.historyUpdated(url: first)
+    script.left = []
+    script.load(first)
+    check(script.left == ["a reload"], "reload after a script change while loading", "\(script.left)")
+}
+
+/// The other orders of `url`, start, commit, failure and cancel.
+func runWebPageURLOrderTests(first: URL, second: URL) {
+    let third = webPageURL("c")
+
+    // A reload changes no address.
+    var script = WebPageScript()
+    script.load(first)
+    script.left = []
+    script.binding.didStartProvisionalNavigation(nil, url: first)
+    check(script.left == ["a reload"], "reload with no url change", "\(script.left)")
+
+    // A redirect: url and start with the old address, url with the new one before the commit.
+    script = WebPageScript()
+    script.load(first)
+    script.left = []
+    script.loading = true
+    script.binding.historyUpdated(url: second)
+    script.binding.didStartProvisionalNavigation(nil, url: second)
+    script.binding.historyUpdated(url: third)
+    check(script.binding.currentPage.url == second, "a redirect before the commit does not move the page",
+          "\(String(describing: script.binding.currentPage.url))")
+    script.entry = (item: NSObject(), url: third)
+    script.binding.didCommit(nil, url: third)
+    check(script.left == ["a navigation"] && script.binding.currentPage.url == third, "the commit brings the redirect's address",
+          "\(script.left)")
+
+    // pushState, replaceState, fragment, history.back in a script: the entry matches, the page follows and is not left.
+    script = WebPageScript()
+    script.load(first)
+    script.left = []
+    script.entry = (item: NSObject(), url: second)
+    script.binding.historyUpdated(url: second)
+    check(script.left.isEmpty && script.binding.currentPage.url == second, "the page follows a script change", "\(script.left)")
+    script.load(third)
+    check(script.left == ["b navigation"], "leaving after a script change reports the new address", "\(script.left)")
+
+    // goBack inside one document, then a script change whose entry matches: nothing stays pending.
+    script = WebPageScript()
+    script.load(first)
+    script.loading = true
+    script.binding.historyUpdated(url: second)
+    script.entry = (item: NSObject(), url: third)
+    script.binding.historyUpdated(url: third)
+    script.left = []
+    script.binding.didStartProvisionalNavigation(nil, url: third)
+    check(script.left == ["c reload"], "a matching change settles an earlier pending one", "\(script.left)")
+
+    // goBack inside one document, then another address before the loading ends: the page keeps where it went back to.
+    script = WebPageScript()
+    script.load(first)
+    script.loading = true
+    script.binding.historyUpdated(url: second)
+    script.left = []
+    script.binding.didStartProvisionalNavigation(nil, url: third)
+    check(script.left == ["b navigation"], "a load of another address leaves the pending one", "\(script.left)")
+
+    // A commit settles the address: the next load of it is a reload.
+    script = WebPageScript()
+    script.load(first)
+    script.binding.didStartProvisionalNavigation(nil, url: second)
+    script.binding.didCommit(nil, url: second)
+    script.loading = true
+    script.binding.historyUpdated(url: third)
+    script.binding.didCommit(nil, url: second)
+    script.left = []
+    script.binding.didStartProvisionalNavigation(nil, url: third)
+    check(script.left == ["c reload"], "a commit settles a pending address", "\(script.left)")
+
+    // Stopped or downloaded before the commit: url goes to the new address and back, then the failure is ignored.
+    for error in [NSError(domain: NSURLErrorDomain, code: NSURLErrorCancelled), NSError(domain: "WebKitErrorDomain", code: 102)] {
+        script = WebPageScript()
+        script.load(first)
+        script.left = []
+        script.loading = true
+        script.binding.historyUpdated(url: second)
+        script.binding.didStartProvisionalNavigation(nil, url: second)
+        script.binding.historyUpdated(url: first)
+        check(!script.binding.didFailProvisionalNavigation(nil, withError: error), "\(error.domain) \(error.code) is no failure")
+        script.end()
+        script.load(first)
+        check(script.left == ["a navigation", "b navigation"], "leaving a page stopped before its commit (\(error.code))",
+              "\(script.left)")
+    }
+
+    // Stopped after the commit: no failure, and loading the same address is a reload.
+    script = WebPageScript()
+    script.load(first)
+    script.binding.didStartProvisionalNavigation(nil, url: second)
+    script.binding.didCommit(nil, url: second)
+    check(!script.binding.didFail(nil, withError: NSError(domain: NSURLErrorDomain, code: NSURLErrorCancelled)),
+          "a cancel after the commit is no failure")
+    script.left = []
+    script.load(second)
+    check(script.left == ["b reload"], "reload after stopping a committed page", "\(script.left)")
+
+    // A failed load: url goes back first, the failing address comes with the error.
+    script = WebPageScript()
+    script.load(first)
+    script.left = []
+    script.loading = true
+    script.binding.historyUpdated(url: second)
+    script.binding.didStartProvisionalNavigation(nil, url: second)
+    script.binding.historyUpdated(url: first)
+    check(script.binding.didFailProvisionalNavigation(nil, withError: NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotFindHost,
+                                                                              userInfo: [NSURLErrorFailingURLErrorKey: second]))
+          && script.binding.currentPage.url == second, "a failed load keeps its address")
+    script.end()
+    script.load(second)
+    check(script.left == ["a navigation", "b reload"], "trying a failed address again is a reload", "\(script.left)")
+
+    // Superseded before its commit: the second address is announced while the first page is not committed.
+    script = WebPageScript()
+    script.load(first)
+    script.left = []
+    script.loading = true
+    script.binding.historyUpdated(url: second)
+    script.binding.didStartProvisionalNavigation(nil, url: second)
+    script.binding.historyUpdated(url: third)
+    script.binding.didStartProvisionalNavigation(nil, url: third)
+    check(script.left == ["a navigation", "b navigation"], "a superseded load keeps its own address", "\(script.left)")
 }
 
 /// Order across page, host and center; destroy from a block; history; scopes; the blank page; the binding's other paths.

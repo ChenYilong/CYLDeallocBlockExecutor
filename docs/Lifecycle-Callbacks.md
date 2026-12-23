@@ -2840,3 +2840,20 @@ Prompt (verbatim, owner's order as given to the worker):
 - Done: PR 96 marked Ready for Review; no review thread was open. Documents: the two stale sentences the reviewer found (CHANGELOG Android entry, "Written, unverified" intro) are corrected. The non-iOS runs were sent to the Windows bot.
 - 1.4.0 release steps (PR body), checked: tag `1.4.0` and the trunk push of 1.4.0 (2026-12-02) exist; CYLTabBarController's `Package.swift` asks for the mirror `from: "1.4.0"` and `CYLUtils.podspec` depends on the pod without a version; CYLTabBarController 823 is closed and 824 merged.
 - Scores, review results and merge state are recorded in the PR's comments.
+
+## TODO (2026-12-23): close PR 96's remaining deductions on a new pull request
+
+Prompt (verbatim, task as dispatched):
+
+> Owner, 2026-12-23, after PR 96 merged at 91/100: "continue fix all pr to 100 scores". No PR is open, so this is a follow-up on current origin/master (6a1d6ac): one new branch, one new PR. The old "PR 96 belongs to another worker" rule is over; you own this new PR.
+>
+> Close the deductions the 91/100 review left on PR 96:
+> 1. (2 points) Bug: after loadHTMLString replaced the page at address A, loading A again reports reload. Reproduce with a real load, write the failing test first, then fix. If no public WebKit signal can tell the two apart, prove that with the probe output and document the limit instead of guessing with a heuristic that breaks a real reload.
+> 2. (2 points) Test gaps in runWebPageURLObservationTests. List every url / start / commit / redirect / pushState / back-forward / failed and cancelled load order, and cover the ones with no test. Check each new test fails when the matching code is broken.
+> 3. (2 points) The url-order fix ran on iOS 27.2 only. Run the real-load probe and the web page tests on iOS 17.5, 15.0 and a 16.x runtime if one is installed, on throwaway simulators you create and delete. If a runtime cannot boot on this macOS, record the exact error as not run.
+> 4. (1 point) The two wording points in the documents (see the PR 96 review comment).
+> Also correct the platform score table where the evidence is already in: the 1.4.0 release item was confirmed on PR 96, so check it against the rubric and update iOS and the average only if every part of that item is met.
+>
+> An independent review of the code of PRs 88 to 96 is running now. I will send its verified findings; include them in this PR before you call it finished.
+>
+> Limits: do not change the rubric and do not claim device results. Deferring the page leave to didCommit is still an undecided owner question: leave the event order alone. No release, tag or publish. Do not merge. Compile checks plus the web page tests and simulator runs named above; no full local CI suite. Read the instruction and tag files first (cyl-simulator-run, cyl-naming). Run independent simulator runs in parallel only if the machine load allows it. Own the PR until its GitHub checks are green, then report per item: closed, or not closed and why.

@@ -4,7 +4,7 @@
 //
 //  Copyright © 2026 https://github.com/ChenYilong . All rights reserved.
 //
-//  Status (2026-12-22): unit-tested, and run with real page loads in a WKWebView on a simulator; not run on a device.
+//  Status (2026-12-23): unit-tested, and run with real page loads in a WKWebView on iOS 27.2 and 17.5 simulators; not on a device.
 //  The iOS port of Android's WebPageController, WebPage and WebViewPageBinding.
 //
 
@@ -419,20 +419,28 @@ public final class CYLWebViewPageBinding: NSObject {
         self.webView = webView
         pages = CYLWebPageController(host: webView)
         super.init()
-        historyItemURL = { [weak webView] in webView?.backForwardList.currentItem?.url }
+        historyEntry = { [weak webView] in webView?.backForwardList.currentItem.map { (item: $0, url: $0.url) } }
+        isWebViewLoading = { [weak webView] in webView?.isLoading ?? false }
         loadingObservation = webView.observe(\.isLoading) { [weak self] webView, _ in
             if !webView.isLoading { self?.loadingEnded() }
         }
     }
 
-    /// The address of the web view's current history entry. Replaced by the tests, which load no page.
-    var historyItemURL: () -> URL? = { nil }
+    /// The web view's current history entry and its address. Replaced by the tests, which load no page.
+    var historyEntry: () -> (item: AnyObject, url: URL)? = { nil }
+
+    /// Whether the web view is loading. Replaced by the tests.
+    var isWebViewLoading: () -> Bool = { false }
 
     private var loadingObservation: NSKeyValueObservation?
 
-    /// The page's address before an update the web view's history did not show yet: that of a load about to start, or of a
+    /// The page's address before an update the web view's history did not show as this page's: that of a load about to start, or of a
     /// `goBack()` inside one document. nil when the page's address is settled.
     private var settledURL: URL?
+
+    /// The history entry that was current, with another address, when the page was committed: the page has none of its own
+    /// (`loadHTMLString`), and the entry belongs to the page before it.
+    private var foreignEntry: (item: AnyObject, url: URL)?
 
     /// Nothing is loading, so an address still pending was not the one of a new load.
     func loadingEnded() {
@@ -465,7 +473,9 @@ public final class CYLWebViewPageBinding: NSObject {
     public func didCommit(_ navigation: WKNavigation?, url: URL? = nil) {
         if isSuperseded(navigation) { return }
         settledURL = nil
-        pages.pageCommitted(url: url ?? webView?.url)
+        let url = url ?? webView?.url
+        foreignEntry = historyEntry().flatMap { $0.url == url ? nil : $0 }
+        pages.pageCommitted(url: url)
     }
 
     /// Forward `didFinish`.
@@ -501,7 +511,10 @@ public final class CYLWebViewPageBinding: NSObject {
         var newURL: URL?
         if let url, page.isCommitted {
             newURL = url
-            if historyItemURL() != url {
+            let entry = historyEntry()
+            // The untouched entry of the page before, while loading: the address of a load about to start.
+            let isForeign = isWebViewLoading() && foreignEntry.map { $0.item === entry?.item && $0.url == url } == true
+            if entry?.url != url || isForeign {
                 if settledURL == nil { settledURL = page.url }
             } else {
                 settledURL = nil

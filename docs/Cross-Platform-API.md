@@ -664,6 +664,27 @@ Re-score, per platform (the numbers are the 2026-11-30 table; no listed deductio
 
 PR 88's item "`Tests/run-local-ci.sh` on master" is superseded by the owner's compile-only rule (the library session runs compile checks only, not the full suite).
 
+## Round 21 (2026-12-23): the iOS 1.4.0 release item is met
+
+One row of the Round 20 table changes; the rubric does not. "iOS: 1.4.0 release, consumers re-pinned, #823 / #824 out of draft" (2 points, bucket c) is met in every part, checked on 2026-12-23:
+
+| Part | Evidence |
+| :-- | :-- |
+| 1.4.0 release | tag `1.4.0` on origin; CocoaPods trunk lists 1.4.0 (2026-12-02) |
+| Consumers re-pinned | CYLTabBarController `Package.swift` takes the mirror `from: "1.4.0"`, `CYLUtils.podspec` depends on the pod with no version, no `Cartfile` of it names the library; the branch `feat/lifecycle-callbacks` and the commit `c85c10c` appear only in its history documents |
+| #823 / #824 out of draft | #824 is merged; #823 is closed without a merge, so no draft of the two is open |
+
+| Platform | Before | Now |
+| :-- | --: | --: |
+| iOS | 89 | **91** |
+| Android | 100 | 100 |
+| HarmonyOS | 93 | 93 |
+| Flutter | 100 | 100 |
+| React Native | 99 | 99 |
+| Mini Program | 97 | 97 |
+
+Average 580 / 6 = **96.7** (was 96.3). Once every (b) run returns: iOS 99, average 597 / 6 = **99.5**. Owner only: a real iOS device (1) and a real HarmonyOS device (2). No device result is claimed here.
+
 ## Written, unverified (2026-12-21)
 
 Written without a test run, then run by CI and the local CI in unit tests only. Since then (2026-12-22) the iOS web page events also ran with real page loads on a simulator, not on a device (first row below); there is still no RNOH run. No score changed.
