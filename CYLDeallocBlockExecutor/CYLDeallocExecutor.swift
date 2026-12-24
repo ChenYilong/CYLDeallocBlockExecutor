@@ -21,6 +21,11 @@ public final class CYLDeallocExecutor: NSObject {
         super.init()
     }
 
+    /// The block will not run.
+    func discard() {
+        deallocExecutorBlock = nil
+    }
+
     deinit {
         deallocExecutorBlock?()
     }

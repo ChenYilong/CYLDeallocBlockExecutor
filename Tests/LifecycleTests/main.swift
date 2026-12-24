@@ -581,7 +581,72 @@ func checkDropDoesNotHang(_ name: String, add: (NSObject, OnDeinit) -> UInt, dro
     check(returned && released, name, returned ? "the callback was not released" : "hung")
 }
 
+/// A dealloc block adds a block to the owner that is going away. Nothing of it may stay at the owner's address: an object
+/// allocated there later must run its own blocks. `add` is what the dying owner does.
+func checkAddingToADyingOwner(_ name: String, add: @escaping (NSObject) -> Void) {
+    let rounds = 200
+    var dying: Set<ObjectIdentifier> = []
+    for _ in 0..<rounds {
+        autoreleasepool {
+            let owner = NSObject()
+            dying.insert(ObjectIdentifier(owner))
+            owner.cylWillDealloc(callback: { unowned, _, _ in
+                guard let owner = unowned.takeUnretainedValue() as? NSObject else { return }
+                add(owner)
+            })
+        }
+    }
+    var reused = 0
+    var ran = 0
+    var firstIdentifiers: Set<UInt> = []
+    var later: [NSObject] = (0..<rounds).map { _ in NSObject() }
+    for owner in later {
+        if dying.contains(ObjectIdentifier(owner)) { reused += 1 }
+        firstIdentifiers.insert(owner.cylWillDealloc(callback: { _, _, _ in ran += 1 }))
+    }
+    later.removeAll()
+    check(reused > 0 && ran == rounds && firstIdentifiers == [1], name,
+          "reused addresses \(reused), blocks run \(ran) of \(rounds), first identifiers \(firstIdentifiers.sorted())")
+}
+
+var lateBlockRuns = 0
+
+func runDyingOwnerTests() {
+    checkAddingToADyingOwner("a dealloc block adding a block leaves nothing at the address") { owner in
+        owner.cylWillDealloc(callback: { _, _, _ in lateBlockRuns += 1 })
+    }
+    check(lateBlockRuns == 0, "a block added during a teardown does not run, as before", "\(lateBlockRuns)")
+    // The blocks added before the teardown all run, also next to an executor and when one of them adds another.
+    var early: [String] = []
+    autoreleasepool {
+        let owner = NSObject()
+        owner.cyl_executeAtDealloc { early.append("executor") }
+        owner.cylWillDealloc(callback: { unowned, _, _ in
+            early.append("first")
+            (unowned.takeUnretainedValue() as? NSObject)?.cyl_executeAtDealloc { early.append("late") }
+        })
+        owner.cylWillDealloc(callback: { _, _, _ in early.append("second") })
+    }
+    check(early.sorted() == ["executor", "first", "second"], "blocks added before the teardown all run", "\(early)")
+    checkAddingToADyingOwner("a dealloc block adding a keyed block leaves nothing at the address") { owner in
+        owner.cylWillDealloc(key: "cyl.test.late") { _, _, _ in }
+    }
+    checkAddingToADyingOwner("a dealloc block adding a lifecycle block leaves nothing at the address") { owner in
+        owner.cylAddLifecycleCallback(for: .didReceiveMemoryWarning) { _, _, _ in }
+    }
+    checkAddingToADyingOwner("a dealloc block adding an executor block leaves nothing at the address") { owner in
+        owner.cyl_executeAtDealloc { }
+    }
+    func again(_ owner: NSObject) {
+        owner.cylWillDealloc(callback: { unowned, _, _ in
+            if let owner = unowned.takeUnretainedValue() as? NSObject { again(owner) }
+        })
+    }
+    checkAddingToADyingOwner("a dealloc block that always adds itself again ends", add: again)
+}
+
 func runCallbackModelTests() {
+    runDyingOwnerTests()
     let key = "cyl.test.hang"
     let dealloc: (NSObject, OnDeinit) -> UInt = { owner, token in owner.cylWillDealloc(key: key) { _, _, _ in _ = token } }
     let plain: (NSObject, OnDeinit) -> UInt = { owner, token in owner.cylWillDealloc(callback: { _, _, _ in _ = token }) }

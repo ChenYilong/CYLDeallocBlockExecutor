@@ -88,6 +88,13 @@ final class CYLCallbackModel {
         return tornDown
     }
 
+    /// The owner's associations are already being removed when its blocks run, so what one of them adds to the owner is
+    /// stored anew and nothing would ever remove it: an object allocated at this address later would find it. Such blocks
+    /// never run; they and the identifier sequence are dropped here.
+    fileprivate func discardAdditionsOfTeardown() {
+        (owner.takeUnretainedValue() as? NSObject)?.cylDiscardAdditionsOfTeardown()
+    }
+
     // MARK: - Dealloc
 
     /**
@@ -374,8 +381,16 @@ final class CYLCallbackModel {
 /// What the owner holds: the model's blocks run when the owner lets go of it, even while someone else still holds the model.
 private final class CYLCallbackAnchor {
     let model: CYLCallbackModel
+    private var isDiscarded = false
     init(_ model: CYLCallbackModel) { self.model = model }
-    deinit { model.tearDown() }
+    deinit {
+        guard !isDiscarded else { return }
+        model.tearDown()
+        model.discardAdditionsOfTeardown()
+    }
+
+    /// Its blocks were added while the owner was being torn down: they never run.
+    func discard() { isDiscarded = true }
 }
 
 extension NSObject {
@@ -401,6 +416,18 @@ extension NSObject {
         guard create else { return nil }
         cylDeallocCallbackLock.lock(); defer { cylDeallocCallbackLock.unlock() }
         return cylCallbackModelLocked(create: true)
+    }
+
+    fileprivate func cylDiscardAdditionsOfTeardown() {
+        // Releasing what was added can add again (a captured object's `deinit`), so look until nothing is left.
+        while true {
+            let anchor = objc_getAssociatedObject(self, &cylCallbackModelKey) as? CYLCallbackAnchor
+            let hasExecutors = cylDiscardDeallocExecutors()
+            guard anchor != nil || hasExecutors else { break }
+            anchor?.discard()
+            objc_setAssociatedObject(self, &cylCallbackModelKey, nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        }
+        objc_setAssociatedObject(self, &cylGlobalIdentifierKey, nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     }
 
     private func cylCallbackModelLocked(create: Bool) -> CYLCallbackModel? {

@@ -50,6 +50,7 @@ extension NSObject {
 
     /// Add a dealloc callback with the same parameters as the lifecycle callbacks (owner, identifier, info).
     /// Shares the identifier sequence, the lock and the cancel API of `cylWillDealloc(selfCallback:)`.
+    /// A block added to an object by one of its own dealloc blocks never runs.
     ///
     /// - Returns: The task identifier.
     @discardableResult
@@ -119,6 +120,15 @@ extension NSObject {
     @available(*, deprecated, message: "Deprecated in 1.2.0. Use `cylWillDealloc(selfCallback:)` instead.")
     public func cyl_executeAtDealloc(_ block: @escaping CYLDeallocExecutorBlock) {
         cylAddDeallocExecutor(block)
+    }
+
+    /// Drops the executors stored on this object without running their blocks; only for the ones added during its teardown.
+    /// True when there were any.
+    func cylDiscardDeallocExecutors() -> Bool {
+        guard let executors = objc_getAssociatedObject(self, &executorsKey) as? NSMutableArray else { return false }
+        executors.forEach { ($0 as? CYLDeallocExecutor)?.discard() }
+        objc_setAssociatedObject(self, &executorsKey, nil, .OBJC_ASSOCIATION_RETAIN)
+        return true
     }
 
     fileprivate func cylAddDeallocExecutor(_ block: @escaping CYLDeallocExecutorBlock) {
