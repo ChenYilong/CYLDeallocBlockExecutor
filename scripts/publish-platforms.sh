@@ -193,8 +193,8 @@ publish_android() {
 harmonyos() {
   cat << 'T'
 HarmonyOS (ohpm) is published by hand from a machine with DevEco Studio; there is no non-interactive path for the key passphrase.
-  1. cd HarmonyOS && hvigor/DevEco: build the HAR of the module `cyldeallocblockexecutor` (its ohpm name is `cyl-dealloc-block-executor`) (Build > Build Hap(s)/APP(s) > Build HAR(s)).
-  2. Check that the version in HarmonyOS/cyldeallocblockexecutor/oh-package.json5 is the tag (scripts/release.sh bump sets it).
+  1. Check that the version in HarmonyOS/cyldeallocblockexecutor/oh-package.json5 is the tag (scripts/release.sh bump sets it); it is fixed when the HAR is built.
+  2. cd HarmonyOS && hvigor/DevEco: build the HAR of the module `cyldeallocblockexecutor` (its ohpm name is `cyl-dealloc-block-executor`) (Build > Build Hap(s)/APP(s) > Build HAR(s)).
   3. ohpm publish <path>/cyldeallocblockexecutor.har   (needs ohpm config key_path and publish_id; see docs/Publishing-Platforms.md)
 T
 }

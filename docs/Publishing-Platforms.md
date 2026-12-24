@@ -111,7 +111,7 @@ The sibling repository CYLTabBarController already publishes to Maven Central un
 3. The Flutter package is plain Dart (no native code), so the published tarball has no path dependency on the iOS or Android sources.
 
 ### HarmonyOS (ohpm)
-No CI step: the HAR is built with DevEco Studio and `ohpm publish` asks for the private key's passphrase interactively, and I found no documented way to give it non-interactively. By hand, once per release: register at the OpenHarmony third-party library center, `ssh-keygen -m PEM -t RSA -b 4096` (the passphrase must not be empty), upload the public key in the personal center, `ohpm config set key_path <private key>`, `ohpm config set publish_id <id>`, build the HAR, set its version, `ohpm publish <har>`; a manual review follows. `scripts/publish-platforms.sh harmonyos` prints these steps. UNVERIFIED here: no DevEco or ohpm on this machine.
+No CI step: the HAR is built with DevEco Studio and `ohpm publish` asks for the private key's passphrase interactively, and I found no documented way to give it non-interactively. By hand, once per release: register at the OpenHarmony third-party library center, `ssh-keygen -m PEM -t RSA -b 4096` (the passphrase must not be empty), upload the public key in the personal center, `ohpm config set key_path <private key>`, `ohpm config set publish_id <id>`, check that `HarmonyOS/cyldeallocblockexecutor/oh-package.json5` has the version of the tag (`scripts/release.sh bump` sets it), then build the HAR (the version is fixed when the HAR is built) and run `ohpm publish <har>`; a manual review follows. `scripts/publish-platforms.sh harmonyos <x.y.z>` prints the steps. UNVERIFIED here: no DevEco or ohpm on this machine.
 
 ## Release order
 
