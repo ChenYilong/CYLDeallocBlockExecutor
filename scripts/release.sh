@@ -114,6 +114,10 @@ update_marketing_version() {
 # The version of the HAR, which is built and published by hand (scripts/publish-platforms.sh harmonyos).
 update_harmonyos_version() {
   set_version_line HarmonyOS/cyldeallocblockexecutor/oh-package.json5 '"version": ' 's|^\([[:space:]]*"version": "\)[^"]*"|\1'"$new_version"'"|'
+  # The example app's lock file names the package too; `ohpm install` would otherwise rewrite it in the checkout. Only the
+  # version of this package: another package in the file keeps its own.
+  set_version_line HarmonyOS/entry/oh-package-lock.json5 '"name": "cyl-dealloc-block-executor"' \
+    '/"name": "cyl-dealloc-block-executor"/,/"version": /s|^\([[:space:]]*"version": "\)[^"]*"|\1'"$new_version"'"|'
 }
 
 # Applies the sed script $3 to the file $1, which must have a line with $2.

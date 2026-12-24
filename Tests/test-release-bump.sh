@@ -14,7 +14,9 @@ cp docs/*.md "$work/docs/"
 cp .claude-plugin/plugin.json "$work/.claude-plugin/"
 project=CYLDeallocBlockExecutor.xcodeproj/project.pbxproj
 har=HarmonyOS/cyldeallocblockexecutor/oh-package.json5
-mkdir -p "$work/$(dirname "$project")" "$work/$(dirname "$har")"
+lock=HarmonyOS/entry/oh-package-lock.json5
+mkdir -p "$work/$(dirname "$project")" "$work/$(dirname "$har")" "$work/$(dirname "$lock")"
+cp "$lock" "$work/$lock"
 cp "$project" "$work/$project"
 cp "$har" "$work/$har"
 for skill in .agents/skills/*/SKILL.md; do
@@ -44,6 +46,7 @@ versions=$(grep -c 'MARKETING_VERSION = ' "$work/$project")
 moved=$(grep -c 'MARKETING_VERSION = 9\.9\.9;' "$work/$project") || true
 [[ "$versions" -gt 0 && "$moved" = "$versions" ]] || fail "MARKETING_VERSION moved in $moved of $versions places"
 grep -q '"version": "9\.9\.9"' "$work/$har" || fail "the HarmonyOS package version did not move"
+grep -q '"version": "9\.9\.9"' "$work/$lock" || fail "the HarmonyOS lock file version did not move"
 after=$(pins | wc -l | tr -d ' ')
 [[ "$after" = "$before" ]] || fail "the number of pins changed from $before to $after"
 stale=$(pins | grep -v '9\.9\.9$' || true)
