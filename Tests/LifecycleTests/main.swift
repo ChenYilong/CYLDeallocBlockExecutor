@@ -783,6 +783,43 @@ func runViewWithoutLifecycleInterestChecks(_ window: UIWindow) {
     check(heard == 1, "cancelled, removed, then a global observer: it hears the view come back", "\(heard)")
     CYLLifecycleCenter.reset()
     back.removeFromSuperview()
+
+    // Each of the three reasons to follow a view, on its own.
+    let moved = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+    var moves = 0
+    moved.cylAddLifecycleCallback(for: .didMoveToWindow) { _, _, _ in moves += 1 }
+    window.addSubview(moved)
+    moved.removeFromSuperview()
+    check(moves == 2, "a view with only a didMoveToWindow block hears both moves", "\(moves)")
+
+    let source = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+    let target = NSObject()
+    var forwarded = 0
+    target.cylAddLifecycleCallback(for: .didMoveToWindow) { _, _, _ in forwarded += 1 }
+    source.cylForwardLifecycleEvents([.didMoveToWindow], to: target)
+    window.addSubview(source)
+    source.removeFromSuperview()
+    check(forwarded == 2, "a view with only a forward of didMoveToWindow delivers both moves", "\(forwarded)")
+
+    let unblocked = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+    var seen: [String] = []
+    CYLLifecycleCenter.addCallback(for: .didEnterScreen) { owner, _, _ in if owner === unblocked { seen.append("enter") } }
+    CYLLifecycleCenter.addCallback(for: .didLeaveScreen) { owner, _, _ in if owner === unblocked { seen.append("leave") } }
+    window.addSubview(unblocked)
+    unblocked.removeFromSuperview()
+    check(seen == ["enter", "leave"], "global screen observers hear a view without blocks", "\(seen)")
+    CYLLifecycleCenter.reset()
+
+    let refreshed = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+    refreshed.cylWillDealloc(callback: { _, _, _ in /* never read */ })
+    window.addSubview(refreshed)
+    refreshed.cylRefreshScreenState()
+    check(!NSStringFromClass(object_getClass(refreshed)!).hasPrefix("NSKVONotifying_"),
+          "cylRefreshScreenState does not follow a view with only a dealloc block")
+    var entered = 0
+    refreshed.cylAddLifecycleCallback(for: .didEnterScreen) { _, _, _ in entered += 1 }
+    check(entered == 1, "after that refresh a didEnterScreen block added on screen runs once", "\(entered)")
+    refreshed.removeFromSuperview()
 }
 
 func runWeakObjectTests() {
