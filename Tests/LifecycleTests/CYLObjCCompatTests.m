@@ -104,6 +104,6 @@ NSDictionary<NSString *, NSNumber *> *CYLRunObjCCompatChecks(void) {
     results[@"objc: CYLWeakObjectContainer is a dictionary key, also after its target is gone"] = @(keyed);
     results[@"objc: a copy property keeps the same container"] = @(copied);
     results[@"objc: both are empty once the target is gone"] =
-        @(box.target == nil && !box.isAlive && [holder cyl_weakObjectForKey:@"delegate"] == nil);
+        @(box.target == nil && !box.isAlive && ![box refersToObject:nil] && [holder cyl_weakObjectForKey:@"delegate"] == nil);
     return results;
 }
