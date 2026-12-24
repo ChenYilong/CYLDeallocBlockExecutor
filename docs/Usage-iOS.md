@@ -52,6 +52,32 @@ foo.cylCancelDeallocCallback(identifier: id)   // true when cancelled
 foo.cylCancelAllDeallocCallbacks()
 ```
 
+## Weak object container / 弱引用容器
+
+| 中文 | English |
+|:--|:--|
+| `CYLWeakObjectContainer<T>` 弱引用一个对象，自身可以强引用地存放（属性、数组、字典、block）。`target` 是该对象，对象开始销毁后为 `nil`，与 `weak` 一样。容器只和自身相等，哈希值不变，对象没了以后仍能在 `Set` 和字典里找到它。它不向对象转发消息。 | `CYLWeakObjectContainer<T>` holds one object weakly and can itself be stored strongly (a property, an array, a dictionary, a block). `target` is the object, and `nil` once its deallocation began, as for `weak`. A container is equal only to itself and its hash never changes, so it is still found in a `Set` or dictionary after the object is gone. It forwards nothing to the object. |
+| `cylSetWeakObject(_:forKey:)` 在一个对象上按 key 弱引用另一个对象，传 `nil` 删除该 key；`cylWeakObject(forKey:)` 读取。对象销毁时（在它的 dealloc block 之后）忘掉所有 key；离开的网页（`CYLWebPage`、`CYLWebPageScope`）在离开时也忘掉。 | `cylSetWeakObject(_:forKey:)` stores an object under a key on another without keeping it alive, `nil` removes the key; `cylWeakObject(forKey:)` reads it. An object forgets all its keys when it is deallocated (after its dealloc blocks); a web page or page scope that was left (`CYLWebPage`, `CYLWebPageScope`) forgets them when it is left. |
+| **限制。** 在对象自己的 dealloc block 里，指向它的容器和它自己的 key 都读到 `nil`（其他平台在销毁 block 里仍能读到）。不能对正在销毁的对象创建容器，也不能把它作为值存进去：和任何 `weak` 引用一样，运行时会直接终止进程。 | **Limits.** Inside an object's own dealloc blocks, a container of it and its own keys read `nil` (the other platforms still give the object during their teardown blocks). No container can be made for an object that is being deallocated, and it cannot be stored as a value: as with any `weak` reference, the runtime ends the process. |
+
+- [EN] In a dealloc block, do not read the owner's keys: capture the partner weakly in the block (`owner.cylWillDealloc { [weak partner] _, _ in … }`). A key that a block of the deprecated `cyl_executeAtDealloc`, or an app's own associated object in its `deinit`, sets on its dying owner can stay at the address, and a later object there reads it.
+- [CN] 在 dealloc block 里不要读 owner 的 key：让 block 弱引用捕获对方对象（`owner.cylWillDealloc { [weak partner] _, _ in … }`）。已废弃的 `cyl_executeAtDealloc` 的块，或应用自己的关联对象在 `deinit` 里给正在释放的 owner 设的 key，可能留在这个地址上，之后在这个地址上的对象会读到它。
+
+```swift
+controller.cylSetWeakObject(delegate, forKey: "delegate")       // not retained
+let current = controller.cylWeakObject(forKey: "delegate") as? MyDelegate
+
+var listeners: Set<CYLWeakObjectContainer<UIViewController>> = []
+listeners.insert(CYLWeakObjectContainer(controller))
+listeners = listeners.filter { $0.isAlive }
+```
+
+```objc
+CYLWeakObjectContainer *box = [[CYLWeakObjectContainer alloc] initWithTarget:delegate];
+[controller cyl_setWeakObject:delegate forKey:@"delegate"];
+id current = [controller cyl_weakObjectForKey:@"delegate"];
+```
+
 ## Observer outlives the observed controller (issue #8) / 观察者比被观察的控制器活得久（issue #8）
 
 | 中文 | English |

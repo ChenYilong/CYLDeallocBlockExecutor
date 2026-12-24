@@ -53,6 +53,7 @@ final class CYLCallbackModel {
     private var manualPoints: Set<DispatchPoint> = []
     private var performingCounts: [CYLLifecycleEvent: Int] = [:]
     private var tornDown = false
+    private var weakObjects: [String: CYLWeakObjectContainer<AnyObject>] = [:]
     private var forwards: [(target: Weak, events: Set<CYLLifecycleEvent>?)] = []
 
     private final class Weak {
@@ -84,6 +85,7 @@ final class CYLCallbackModel {
             pending[key]?(owner, key, info)
         }
         CYLLifecycleCenter.dispatchDealloc(owner: owner.takeUnretainedValue())
+        removeAllWeakObjects()
     }
 
     /// True from the owner's teardown on.
@@ -97,6 +99,41 @@ final class CYLCallbackModel {
     /// never run; they and the identifier sequence are dropped here.
     fileprivate func discardAdditionsOfTeardown() {
         (owner.takeUnretainedValue() as? NSObject)?.cylDiscardAdditionsOfTeardown()
+    }
+
+    // MARK: - Weak objects
+
+    /// Stores the box under `key`; nil removes the key. The box was built before the lock, and the one it replaces is
+    /// released after it.
+    func setWeakObject(_ box: CYLWeakObjectContainer<AnyObject>?, key: String) {
+        var dropped: [Any] = []
+        defer { withExtendedLifetime(dropped) {} }
+        lock.lock(); defer { lock.unlock() }
+        dropped.append(weakObjects[key] as Any)
+        weakObjects[key] = box
+    }
+
+    /// The object under `key`. It is loaded after the lock is released: a strong reference to it must never be let go of
+    /// under the lock. A box whose object is gone is removed.
+    func weakObject(key: String) -> AnyObject? {
+        lock.lock()
+        let box = weakObjects[key]
+        lock.unlock()
+        guard let box else { return nil }
+        // The box must not be let go of under the lock below either.
+        defer { withExtendedLifetime(box) {} }
+        if let target = box.target { return target }
+        lock.lock(); defer { lock.unlock() }
+        if weakObjects[key] === box { weakObjects[key] = nil }
+        return nil
+    }
+
+    private func removeAllWeakObjects() {
+        lock.lock()
+        let dropped = weakObjects
+        weakObjects = [:]
+        lock.unlock()
+        withExtendedLifetime(dropped) {}
     }
 
     // MARK: - Dealloc
@@ -167,6 +204,7 @@ final class CYLCallbackModel {
         for key in pending.keys.sorted() {
             pending[key]?(owner, key, info)
         }
+        removeAllWeakObjects()
     }
 
     // MARK: - Lifecycle blocks

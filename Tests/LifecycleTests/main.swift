@@ -731,7 +731,147 @@ func runCenterDropTests() {
     checkCenterDropDoesNotHang("resetting the global callbacks does not hang", add: unkeyed) { _ in CYLLifecycleCenter.reset() }
 }
 
+/// A target of the weak object checks; it counts its own release.
+final class WeakTarget: NSObject {}
+final class PlainSwiftTarget {}
+
+func runWeakObjectTests() {
+    var target: WeakTarget? = WeakTarget()
+    let box = CYLWeakObjectContainer(target!)
+    let other = CYLWeakObjectContainer(target!)
+    let set: Set<CYLWeakObjectContainer<WeakTarget>> = [box]
+    withExtendedLifetime(target) {
+        check(box.target === target && box.isAlive && box.refersTo(target), "weak container: gives its object")
+        check(!box.refersTo(WeakTarget()) && !box.refersTo(nil), "weak container: another object and nil are not the target")
+        check(box == box && box != other, "weak container: two containers of one object are two set members")
+    }
+    target = nil
+    check(box.target == nil && !box.isAlive && !box.refersTo(nil), "weak container: nothing after the object is released")
+    check(set.contains(box) && !set.contains(other), "weak container: stays in its set after the object is gone")
+    var plain: PlainSwiftTarget? = PlainSwiftTarget()
+    let plainBox = CYLWeakObjectContainer(plain!)
+    withExtendedLifetime(plain) { check(plainBox.target === plain, "weak container: a Swift object that is no NSObject") }
+    plain = nil
+    check(plainBox.target == nil, "weak container: the Swift object is not kept alive")
+
+    let holder = NSObject()
+    var released = false
+    autoreleasepool {
+        let first = WeakTarget()
+        let second = WeakTarget()
+        first.cylWillDealloc(callback: { _, _, _ in released = true })
+        check(holder.cylWeakObject(forKey: "delegate") == nil, "weak object: a key never set gives nothing")
+        holder.cylSetWeakObject(first, forKey: "delegate")
+        check(holder.cylWeakObject(forKey: "delegate") === first, "weak object: set and get")
+        holder.cylSetWeakObject(second, forKey: "delegate")
+        check(holder.cylWeakObject(forKey: "delegate") === second, "weak object: replaced")
+        holder.cylSetWeakObject(nil, forKey: "delegate")
+        check(holder.cylWeakObject(forKey: "delegate") == nil, "weak object: nil removes the key")
+        holder.cylSetWeakObject(first, forKey: "delegate")
+        holder.cylSetWeakObject(second, forKey: "partner")
+        withExtendedLifetime(second) {
+            check(holder.cylWeakObject(forKey: "delegate") === first && holder.cylWeakObject(forKey: "partner") === second,
+                  "weak object: keys are separate")
+        }
+    }
+    check(released && holder.cylWeakObject(forKey: "delegate") == nil, "weak object: the holder does not keep it alive")
+
+    weak var weakA: NSObject?
+    weak var weakB: NSObject?
+    autoreleasepool {
+        let a = NSObject()
+        let b = NSObject()
+        a.cylSetWeakObject(b, forKey: "peer")
+        b.cylSetWeakObject(a, forKey: "peer")
+        weakA = a
+        weakB = b
+        withExtendedLifetime((a, b)) {
+            check(a.cylWeakObject(forKey: "peer") === b && b.cylWeakObject(forKey: "peer") === a, "weak object: two owners store each other")
+        }
+    }
+    check(weakA == nil && weakB == nil, "weak object: no retain cycle")
+
+    let fresh = NSObject()
+    var observed = 0
+    autoreleasepool {
+        let untouched = NSObject()
+        CYLLifecycleCenter.addDeallocObserver(key: "cyl.test.weak") { _, _ in observed += 1 }
+        _ = untouched.cylWeakObject(forKey: "delegate")
+        untouched.cylSetWeakObject(nil, forKey: "delegate")
+    }
+    check(observed == 0, "weak object: a get or a nil set makes no callback model", "\(observed)")
+    autoreleasepool {
+        let stored = NSObject()
+        stored.cylSetWeakObject(stored, forKey: "delegate")
+    }
+    check(observed == 1, "weak object: a set makes one (the control of the check above)", "\(observed)")
+    CYLLifecycleCenter.reset()
+    fresh.cylSetWeakObject(fresh, forKey: "self")
+    withExtendedLifetime(fresh) { check(fresh.cylWeakObject(forKey: "self") === fresh, "weak object: the owner itself") }
+    check(fresh.cylWillDealloc(callback: { _, _, _ in }) == 1, "weak object: identifiers still start at 1")
+
+    // Inside the owner's own dealloc block a weak reference reads nothing, and so does the key.
+    var inBlock: (AnyObject?, AnyObject?)? = nil
+    let partner = NSObject()
+    autoreleasepool {
+        let owner = NSObject()
+        let ownBox = CYLWeakObjectContainer(owner)
+        owner.cylSetWeakObject(partner, forKey: "partner")
+        owner.cylWillDealloc(callback: { unowned, _, _ in
+            let dying = unowned.takeUnretainedValue() as? NSObject
+            inBlock = (ownBox.target, dying?.cylWeakObject(forKey: "partner"))
+        })
+    }
+    check(inBlock != nil && inBlock?.0 == nil && inBlock?.1 == nil, "weak object: nothing inside the owner's own dealloc block",
+          "\(String(describing: inBlock))")
+
+    checkAddingToADyingOwner("a dealloc block setting a weak object leaves nothing at the address") { owner in
+        owner.cylSetWeakObject(partner, forKey: "late")
+    }
+    checkAddingToADyingOwner("what the release of a late block sets weakly does not stay at the address") { owner in
+        let token = dyingOwnerToken(owner) { $0.cylSetWeakObject(partner, forKey: "late") }
+        owner.cylWillDealloc(callback: { _, _, _ in _ = token })
+    }
+    // A later object at a reused address must not see the keys of the owner before it, whether they were set in the
+    // owner's life or while it was being deallocated.
+    checkNoKeysAtAReusedAddress("weak object: a later owner has no keys") { $0.cylSetWeakObject(partner, forKey: "kept") }
+    checkNoKeysAtAReusedAddress("weak object: a key set by a dealloc block does not reach a later owner") { owner in
+        owner.cylWillDealloc(callback: { unowned, _, _ in
+            (unowned.takeUnretainedValue() as? NSObject)?.cylSetWeakObject(partner, forKey: "kept")
+        })
+    }
+}
+
+/// `prepare` is what each owner gets before it goes away. Objects made afterwards must not read the key "kept". The
+/// allocator promises no reuse, so a round without a reused address is repeated.
+func checkNoKeysAtAReusedAddress(_ name: String, prepare: (NSObject) -> Void) {
+    let rounds = 200
+    var reused = 0
+    var stale = 0
+    var attempts = 0
+    repeat {
+        attempts += 1
+        var dying: Set<ObjectIdentifier> = []
+        for _ in 0..<rounds {
+            autoreleasepool {
+                let owner = NSObject()
+                dying.insert(ObjectIdentifier(owner))
+                prepare(owner)
+            }
+        }
+        autoreleasepool {
+            let later = (0..<rounds).map { _ in NSObject() }
+            for owner in later {
+                if dying.contains(ObjectIdentifier(owner)) { reused += 1 }
+                if owner.cylWeakObject(forKey: "kept") != nil { stale += 1 }
+            }
+        }
+    } while reused == 0 && attempts < 20
+    check(reused > 0 && stale == 0, name, "reused addresses \(reused), stale keys \(stale)")
+}
+
 func runCallbackModelTests() {
+    runWeakObjectTests()
     runDyingOwnerTests()
     runCenterDropTests()
     let key = "cyl.test.hang"
@@ -809,6 +949,11 @@ func runWebPageTests() {
     page.cylWillDealloc(callback: { _, _, _ in log.append("page teardown") })
     page.document.addCleanup { log.append("document") }
     page.scope("part").addCleanup { log.append("part") }
+    // A page that was left forgets its weak objects, after its teardown blocks, although the page object lives on.
+    let pagePartner = NSObject()
+    var seenInPageTeardown: AnyObject?
+    page.cylSetWeakObject(pagePartner, forKey: "partner")
+    page.cylWillDealloc(callback: { _, _, _ in seenInPageTeardown = page.cylWeakObject(forKey: "partner") })
     controller.pageCommitted()
     controller.pageCommitted()
     controller.pageFinished()
@@ -817,6 +962,8 @@ func runWebPageTests() {
     check(log == ["webPageDidStart 1", "webPageDidCommit 1", "webPageDidFinish 1", "webPageDidLeave 1", "part", "document",
                   "page teardown", "webPageDidStart 2"], "web page order, leave and release once", "\(log)")
     check(page.leaveReason == .reload && controller.currentPage.isReload, "web page reload of the same address")
+    check(seenInPageTeardown === pagePartner, "web page: a teardown block of the page still sees its weak objects")
+    check(page.cylWeakObject(forKey: "partner") == nil, "web page: a left page forgets its weak objects")
 
     // Failure: once, never followed by finish; a late cleanup on the left page runs at once.
     log = []

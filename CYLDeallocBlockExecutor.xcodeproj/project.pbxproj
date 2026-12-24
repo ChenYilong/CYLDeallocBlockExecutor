@@ -14,6 +14,7 @@
 		7A1CE0D50F2B4C8C00000122 /* CYLLifecycleSources.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC0FFEE1C3064BD00000102 /* CYLLifecycleSources.swift */; };
 		7A1CE0D50F2B4C8C00000123 /* CYLLifecycleLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC0FFEE1C3064BD00000103 /* CYLLifecycleLog.swift */; };
 		7A1CE0D50F2B4C8C00000124 /* CYLWebPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC0FFEE1C3064BD00000104 /* CYLWebPage.swift */; };
+		7A1CE0D50F2B4C8C00000125 /* CYLWeakObjectContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC0FFEE1C3064BD00000105 /* CYLWeakObjectContainer.swift */; };
 		9311ABBCB76F33D6AAE13EC9 /* CYLDemoTabBarFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F9CCDA5224D3E383E095CFC /* CYLDemoTabBarFactory.swift */; };
 		9ACCE5581C30371B00D98916 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ACCE54D1C30371B00D98916 /* AppDelegate.swift */; };
 		9ACCE5591C30371B00D98916 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9ACCE54E1C30371B00D98916 /* Assets.xcassets */; };
@@ -38,6 +39,7 @@
 		9AC0FFEE1C3064BD00000102 /* CYLLifecycleSources.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CYLLifecycleSources.swift; sourceTree = "<group>"; };
 		9AC0FFEE1C3064BD00000103 /* CYLLifecycleLog.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CYLLifecycleLog.swift; sourceTree = "<group>"; };
 		9AC0FFEE1C3064BD00000104 /* CYLWebPage.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CYLWebPage.swift; sourceTree = "<group>"; };
+		9AC0FFEE1C3064BD00000105 /* CYLWeakObjectContainer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CYLWeakObjectContainer.swift; sourceTree = "<group>"; };
 		9ACCE52F1C3034A900D98916 /* CYLDeallocBlockExecutor.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CYLDeallocBlockExecutor.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9ACCE54D1C30371B00D98916 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		9ACCE54E1C30371B00D98916 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -115,6 +117,7 @@
 				9AC0FFEE1C3064BD00000101 /* CYLLifecycleCenter.swift */,
 				9AC0FFEE1C3064BD00000103 /* CYLLifecycleLog.swift */,
 				9AC0FFEE1C3064BD00000104 /* CYLWebPage.swift */,
+				9AC0FFEE1C3064BD00000105 /* CYLWeakObjectContainer.swift */,
 				9AC0FFEE1C3064BD00000102 /* CYLLifecycleSources.swift */,
 			);
 			path = CYLDeallocBlockExecutor;
@@ -240,6 +243,7 @@
 				7A1CE0D50F2B4C8C00000121 /* CYLLifecycleCenter.swift in Sources */,
 				7A1CE0D50F2B4C8C00000123 /* CYLLifecycleLog.swift in Sources */,
 				7A1CE0D50F2B4C8C00000124 /* CYLWebPage.swift in Sources */,
+				7A1CE0D50F2B4C8C00000125 /* CYLWeakObjectContainer.swift in Sources */,
 				7A1CE0D50F2B4C8C00000122 /* CYLLifecycleSources.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

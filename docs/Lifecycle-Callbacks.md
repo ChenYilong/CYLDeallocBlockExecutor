@@ -3013,3 +3013,19 @@ An independent review, each finding reproduced by a second reviewer on iOS 27.2 
 - **Scripts and documents.** `release.sh bump` sets the HarmonyOS lock file and keeps file modes; the HarmonyOS publish order, the hand-set version pins and the 1.6.0 release run are corrected.
 - **Limit, not fixed:** what a block of the deprecated `cyl_executeAtDealloc` adds to its dying owner can still stay at the address (`Usage-iOS.md`).
 
+## Task log: tracking pull request after PR 100 (2026-12-25)
+
+Status: **TODO** (pull request 101, draft).
+
+Prompt (owner, 2026-12-24 NZDT; the task gave a short form, not the words): merge all open pull requests when CI is green; read their descriptions and comments; move every open task to one new branch with a draft pull request; then work on the to-do items of its description; keep it a draft, not ready for review.
+
+Plan for this Mac, in order: weak object container for iOS; the iOS `WKWebView` cases never covered; React Native on iOS (web view wiring and memory warning); iPad pointer scroll. The Windows items go to a Windows session.
+
+### Item 1 done (2026-12-25): weak object container on iOS
+
+- `CYLWeakObjectContainer<T>` (Swift) and `CYLWeakObjectContainer` (Objective-C), `cylSetWeakObject(_:forKey:)` / `cylWeakObject(forKey:)`; new file `CYLWeakObjectContainer.swift`, also in the framework project that Carthage builds. The keys are stored in the object's callback model.
+- Red first: 11 new checks failed on stubs; the check for a left web page failed before the model cleared its keys on leave.
+- Then all passed, Debug and Release, iOS 27.2 and 17.5 simulators (the 17.5 one without mobai: `simslim` refuses that runtime). No device.
+- Probed: a `weak` reference to an object that is being deallocated ends the process; documented as a limit, not worked around.
+- Not tested: the race of the last strong reference going away during a read (no deterministic test).
+- No example was changed: no example of another platform shows the container.

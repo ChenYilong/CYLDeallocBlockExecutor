@@ -70,5 +70,20 @@ NSDictionary<NSString *, NSNumber *> *CYLRunObjCCompatChecks(void) {
         (void)executor;
     }
     results[@"objc: CYLDeallocExecutor initWithBlock"] = @(executorRuns == 1);
+    CYLWeakObjectContainer *box = nil;
+    BOOL held = NO, byKey = NO;
+    NSObject *holder = [NSObject new];
+    @autoreleasepool {
+        NSObject *target = [NSObject new];
+        box = [[CYLWeakObjectContainer alloc] initWithTarget:target];
+        [holder cyl_setWeakObject:target forKey:@"delegate"];
+        held = box.target == target && box.isAlive && [box refersToObject:target] && ![box refersToObject:nil];
+        byKey = [holder cyl_weakObjectForKey:@"delegate"] == target;
+        target = nil;
+    }
+    results[@"objc: CYLWeakObjectContainer holds its target"] = @(held);
+    results[@"objc: weak object by key"] = @(byKey);
+    results[@"objc: both are empty once the target is gone"] =
+        @(box.target == nil && !box.isAlive && [holder cyl_weakObjectForKey:@"delegate"] == nil);
     return results;
 }
