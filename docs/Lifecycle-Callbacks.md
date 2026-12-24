@@ -3038,3 +3038,14 @@ Plan for this Mac, in order: weak object container for iOS; the iOS `WKWebView` 
 - **Error -1009 (offline): not produced, open**, for the same reason. The existing checks pass -1009 to the controller by hand; that is not an offline load.
 - While writing the checks, their helper classes were put between `@MainActor` and `runWebPageAsyncTests`, so that function ran off the main thread and the run ended with no `RESULT` line. The attribute is back on it; the existing checks run as before.
 - "real loads and goBack are navigations" failed in one launch (iOS 17.5 simulator, Debug). It passed in the next four runs and in five more from a cold boot. Cause not established; no `master` baseline was run.
+
+### Item 3 (2026-12-25): React Native on iOS
+
+Temporary app (not in the repository): a copy of `ReactNative/example` with `react-native-webview` 13.17.0, React Native 0.88.0, Release, iOS 27.2 simulator, a local server, a timed script. No device.
+
+- Order per load: `onLoadStart`, `webPageDidLeave` (the page before), `webPageDidStart`, `onNavigationStateChange`, `onLoadEnd`, `webPageDidFinish`; a failure: `onError`, `webPageDidFail`, then `onLoadEnd`.
+- Redirect, refused connection (three times), `reload()` after the failure and after a good load, and the `pushState` and fragment cases: as now written in `Usage-ReactNative.md`, "On iOS".
+- Connection lost in the body: no callback from the web view, so the page neither finishes nor fails. `react-native-webview` 13.17.0 has no `didFailNavigation` on iOS. Nothing to fix in this library.
+- Memory warning: `didReceiveMemoryWarning` fired once, in both runs, when `lldb` called `_performMemoryWarning`, which is private and used only for this check. The Simulator menu was not used. `notifyutil -p UISimulatedMemoryWarningNotification` reached nothing on this runtime.
+- A first run used port 1, which WebKit refuses as a restricted port (error 103); the refused connection results are from the second run.
+- Not run: a GET form to a `#fragment`, pull-to-refresh.
