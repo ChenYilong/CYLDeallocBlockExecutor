@@ -2986,7 +2986,7 @@ Pull request 100 (branch `ChenYilong/track-after-99`) is that pull request. To d
 
 Owner's choice of 2026-12-24: release 1.6.0 (the waiting 1.5.3 upload was left unapproved, and cancelled later that day together with the 1.5.2 one, on the owner's order). Pull request 99 prepared the version only: `release.sh bump 1.6.0`, the install lines, the changelog and what a review of `34927c4` asked for (`20a2cd2`, Markdown only). Runs and dry runs are in the text of [pull request 99](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/99): local CI 15 passed, 0 failed on `34927c4` and on `20a2cd2`; all 11 GitHub jobs passed on `34927c4`. Simulators only, no device.
 
-Merged as `d5fb1c2` and tagged 1.6.0 in this repository and the mirror by the coordinating session. The GitHub Release 1.6.0 with the Carthage binary was made from a Mac, because the release run 51528502325 was still waiting for a macOS runner.
+Merged as `d5fb1c2` and tagged 1.6.0 in this repository and the mirror by the coordinating session. The release run 51528502325 ended as a failure on 2026-12-24 at 07:22 UTC: GitHub had no macOS runner for it, and no step ran. All its steps were done by hand on a Mac, from a clean clone of the tag, at 19:37 to 19:41 NZDT: `check-tag`, `spm` (Debug and Release, simulator and device), the GitHub Release, the XCFramework for Carthage (built and uploaded), the mirror tag, `check-tags`, and `verify-spm 1.6.0` (a cold consumer builds with both URLs). The uploads of run 51528502337 passed, and all the registries list 1.6.0.
 
 **Still open:** approve the upload run 51528502337, press Publish in the Central Portal, decide on the 1.5.1 deployment there; after that, remove "not yet on Maven Central, npm or pub.dev" from the changelog and the usage pages.
 
@@ -2994,7 +2994,7 @@ Merged as `d5fb1c2` and tagged 1.6.0 in this repository and the mirror by the co
 
 ## Task log (2026-12-24): the workable items of pull request 100
 
-Each code fix started from a test that failed on the unfixed sources, in Debug and Release on an iOS 27.2 simulator.
+Each code fix started from a test that failed on the unfixed sources, in Debug and Release on an iOS 27.2 simulator (the failure-difference checks in Debug only).
 
 - **Blocked load on a loading page.** A probe app with real `WKWebView` loads (27.2) showed the order: `didFailProvisionalNavigation` with a navigation that never started, then the loading page's `didFinish`, which the failed page swallowed. A committed page that still loads now ignores a provisional failure. Before the commit nothing changed: there the blocked load had cancelled the page's own load.
 - **Keyed cleanup hang.** Eight ways to drop a block hung, not only replacing by key. Removed blocks are now released after the model's lock.
