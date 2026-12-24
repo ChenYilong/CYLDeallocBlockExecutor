@@ -10,7 +10,7 @@
 - Added on React Native: `webViewCallbacks(() => controller, Platform.OS)`, the `<WebView>` callbacks `onLoadStart`, `onLoadEnd`, `onError` and `onNavigationStateChange` for a `WebPageController` (use all four). Still no web view dependency. `webPageDidCommit` does not fire with them. Run on an Android emulator, not on a device; limits in [docs/Usage-ReactNative.md](docs/Usage-ReactNative.md).
 - Added on Android (core) and Flutter: `LifecycleRegistry.markMounted()`, for an owner used again after a teardown (React Native and HarmonyOS had it already). A torn-down target of a forward hears nothing until it is called.
 - Android: `observeWebView` on a reused web view returns a live page binding, and the owner before no longer destroys it.
-- React Native, HarmonyOS, Mini Program: a torn-down target of a forward hears nothing until it is mounted again. React Native and Mini Program without `WeakRef` also release it at its teardown (containers too).
+- React Native, HarmonyOS, Mini Program: a torn-down target of a forward hears nothing; on React Native and HarmonyOS until it is mounted again, on the Mini Program for good. React Native and Mini Program without `WeakRef` also release it at its teardown (containers too).
 - Android and Flutter: a torn-down target of a web page's own forward is silent; the forward to the host stays.
 - Web page lifecycle on Android, Flutter, React Native, HarmonyOS and the Mini Program (not iOS): a failure for another address after a failed page is reported, as a page of its own; a failure repeated after its load finished is reported again.
 - React Native: a remount of a focused screen keeps its appear state. `WebViewLoadEvent.nativeEvent` has `navigationType` (iOS only).
