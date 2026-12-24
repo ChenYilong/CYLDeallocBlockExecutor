@@ -18,6 +18,7 @@ lock=HarmonyOS/entry/oh-package-lock.json5
 mkdir -p "$work/$(dirname "$project")" "$work/$(dirname "$har")" "$work/$(dirname "$lock")"
 cp "$lock" "$work/$lock"
 cp "$project" "$work/$project"
+chmod +x "$work/$project" # tracked as 100755; a checkout on exFAT or with core.filemode off may not show it
 cp "$har" "$work/$har"
 for skill in .agents/skills/*/SKILL.md; do
   mkdir -p "$work/$(dirname "$skill")"
@@ -47,6 +48,7 @@ moved=$(grep -c 'MARKETING_VERSION = 9\.9\.9;' "$work/$project") || true
 [[ "$versions" -gt 0 && "$moved" = "$versions" ]] || fail "MARKETING_VERSION moved in $moved of $versions places"
 grep -q '"version": "9\.9\.9"' "$work/$har" || fail "the HarmonyOS package version did not move"
 grep -q '"version": "9\.9\.9"' "$work/$lock" || fail "the HarmonyOS lock file version did not move"
+[[ -x "$work/$project" ]] || fail "bump changed the file mode of the Xcode project"
 after=$(pins | wc -l | tr -d ' ')
 [[ "$after" = "$before" ]] || fail "the number of pins changed from $before to $after"
 stale=$(pins | grep -v '9\.9\.9$' || true)

@@ -125,6 +125,7 @@ set_version_line() {
   file="$1"
   [ -f "$file" ] || return 0
   grep -q "$2" "$file" || { echo "error: no '$2' line in $file" >&2; exit 1; }
+  cp "$file" "$file.tmp" # keeps the file mode (project.pbxproj is tracked as 100755)
   sed "$3" "$file" > "$file.tmp"
   mv "$file.tmp" "$file"
   echo "$file: $new_version"
