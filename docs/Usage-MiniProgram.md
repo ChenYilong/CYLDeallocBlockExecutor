@@ -3,13 +3,13 @@
 中英文对照：每段先中文，后英文。代码只写一份。
 Chinese first, English second, in every pair. Code is written once.
 
-Reference / 参考: [Cross-Platform-API.md](Cross-Platform-API.md) (every row and its test / 每一行及其测试), [Lifecycle-Callbacks.md](Lifecycle-Callbacks.md) (iOS design / iOS 设计).
+Reference / 参考: [Cross-Platform-API.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/Cross-Platform-API.md) (every row and its test / 每一行及其测试), [Lifecycle-Callbacks.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/Lifecycle-Callbacks.md) (iOS design / iOS 设计).
 
 ## Install / 安装
 
 | 中文 | English |
 |:--|:--|
-| 1.5.0 起可从 npm 安装 `cyl-dealloc-block-executor-miniprogram`（CommonJS，无依赖）：`npm install cyl-dealloc-block-executor-miniprogram`，再在微信开发者工具里“工具 → 构建 npm”，然后 `require('cyl-dealloc-block-executor-miniprogram')`。也可以把仓库的 `MiniProgram/` 目录复制到小程序里，用 `require` 引入。npm 包尚未在真机小程序里验证。 | Since 1.5.0 `cyl-dealloc-block-executor-miniprogram` is on npm (CommonJS, no dependencies): `npm install cyl-dealloc-block-executor-miniprogram`, run "Tools > Build npm" in WeChat DevTools, then `require('cyl-dealloc-block-executor-miniprogram')`. Copying the repository's `MiniProgram/` folder into the Mini Program and `require`-ing it still works. The npm package is not verified in a Mini Program on a device. |
+| 1.5.0 起可从 npm 安装 `cyl-dealloc-block-executor-miniprogram`（CommonJS，无依赖）：`npm install cyl-dealloc-block-executor-miniprogram@1.6.0`（如果 npm 上还没有 1.6.0，请复制目录，见下），再在微信开发者工具里“工具 → 构建 npm”，然后 `require('cyl-dealloc-block-executor-miniprogram')`。也可以把仓库的 `MiniProgram/` 目录复制到小程序里，用 `require` 引入。npm 包尚未在真机小程序里验证。 | Since 1.5.0 `cyl-dealloc-block-executor-miniprogram` is on npm (CommonJS, no dependencies): `npm install cyl-dealloc-block-executor-miniprogram@1.6.0` (if npm does not list 1.6.0 yet, copy the folder), run "Tools > Build npm" in WeChat DevTools, then `require('cyl-dealloc-block-executor-miniprogram')`. Copying the repository's `MiniProgram/` folder into the Mini Program and `require`-ing it still works. The npm package is not verified in a Mini Program on a device. |
 
 ## Basic use / 基本用法
 
@@ -31,7 +31,7 @@ Page(withLifecycle({
 
 ## Web page events (2026-12-17)
 
-The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. A `<web-view>` was run on 2026-12-23 in WeChat DevTools, not a device: partial, because DevTools gives no error signal for a refused connection, a DNS or an SSL failure. Real background activation was not run. The table of the run is in [Cross-Platform-API.md](Cross-Platform-API.md#web-page-events-2026-12-12). A cleanup must not throw: the cleanups after it do not run. `webPageDidCommit` fires only when you call `pageCommitted()` yourself: `<web-view>` has no commit signal.
+The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. A `<web-view>` was run on 2026-12-23 in WeChat DevTools, not a device: partial, because DevTools gives no error signal for a refused connection, a DNS or an SSL failure. Real background activation was not run. The table of the run is in [Cross-Platform-API.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/Cross-Platform-API.md#web-page-events-2026-12-12). A cleanup must not throw: the cleanups after it do not run. `webPageDidCommit` fires only when you call `pageCommitted()` yourself: `<web-view>` has no commit signal.
 
 ```js
 const { WebPageController, LifecycleRegistry, LifecycleEvent } = require('cyl-dealloc-block-executor-miniprogram');

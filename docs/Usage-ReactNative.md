@@ -3,25 +3,31 @@
 中英文对照：每段先中文，后英文。代码只写一份。
 Chinese first, English second, in every pair. Code is written once.
 
-Reference / 参考: [Cross-Platform-API.md](Cross-Platform-API.md) (every row and its test / 每一行及其测试), [Lifecycle-Callbacks.md](Lifecycle-Callbacks.md) (iOS design / iOS 设计).
+Reference / 参考: [Cross-Platform-API.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/Cross-Platform-API.md) (every row and its test / 每一行及其测试), [Lifecycle-Callbacks.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/Lifecycle-Callbacks.md) (iOS design / iOS 设计).
 
 ## Install / 安装
 
 | 中文 | English |
 |:--|:--|
-| 1.5.0 起包 `cyl-dealloc-block-executor-react-native` 已发布到 npm（发布的是 TypeScript 源码，`main` 指向 `src/index.ts`）：`npm install cyl-dealloc-block-executor-react-native`；Metro 是否直接编译 `node_modules` 里的 TypeScript 未在宿主应用里验证。核心 `registry` 与 `controller` 不依赖 `react-native`，只有 `native.ts` 引入 `react-native` 和 `react`。 | Since 1.5.0 the package `cyl-dealloc-block-executor-react-native` is on npm (it ships the TypeScript source, `main` points to `src/index.ts`): `npm install cyl-dealloc-block-executor-react-native`; that Metro compiles TypeScript inside `node_modules` is not verified in a host app. The core `registry` and `controller` do not depend on `react-native`; only `native.ts` imports `react-native` and `react`. |
+| 包名 `cyl-dealloc-block-executor-react-native`（1.5.0、1.5.1 在 npm 上用的是旧名 `cyl-dealloc-block-executor`；如果 npm 上还没有新名的 1.6.0，用下面的 `file:` 方式。发布的是 TypeScript 源码，`main` 指向 `src/index.ts`）：`npm install cyl-dealloc-block-executor-react-native`；Metro 是否直接编译 `node_modules` 里的 TypeScript 未在宿主应用里验证。核心 `registry` 与 `controller` 不依赖 `react-native`，只有 `native.ts` 引入 `react-native` 和 `react`。 | The package name is `cyl-dealloc-block-executor-react-native` (1.5.0 and 1.5.1 are on npm under the old name `cyl-dealloc-block-executor`; if npm does not list 1.6.0 under the new name yet, use the `file:` way below. It ships the TypeScript source, `main` points to `src/index.ts`): `npm install cyl-dealloc-block-executor-react-native`; that Metro compiles TypeScript inside `node_modules` is not verified in a host app. The core `registry` and `controller` do not depend on `react-native`; only `native.ts` imports `react-native` and `react`. |
 
 | 中文 | English |
 |:--|:--|
 | 仓库根目录没有 `package.json`，不能用 `github:` 直接安装。请先克隆仓库，再用 `file:` 依赖 `ReactNative/` 目录。npm 会建立软链接，因此 Metro 需要把该目录加入 `watchFolders`（未在宿主应用里验证）。 | The repository root has no `package.json`, so a `github:` dependency cannot install it. Clone the repository and depend on its `ReactNative/` folder with `file:`. npm links the folder, so Metro needs it in `watchFolders` (not tried in a host app). |
 
 ```json
-{ "dependencies": { "cyl-dealloc-block-executor-react-native": "^1.5.0" } }
+{ "dependencies": { "cyl-dealloc-block-executor-react-native": "^1.6.0" } }
 ```
 
 | 中文 | English |
 |:--|:--|
 | 上表的 `file:` 方式只在要用仓库里还没发布的改动时才需要。 | The `file:` way of the table above is needed only for changes of the repository that are not published yet. |
+
+## Touch outside / 点击外部
+
+| 中文 | English |
+|:--|:--|
+| `didTouchOutside` 需要两处接线（`useLifecycle` 来自 `src/native`）：把它返回的 `onTouchStart` 放到 owner 自己的视图上，并在应用根视图的 `onTouchStart` 里调用 `dispatchTouchStart(event)`。只放到根视图上，事件永远不会触发。 | `didTouchOutside` needs two wirings (`useLifecycle` comes from `src/native`): spread the `onTouchStart` it returns on the owner's own view, and call `dispatchTouchStart(event)` from `onTouchStart` of the app's root view. With `onTouchStart` on the root view only, the event never fires. |
 
 ## Basic use / 基本用法
 
@@ -57,7 +63,7 @@ function Screen({ navigation }) {
 
 ## Web page events (2026-12-17)
 
-The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. `webViewCallbacks` gives the four callbacks of `react-native-webview`'s `<WebView>`; use all four. At `e447699` it was tested on an Android emulator (not a device) on 2026-12-23 with `react-native-webview` 13, with two exceptions, both with SSL failures: the same address failing again was not reported (fixed, and passed a re-run on `0259c61`: 12 of 12 failures, 8 of 8 successful loads after them), and a page that navigates itself is not reported (below). The `0259c61` runs showed three more misses: an empty HTTP 500 (3 of 5), a failed load of another address while a slow page was loading (5 of 5) and a reload after a lost body (1 of 5). They were fixed from the recorded orders. At `4fc035f` (2026-12-24, same emulator) every reload after a lost connection was reported (10 of 10, 3 of them in the order missed on `0259c61`), as were a refused link clicked by script during a slow page (3 of 3), fast loads (10 of 10), and a repeated SSL failure with the good load after it. What the empty HTTP 500 still does is listed below. iOS has not been run. The run is recorded in [Test-Handoff.md](Test-Handoff.md#round-20-hand-over-2026-12-18-master-0f6eb56), "Results". A cleanup must not throw: the cleanups after it do not run. `webPageDidCommit` does not fire with `webViewCallbacks`: `react-native-webview` has no commit signal. It fires only when you call `pageCommitted()` yourself.
+The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. `webViewCallbacks` gives the four callbacks of `react-native-webview`'s `<WebView>`; use all four. At `e447699` it was tested on an Android emulator (not a device) on 2026-12-23 with `react-native-webview` 13, with two exceptions, both with SSL failures: the same address failing again was not reported (fixed, and passed a re-run on `0259c61`: 12 of 12 failures, 8 of 8 successful loads after them), and a page that navigates itself is not reported (below). The `0259c61` runs showed three more misses: an empty HTTP 500 (3 of 5), a failed load of another address while a slow page was loading (5 of 5) and a reload after a lost body (1 of 5). They were fixed from the recorded orders. At `4fc035f` (2026-12-24, same emulator) every reload after a lost connection was reported (10 of 10, 3 of them in the order missed on `0259c61`), as were a refused link clicked by script during a slow page (3 of 3), fast loads (10 of 10), and a repeated SSL failure with the good load after it. What the empty HTTP 500 still does is listed below. iOS has not been run. The run is recorded in [Test-Handoff.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/Test-Handoff.md#round-20-hand-over-2026-12-18-master-0f6eb56), "Results". A cleanup must not throw: the cleanups after it do not run. `webPageDidCommit` does not fire with `webViewCallbacks`: `react-native-webview` has no commit signal. It fires only when you call `pageCommitted()` yourself.
 
 On Android:
 
@@ -78,7 +84,7 @@ On iOS:
 - A GET form that is sent to the page's own address with a `#fragment` (the same query sent again, with the fragment in the form's `action` or, for a form without `action`, already in the page's address) counts as a load, although the document stays. Without a `#fragment` the document is loaded anew, and that is reported (macOS WKWebView probe, not run on iOS).
 - `location.href` set to the page's own `#fragment` address again counts as a reload.
 
-See [Cross-Platform-API.md](Cross-Platform-API.md), "Web page events".
+See [Cross-Platform-API.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/Cross-Platform-API.md), "Web page events".
 
 ```tsx
 import { useEffect, useRef } from 'react';
