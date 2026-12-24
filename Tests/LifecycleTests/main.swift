@@ -2807,6 +2807,34 @@ func runHookInstallCheck(_ name: String, window: UIWindow) {
         controller.cylForwardLifecycleEvents(to: target)
         appearAndDisappear(controller)
         check(log == ["enter", "leave"], "a view controller with only a forward of all events delivers the screen events", "\(log)")
+    case "globalControllerScreen":
+        var heard: [ObjectIdentifier: [String]] = [:]
+        CYLLifecycleCenter.addCallback(for: .didEnterScreen) { owner, _, _ in heard[ObjectIdentifier(owner), default: []].append("enter") }
+        CYLLifecycleCenter.addCallback(for: .didLeaveScreen) { owner, _, _ in heard[ObjectIdentifier(owner), default: []].append("leave") }
+        func events(_ owner: AnyObject) -> [String] { heard[ObjectIdentifier(owner)] ?? [] }
+        let plain = PlainViewController()
+        appearAndDisappear(plain)
+        check(events(plain) == ["enter", "leave"], "global screen observers hear a view controller without blocks", "\(events(plain))")
+        CYLLifecycleCenter.addCallback(for: .viewDidAppear) { _, _, _ in /* makes the appearance event observed */ }
+        let observed = PlainViewController()
+        appearAndDisappear(observed)
+        check(events(observed) == ["enter", "leave"], "...also with a global viewDidAppear observer", "\(events(observed))")
+        let blocked = PlainViewController()
+        for (event, word) in [(CYLLifecycleEvent.viewDidAppear, "appear"), (.didEnterScreen, "enter"),
+                              (.viewDidDisappear, "disappear"), (.didLeaveScreen, "leave")] {
+            blocked.cylAddLifecycleCallback(for: event) { _, _, _ in log.append(word) }
+        }
+        appearAndDisappear(blocked)
+        check(log == ["appear", "enter", "disappear", "leave"] && events(blocked) == ["enter", "leave"],
+              "a view controller with blocks: screen events after the appearance events, once", "\(log) \(events(blocked))")
+        let parent = PlainViewController()
+        let child = PlainViewController()
+        parent.addChild(child)
+        parent.view.addSubview(child.view)
+        child.didMove(toParent: parent)
+        appearAndDisappear(parent)
+        check(events(parent) == ["enter", "leave"] && events(child) == ["enter", "leave"],
+              "a container and its child each hear one enter and one leave", "\(events(parent)) \(events(child))")
     default:
         check(false, "unknown check \(name)")
     }

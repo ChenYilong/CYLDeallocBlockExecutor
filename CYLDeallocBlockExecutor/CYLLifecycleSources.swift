@@ -75,6 +75,8 @@ enum CYLLifecycleSources {
         case .willMoveToWindow, .didMoveToWindow, .didEnterScreen, .didLeaveScreen,
              .scrollWillBeginDragging, .scrollDidEndDragging, .scrollDidEndScrolling:
             installWindowHooks()
+            // A view controller gets these after its appearance events.
+            if event != .willMoveToWindow && event != .didMoveToWindow { CYLLifecycleHooks.installIfNeeded() }
             if event == .scrollWillBeginDragging || event == .scrollDidEndDragging || event == .scrollDidEndScrolling {
                 observeVisibleScrollViews()
             }
