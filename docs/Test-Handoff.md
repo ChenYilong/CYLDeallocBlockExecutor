@@ -277,7 +277,7 @@ Still not run: the React Native and Mini Program parts of row 1 and React Native
 
 ### Blocked or skipped (not in the batch)
 
-- Android U2 (`LifecycleRegistry.of` scans every registry): a performance question; measure first.
+- Android U2 (`LifecycleRegistry.of` scans every registry): measured on 2026-12-25 and changed afterwards; see "Windows results, 2026-12-25".
 - Lifecycle and custom blocks share one key space on iOS: owner decision.
 - Mini Program row 8 of round 19: the fix belongs in the CYLTabBarController repository.
 - Flutter example application ID and release signing: owner, before any store build.
@@ -359,3 +359,19 @@ Raw event orders at `0259c61` (same emulator, 5 runs per case: a lost body, an e
 | React Native limits, as measured | A lost body gives two pages 10/10. The same empty 500 loaded again with `loading` false gives no new page 9/9. An empty 500 with `loading` true starts without a finish in 2 of 15 first loads |
 
 **Flutter on iOS (2026-12-24, macOS; iOS 26.5 simulator, not a device; `webview_flutter` 4.14.1; a scripted probe app, 3 identical rounds per wiring):** load, `loadRequest`, `goBack`, a scripted link click, reload, `pushState` then reload, and a self-signed address. With `onUrlChange` always forwarded, `loadRequest` and `goBack` were reported as reloads; with the line now in `Usage-Flutter.md` they are navigations. A reload after `pushState` is reported as a navigation. The self-signed address gives `onUrlChange`, `onPageStarted`, `onSslAuthError` (twice), `onUrlChange` back to the page before, `onWebResourceError` -999, so `webPageDidFail` fires with that earlier address as the page's and the failing one in `error.url`: use `error.url` for a retry. Loading the failed address again is therefore reported as a navigation, and loading the page before again as a reload (the latter two from the controller's rules, not run here).
+
+## Windows results, 2026-12-25 (`1493bd54244611c5be875559d6e9343da373a588`)
+
+Windows 11 (22631); Android emulator 37.2.13.0, API 37 x86_64, WebView 158.0.8127.92; JDK 17.0.21; Flutter 3.50.0 with `webview_flutter` 4.14.1; WeChat DevTools 2.02.2612010, base library 3.18.1. Emulator and DevTools simulator, no real device. The library was unmodified; only scratch apps were changed.
+
+| Item | Result and condition |
+| :-- | :-- |
+| Android `WebView`, connection refused | **PASS**: one `webPageDidFail` (-6); a closed port on the host ends after about 134 s as -8, one `webPageDidFail` |
+| Android `WebView`, a failure before its start | **Not produced** in the ways tried (closed loopback port, unsafe port, unknown scheme, cleartext not permitted, cache miss, missing asset, reload with the network blocked): every error sent `onPageStarted` first. It stays open |
+| Flutter, real timeout | **Run**: the server read the request and never answered; for 10 minutes 5 s the WebView gave no callback and the library no event. Documented in the usage pages. The plain Android view was not run for this case |
+| Flutter SSL sample, link tap | **PASS** 10/10 |
+| Mini Program `appDidBecomeActiveOnScreen` after a real background | **PASS** 3/3 (DevTools simulator); not at launch |
+| `LifecycleRegistry.of`, median microseconds, ART non-debuggable | 10 owners 0.72, 100: 4.88, 1000: 49.8, 10000: 653; 10 owners after a peak of 10000: 27.4. Measured before the change to the lookup; not measured after it |
+| `Android/scripts/gradle.sh` on Linux | **NOT RUN** on Windows (no WSL or Docker). A step in the GitHub Android job now runs it with `JAVA_HOME` unset |
+| React Native on HarmonyOS | **NOT RUN** (no RNOH host app). It stays open |
+

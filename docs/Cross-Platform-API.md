@@ -599,6 +599,8 @@ The events are members of `LifecycleEvent` on Android, not custom event names: a
 
 Open on Android: an SSL failure gives no library event, and a failure that arrives before its start was not produced (`pushState` and other error kinds ran on 2026-12-23); `onReceivedHttpError` is not mapped (the server's own error page loads and finishes); `onRenderProcessGone` is not mapped.
 
+Later runs (2026-12-25, `1493bd5`, Android emulator): a refused connection passed on Android; with Flutter a server that never answers gave no callback for 10 minutes; a failure before its start was not produced and stays open. See "Windows results, 2026-12-25" in [Test-Handoff.md](Test-Handoff.md).
+
 **Failures, forward targets and reused web views, since pull request 97 (2026-12-24).**
 
 - Every platform: a failure is ignored only as a second report of the same failure (the same address, or none) before that load finishes. Any other failure after a failed page is a page of its own. On iOS since the release after 1.6.0; up to 1.6.0 iOS ignored every failure after a failed page until another page started. Two iOS cases are not reported: a load that fails without ever starting while the current page is committed and still loading, and a load of the same address that is blocked again while the page that failed for it is still the current one (the same blocked link tapped twice). See [Usage-iOS.md](Usage-iOS.md).
