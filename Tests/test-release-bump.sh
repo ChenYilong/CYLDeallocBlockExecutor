@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Checks `scripts/release.sh bump` on a copy of the files it writes: the podspec version, the plugin version, the framework's
-# MARKETING_VERSION (the version of the Carthage binary) and every version pin of this repository or its mirror in README.md, docs/*.md and the skills. Usage: bash Tests/test-release-bump.sh
+# MARKETING_VERSION (the version of the Carthage binary), the HarmonyOS package version and every version pin of this
+# repository or its mirror in README.md, docs/*.md and the skills. Usage: bash Tests/test-release-bump.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -12,8 +13,10 @@ cp scripts/release.sh "$work/scripts/"
 cp docs/*.md "$work/docs/"
 cp .claude-plugin/plugin.json "$work/.claude-plugin/"
 project=CYLDeallocBlockExecutor.xcodeproj/project.pbxproj
-mkdir -p "$work/$(dirname "$project")"
+har=HarmonyOS/cyldeallocblockexecutor/oh-package.json5
+mkdir -p "$work/$(dirname "$project")" "$work/$(dirname "$har")"
 cp "$project" "$work/$project"
+cp "$har" "$work/$har"
 for skill in .agents/skills/*/SKILL.md; do
   mkdir -p "$work/$(dirname "$skill")"
   cp "$skill" "$work/$skill"
@@ -40,6 +43,7 @@ grep -q '"version": "9.9.9"' "$work/.claude-plugin/plugin.json" || fail "the plu
 versions=$(grep -c 'MARKETING_VERSION = ' "$work/$project")
 moved=$(grep -c 'MARKETING_VERSION = 9\.9\.9;' "$work/$project") || true
 [[ "$versions" -gt 0 && "$moved" = "$versions" ]] || fail "MARKETING_VERSION moved in $moved of $versions places"
+grep -q '"version": "9\.9\.9"' "$work/$har" || fail "the HarmonyOS package version did not move"
 after=$(pins | wc -l | tr -d ' ')
 [[ "$after" = "$before" ]] || fail "the number of pins changed from $before to $after"
 stale=$(pins | grep -v '9\.9\.9$' || true)
@@ -48,4 +52,4 @@ stale=$(pins | grep -v '9\.9\.9$' || true)
 if sh "$work/scripts/release.sh" bump 9.9 >/dev/null 2>&1; then
   fail "bump accepted the version 9.9"
 fi
-echo "release.sh bump: OK ($before pins, podspec, plugin, Xcode project)"
+echo "release.sh bump: OK ($before pins, podspec, plugin, Xcode project, HarmonyOS package)"
