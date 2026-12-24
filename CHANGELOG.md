@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- iOS, **behaviour change**: a view with a scroll block no longer hears a scroll view it has left (removed from the window, or moved to another place in it). A drag it saw begin still ends for it. What the app subscribed with `cylObserveScrolling(of:)` stays.
 - iOS: a dealloc block, lifecycle block, forward or weak key on an object whose references Core Foundation or libdispatch counts (`Timer`, `NSURL`, `CGImage`, `DispatchQueue` and others) no longer ends the process when that object is released (also in 1.6.0). Such an object's own dealloc block must still not use it.
 - iOS, **behaviour change**: global `didEnterScreen` and `didLeaveScreen` observers now also hear view controllers without blocks of their own.
 - iOS: a view controller with only `didEnterScreen`, `didLeaveScreen` or scroll blocks now hears them, and one that forwards all events delivers the screen events, also when nothing else in the process had installed the view controller hooks.

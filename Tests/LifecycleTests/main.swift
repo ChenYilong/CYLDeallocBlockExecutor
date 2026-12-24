@@ -838,6 +838,79 @@ func runViewWithoutLifecycleInterestChecks(_ window: UIWindow) {
     refreshed.removeFromSuperview()
 }
 
+/// A view hears the scroll view it is in, not one it has left; what the app subscribed itself stays.
+func runLeftScrollViewChecks(_ window: UIWindow) {
+    let first = UIScrollView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+    let second = UIScrollView(frame: CGRect(x: 0, y: 100, width: 100, height: 100))
+    window.addSubview(first)
+    window.addSubview(second)
+    var heard: [String] = []
+    func view() -> UIView {
+        let view = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+        first.addSubview(view)
+        view.cylAddLifecycleCallback(for: .scrollWillBeginDragging) { _, _, _ in heard.append("begin") }
+        view.cylAddLifecycleCallback(for: .scrollDidEndScrolling) { _, _, _ in heard.append("end") }
+        return view
+    }
+    func scroll(_ scrollView: UIScrollView, during: () -> Void = {}) -> [String] {
+        heard = []
+        let observer = CYLLifecycleSources.existingScrollObserver(of: scrollView)
+        observer?.dragBegan()
+        during()
+        observer?.interrupted()
+        return heard
+    }
+
+    let gone = view()
+    check(scroll(first) == ["begin", "end"], "a view in a scroll view hears its scroll", "\(heard)")
+    gone.removeFromSuperview()
+    check(scroll(first) == [], "a view that left the window no longer hears the scroll view", "\(heard)")
+    first.addSubview(gone)
+    check(scroll(first) == ["begin", "end"], "...and hears it once when it is back, as a reused cell", "\(heard)")
+    gone.removeFromSuperview()
+
+    let moved = view()
+    second.addSubview(moved)
+    check(scroll(first) == [], "a view moved to another scroll view within the window no longer hears the first", "\(heard)")
+    first.addSubview(moved)
+    check(scroll(first) == ["begin", "end"], "...and hears it again when it is moved back", "\(heard)")
+    moved.removeFromSuperview()
+
+    let midway = view()
+    check(scroll(first) { midway.removeFromSuperview() } == ["begin", "end"],
+          "a view that leaves in the middle of a scroll still hears its end", "\(heard)")
+    check(scroll(first) == [], "...and nothing of the next", "\(heard)")
+
+    let reused = view()
+    check(scroll(first) { reused.removeFromSuperview(); first.addSubview(reused) } == ["begin", "end"],
+          "a view that leaves and comes back within one scroll hears one end", "\(heard)")
+    reused.removeFromSuperview()
+
+    // Two views; whichever runs first removes the other, which then hears nothing: no begin after it left, and no end.
+    let pair = [view(), view()]
+    for (index, each) in pair.enumerated() {
+        each.cylAddLifecycleCallback(for: .scrollWillBeginDragging) { _, _, _ in pair[1 - index].removeFromSuperview() }
+    }
+    check(scroll(first) == ["begin", "end"], "a view removed by another view's scroll block hears neither begin nor end", "\(heard)")
+    pair.forEach { $0.removeFromSuperview() }
+
+    let both = view()
+    second.addSubview(both)
+    both.cylObserveScrolling(of: second)
+    CYLLifecycleSources.observeEnclosingScrollView(of: both)
+    check(scroll(second) == ["begin", "end"], "the app's subscription and the library's make one delivery", "\(heard)")
+    both.removeFromSuperview()
+
+    let subscribed = view()
+    subscribed.cylObserveScrolling(of: first)
+    window.addSubview(subscribed)
+    check(scroll(first) == ["begin", "end"], "what the app subscribed itself stays after the view left", "\(heard)")
+    subscribed.removeFromSuperview()
+
+    first.removeFromSuperview()
+    second.removeFromSuperview()
+}
+
 func runWeakObjectTests() {
     var target: WeakTarget? = WeakTarget()
     let box = CYLWeakObjectContainer(target!)
@@ -2692,6 +2765,7 @@ func runObservableTests(window: UIWindow) {
     check(log == ["appear", "enter", "disappear", "leave"], "view controller screen events follow the appearance events", "\(log)")
 
     runViewWithoutLifecycleInterestChecks(window)
+    runLeftScrollViewChecks(window)
 
     // appDidBecomeActiveOnScreen: the app became active again; only owners on screen at that moment hear it, once per activation.
     log = []
