@@ -189,7 +189,7 @@ public enum CYLLifecycleCenter {
     private static var deallocObservers: [DeallocObserver] = []
 
     /**
-     * Observes the teardown of every object that has blocks, to know when any control (or any object) goes away. The callback gets
+     * Observes the teardown of every object that the library keeps something for (blocks, forwards, weak objects), to know when any control (or any object) goes away. The callback gets
      * a description (class name and address), never the owner: it is being destroyed. For logging and bookkeeping, not cleanup.
      */
     @discardableResult

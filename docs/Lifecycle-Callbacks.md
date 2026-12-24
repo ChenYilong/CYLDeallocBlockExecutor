@@ -3026,8 +3026,8 @@ Plan for this Mac, in order: weak object container for iOS; the iOS `WKWebView` 
 - `CYLWeakObjectContainer<T>` (Swift) and `CYLWeakObjectContainer` (Objective-C), `cylSetWeakObject(_:forKey:)` / `cylWeakObject(forKey:)`; new file `CYLWeakObjectContainer.swift`, also in the framework project that Carthage builds. The keys are stored in the object's callback model.
 - Red first: 11 new checks failed on stubs; the check for a left web page failed before the model cleared its keys on leave.
 - Then all passed, Debug and Release, iOS 27.2 and 17.5 simulators (the 17.5 one without mobai: `simslim` refuses that runtime). No device.
-- Probed: a `weak` reference to an object that is being deallocated ends the process; documented as a limit, not worked around.
-- Not tested: the race of the last strong reference going away during a read (no deterministic test).
+- Probed: a `weak` reference to an `NSObject` that is being deallocated, or to an object that refuses weak references, ends the process; for other Swift classes it is empty. Documented as a limit, not worked around.
+- Not tested: the race of the last strong reference going away during a read (no deterministic test). The same holds for the check `weakObjects[key] === box` in the read: an independent review lost 13 of 1.6 million and 52 of 1.5 million rounds without it, and 0 of 4.4 million with it; the suite does not test it.
 - No example was changed: no example of another platform shows the container.
 
 ### Item 2 (2026-12-25): iOS `WKWebView` cases, real loads against a loopback server

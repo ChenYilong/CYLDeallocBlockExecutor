@@ -10,9 +10,10 @@ import Foundation
 /**
  * Holds one object weakly inside a box that can be stored strongly: in a property, an array, a dictionary, a block.
  *
- * `target` is the object, or nil once its deallocation began, as for any `weak` reference. That includes the object's own
- * dealloc blocks. As with `weak`, no container can be made for an object that is already being deallocated: the runtime
- * traps.
+ * `target` is the object, or nil once its deallocation began, as for any `weak` reference. That includes the dealloc blocks
+ * that run during that deallocation. As with `weak`, the runtime traps when a container is made for an `NSObject` that is
+ * already being deallocated, or for an object that refuses weak references (a `CGColorSpace` does); for an object of any
+ * other Swift class that is being deallocated the container is empty.
  *
  * The box forwards nothing to the object. It is equal only to itself and its hash does not change, so it stays usable as a
  * set member or a dictionary key after the object is gone.
@@ -75,8 +76,12 @@ extension NSObject {
     /// The keys of an object are its own, and they are forgotten when it is deallocated, after its dealloc blocks (a web
     /// page also forgets them when it is left). `object` must not be in deallocation, as for any `weak` reference.
     ///
-    /// Limit: a key that a `cyl_executeAtDealloc` block, or an app's own associated object in its `deinit`, sets on its
-    /// dying owner can stay at the address, and a later object there reads it.
+    /// Limit: a key can stay at the address when a `cyl_executeAtDealloc` block or an app's own associated object in its
+    /// `deinit` sets it on its dying owner, or the `deinit` of a stored property does while the owner has no associated
+    /// object yet. A later object there reads it, and its own dealloc blocks may never run.
+    ///
+    /// Limit: no weak key (and no dealloc block) on a Core Foundation object used as an `NSObject`, such as a `CGImage`:
+    /// the process ends when that object is released.
     @objc(cyl_setWeakObject:forKey:)
     public func cylSetWeakObject(_ object: AnyObject?, forKey key: String) {
         guard let object else {
@@ -86,8 +91,9 @@ extension NSObject {
         cylCallbackModel(create: true)?.setWeakObject(CYLWeakObjectContainer<AnyObject>(object), key: key)
     }
 
-    /// The object stored under `key`; nil when there is none or it is gone. Inside the receiver's own dealloc blocks it is
-    /// nil: the receiver's associated objects are being removed then.
+    /// The object stored under `key`; nil when there is none or it is gone. Inside the dealloc blocks that run while the
+    /// receiver is being deallocated it is nil: its associated objects are being removed then. The blocks of a web page or
+    /// scope that is left run while it is alive and do read its keys.
     @objc(cyl_weakObjectForKey:)
     public func cylWeakObject(forKey key: String) -> AnyObject? {
         cylCallbackModel(create: false)?.weakObject(key: key)
