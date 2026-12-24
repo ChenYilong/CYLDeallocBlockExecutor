@@ -51,6 +51,7 @@ final class CYLCallbackModel {
     private var lifecycleKeys: [String: UInt] = [:]
     private var manualPoints: Set<DispatchPoint> = []
     private var performingCounts: [CYLLifecycleEvent: Int] = [:]
+    private var tornDown = false
     private var forwards: [(target: Weak, events: Set<CYLLifecycleEvent>?)] = []
 
     private final class Weak {
@@ -62,14 +63,28 @@ final class CYLCallbackModel {
         self.owner = Unmanaged.passUnretained(owner)
     }
 
-    deinit {
+    /// The owner is going away. Called once, by the anchor the owner holds, while the owner can still be used: someone else
+    /// can hold this model longer than the owner lives, so nothing here may wait for the model's own `deinit`.
+    func tearDown() {
+        lock.lock()
+        tornDown = true
+        let pending = deallocCallbacks
+        deallocCallbacks = [:]
+        deallocKeys = [:]
+        lock.unlock()
         // Run in the order the callbacks were added.
         let info = CYLLifecycleInfo.dealloc
-        CYLLifecycleLog.log("teardown \(CYLLifecycleLog.describe(owner.takeUnretainedValue())): \(deallocCallbacks.count) block(s)")
-        for key in deallocCallbacks.keys.sorted() {
-            deallocCallbacks[key]?(owner, key, info)
+        CYLLifecycleLog.log("teardown \(CYLLifecycleLog.describe(owner.takeUnretainedValue())): \(pending.count) block(s)")
+        for key in pending.keys.sorted() {
+            pending[key]?(owner, key, info)
         }
         CYLLifecycleCenter.dispatchDealloc(owner: owner.takeUnretainedValue())
+    }
+
+    /// True from the owner's teardown on.
+    var isTornDown: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return tornDown
     }
 
     // MARK: - Dealloc
@@ -337,6 +352,13 @@ final class CYLCallbackModel {
 
 // MARK: - Storage on the owner
 
+/// What the owner holds: the model's blocks run when the owner lets go of it, even while someone else still holds the model.
+private final class CYLCallbackAnchor {
+    let model: CYLCallbackModel
+    init(_ model: CYLCallbackModel) { self.model = model }
+    deinit { model.tearDown() }
+}
+
 extension NSObject {
 
     /**
@@ -354,8 +376,8 @@ extension NSObject {
      * The model of this object; created when `create` is true and it is missing.
      */
     func cylCallbackModel(create: Bool) -> CYLCallbackModel? {
-        if let model = objc_getAssociatedObject(self, &cylCallbackModelKey) as? CYLCallbackModel {
-            return model
+        if let anchor = objc_getAssociatedObject(self, &cylCallbackModelKey) as? CYLCallbackAnchor {
+            return anchor.model
         }
         guard create else { return nil }
         cylDeallocCallbackLock.lock(); defer { cylDeallocCallbackLock.unlock() }
@@ -363,12 +385,12 @@ extension NSObject {
     }
 
     private func cylCallbackModelLocked(create: Bool) -> CYLCallbackModel? {
-        if let model = objc_getAssociatedObject(self, &cylCallbackModelKey) as? CYLCallbackModel {
-            return model
+        if let anchor = objc_getAssociatedObject(self, &cylCallbackModelKey) as? CYLCallbackAnchor {
+            return anchor.model
         }
         guard create else { return nil }
         let model = CYLCallbackModel(owner: self)
-        objc_setAssociatedObject(self, &cylCallbackModelKey, model, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        objc_setAssociatedObject(self, &cylCallbackModelKey, CYLCallbackAnchor(model), .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         return model
     }
 }

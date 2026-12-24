@@ -2840,3 +2840,136 @@ Prompt (verbatim, owner's order as given to the worker):
 - Done: PR 96 marked Ready for Review; no review thread was open. Documents: the two stale sentences the reviewer found (CHANGELOG Android entry, "Written, unverified" intro) are corrected. The non-iOS runs were sent to the Windows bot.
 - 1.4.0 release steps (PR body), checked: tag `1.4.0` and the trunk push of 1.4.0 (2026-12-02) exist; CYLTabBarController's `Package.swift` asks for the mirror `from: "1.4.0"` and `CYLUtils.podspec` depends on the pod without a version; CYLTabBarController 823 is closed and 824 merged.
 - Scores, review results and merge state are recorded in the PR's comments.
+
+## TODO (2026-12-23): close PR 96's remaining deductions on a new pull request
+
+Prompt (verbatim, task as dispatched):
+
+> Owner, 2026-12-23, after PR 96 merged at 91/100: "continue fix all pr to 100 scores". No PR is open, so this is a follow-up on current origin/master (6a1d6ac): one new branch, one new PR. The old "PR 96 belongs to another worker" rule is over; you own this new PR.
+>
+> Close the deductions the 91/100 review left on PR 96:
+> 1. (2 points) Bug: after loadHTMLString replaced the page at address A, loading A again reports reload. Reproduce with a real load, write the failing test first, then fix. If no public WebKit signal can tell the two apart, prove that with the probe output and document the limit instead of guessing with a heuristic that breaks a real reload.
+> 2. (2 points) Test gaps in runWebPageURLObservationTests. List every url / start / commit / redirect / pushState / back-forward / failed and cancelled load order, and cover the ones with no test. Check each new test fails when the matching code is broken.
+> 3. (2 points) The url-order fix ran on iOS 27.2 only. Run the real-load probe and the web page tests on iOS 17.5, 15.0 and a 16.x runtime if one is installed, on throwaway simulators you create and delete. If a runtime cannot boot on this macOS, record the exact error as not run.
+> 4. (1 point) The two wording points in the documents (see the PR 96 review comment).
+> Also correct the platform score table where the evidence is already in: the 1.4.0 release item was confirmed on PR 96, so check it against the rubric and update iOS and the average only if every part of that item is met.
+>
+> An independent review of the code of PRs 88 to 96 is running now. I will send its verified findings; include them in this PR before you call it finished.
+>
+> Limits: do not change the rubric and do not claim device results. Deferring the page leave to didCommit is still an undecided owner question: leave the event order alone. No release, tag or publish. Do not merge. Compile checks plus the web page tests and simulator runs named above; no full local CI suite. Read the instruction and tag files first (cyl-simulator-run, cyl-naming). Run independent simulator runs in parallel only if the machine load allows it. Own the PR until its GitHub checks are green, then report per item: closed, or not closed and why.
+
+## DONE (2026-12-23): PR 96's deductions and the review findings, pull request 98
+
+Simulators only, not a device check. Own throwaway simulators, deleted afterwards. Xcode 27.2; iOS 27.2 (24B8117, `simslim`) and iOS 17.5 (21F79). Library code of `f1b78e9` and later is the same; commits after it change tests and documents only.
+
+| Item | State |
+| :-- | :-- |
+| `loadHTMLString` over A, then load A | closed: `navigation` in real loads on both runtimes (was `reload`) |
+| Test gaps in `runWebPageURLObservationTests` | closed except one guard (below) |
+| Other iOS versions | 17.5 run. 15.0 not run: `The iOS 15.0 simulator runtime is not supported on macOS 27.4.` (`simctl create`, code 401). No 16.x runtime installed |
+| Two wording points of the PR 96 score | could not be identified (the reviewer's text was never written out); replaced by the documents findings of the review of PRs 88 to 96 |
+| ios-1, ios-4 | reproduced with real loads, fixed |
+| ios-2 (fragment, then reload, on an HTML page) | does not reproduce on 27.2 or 17.5; code unchanged for it |
+| ios-5, 6, 8, 10; docs-1 to 5 | fixed; tests for ios-3, 7, 11 |
+| ios-9 | documented in `docs/Usage-iOS.md`: a fix would move the leave out of `destroy()` |
+
+One rule replaces the earlier history-entry tracking: while the web view is loading, an address that changes after this page's load is over (finished, failed or nothing loading), or that the history does not show, belongs to the next load.
+
+**Load orders and their tests** (seen in real loads unless marked):
+
+| Order | Test |
+| :-- | :-- |
+| `url`, start, commit, finish | `url seen before the start is not a reload` |
+| start with no `url` change (reload, same address) | `reload with no url change` |
+| `url`, start, `url` of a redirect, commit | `a redirect before the commit does not move the page`, `the commit brings the redirect's address` |
+| `pushState` / `replaceState` / fragment / `history.back()` in one document | `the page follows a script change`, `reload after ... on an HTML page`, `reload after the old entry took a new address` |
+| `history.back()` to another document, also while loading (`didFail` -999 first) | `history.back to another document ...`, `history.back while loading ...` |
+| native `goBack()` in one document, history follows later | `reload after going back inside a document`, `a matching change settles an earlier pending one` |
+| failed load: `url` goes back, then `didFailProvisionalNavigation` | `a failed load keeps its address`, `trying a failed address again is a reload` |
+| stop or download before the commit (-999, 102) | `leaving a page stopped before its commit` |
+| stop after the commit | `reload after stopping a committed page` |
+| superseded before its commit | `a superseded load keeps its own address` |
+| load asked for while a commit is on its way | `a commit in flight keeps the page's address` |
+| start of another address without its `url` change (not seen) | `a load of another address leaves the pending one` |
+
+**Mutations** (each guard broken alone, lifecycle tests run): every guard fails at least one test, except two. "The first pending address is kept" is not covered: no observed order depends on it, because WebKit reverts `url` between two loads that have not started. "The owner holds the binding weakly" cannot be observed, because `onDestroy()` cancels the owner's block.
+
+**Runs.** Lifecycle tests 186 passed, 0 failed on iOS 17.5 (Debug); 182 / 0 on 27.2 with the same library code (Debug), 181 / 0 in Release on 27.2 one commit earlier. Real loads with `url` forwarded: every section gave the same leaves, reasons and `isReload` on 27.2 and 17.5 (the first 17.5 attempt timed out on WebKit's first load under a load average near 900 and was run again). `scripts/release.sh spm`: 4 of 4 builds. No full local CI suite.
+
+**Windows results of 2026-12-23** are in [Cross-Platform-API.md](Cross-Platform-API.md), "Web page events" and "Round 21". The failures there (React Native web view with the documented wiring, SSL events on Android and Flutter, DevTools error signals on the Mini Program) are open and carry no points.
+
+## DONE (2026-12-24): second review of pull request 98 (76/100), 10 findings and the two-block nested start
+
+Task, from the coordinator: fix the 10 confirmed findings of the independent review of pull request 98 at `bc9b1da`, plus a nested page start by two blocks of one leave; write each test first; run the lifecycle tests on an iOS simulator; push once. No merge, tag or publish.
+
+| Finding | State |
+| :-- | :-- |
+| 1 abort in the owner's `deinit` | fixed (owner design A: a weak reference to the owner's callback model, never to the owner) |
+| 2 old owner destroys the next owner's binding | fixed, background release and hand-over in `deinit`. Limit: a call without an owner inside the previous owner's `deinit` still gets the old binding (documented) |
+| 3 default `isWebViewLoading` untested | real-load test with no closure replaced |
+| 4 `loadHTMLString` page takes the next address | first case fixed; second case (load of the history entry's address before the commit) documented |
+| 5 hang when observing again | fixed |
+| 6 reload while loading reported as navigation | fixed by the two narrow rules; `pushState` on a loading HTML string page documented |
+| 7 `loadHTMLString` statement | limit documented in both languages and the CHANGELOG |
+| 8 three untested guards | three tests |
+| 9 "no web view run" | CHANGELOG fixed; the four usage pages of the other platforms belong to pull request 97's worker |
+| 10 redirected commit keeps the old address | fixed |
+| order-2, order-3 | fixed: an unsettled address waits and is not written into the page |
+| Sample of Usage-iOS.md | compiles as printed (type-checked) |
+| Two blocks of one leave that each start a page | fixed (the process died before) |
+
+**iOS order.** With the unchanged code, real loads on an iOS 27.2 simulator showed the reviewer's Catalyst results for items 4, 6, 7, 10 and order-3. order-2 did not show in that probe. With the fix, real loads on 27.2 are right for item 4 (first case), item 6 (both), item 10 and order-3; order-2 is covered by a scripted test only.
+
+**Red first.** On the unchanged library the new tests failed for items 1 (abort), 2, 4, 6, 10, order-2, order-3; the item 5 test never returned; the two-block test ended the process. The item 3 and item 8 tests pass on the old code by design: each fails when its guard is broken.
+
+**Runs** (library code of `c2a0f0c`): 205 passed, 0 failed on iOS 17.5 (Debug), on 27.2 (Debug) and on 27.2 (Release). Guards broken one at a time or in independent groups: the default loading closure forced to true and to false, the start entry not recorded, the nested-start flag not set, the owner block not cancelled in `onDestroy()`; each fails a test. iOS 15.0 is not supported on this macOS and no 16.x runtime is installed. Simulators only, no device.
+
+## DONE (2026-12-24): third review of pull request 98 (87/100)
+
+Task, from the coordinator: fix the new items of the independent review at `4d059a4`, add the SonarCloud fix to the same push, run the lifecycle tests on iOS 27.2 (Debug and Release) and 17.5. No merge.
+
+| Item | State |
+| :-- | :-- |
+| 1 crash: owner released in the background while `onDestroy()` runs | fixed: the owner holds an anchor, the anchor's `deinit` runs the model's `tearDown()`. A race test of 20000 rounds ended the process before the fix |
+| 2 `goBack()` after a redirect to a fragment reported as reload | fixed with `pendingIsStep`; scripted test |
+| 3, 5, 6 | limits documented in `docs/Usage-iOS.md` and the API comment |
+| 4 sentence about `goBack()` while loading | corrected in both languages |
+| 7 two false sentences | corrected in `CHANGELOG.md` and the pull request text |
+| 8 three missing checks | added; each fails when its rule is removed |
+| 10 redirected reload of an HTML string page | reproduced on iOS 27.2 and fixed. The `webPageDidCommit` event still reports the old address; the page takes the new one when the loading ends |
+| 9, and the two older findings | not changed here: the four usage pages belong to pull request 97, which is to merge first |
+
+**Correction to the entry above:** "an HTML string page no longer takes the next load's address" does not hold when that address is the page it replaced, and a web view handed to the next owner after a background release gets a new living binding, not the old one.
+
+**Runs** (library code of `067b484`): 211 passed, 0 failed on iOS 27.2 (Debug and Release) and 17.5 (Debug). Real loads on 27.2 show items 2 and 10 fixed. Simulators only, no device.
+
+## DONE (2026-12-24): fourth review of pull request 98 (94/100)
+
+Task, from the coordinator: fix the six 1-point items of the independent review at `8ec6c2e`, one push, lifecycle tests on iOS 27.2 (Debug and Release) and 17.5. No merge.
+
+| Item | State |
+| :-- | :-- |
+| 1 `goBack()` over a fragment redirect, the load cancelled | fixed: a failure, cancelled ones included, no longer leaves the step waiting. Scripted test, with and without the failure |
+| 2 and 5 the `didCommit` rule for a page without a history entry | removed: it could give a page the address of a load that never started. Written as a limit in `docs/Usage-iOS.md` |
+| 3 sample in Swift 6 mode | the sample prints `@preconcurrency import CYLDeallocBlockExecutor`. Compiled with `-c` against the library built as its own module: Swift 5 no diagnostics, Swift 6 one warning on the `url` observation line, no errors. Without the attribute Swift 6 fails on the `deinit` line |
+| 4 test of the `isTornDown` rule | added; it fails when the rule is removed |
+| 6 calls without an owner | the limit names every owner whose deallocation moves to the main thread |
+| Older, next to item 6 | documented: `cylObserveWebPages` in a `cylWillDealloc` block on the web view aborts too |
+
+**Correction to the entry above:** item 10, a redirected `reload()` of an HTML string page, is no longer fixed. Real loads on iOS 27.2 without the rule, with and without `url` forwarding: the page keeps the old address, the next reload is reported as navigation, and the page it starts has the new address.
+
+**Runs:** 213 passed, 0 failed on iOS 27.2 (Debug and Release) and 17.5 (Debug): 211 before, minus the test of the removed rule, plus three checks. Simulators only, no device.
+
+**Correction (2026-12-24, review of `0f22eb0`, 99/100):** the fix for item 1 above also dropped a step the history already showed. After `goBack()` over a fragment, `stopLoading()` and `reload()` in one turn were reported as navigation. A failure now settles such a step first. Real loads on iOS 27.2: that case is `reload` (before: `navigation`); `goBack()` over a fragment redirect while loading stays `navigation`. Scripted test added, red on `0f22eb0`. Runs: 214 passed, 0 failed on iOS 27.2 (Debug and Release) and 17.5 (Debug).
+
+**Review of `0327d18` (2026-12-24), last point:** `didFinish()` did not end a waiting step, so `goBack()` from the load event of a redirected page, before `didFinish`, was reported as a reload (also so at `8ec6c2e`). Finishing and failing now end it the same way. Real load on iOS 27.2: `LEAVE /msg#c12 navigation` (before: `LEAVE /msg reload`). Calling the web view again before WebKit has answered is documented as a limit in `docs/Usage-iOS.md`. Runs: 215 passed, 0 failed on iOS 27.2 (Debug and Release) and 17.5 (Debug).
+
+## DONE (2026-12-23): review findings of pull requests 88 to 96 outside iOS, pull request 97
+
+Entry added by pull request 98 from the "For the log" section of pull request 97. Task, "continue fix all pr to 100 scores": the non-iOS findings of the review of PRs 88 to 96 and the items of the Windows run. Merged on 2026-12-24 (`3cbb66f`); the finding tables, the limits left and the runs are in the text of [pull request 97](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/97).
+
+## DOING (2026-12-24): merge master into pull request 98
+
+Task, from the coordinator, after pull request 97 was merged: merge `master`, add the lines of pull request 97's "For the log" still missing, record that the full local run is the rule again (owner, 2026-12-24), push once, run `Tests/run-local-ci.sh` on the pushed commit. No Swift change. No merge.
+
+Its two iOS questions, answered from `CYLWebPage.swift` (not from a run): after a failed page, iOS ignores a failure for another address and a failure repeated after the finish. The other ports report both.
