@@ -14,8 +14,8 @@ import ObjectiveC
  * - Nothing is installed until an owner (or a global observer) waits for such an event: apps that only use dealloc blocks or
  *   the view controller events pay nothing.
  * - Window hooks replace `willMove(toWindow:)` and `didMoveToWindow` on `UIView` by `method_setImplementation`, with the
- *   previous implementation captured and called, like the view controller hooks. The fast path of a view without blocks is one
- *   associated-object read.
+ *   previous implementation captured and called, like the view controller hooks. The fast path of a view without blocks is two
+ *   associated-object reads per hook.
  * - `UIScrollView.delegate` is never touched (apps, React Native and Flutter own it): the drag comes from the pan gesture
  *   recognizer's target, the end of the deceleration from a timer that polls `isDecelerating`. A scroll view that leaves its
  *   window mid-scroll never reports the end, so the window hooks end the scroll for it.

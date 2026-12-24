@@ -53,6 +53,10 @@ extension NSObject {
     /// A block that is added while the object is being deallocated never runs. The same holds for a block added while
     /// `objc_removeAssociatedObjects` runs on the object.
     ///
+    /// Limit: put no weak key, block or forward on an object whose references Core Foundation or libdispatch counts: a
+    /// `CGImage`, but also a `Timer`, `NSURL`, `InputStream`, many `NSString` and `NSNumber` objects, or a
+    /// `DispatchQueue`. The process ends when that object is released, also after the key or block was removed.
+    ///
     /// - Returns: The task identifier.
     @discardableResult
     public func cylWillDealloc(callback: @escaping CYLDeallocCallback) -> UInt {

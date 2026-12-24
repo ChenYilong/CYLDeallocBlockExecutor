@@ -54,6 +54,10 @@ public enum CYLLifecycleCenter {
      * Observes `event` on every object (or only on instances of `ownerType`), at `timing` (the 15 view controller events have all
      * three timings; the derived events only `.afterSuper`).
      *
+     * Limit: a `didEnterScreen` or `didLeaveScreen` observer added while a view without screen blocks or forwards is already in
+     * a window does not hear that view until its next window move; `cylRefreshScreenState()`, called on the view after the
+     * observer was added, also starts following it.
+     *
      * - Returns: The identifier, for `cancelCallback(identifier:)`.
      */
     @discardableResult
@@ -189,7 +193,8 @@ public enum CYLLifecycleCenter {
     private static var deallocObservers: [DeallocObserver] = []
 
     /**
-     * Observes the teardown of every object that the library keeps something for (blocks, forwards, weak objects), to know when any control (or any object) goes away. The callback gets
+     * Observes the teardown of every object that the library keeps something for (blocks, forwards, weak objects; not the blocks of the deprecated
+     * `cyl_executeAtDealloc`), to know when any control (or any object) goes away. The callback gets
      * a description (class name and address), never the owner: it is being destroyed. For logging and bookkeeping, not cleanup.
      */
     @discardableResult

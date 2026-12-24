@@ -281,7 +281,7 @@ Still not run: the React Native and Mini Program parts of row 1 and React Native
 - Lifecycle and custom blocks share one key space on iOS: owner decision.
 - Mini Program row 8 of round 19: the fix belongs in the CYLTabBarController repository.
 - Flutter example application ID and release signing: owner, before any store build.
-- Pointer or trackpad scroll for `didTouchOutside` on iPad.
+- Pointer or trackpad scroll for `didTouchOutside` on iPad: done 2026-12-25 with a simulated pointer scroll on an iPad simulator, it does not fire `didTouchOutside`; no real trackpad.
 - Real devices on every platform; the 1.4.1 follow-up release steps; merging (owner).
 - HarmonyOS tests for F9 and F10 are already in PR #60 (`f8cfee1`); they run with row 13's Node suite.
 
