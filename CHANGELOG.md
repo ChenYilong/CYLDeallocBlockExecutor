@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Android: `LifecycleRegistry.of` looks only at the registries of its own owner; registries of collected owners are removed through a `ReferenceQueue`. It no longer walks every registry on each call.
+
 - Added on iOS: `CYLWeakObjectContainer<T>` (one object held weakly in a box, `Hashable` by identity; Objective-C uses `initWithTarget:`) and `cylSetWeakObject(_:forKey:)` / `cylWeakObject(forKey:)` on any `NSObject`, as on the other platforms. Inside an object's own dealloc blocks both give nothing ([docs/Usage-iOS.md](docs/Usage-iOS.md), "Weak object container"). No existing API changed.
 - iOS web page events, **behaviour change**: after a failed page, a failure for another address (or a failure after the failed page's finish) is a page of its own, as on the other platforms. Before, iOS ignored every failure until another page started.
 - iOS web view: a load that WebKit fails without starting it (an app-bound domain) no longer marks the page that is committed and still loading as failed; that page keeps its finish. The blocked load is not reported then.
