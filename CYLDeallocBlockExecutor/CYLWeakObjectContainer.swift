@@ -80,9 +80,8 @@ extension NSObject {
     /// `deinit` sets it on its dying owner, or the `deinit` of a stored property does while the owner has no associated
     /// object yet. A later object there reads it, and its own dealloc blocks may never run.
     ///
-    /// Limit: put no weak key, block or forward on an object whose references Core Foundation or libdispatch counts: a
-    /// `CGImage`, but also a `Timer`, `NSURL`, `InputStream`, many `NSString` and `NSNumber` objects, or a
-    /// `DispatchQueue`. The process ends when that object is released, also after the key or block was removed.
+    /// An owner whose references Core Foundation or libdispatch counts (a `Timer`, a `DispatchQueue`) can have keys; its
+    /// own dealloc block must not use it (see `cylWillDealloc(callback:)`).
     @objc(cyl_setWeakObject:forKey:)
     public func cylSetWeakObject(_ object: AnyObject?, forKey key: String) {
         guard let object else {

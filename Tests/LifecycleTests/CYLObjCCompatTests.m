@@ -107,3 +107,10 @@ NSDictionary<NSString *, NSNumber *> *CYLRunObjCCompatChecks(void) {
         @(box.target == nil && !box.isAlive && ![box refersToObject:nil] && [holder cyl_weakObjectForKey:@"delegate"] == nil);
     return results;
 }
+
+void CYLAddCountedOwnerObjCBlocks(NSObject *owner, void (^ran)(void)) {
+    [owner cyl_willDeallocWithSelfCallback:^(__unsafe_unretained id dying, NSUInteger identifier) {
+        ran();
+    }];
+    [owner cyl_executeAtDealloc:^{ ran(); }];
+}

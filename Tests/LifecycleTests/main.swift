@@ -784,6 +784,22 @@ func runViewWithoutLifecycleInterestChecks(_ window: UIWindow) {
     CYLLifecycleCenter.reset()
     back.removeFromSuperview()
 
+    // The dealloc observer's text, made without the object, is that of `describe`, also while KVO follows the view.
+    var described: [String] = []
+    var expected = ""
+    CYLLifecycleCenter.addDeallocObserver { description, _ in described.append(description) }
+    autoreleasepool {
+        let followed = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+        followed.cylAddLifecycleCallback(for: .didEnterScreen) { _, _, _ in /* makes the view followed */ }
+        window.addSubview(followed)
+        check(NSStringFromClass(object_getClass(followed)!).hasPrefix("NSKVONotifying_"), "the followed view has KVO")
+        expected = CYLLifecycleLog.describe(followed)
+        followed.removeFromSuperview()
+    }
+    check(described.contains(expected) && expected.hasPrefix("UIView@"), "a KVO view is described as before",
+          "\(expected) in \(described)")
+    CYLLifecycleCenter.reset()
+
     // Each of the three reasons to follow a view, on its own.
     let moved = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
     var moves = 0
@@ -2843,6 +2859,77 @@ func runHookInstallCheck(_ name: String, window: UIWindow) {
     exit(failures.isEmpty ? 0 : 1)
 }
 
+// MARK: - Owners whose references Core Foundation or libdispatch counts
+
+/// A new object of the type `name`. Retaining one of these while it is disposed of ends the process.
+func makeCountedOwner(_ name: String) -> NSObject? {
+    switch name {
+    case "Timer": return Timer(timeInterval: 100, repeats: false) { _ in /* never scheduled */ }
+    case "NSURL": return NSURL(string: "https://example.com/a")
+    case "InputStream": return InputStream(data: Data([1, 2, 3]))
+    case "NSMutableString": return NSMutableString(string: "abc def ghi jkl mno pqr")
+    case "NSNumber": return NSNumber(value: 1_234_567_890_123_456.5)
+    case "CGImage":
+        let context = CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 16,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        return context?.makeImage().map { unsafeBitCast($0, to: NSObject.self) }
+    case "DispatchQueue": return DispatchQueue(label: "cyl.test.counted")
+    default: return nil
+    }
+}
+
+/// Every way the library keeps something for an owner; no block uses its owner. A crash leaves no RESULT line.
+func runCountedOwnerCheck(_ name: String) {
+    var runs = 0
+    let partner = NSObject()
+    partner.cylAddLifecycleCallback(for: .didReceiveMemoryWarning) { _, _, _ in /* only a forward target */ }
+    func scenario(_ title: String, _ expectedRuns: Int, _ prepare: (NSObject) -> Void) {
+        print("INFO \(name): \(title)")
+        fflush(stdout)
+        runs = 0
+        var made = false
+        autoreleasepool {
+            guard let owner = makeCountedOwner(name) else { return }
+            made = true
+            prepare(owner)
+        }
+        check(made && runs == expectedRuns, "\(name): \(title)", "made \(made), runs \(runs)")
+    }
+    scenario("a dealloc block runs once", 1) { $0.cylWillDealloc(callback: { _, _, _ in runs += 1 }) }
+    scenario("only a weak key", 0) { $0.cylSetWeakObject(partner, forKey: "partner") }
+    scenario("a lifecycle block", 0) { $0.cylAddLifecycleCallback(for: .didReceiveMemoryWarning) { _, _, _ in runs += 1 } }
+    scenario("a custom event block", 0) { $0.cylAddLifecycleCallback(forCustomEvent: "test.counted.happened") { _, _, _ in runs += 1 } }
+    scenario("a forward", 0) { $0.cylForwardLifecycleEvents([.didReceiveMemoryWarning], to: partner) }
+    scenario("a cancelled dealloc block", 0) { owner in
+        let identifier = owner.cylWillDealloc(callback: { _, _, _ in runs += 1 })
+        _ = owner.cylCancelDeallocCallback(identifier: identifier)
+    }
+    scenario("what a dealloc block captured is released", 2) { owner in
+        let token = OnDeinit { runs += 1 }
+        owner.cylWillDealloc(callback: { _, _, _ in runs += 1; _ = token })
+    }
+    scenario("the Objective-C selectors with an unretained parameter", 2) { owner in
+        CYLAddCountedOwnerObjCBlocks(owner) { runs += 1 }
+    }
+    var heard: [String] = []
+    var alive = ""
+    CYLLifecycleLog.isEnabled = true
+    CYLLifecycleCenter.addDeallocObserver { description, _ in heard.append(description) }
+    scenario("a dealloc observer and the debug log", 1) { owner in
+        alive = CYLLifecycleLog.describe(owner)
+        owner.cylWillDealloc(callback: { _, _, _ in runs += 1 })
+    }
+    CYLLifecycleLog.isEnabled = false
+    check(heard == [alive], "\(name): the observer hears class name and address", "\(heard), alive \(alive)")
+    CYLLifecycleCenter.reset()
+    let holder = NSObject()
+    scenario("as the value of a weak key", 0) { holder.cylSetWeakObject($0, forKey: "value") }
+    check(holder.cylWeakObject(forKey: "value") == nil, "\(name): the weak key is empty after its value is gone")
+    print("RESULT: \(failures.isEmpty ? "PASS" : "FAIL") \(passes) passed, \(failures.count) failed \(failures)")
+    fflush(stdout)
+    exit(failures.isEmpty ? 0 : 1)
+}
+
 /// iOS 27 requires the scene life cycle.
 @objc(CYLTestSceneDelegate)
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
@@ -2860,6 +2947,8 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             let arguments = CommandLine.arguments
             if let flag = arguments.firstIndex(of: "-beforeHooks"), flag + 1 < arguments.count {
                 runHookInstallCheck(arguments[flag + 1], window: window)
+            } else if let flag = arguments.firstIndex(of: "-countedOwner"), flag + 1 < arguments.count {
+                runCountedOwnerCheck(arguments[flag + 1])
             } else {
                 runTests(window: window)
             }

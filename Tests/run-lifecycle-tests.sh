@@ -81,6 +81,12 @@ for check in scrollBeforeWindow controllerScreenBlocks controllerScrollBlocks co
     | tee "$OUT/log-$check.txt" || true
   report_missing_result "$OUT/log-$check.txt" "check $check" || missing=1
 done
+# Owners whose references Core Foundation or libdispatch counts: one launch each, so that a crash names its type.
+for type in Timer NSURL InputStream NSMutableString NSNumber CGImage DispatchQueue; do
+  xcrun simctl launch --console-pty --terminate-running-process "$UDID" com.chenyilong.CYLLifecycleTests -countedOwner "$type" 2>&1 \
+    | tee "$OUT/log-$type.txt" || true
+  report_missing_result "$OUT/log-$type.txt" "owner $type" || missing=1
+done
 [[ "$missing" -eq 0 ]] || exit 1
 grep -q "RESULT: PASS" "$OUT/log1.txt"
 grep -q "RESULT: PASS" "$OUT/log2.txt"

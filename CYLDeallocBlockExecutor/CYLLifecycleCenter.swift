@@ -225,10 +225,9 @@ public enum CYLLifecycleCenter {
     }
 
     /**
-     * Called by an object's model while the object is being destroyed (`owner` is only described, never handed out).
+     * Called by an object's model while the object is being destroyed (observers get its description, never the object).
      */
-    static func dispatchDealloc(owner: AnyObject) {
-        let description = CYLLifecycleLog.describe(owner)
+    static func dispatchDealloc(description: String) {
         CYLLifecycleLog.log("dealloc \(description)")
         lock.lock()
         let observers = deallocObservers

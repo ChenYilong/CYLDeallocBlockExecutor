@@ -3055,3 +3055,10 @@ Temporary app (not in the repository): a copy of `ReactNative/example` with `rea
 - XCUITest sends a pointer scroll on an iPad simulator (iOS 27.2): `XCUIElement` and `XCUICoordinate` `scroll(byDeltaX:deltaY:)`.
 - A temporary app (not in the repository) recorded what its window received. The scroll moved a list outside the owner and arrived as `.scroll` events (and `.hover` for the coordinate form), with no touches: `didTouchOutside` did not fire. The controls, a swipe and a tap on the same list, fired it once each.
 - No change: the event is defined as a touch that begins. No device, no real trackpad.
+
+### Second review and after (2026-12-25)
+
+- **Owners whose references Core Foundation or libdispatch counts.** Seven types (`Timer`, `NSURL`, `InputStream`, `NSMutableString`, a large `NSNumber`, `CGImage`, `DispatchQueue`) ended the process at their first dealloc block on iOS 27.2, Debug. Cause: the teardown retained the dying owner (the description for the log and the dealloc observers, and the clean-up after the teardown). Now the owner is only a raw pointer there (`CYLDyingOwner`), with the public runtime functions typed to take it; the functions taken as C function values are the symbols themselves (probe). All seven pass in Debug and Release on iOS 27.2 and 17.5 simulators. No device. The clean-up checks still fail when the clean-up is removed (14 to 16 of them). The generated Objective-C header did not change.
+- An app's own block that uses such an owner still ends the process in a Debug build (Swift `takeUnretainedValue()`, or an Objective-C block with a strong owner parameter); Release survived in the probe. Documented.
+- **Two failed runs on iOS 17.5, Debug** (during the second review): one failed the three "connection closed after the commit" checks, one "a real reload after pushState is a reload". 8 of 10 runs passed on that commit and 4 of 4 on the push before; the load average was between about 390 and 1000 in the later runs. The cause is not proven. No limit was raised.
+
