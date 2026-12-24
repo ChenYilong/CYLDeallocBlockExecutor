@@ -302,6 +302,9 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
       - run: cd Android && ./gradlew :core:test :binding:testDebugUnitTest --console=plain
+      # On Linux with JAVA_HOME unset the script has to find a JDK itself; the output names the JVM it used.
+      - name: gradle.sh without JAVA_HOME
+        run: env -u JAVA_HOME bash Android/scripts/gradle.sh --version
 
   flutter:
     name: Flutter (analyze and test)
