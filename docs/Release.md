@@ -36,4 +36,4 @@ Trunk is read-only since 2026-12-02 and stays at 1.4.0; the release flow runs no
 
 2026-12-06: the mirror script takes the commit from the tag on `origin` and stops, before archiving, when a local tag of the same name points elsewhere.
 
-Publishing the Android, npm and Flutter packages (and what to register and which GitHub secrets to create) is in `docs/Publishing-Platforms.md` (2026-12-06; nothing uploaded yet).
+Publishing the Android, npm and Flutter packages (and what to register and which GitHub secrets to create) is in `docs/Publishing-Platforms.md` (2026-12-06).

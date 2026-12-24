@@ -3,7 +3,7 @@
 中英文对照：每段先中文，后英文。代码只写一份。
 Chinese first, English second, in every pair. Code is written once.
 
-Reference / 参考: [Cross-Platform-API.md](Cross-Platform-API.md) (every row and its test / 每一行及其测试), [Lifecycle-Callbacks.md](Lifecycle-Callbacks.md) (iOS design / iOS 设计).
+Reference / 参考: [Cross-Platform-API.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/Cross-Platform-API.md) (every row and its test / 每一行及其测试), [Lifecycle-Callbacks.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/Lifecycle-Callbacks.md) (iOS design / iOS 设计).
 
 ## Install / 安装
 
@@ -57,7 +57,7 @@ class _PageState extends State<Page> with CYLLifecycleMixin<Page> {
 
 ## Web page events (2026-12-17)
 
-The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. `webview_flutter` was run on 2026-12-23 on an emulator, not a device: it passed except for SSL failures, which gave no library event. A real timeout was not produced. The table of the run is in [Cross-Platform-API.md](Cross-Platform-API.md#web-page-events-2026-12-12). A cleanup must not throw: the cleanups after it do not run. `webPageDidCommit` does not fire with the wiring below: `webview_flutter` has no commit callback. It fires only when you call `pageCommitted()`, for example from `onPageCommitVisible` of `flutter_inappwebview`.
+The lifecycle of the pages of a web view: every page that loads is its own owner object (`WebPage`), the events `webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail` and `webPageDidLeave` fire with `info.webPage`, and what you registered on `page.document` (or a named `page.scope(name)`) is released when the page is left. The controller holds no web view type: your web view's callbacks call it. `webview_flutter` was run on 2026-12-23 on an emulator, not a device: it passed except for SSL failures, which gave no library event. A real timeout was not produced. The table of the run is in [Cross-Platform-API.md](https://github.com/ChenYilong/CYLDeallocBlockExecutor/blob/master/docs/Cross-Platform-API.md#web-page-events-2026-12-12). A cleanup must not throw: the cleanups after it do not run. `webPageDidCommit` does not fire with the wiring below: `webview_flutter` has no commit callback. It fires only when you call `pageCommitted()`, for example from `onPageCommitVisible` of `flutter_inappwebview`.
 
 ```dart
 final pages = WebPageController(host: this); // in the State; one per web view, no web view package is a dependency
