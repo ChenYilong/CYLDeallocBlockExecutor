@@ -4,6 +4,13 @@
 #import "CYLObjCCompatTests.h"
 #import "CYLDeallocBlockExecutor-Swift.h"
 
+/// Holds a box in a `copy` property, as an app may.
+@interface CYLBoxHolder : NSObject
+@property (nonatomic, copy) CYLWeakObjectContainer *box;
+@end
+@implementation CYLBoxHolder
+@end
+
 NSDictionary<NSString *, NSNumber *> *CYLRunObjCCompatChecks(void) {
     NSMutableDictionary<NSString *, NSNumber *> *results = [NSMutableDictionary dictionary];
     __block NSUInteger runs = 0, cancelledRuns = 0, executeRuns = 0, executorRuns = 0, seenIdentifier = 0;
@@ -83,6 +90,19 @@ NSDictionary<NSString *, NSNumber *> *CYLRunObjCCompatChecks(void) {
     }
     results[@"objc: CYLWeakObjectContainer holds its target"] = @(held);
     results[@"objc: weak object by key"] = @(byKey);
+    BOOL keyed = NO, copied = NO;
+    @try {
+        NSMutableDictionary *map = [NSMutableDictionary dictionary];
+        map[box] = @1;
+        keyed = [map[box] isEqual:@1];
+        CYLBoxHolder *keeper = [CYLBoxHolder new];
+        keeper.box = box;
+        copied = keeper.box == box;
+    } @catch (NSException *exception) {
+        NSLog(@"%@", exception);
+    }
+    results[@"objc: CYLWeakObjectContainer is a dictionary key, also after its target is gone"] = @(keyed);
+    results[@"objc: a copy property keeps the same container"] = @(copied);
     results[@"objc: both are empty once the target is gone"] =
         @(box.target == nil && !box.isAlive && [holder cyl_weakObjectForKey:@"delegate"] == nil);
     return results;

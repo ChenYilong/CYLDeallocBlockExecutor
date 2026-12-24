@@ -45,10 +45,10 @@ public final class CYLWeakObjectContainer<T: AnyObject>: Hashable {
 }
 
 /// `CYLWeakObjectContainer` for Objective-C, which cannot use a generic class. Equality and hash are those of `NSObject`:
-/// by identity.
+/// by identity. A copy is the box itself, so it can be a dictionary key and the value of a `copy` property.
 @available(swift, obsoleted: 1.0, message: "Use CYLWeakObjectContainer<T>")
 @objc(CYLWeakObjectContainer)
-public final class CYLObjCWeakObjectContainer: NSObject {
+public final class CYLObjCWeakObjectContainer: NSObject, NSCopying {
 
     @objc public private(set) weak var target: AnyObject?
 
@@ -59,6 +59,8 @@ public final class CYLObjCWeakObjectContainer: NSObject {
     }
 
     @objc public var isAlive: Bool { target != nil }
+
+    public func copy(with zone: NSZone? = nil) -> Any { self }
 
     @objc(refersToObject:)
     public func refersTo(_ other: AnyObject?) -> Bool {
