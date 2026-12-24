@@ -805,6 +805,14 @@ func runWeakObjectTests() {
     plain = nil
     check(plainBox.target == nil, "weak container: the Swift object is not kept alive")
 
+    // An Objective-C API can hand its box to Swift code, which must be able to read it (deprecated there, not obsoleted).
+    var shared: WeakTarget? = WeakTarget()
+    let objcBox = CYLObjCWeakObjectContainer(target: shared!)
+    withExtendedLifetime(shared) {
+        check(objcBox.target === shared && objcBox.isAlive && objcBox.refersTo(shared), "weak container: Swift reads the Objective-C box")
+    }
+    shared = nil
+
     let holder = NSObject()
     var released = false
     autoreleasepool {
