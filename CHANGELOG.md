@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- iOS: a view controller with only `didEnterScreen`, `didLeaveScreen` or scroll blocks now hears them, and one that forwards all events delivers the screen events, also when nothing else in the process had installed the view controller hooks.
 - iOS: a scroll block on a view that was not yet in a window now hears the drag also when nothing else in the process had installed the window hooks.
 - iOS, **behaviour change**: a view with only a dealloc block or a weak key is no longer tracked for screen events (no KVO on it), so a `didEnterScreen` block or forward added while it is on screen runs, also for a view with only a dealloc block (before, it did not run). Against 1.6.0, a global `didEnterScreen` or `didLeaveScreen` observer added while such a view is already in a window no longer hears it until its next window move, as for a plain view (`cylRefreshScreenState()`, called after the observer was added, also starts following it).
 - Android: `LifecycleRegistry.of` looks only at the registries of its own owner; registries of collected owners are removed through a `ReferenceQueue`. It no longer walks every registry on each call.

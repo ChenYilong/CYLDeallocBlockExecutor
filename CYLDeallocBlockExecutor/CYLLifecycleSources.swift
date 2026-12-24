@@ -40,6 +40,8 @@ enum CYLLifecycleSources {
             if let view = owner as? UIView {
                 installWindowHooks()
                 CYLVisibilityState.of(view).update()
+            } else if owner is UIViewController {
+                CYLLifecycleHooks.installIfNeeded()
             }
         case .appDidBecomeActiveOnScreen:
             if owner is UIView || owner is UIViewController {
@@ -55,8 +57,9 @@ enum CYLLifecycleSources {
             if let view = owner as? UIView {
                 installWindowHooks()
                 if view.window != nil { observeEnclosingScrollView(of: view) }
-            } else if let viewController = owner as? UIViewController, viewController.isViewLoaded, viewController.view.window != nil {
-                observeContentScrollView(of: viewController)
+            } else if let viewController = owner as? UIViewController {
+                CYLLifecycleHooks.installIfNeeded()
+                if viewController.isViewLoaded, viewController.view.window != nil { observeContentScrollView(of: viewController) }
             }
         default:
             break

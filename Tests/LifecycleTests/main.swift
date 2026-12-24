@@ -2762,6 +2762,14 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
 // MARK: - Checks that run before anything installs a hook
 
+/// An appearance and a disappearance, as UIKit drives them.
+func appearAndDisappear(_ viewController: UIViewController) {
+    viewController.beginAppearanceTransition(true, animated: false)
+    viewController.endAppearanceTransition()
+    viewController.beginAppearanceTransition(false, animated: false)
+    viewController.endAppearanceTransition()
+}
+
 /// Hooks stay once installed, so each of these runs in a launch of its own (`-beforeHooks <name>`, see the test script).
 func runHookInstallCheck(_ name: String, window: UIWindow) {
     check(!CYLLifecycleSources.windowHooksInstalled && !CYLLifecycleHooks.isInstalled, "\(name): no hook is installed yet")
@@ -2775,6 +2783,30 @@ func runHookInstallCheck(_ name: String, window: UIWindow) {
         window.addSubview(scrollView)
         CYLLifecycleSources.existingScrollObserver(of: scrollView)?.dragBegan()
         check(log == ["drag"], "a scroll block on a view not yet in a window hears the drag", "\(log)")
+    case "controllerScreenBlocks":
+        let controller = PlainViewController()
+        controller.cylAddLifecycleCallback(for: .didEnterScreen) { _, _, _ in log.append("enter") }
+        controller.cylAddLifecycleCallback(for: .didLeaveScreen) { _, _, _ in log.append("leave") }
+        appearAndDisappear(controller)
+        check(log == ["enter", "leave"], "a view controller with only screen blocks hears them", "\(log)")
+    case "controllerScrollBlocks":
+        let controller = PlainViewController()
+        let scrollView = UIScrollView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        controller.view.addSubview(scrollView)
+        controller.cylAddLifecycleCallback(for: .scrollWillBeginDragging) { _, _, _ in log.append("drag") }
+        window.addSubview(controller.view)
+        controller.beginAppearanceTransition(true, animated: false)
+        controller.endAppearanceTransition()
+        CYLLifecycleSources.existingScrollObserver(of: scrollView)?.dragBegan()
+        check(log == ["drag"], "a view controller with only a scroll block hears the drag", "\(log)")
+    case "controllerForwardAll":
+        let controller = PlainViewController()
+        let target = NSObject()
+        target.cylAddLifecycleCallback(for: .didEnterScreen) { _, _, _ in log.append("enter") }
+        target.cylAddLifecycleCallback(for: .didLeaveScreen) { _, _, _ in log.append("leave") }
+        controller.cylForwardLifecycleEvents(to: target)
+        appearAndDisappear(controller)
+        check(log == ["enter", "leave"], "a view controller with only a forward of all events delivers the screen events", "\(log)")
     default:
         check(false, "unknown check \(name)")
     }
