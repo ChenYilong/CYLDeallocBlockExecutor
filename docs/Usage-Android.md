@@ -14,9 +14,10 @@ Reference / 参考: [Cross-Platform-API.md](Cross-Platform-API.md) (every row an
 
 ```kotlin
 dependencies {
-    // Maven Central (mavenCentral() is in every default repositories block)
-    implementation("io.github.chenyilong:cyl-dealloc-block-executor-core:1.5.0")
-    implementation("io.github.chenyilong:cyl-dealloc-block-executor-android:1.5.0")
+    // Maven Central (mavenCentral() is in every default repositories block).
+    // If it does not list 1.6.0 yet, use 1.5.0 (no web page events) or the JitPack lines below.
+    implementation("io.github.chenyilong:cyl-dealloc-block-executor-core:1.6.0")
+    implementation("io.github.chenyilong:cyl-dealloc-block-executor-android:1.6.0")
     // or JitPack (add maven("https://jitpack.io")):
     // implementation("com.github.ChenYilong.CYLDeallocBlockExecutor:cyl-dealloc-block-executor-core:<commit or tag>")
     // implementation("com.github.ChenYilong.CYLDeallocBlockExecutor:cyl-dealloc-block-executor-android:<commit or tag>")
