@@ -8,6 +8,7 @@
 import UIKit
 import ObjectiveC
 import WebKit
+import Network
 
 var failures: [String] = []
 var passes = 0
@@ -537,6 +538,7 @@ func runTests(window: UIWindow) {
             check(passed.boolValue, name)
         }
         Task { @MainActor in
+            await runWebPageConnectionLossTests()
             await runWebPageAsyncTests()
             print("RESULT: \(failures.isEmpty ? "PASS" : "FAIL") \(passes) passed, \(failures.count) failed \(failures)")
             fflush(stdout)
@@ -1508,6 +1510,111 @@ func releaseInBackground(_ box: WebPageOwnerBox) {
 
 func webPagePause(_ seconds: Double) async {
     try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+}
+
+/// A loopback HTTP server that sends the headers and part of the body of a longer response, then drops the connection
+/// when the test asks for it.
+final class CutOffServer {
+    private let listener: NWListener
+    private var held: [NWConnection] = []
+    var port: UInt16 { listener.port?.rawValue ?? 0 }
+    var isHolding: Bool { !held.isEmpty }
+
+    init?() {
+        let parameters = NWParameters.tcp
+        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+        guard let listener = try? NWListener(using: parameters) else { return nil }
+        self.listener = listener
+        listener.newConnectionHandler = { [weak self] connection in
+            connection.start(queue: .main)
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { _, _, _, _ in
+                let body = "<html><body>" + String(repeating: "<p>x</p>", count: 2000)
+                let head = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: \(body.utf8.count * 4)\r\n\r\n"
+                connection.send(content: Data((head + body).utf8), completion: .contentProcessed { _ in })
+                self?.held.append(connection)
+            }
+        }
+        listener.start(queue: .main)
+    }
+
+    func drop(reset: Bool) {
+        held.forEach { reset ? $0.forceCancel() : $0.cancel() }
+        held = []
+    }
+
+    func stop() {
+        drop(reset: false)
+        listener.cancel()
+    }
+}
+
+/// Forwards the delegate callbacks as an app does and records them.
+final class ForwardingDelegate: NSObject, WKNavigationDelegate {
+    var pages: CYLWebViewPageBinding?
+    var calls: [String] = []
+
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        calls.append("start")
+        pages?.didStartProvisionalNavigation(navigation)
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        calls.append("commit")
+        pages?.didCommit(navigation)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        calls.append("finish")
+        pages?.didFinish(navigation)
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        calls.append("fail \((error as NSError).code)")
+        pages?.didFail(navigation, withError: error)
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        calls.append("fail provisional \((error as NSError).code)")
+        pages?.didFailProvisionalNavigation(navigation, withError: error)
+    }
+}
+
+/// Real loads: the connection is lost after the commit. An orderly close and a reset.
+@MainActor
+func runWebPageConnectionLossTests() async {
+    guard let server = CutOffServer() else { return check(false, "connection lost: a loopback server starts") }
+    defer { server.stop() }
+    await webPageWait { server.port != 0 }
+    let address = URL(string: "http://127.0.0.1:\(server.port)/page")!
+    for reset in [false, true] {
+        let how = reset ? "reset" : "closed"
+        let view = appBoundWebView()
+        let delegate = ForwardingDelegate()
+        view.navigationDelegate = delegate
+        delegate.pages = view.cylObserveWebPages()
+        var events: [String] = []
+        for event in [CYLLifecycleEvent.webPageDidStart, .webPageDidCommit, .webPageDidFinish, .webPageDidFail, .webPageDidLeave] {
+            view.cylAddLifecycleCallback(for: event) { _, _, info in
+                events.append("\(event) \(info.webPage?.index ?? -1) \(info.webPage?.error?.code ?? 0)")
+            }
+        }
+        view.load(URLRequest(url: address))
+        await webPageWait { delegate.calls.contains("commit") && server.isHolding }
+        server.drop(reset: reset)
+        await webPageWait { delegate.calls.count > 2 }
+        await webPagePause(0.5)
+        check(delegate.calls == ["start", "commit", "fail -1005"], "connection \(how) after the commit: WebKit fails the load",
+              "\(delegate.calls)")
+        check(events == ["webPageDidStart 1 0", "webPageDidCommit 1 0", "webPageDidFail 1 -1005"],
+              "connection \(how) after the commit: the page fails once and does not finish", "\(events)")
+        events = []
+        view.reload()
+        await webPageWait { events.contains("webPageDidCommit 2 0") }
+        check(events == ["webPageDidLeave 1 -1005", "webPageDidStart 2 0", "webPageDidCommit 2 0"],
+              "connection \(how) after the commit: a reload leaves the failed page", "\(events)")
+        delegate.pages?.onDestroy()
+        server.drop(reset: false)
+    }
 }
 
 /// The web page checks that need the main queue and WebKit's callbacks to run.

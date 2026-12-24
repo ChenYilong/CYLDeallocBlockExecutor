@@ -3029,3 +3029,12 @@ Plan for this Mac, in order: weak object container for iOS; the iOS `WKWebView` 
 - Probed: a `weak` reference to an object that is being deallocated ends the process; documented as a limit, not worked around.
 - Not tested: the race of the last strong reference going away during a read (no deterministic test).
 - No example was changed: no example of another platform shows the container.
+
+### Item 2 (2026-12-25): iOS `WKWebView` cases, real loads against a loopback server
+
+- **Connection lost after the commit: covered.** iOS 27.2 and 17.5 simulators: declared length, closed or reset, gives `didFail` -1005; the library reports start, commit, fail, no finish, and a reload leaves the failed page. Six checks in `Tests/LifecycleTests/main.swift`. No defect found, no library change.
+- A chunked response cut short: -1005 on 27.2 (closed or reset) and on 17.5 after a reset; on 17.5 an orderly close ends as `didFinish`. This is WebKit's answer to the app, noted in `Usage-iOS.md`.
+- **A network change during a load: not produced, open.** `simctl` has no network command, and a simulator uses the interfaces of the Mac, which were not touched.
+- **Error -1009 (offline): not produced, open**, for the same reason. The existing checks pass -1009 to the controller by hand; that is not an offline load.
+- While writing the checks, their helper classes were put between `@MainActor` and `runWebPageAsyncTests`, so that function ran off the main thread and the run ended with no `RESULT` line. The attribute is back on it; the existing checks run as before.
+- "real loads and goBack are navigations" failed in one launch (iOS 17.5 simulator, Debug). It passed in the next four runs and in five more from a cold boot. Cause not established; no `master` baseline was run.
