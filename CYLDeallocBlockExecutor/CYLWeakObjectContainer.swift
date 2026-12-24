@@ -61,7 +61,7 @@ public final class CYLObjCWeakObjectContainer: NSObject, NSCopying {
 
     @objc public var isAlive: Bool { target != nil }
 
-    public func copy(with zone: NSZone? = nil) -> Any { self }
+    public func copy(with _: NSZone? = nil) -> Any { self }
 
     @objc(refersToObject:)
     public func refersTo(_ other: AnyObject?) -> Bool {
