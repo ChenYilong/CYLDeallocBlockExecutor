@@ -964,7 +964,8 @@ func runCallbackModelTests() {
     }
 }
 
-/// A web view that may only navigate to app-bound domains (none here): the tests load no page from the network.
+/// A web view for the tests. They load HTML strings, local files and a loopback server, nothing from outside this machine.
+/// The app-bound limit has no effect here: the test app's Info.plist has no `WKAppBoundDomains`.
 func appBoundWebView() -> WKWebView {
     let configuration = WKWebViewConfiguration()
     configuration.limitsNavigationsToAppBoundDomains = true
@@ -1755,7 +1756,7 @@ func runWebPageAsyncTests() async {
     forwarder.webView.goBack()
     await finished(3)
     check(forwarder.left == ["cyl-a.html navigation", "cyl-b.html navigation"], "real loads and goBack are navigations",
-          "\(forwarder.left)")
+          "\(forwarder.left), \(forwarder.starts) starts of 3")
     forwarder.webView.loadFileURL(pageB, allowingReadAccessTo: folder)
     await finished(4)
     await webPageWait { forwarder.webView.url?.query == "p" }
@@ -2150,6 +2151,8 @@ final class WebPageForwarder: NSObject, WKNavigationDelegate {
     let webView = appBoundWebView()
     let binding: CYLWebViewPageBinding
     var left: [String] = []
+    /// Start callbacks from WebKit: they tell a web process that stopped answering from an error of the library.
+    var starts = 0
     private var observation: NSKeyValueObservation?
 
     override init() {
@@ -2167,6 +2170,7 @@ final class WebPageForwarder: NSObject, WKNavigationDelegate {
         action.request.url?.isFileURL == true ? .allow : .cancel
     }
     func webView(_: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        starts += 1
         binding.didStartProvisionalNavigation(navigation)
     }
     func webView(_: WKWebView, didCommit navigation: WKNavigation!) { binding.didCommit(navigation) }
