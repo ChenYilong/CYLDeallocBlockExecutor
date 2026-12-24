@@ -101,6 +101,14 @@ final class CYLCallbackModel {
         (owner.takeUnretainedValue() as? NSObject)?.cylDiscardAdditionsOfTeardown()
     }
 
+    /// True while something waits for lifecycle events: a lifecycle or custom event block, or a forward. A dealloc block
+    /// or a weak key alone does not.
+    var hasLifecycleInterest: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return !lifecycleEntries.isEmpty || !forwards.isEmpty
+    }
+
     // MARK: - Weak objects
 
     /// Stores the box under `key`; nil removes the key. The box was built before the lock, and the one it replaces is

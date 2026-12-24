@@ -742,6 +742,49 @@ final class PlainSwiftTarget {
     let name = "plain"
 }
 
+/// A view that the library keeps something for, without a lifecycle block or forward, is not tracked: no KVO, and a
+/// screen block added later behaves as on a plain view.
+func runViewWithoutLifecycleInterestChecks(_ window: UIWindow) {
+    CYLLifecycleCenter.reset()
+    let partner = NSObject()
+    let storage: [(String, (UIView) -> Void)] = [
+        ("a weak key", { $0.cylSetWeakObject(partner, forKey: "delegate") }),
+        ("a dealloc block", { $0.cylWillDealloc(callback: { _, _, _ in /* never read */ }) }),
+    ]
+    for (name, prepare) in storage {
+        let view = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+        prepare(view)
+        window.addSubview(view)
+        check(!NSStringFromClass(object_getClass(view)!).hasPrefix("NSKVONotifying_"), "\(name) alone: the view gets no KVO")
+        var entered = 0
+        view.cylAddLifecycleCallback(for: .didEnterScreen) { _, _, _ in entered += 1 }
+        check(entered == 1, "\(name) alone: a didEnterScreen block added on screen runs once", "\(entered)")
+        view.removeFromSuperview()
+    }
+
+    // A view that was tracked stays tracked after its last lifecycle block is cancelled.
+    let left = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+    let first = left.cylAddLifecycleCallback(for: .didEnterScreen) { _, _, _ in /* cancelled below */ }
+    window.addSubview(left)
+    _ = left.cylCancelLifecycleCallback(identifier: first)
+    left.removeFromSuperview()
+    var leaves = 0
+    left.cylAddLifecycleCallback(for: .didLeaveScreen) { _, _, _ in leaves += 1 }
+    check(leaves == 0, "cancelled, removed, then a didLeaveScreen block off screen: it does not run", "\(leaves)")
+
+    let back = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+    let cancelled = back.cylAddLifecycleCallback(for: .didEnterScreen) { _, _, _ in /* cancelled below */ }
+    window.addSubview(back)
+    _ = back.cylCancelLifecycleCallback(identifier: cancelled)
+    back.removeFromSuperview()
+    var heard = 0
+    CYLLifecycleCenter.addCallback(for: .didEnterScreen) { owner, _, _ in if owner === back { heard += 1 } }
+    window.addSubview(back)
+    check(heard == 1, "cancelled, removed, then a global observer: it hears the view come back", "\(heard)")
+    CYLLifecycleCenter.reset()
+    back.removeFromSuperview()
+}
+
 func runWeakObjectTests() {
     var target: WeakTarget? = WeakTarget()
     let box = CYLWeakObjectContainer(target!)
@@ -2582,6 +2625,8 @@ func runObservableTests(window: UIWindow) {
     screenController.beginAppearanceTransition(false, animated: false)
     screenController.endAppearanceTransition()
     check(log == ["appear", "enter", "disappear", "leave"], "view controller screen events follow the appearance events", "\(log)")
+
+    runViewWithoutLifecycleInterestChecks(window)
 
     // appDidBecomeActiveOnScreen: the app became active again; only owners on screen at that moment hear it, once per activation.
     log = []

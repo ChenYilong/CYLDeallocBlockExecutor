@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- iOS: a view with only a dealloc block or a weak key is no longer tracked for screen events (no KVO on it), so a `didEnterScreen` block added while it is on screen runs, also for a view with only a dealloc block (before, it did not run).
 - Android: `LifecycleRegistry.of` looks only at the registries of its own owner; registries of collected owners are removed through a `ReferenceQueue`. It no longer walks every registry on each call.
 
 - Added on iOS: `CYLWeakObjectContainer<T>` (one object held weakly in a box, `Hashable` by identity; Objective-C uses `initWithTarget:`) and `cylSetWeakObject(_:forKey:)` / `cylWeakObject(forKey:)` on any `NSObject`, as on the other platforms. Inside an object's own dealloc blocks both give nothing ([docs/Usage-iOS.md](docs/Usage-iOS.md), "Weak object container"). No existing API changed.

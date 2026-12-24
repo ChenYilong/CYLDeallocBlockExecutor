@@ -484,7 +484,7 @@ extension UIView {
      * the selection should call it).
      */
     public func cylRefreshScreenState() {
-        guard cylCallbackModel(create: false) != nil || CYLLifecycleCenter.observesViewEvents else { return }
+        guard CYLLifecycleSources.isInterested(self) else { return }
         CYLVisibilityState.of(self).update()
     }
 }

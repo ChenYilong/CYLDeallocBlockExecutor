@@ -252,8 +252,11 @@ enum CYLLifecycleSources {
         hookDidMoveToWindow()
     }
 
-    private static func isInterested(_ view: UIView) -> Bool {
-        view.cylCallbackModel(create: false) != nil || CYLLifecycleCenter.observesViewEvents
+    /// True when the view's screen state has to be followed. A view that was tracked before stays tracked: its state must
+    /// not go stale after its last block is cancelled.
+    static func isInterested(_ view: UIView) -> Bool {
+        CYLLifecycleCenter.observesViewEvents || view.cylCallbackModel(create: false)?.hasLifecycleInterest == true
+            || CYLVisibilityState.exists(for: view)
     }
 
     private static func hookWillMoveToWindow() {
@@ -342,6 +345,9 @@ enum CYLLifecycleSources {
 final class CYLVisibilityState: NSObject {
 
     private static var key: UInt8 = 0
+
+    /// True when the view was tracked before. Makes no state.
+    static func exists(for view: UIView) -> Bool { objc_getAssociatedObject(view, &key) != nil }
 
     static func of(_ view: UIView) -> CYLVisibilityState {
         if let existing = objc_getAssociatedObject(view, &key) as? CYLVisibilityState {
