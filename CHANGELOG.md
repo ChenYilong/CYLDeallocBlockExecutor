@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- iOS web page events, **behaviour change**: after a failed page, a failure for another address (or a failure after the failed page's finish) is a page of its own, as on the other platforms. Before, iOS ignored every failure until another page started.
+- iOS web view: a load that WebKit fails without starting it (an app-bound domain) no longer marks the page that is committed and still loading as failed; that page keeps its finish. The blocked load is not reported then.
+- iOS: replacing or cancelling a dealloc or lifecycle block no longer hangs when an object the old block captured cancels on the same owner in its `deinit`.
+- iOS: a block added to an object by one of its own dealloc blocks no longer stays behind at that address, where it stopped the dealloc blocks of a later object. Such a block never ran and still does not.
+- The framework that Carthage builds carries the release version (`MARKETING_VERSION`, was 1.3.0), and `scripts/release.sh bump` sets it and the HarmonyOS package version.
+
 ## 1.6.0 (not yet on Maven Central, npm or pub.dev)
 
 - iOS web page lifecycle, fixes after a review: `history.back()` / `history.forward()` to another document is `navigation`, not `reload`; a load asked for while a commit is on its way no longer moves the page to its address; `cylObserveWebPages` returns a new binding after `onDestroy()`, keeps one owner at a time and destroys on the main thread; a page started by a `webPageDidLeave` block gets its own leave. The sample of docs/Usage-iOS.md compiles as printed and no longer keeps the view controller alive.
