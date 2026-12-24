@@ -5,7 +5,8 @@
 #   scripts/release.sh verify-spm <tag>     # cold consumers with `exact: <tag>`, main repository and mirror
 #   scripts/release.sh version              # print s.version
 #   scripts/release.sh check-tag <tag>      # exit 1 unless <tag> equals s.version and exists on origin
-#   scripts/release.sh bump <x.y.z>         # set s.version, the SPM `from:` versions in README.md, docs/*.md and the skills, and the plugin version
+#   scripts/release.sh bump <x.y.z>         # set s.version, the SPM `from:` versions in README.md, docs/*.md and the skills, the plugin
+#                                           # version, the framework's MARKETING_VERSION (Carthage) and the HarmonyOS package version
 #   scripts/release.sh github-release <tag> # GitHub Release with generated notes (once per tag)
 #   RELEASE_REF=<tag> scripts/release.sh xcframework  # (RELEASE_REF defaults to HEAD) build build/CYLDeallocBlockExecutor.xcframework.zip (Carthage binary, optional)
 #   scripts/release.sh mirror <tag>         # sync the SwiftPM source mirror CYLDeallocBlockExecutor-Swift and tag it
@@ -73,6 +74,8 @@ bump_version() {
   echo "Podspec: s.version $version -> $new_version"
   update_spm
   update_plugin_version
+  update_marketing_version
+  update_harmonyos_version
   echo "Commit this change, merge it, then tag the merged commit $new_version."
 }
 
@@ -101,6 +104,31 @@ update_spm() {
     fi
   done
   [ "$changed" = 1 ] || echo "SPM: every .package(url: \"$SPM_URL\", from: ...) already uses $version"
+}
+
+# The version of the framework that Carthage builds from the tag.
+update_marketing_version() {
+  set_version_line CYLDeallocBlockExecutor.xcodeproj/project.pbxproj 'MARKETING_VERSION = ' 's|\(MARKETING_VERSION = \)[^;]*;|\1'"$new_version"';|'
+}
+
+# The version of the HAR, which is built and published by hand (scripts/publish-platforms.sh harmonyos).
+update_harmonyos_version() {
+  set_version_line HarmonyOS/cyldeallocblockexecutor/oh-package.json5 '"version": ' 's|^\([[:space:]]*"version": "\)[^"]*"|\1'"$new_version"'"|'
+  # The example app's lock file names the package too; `ohpm install` would otherwise rewrite it in the checkout. Only the
+  # version of this package: another package in the file keeps its own.
+  set_version_line HarmonyOS/entry/oh-package-lock.json5 '"name": "cyl-dealloc-block-executor"' \
+    '/"name": "cyl-dealloc-block-executor"/,/"version": /s|^\([[:space:]]*"version": "\)[^"]*"|\1'"$new_version"'"|'
+}
+
+# Applies the sed script $3 to the file $1, which must have a line with $2.
+set_version_line() {
+  file="$1"
+  [ -f "$file" ] || return 0
+  grep -q "$2" "$file" || { echo "error: no '$2' line in $file" >&2; exit 1; }
+  cp "$file" "$file.tmp" # keeps the file mode (project.pbxproj is tracked as 100755)
+  sed "$3" "$file" > "$file.tmp"
+  mv "$file.tmp" "$file"
+  echo "$file: $new_version"
 }
 
 # The plugin version follows s.version: Claude Code caches a plugin by its version, so `claude plugin update` after a new

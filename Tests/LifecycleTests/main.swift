@@ -531,6 +531,7 @@ func runTests(window: UIWindow) {
     waitForRotation {
         check(!sizes.isEmpty, "viewWillTransition with size (scene rotation)", "\(sizes)")
         runObservableTests(window: window)
+        runCallbackModelTests()
         runWebPageTests()
         for (name, passed) in CYLRunObjCCompatChecks().sorted(by: { $0.key < $1.key }) {
             check(passed.boolValue, name)
@@ -541,6 +542,225 @@ func runTests(window: UIWindow) {
             fflush(stdout)
             exit(failures.isEmpty ? 0 : 1)
         }
+    }
+}
+
+/// Runs its block when it is released: the block of a callback that holds it is being dropped.
+final class OnDeinit {
+    private let run: () -> Void
+    init(_ run: @escaping () -> Void) { self.run = run }
+    deinit { run() }
+}
+
+/// Owners of a check that hung: releasing one on the main thread would hang the whole run.
+var stuckOwners: [NSObject] = []
+
+/// Drops a callback whose captured object calls back into the same owner when it is released. `drop` runs on another thread:
+/// on the lock of the model the call would never return.
+func checkDropDoesNotHang(_ name: String, add: (NSObject, OnDeinit) -> UInt, drop: @escaping (NSObject, UInt) -> Void) {
+    let owner = NSObject()
+    unowned(unsafe) let unretained = owner
+    var released = false
+    var identifier: UInt = 0
+    autoreleasepool {
+        let token = OnDeinit {
+            _ = unretained.cylCancelDeallocCallback(key: "cyl.test.hang")
+            _ = unretained.cylCancelLifecycleCallback(key: "cyl.test.hang")
+            released = true
+        }
+        identifier = add(owner, token)
+    }
+    let done = DispatchSemaphore(value: 0)
+    let added = identifier
+    DispatchQueue.global().async {
+        drop(owner, added)
+        done.signal()
+    }
+    let returned = done.wait(timeout: .now() + 20) == .success
+    if !returned { stuckOwners.append(owner) }
+    check(returned && released, name, returned ? "the callback was not released" : "hung")
+}
+
+/// A dealloc block adds a block to the owner that is going away. Nothing of it may stay at the owner's address: an object
+/// allocated there later must run its own blocks. `add` is what the dying owner does, `prepare` what it gets before. The
+/// allocator promises no reuse, so a round without a reused address is repeated.
+func checkAddingToADyingOwner(_ name: String, prepare: ((NSObject) -> Void)? = nil, add: @escaping (NSObject) -> Void) {
+    let rounds = 200
+    var reused = 0
+    var ran = 0
+    var firstIdentifiers: Set<UInt> = []
+    var attempts = 0
+    repeat {
+        attempts += 1
+        ran = 0
+        firstIdentifiers = []
+        var dying: Set<ObjectIdentifier> = []
+        for _ in 0..<rounds {
+            autoreleasepool {
+                let owner = NSObject()
+                dying.insert(ObjectIdentifier(owner))
+                prepare?(owner)
+                owner.cylWillDealloc(callback: { unowned, _, _ in
+                    guard let owner = unowned.takeUnretainedValue() as? NSObject else { return }
+                    add(owner)
+                })
+            }
+        }
+        var later: [NSObject] = (0..<rounds).map { _ in NSObject() }
+        for owner in later {
+            if dying.contains(ObjectIdentifier(owner)) { reused += 1 }
+            firstIdentifiers.insert(owner.cylWillDealloc(callback: { _, _, _ in ran += 1 }))
+        }
+        later.removeAll()
+    } while reused == 0 && attempts < 20
+    check(reused > 0 && ran == rounds && firstIdentifiers == [1], name,
+          "reused addresses \(reused), blocks run \(ran) of \(rounds), first identifiers \(firstIdentifiers.sorted())")
+}
+
+/// Holds something that runs `onRelease` on `owner`, which may be in its teardown: no weak reference is possible then.
+func dyingOwnerToken(_ owner: NSObject, onRelease: @escaping (NSObject) -> Void) -> OnDeinit {
+    unowned(unsafe) let unretained = owner
+    return OnDeinit { onRelease(unretained) }
+}
+
+var lateBlockRuns = 0
+
+func runDyingOwnerTests() {
+    checkAddingToADyingOwner("a dealloc block adding a block leaves nothing at the address") { owner in
+        owner.cylWillDealloc(callback: { _, _, _ in lateBlockRuns += 1 })
+    }
+    check(lateBlockRuns == 0, "a block added during a teardown does not run, as before", "\(lateBlockRuns)")
+    // The blocks added before the teardown all run, also next to an executor and when one of them adds another.
+    var early: [String] = []
+    autoreleasepool {
+        let owner = NSObject()
+        owner.cyl_executeAtDealloc { early.append("executor") }
+        owner.cylWillDealloc(callback: { unowned, _, _ in
+            early.append("first")
+            (unowned.takeUnretainedValue() as? NSObject)?.cyl_executeAtDealloc { early.append("late") }
+        })
+        owner.cylWillDealloc(callback: { _, _, _ in early.append("second") })
+    }
+    check(early.sorted() == ["executor", "first", "second"], "blocks added before the teardown all run", "\(early)")
+    checkAddingToADyingOwner("a dealloc block adding a keyed block leaves nothing at the address") { owner in
+        owner.cylWillDealloc(key: "cyl.test.late") { _, _, _ in }
+    }
+    checkAddingToADyingOwner("a dealloc block adding a lifecycle block leaves nothing at the address") { owner in
+        owner.cylAddLifecycleCallback(for: .didReceiveMemoryWarning) { _, _, _ in }
+    }
+    checkAddingToADyingOwner("a dealloc block adding an executor block leaves nothing at the address") { owner in
+        owner.cyl_executeAtDealloc { }
+    }
+    func again(_ owner: NSObject) {
+        owner.cylWillDealloc(callback: { unowned, _, _ in
+            if let owner = unowned.takeUnretainedValue() as? NSObject { again(owner) }
+        })
+    }
+    checkAddingToADyingOwner("a dealloc block that always adds itself again ends", add: again)
+    checkAddingToADyingOwner("what the release of a late block adds is dropped too") { owner in
+        let token = dyingOwnerToken(owner) { $0.cylWillDealloc(callback: { _, _, _ in }) }
+        owner.cylWillDealloc(callback: { _, _, _ in _ = token })
+    }
+    var executorRuns = 0
+    checkAddingToADyingOwner("executors added by the release of a late executor are dropped") { owner in
+        let token = dyingOwnerToken(owner) { object in
+            for _ in 0..<40 { object.cyl_executeAtDealloc { executorRuns += 1 } }
+        }
+        owner.cyl_executeAtDealloc { _ = token }
+    }
+    check(executorRuns == 0, "none of those executors runs", "\(executorRuns)")
+    checkAddingToADyingOwner("what the release of a lifecycle block adds does not stay at the address", prepare: { owner in
+        let token = dyingOwnerToken(owner) { $0.cylWillDealloc(callback: { _, _, _ in }) }
+        owner.cylAddLifecycleCallback(for: .didReceiveMemoryWarning) { _, _, _ in _ = token }
+    }, add: { _ in })
+}
+
+/// Drops a global callback that holds the last reference to an object with a block of this library: that object's teardown
+/// takes the lock of `CYLLifecycleCenter`. `drop` runs on another thread, so a hang is seen; the lock stays held then, and the
+/// run ends here.
+func checkCenterDropDoesNotHang(_ name: String, add: (NSObject) -> UInt, drop: @escaping (UInt) -> Void) {
+    var released = false
+    var identifier: UInt = 0
+    autoreleasepool {
+        let captured = NSObject()
+        captured.cylWillDealloc(callback: { _, _, _ in released = true })
+        identifier = add(captured)
+    }
+    let done = DispatchSemaphore(value: 0)
+    let added = identifier
+    DispatchQueue.global().async {
+        drop(added)
+        done.signal()
+    }
+    if done.wait(timeout: .now() + 20) != .success {
+        check(false, name, "hung")
+        print("RESULT: FAIL \(passes) passed, \(failures.count) failed \(failures)")
+        fflush(stdout)
+        exit(1)
+    }
+    check(released, name, "the captured object was not released")
+    CYLLifecycleCenter.reset()
+}
+
+func runCenterDropTests() {
+    CYLLifecycleCenter.reset()
+    let key = "cyl.test.center"
+    checkCenterDropDoesNotHang("a second whileUserScrolls does not hang", add: { captured in
+        CYLLifecycleCenter.whileUserScrolls(key: key, pause: { _ = captured }, resume: {})
+        return 0
+    }, drop: { _ in CYLLifecycleCenter.whileUserScrolls(key: key, pause: {}, resume: {}) })
+    let keyed: (NSObject) -> UInt = { captured in
+        CYLLifecycleCenter.addCallback(for: .didReceiveMemoryWarning, key: key) { _, _, _ in _ = captured }
+    }
+    let unkeyed: (NSObject) -> UInt = { captured in
+        CYLLifecycleCenter.addCallback(for: .didReceiveMemoryWarning) { _, _, _ in _ = captured }
+    }
+    checkCenterDropDoesNotHang("cancelling a global callback by key does not hang", add: keyed) { _ in
+        CYLLifecycleCenter.cancelCallback(key: key)
+    }
+    checkCenterDropDoesNotHang("cancelling a global callback by identifier does not hang", add: unkeyed) { identifier in
+        CYLLifecycleCenter.cancelCallback(identifier: identifier)
+    }
+    let observer: (NSObject) -> UInt = { captured in CYLLifecycleCenter.addDeallocObserver(key: key) { _, _ in _ = captured } }
+    checkCenterDropDoesNotHang("replacing a dealloc observer does not hang", add: observer) { _ in
+        CYLLifecycleCenter.addDeallocObserver(key: key) { _, _ in }
+    }
+    checkCenterDropDoesNotHang("cancelling a dealloc observer does not hang", add: observer) { identifier in
+        CYLLifecycleCenter.cancelDeallocObserver(identifier: identifier)
+    }
+    checkCenterDropDoesNotHang("resetting the global callbacks does not hang", add: unkeyed) { _ in CYLLifecycleCenter.reset() }
+}
+
+func runCallbackModelTests() {
+    runDyingOwnerTests()
+    runCenterDropTests()
+    let key = "cyl.test.hang"
+    let dealloc: (NSObject, OnDeinit) -> UInt = { owner, token in owner.cylWillDealloc(key: key) { _, _, _ in _ = token } }
+    let plain: (NSObject, OnDeinit) -> UInt = { owner, token in owner.cylWillDealloc(callback: { _, _, _ in _ = token }) }
+    checkDropDoesNotHang("replacing a keyed dealloc callback", add: dealloc) { owner, _ in _ = owner.cylWillDealloc(key: key) { _, _, _ in } }
+    checkDropDoesNotHang("cancelling a dealloc callback by key", add: dealloc) { owner, _ in _ = owner.cylCancelDeallocCallback(key: key) }
+    checkDropDoesNotHang("cancelling a dealloc callback by identifier", add: plain) { owner, id in _ = owner.cylCancelDeallocCallback(identifier: id) }
+    checkDropDoesNotHang("cancelling all dealloc callbacks", add: plain) { owner, _ in owner.cylCancelAllDeallocCallbacks() }
+    let lifecycle: (NSObject, OnDeinit) -> UInt = { owner, token in
+        owner.cylAddLifecycleCallback(for: .didReceiveMemoryWarning, key: key) { _, _, _ in _ = token }
+    }
+    let unkeyed: (NSObject, OnDeinit) -> UInt = { owner, token in
+        owner.cylAddLifecycleCallback(for: .didReceiveMemoryWarning) { _, _, _ in _ = token }
+    }
+    checkDropDoesNotHang("replacing a keyed lifecycle callback", add: lifecycle) { owner, _ in
+        _ = owner.cylAddLifecycleCallback(for: .didReceiveMemoryWarning, key: key) { _, _, _ in }
+    }
+    let custom: (NSObject, OnDeinit) -> UInt = { owner, token in
+        owner.cylAddLifecycleCallback(forCustomEvent: "cyl.test", key: key) { _, _, _ in _ = token }
+    }
+    checkDropDoesNotHang("replacing a keyed custom event callback", add: custom) { owner, _ in
+        _ = owner.cylAddLifecycleCallback(forCustomEvent: "cyl.test", key: key) { _, _, _ in }
+    }
+    checkDropDoesNotHang("cancelling a lifecycle callback by identifier", add: unkeyed) { owner, id in
+        _ = owner.cylCancelLifecycleCallback(identifier: id)
+    }
+    checkDropDoesNotHang("cancelling all lifecycle callbacks", add: unkeyed) { owner, _ in
+        owner.cylCancelAllLifecycleCallbacks(for: .didReceiveMemoryWarning)
     }
 }
 
@@ -727,6 +947,79 @@ func runWebPageURLObservationTests(first: URL, second: URL) {
     runWebPageReviewTests(first: first, second: second)
     runWebPageSecondReviewTests(first: first, second: second)
     runWebPageThirdReviewTests(first: first, second: second)
+    runWebPageGuardTests(first: first, second: second)
+}
+
+/// The guard for a failure of another load while the current page is committed and still loading.
+func runWebPageGuardTests(first: URL, second: URL) {
+    let third = webPageURL("c")
+    let fragment = URL(string: first.absoluteString + "#s")!
+    let blocked = NSError(domain: "WKErrorDomain", code: 13, userInfo: [NSURLErrorFailingURLErrorKey: third])
+    let cancelled = NSError(domain: NSURLErrorDomain, code: NSURLErrorCancelled)
+    let lost = NSError(domain: NSURLErrorDomain, code: NSURLErrorNetworkConnectionLost)
+
+    func committedAndLoading() -> WebPageScript {
+        let script = WebPageScript()
+        script.loading = true
+        script.binding.didStartProvisionalNavigation(nil, url: first)
+        script.entry = (item: NSObject(), url: first)
+        script.binding.didCommit(nil, url: first)
+        return script
+    }
+
+    // stopLoading(), or the web content process ended: the page stays committed and unfinished, but nothing loads.
+    for stopped in [true, false] {
+        let script = committedAndLoading()
+        script.end()
+        if stopped { _ = script.binding.didFail(nil, withError: cancelled) }
+        check(script.binding.didFailProvisionalNavigation(nil, withError: blocked),
+              "a blocked load is reported after the load \(stopped ? "was stopped" : "ended without a callback")")
+    }
+
+    var script = committedAndLoading()
+    check(script.binding.didFail(nil, withError: lost) && script.binding.currentPage.isFailed,
+          "a failure after the commit fails the page that still loads")
+    check(script.binding.didFailProvisionalNavigation(nil, withError: blocked) && script.binding.currentPage.index == 2,
+          "a blocked load after that is page 2", "\(script.binding.currentPage.index)")
+
+    // The same when the app reports the failure to the controller, so the binding still takes the page as loading.
+    script = committedAndLoading()
+    _ = script.binding.pages.pageFailed(url: first)
+    check(script.binding.didFailProvisionalNavigation(nil, withError: blocked) && script.binding.currentPage.index == 2,
+          "a blocked load after a failure reported to the controller is page 2", "\(script.binding.currentPage.index)")
+
+    script = committedAndLoading()
+    script.binding.pages.pageFinished()
+    check(script.binding.didFailProvisionalNavigation(nil, withError: blocked) && script.binding.currentPage.index == 2,
+          "a blocked load after a finish reported to the controller is page 2", "\(script.binding.currentPage.index)")
+
+    script = committedAndLoading()
+    script.binding.historyUpdated(url: third)
+    _ = script.binding.didFailProvisionalNavigation(nil, withError: blocked)
+    script.end()
+    script.binding.didFinish(nil)
+    check(script.binding.currentPage.url == first, "the page does not take the address of the blocked load",
+          "\(String(describing: script.binding.currentPage.url))")
+
+    script = committedAndLoading()
+    _ = script.binding.didFailProvisionalNavigation(nil, withError: blocked)
+    script.entry = (item: NSObject(), url: second)
+    script.binding.historyUpdated(url: second)
+    script.left = []
+    script.binding.didStartProvisionalNavigation(nil, url: second)
+    check(script.left == ["b reload"], "after a blocked load a new entry of the page is still its address", "\(script.left)")
+
+    // goBack() inside the loading page, not yet in the history, when a load of another address is blocked.
+    script = committedAndLoading()
+    let firstItem = script.entry!.item
+    script.entry = (item: NSObject(), url: fragment)
+    script.binding.historyUpdated(url: fragment)
+    script.binding.historyUpdated(url: first)
+    _ = script.binding.didFailProvisionalNavigation(nil, withError: blocked)
+    script.entry = (item: firstItem, url: first)
+    script.binding.didFinish(nil)
+    check(script.binding.currentPage.url == first, "a pending goBack() step survives a blocked load of another address",
+          "\(String(describing: script.binding.currentPage.url))")
 }
 
 /// A binding with a scripted history entry and loading state, and what each left page reported.
@@ -1331,6 +1624,46 @@ func runWebPageSecondReviewTests(first: URL, second: URL) {
                                                                             userInfo: [NSURLErrorFailingURLErrorKey: third]))
     check(script.left == ["a navigation"] && !script.binding.currentPage.isReload, "a failure without a start is not a reload",
           "\(script.left)")
+
+    // A blocked load has no start of its own: its provisional failure is not that of the committed page that still loads.
+    script = WebPageScript()
+    script.loading = true
+    script.binding.didStartProvisionalNavigation(nil, url: first)
+    script.entry = (item: NSObject(), url: first)
+    script.binding.didCommit(nil, url: first)
+    script.binding.historyUpdated(url: third)
+    let blocked = NSError(domain: "WKErrorDomain", code: 13, userInfo: [NSURLErrorFailingURLErrorKey: third])
+    let failed = script.binding.didFailProvisionalNavigation(nil, withError: blocked)
+    check(!failed && !script.binding.currentPage.isFailed, "a blocked load does not fail the page that still loads",
+          "\(failed) \(String(describing: script.binding.currentPage.error))")
+    script.binding.didFinish(nil)
+    check(script.binding.currentPage.isFinished && script.binding.currentPage.url == first, "that page still finishes, at its address",
+          "\(String(describing: script.binding.currentPage.url))")
+
+    // The order WebKit gives on a simulator: a page fails, then a blocked load fails without a start of its own.
+    script = WebPageScript()
+    script.loading = true
+    script.binding.didStartProvisionalNavigation(nil, url: first)
+    let unreachable = NSError(domain: "WebKitErrorDomain", code: 103, userInfo: [NSURLErrorFailingURLErrorKey: first])
+    _ = script.binding.didFailProvisionalNavigation(nil, withError: unreachable)
+    script.left = []
+    check(script.binding.didFailProvisionalNavigation(nil, withError: blocked)
+              && script.binding.currentPage.url == third && script.binding.currentPage.error?.code == 13
+              && script.left == ["a navigation"],
+          "after a failed page a failure for another address is a page of its own", "\(script.left)")
+
+    // As the other ports: a second report is the same failure by either address, until that load finishes.
+    let failing = CYLWebPageController()
+    failing.pageStarted(url: first)
+    check(failing.pageFailed(url: second), "the failure of another address fails the page that loads")
+    check(!failing.pageFailed(url: second) && !failing.pageFailed(url: first) && !failing.pageFailed()
+              && failing.currentPage.index == 1, "a second report of a failure by either address is ignored")
+    check(!failing.pageFinished() && failing.pageFailed(url: second) && failing.currentPage.index == 2,
+          "a failure after the failed page finished is a new page", "\(failing.currentPage.index)")
+    let adopted = failing.currentPage
+    check(failing.pageFailed(url: third) && failing.currentPage.index == 3 && adopted.isLeft
+              && failing.pageStarted(url: third) === failing.currentPage,
+          "a failure for another address is a new page that its start keeps", "\(failing.currentPage.index)")
 
     // A leave block that starts a page every time: every started page is left once.
     var started: [Int] = []

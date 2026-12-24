@@ -149,6 +149,9 @@ public final class CYLWebPage: NSObject {
     /// True from `webPageDidFail` on.
     public var isFailed: Bool { error != nil }
 
+    /// A failed page got its finish: a later failure, also for the same address, is another load.
+    var failureOver = false
+
     /// Set when the page is left, before `webPageDidLeave` fires.
     public internal(set) var leaveReason: CYLWebPageLeaveReason?
 
@@ -217,7 +220,8 @@ public final class CYLWebPage: NSObject {
  *   reported without a start, for the same address, is that same load and keeps the page that failure started;
  * - `webPageDidCommit`: `pageCommitted`, once per page;
  * - `webPageDidFinish`: `pageFinished`, once per page and never after a failure;
- * - `webPageDidFail`: `pageFailed` for the main document, once per page; a sub-resource failure is ignored;
+ * - `webPageDidFail`: `pageFailed` for the main document, once per page; a sub-resource failure and a second report of the
+ *   same failure are ignored;
  * - `webPageDidLeave`: the page before a new page, and the current page in `destroy()`. Right after it the page's scopes end
  *   and the page's teardown blocks run, once.
  *
@@ -342,6 +346,7 @@ public final class CYLWebPageController: NSObject {
     public func pageFinished() -> Bool {
         let page = currentPage
         adoptNext = nil
+        if page.isFailed { page.failureOver = true }
         if isDestroyed || !page.isStarted || page.isFinished || page.isFailed { return false }
         page.isFinished = true
         fire(page, .webPageDidFinish)
@@ -349,17 +354,21 @@ public final class CYLWebPageController: NSObject {
     }
 
     /**
-     * A load failed. Only a failure of the main document fails the page: `webPageDidFail` fires once, with `CYLWebPage.error`.
-     * A failure reported while no load is open (before the first start, or after the current page finished) starts a new page
-     * for it first, then that page fails. False for a sub-resource, for an already failed page and after `destroy()`.
+     * A load failed. Only a failure of the main document fails the page: `webPageDidFail` fires once per page, with
+     * `CYLWebPage.error`. A failure reported while no load is open (before the first start, or after the current page finished
+     * or failed) starts a new page for it first, then that page fails. False for a sub-resource, for a second report of the
+     * current page's failure (the same address, or none, before that load finishes) and after `destroy()`.
      */
     @discardableResult
     public func pageFailed(url: URL? = nil, errorCode: Int = 0, domain: String? = nil, description: String? = nil,
                            isMainFrame: Bool = true) -> Bool {
         adoptNext = nil
-        if isDestroyed || !isMainFrame || currentPage.isFailed { return false }
+        let shown = currentPage
+        // A second report of the same failure. A failure for another address is a load whose start was not reported.
+        let repeated = shown.isFailed && !shown.failureOver && (url == nil || url == shown.url || url == shown.error?.url)
+        if isDestroyed || !isMainFrame || repeated { return false }
         var inferred = false
-        if !currentPage.isStarted || currentPage.isFinished {
+        if !shown.isStarted || shown.isFinished || shown.isFailed {
             if pageStarted(url: url) == nil { return false }
             inferred = true
         }
@@ -555,10 +564,11 @@ public final class CYLWebViewPageBinding: NSObject {
         pages.pageFinished()
     }
 
-    /// Forward `didFailProvisionalNavigation`. True when the page failed.
+    /// Forward `didFailProvisionalNavigation`. True when the page failed. While the current page is committed and still loading,
+    /// the failure is another load's (one that never started, such as a blocked one): the page keeps loading and it is false.
     @discardableResult
     public func didFailProvisionalNavigation(_ navigation: WKNavigation?, withError error: Error) -> Bool {
-        !isSuperseded(navigation) && fail(error)
+        !isSuperseded(navigation) && fail(error, provisional: true)
     }
 
     /// Forward `didFail` (after the commit). True when the page failed.
@@ -575,11 +585,18 @@ public final class CYLWebViewPageBinding: NSObject {
         pendingIsStep = false
     }
 
-    private func fail(_ error: Error) -> Bool {
-        endLoad()
+    private func fail(_ error: Error, provisional: Bool = false) -> Bool {
         let error = error as NSError
-        if error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled { return false }
-        if error.domain == "WebKitErrorDomain" && error.code == 102 { return false }
+        let isCancellation = (error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled)
+            || (error.domain == "WebKitErrorDomain" && error.code == 102)
+        // A provisional failure is never about a committed document: the page's own load goes on.
+        if provisional && !isCancellation && currentPage.isCommitted && !currentPage.isFinished && !currentPage.isFailed && !loadOver {
+            // Only the address of the load that failed: a pending one of the page (a `goBack()` inside it) still waits.
+            if pendingURL == (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL) { dropPending() }
+            return false
+        }
+        endLoad()
+        if isCancellation { return false }
         // A pending address is that of the load that failed: the page being left does not take it.
         dropPending()
         return pages.pageFailed(url: error.userInfo[NSURLErrorFailingURLErrorKey] as? URL, errorCode: error.code,

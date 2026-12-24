@@ -1,6 +1,16 @@
 # Changelog
 
-## 1.6.0 (not yet on Maven Central, npm or pub.dev)
+## Unreleased
+
+- iOS web page events, **behaviour change**: after a failed page, a failure for another address (or a failure after the failed page's finish) is a page of its own, as on the other platforms. Before, iOS ignored every failure until another page started.
+- iOS web view: a load that WebKit fails without starting it (an app-bound domain) no longer marks the page that is committed and still loading as failed; that page keeps its finish. The blocked load is not reported then.
+- iOS: replacing or cancelling a dealloc or lifecycle block no longer hangs when an object the old block captured cancels on the same owner in its `deinit`.
+- iOS: a block that a `cylWillDealloc` block adds to its own object while that object is being deallocated is now dropped. Before, it stayed behind at that address: a later object there lost its dealloc blocks, and a lifecycle block could run for that later object.
+- iOS: replacing or cancelling a `CYLLifecycleCenter` callback or dealloc observer no longer hangs the main thread when the old block held the last reference to an object that has blocks of this library.
+- iOS: what the release of an object captured by a lifecycle block adds during the teardown no longer stays at the address, and a weak forward target that loses its last reference during a forward is no longer released under a lock (a hang).
+- The framework that Carthage builds carries the release version (`MARKETING_VERSION`, was 1.3.0), and `scripts/release.sh bump` sets it and the HarmonyOS package version with its lock file, and keeps the file modes.
+
+## 1.6.0
 
 - iOS web page lifecycle, fixes after a review: `history.back()` / `history.forward()` to another document is `navigation`, not `reload`; a load asked for while a commit is on its way no longer moves the page to its address; `cylObserveWebPages` returns a new binding after `onDestroy()`, keeps one owner at a time and destroys on the main thread; a page started by a `webPageDidLeave` block gets its own leave. The sample of docs/Usage-iOS.md compiles as printed and no longer keeps the view controller alive.
 - iOS: after `loadHTMLString` replaced the page at address A, loading A again is reported as `navigation`, not `reload`. This holds once the HTML page has finished loading; while it is still loading, loading A is reported as `reload`. Run with real loads on iOS 27.2 and 17.5 simulators.
@@ -21,7 +31,7 @@
 - React Native on HarmonyOS (RNOH): no `WeakRef` needed, and the memory warning comes from RNOH's `memoryWarning` event. Written, never run on RNOH.
 - HarmonyOS: a second `LifecycleController` for a torn-down owner hears forwarded events again.
 
-## 1.5.3 (git tag of 2026-12-17; not yet on Maven Central, npm or pub.dev)
+## 1.5.3 (git tag of 2026-12-17; never published to Maven Central, npm or pub.dev, where 1.6.0 carries its changes)
 
 - Android: web page lifecycle. Core: `LifecycleEvent.webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail`, `webPageDidLeave` (appended), `LifecycleInfo.webPage`, `WebPage`, `WebPageScope`, `WebPageError`, `WebPageLeaveReason`, `WebPageController`. Binding: `AndroidBinding.observeWebView(webView, owner)`, `WebViewPageBinding`. Additive for source, except a `when` over every `LifecycleEvent` without `else`; modules that build or copy a `LifecycleInfo` and were compiled against 1.5.0 must be recompiled (the Java constructor of 1.5.0 is kept); the other platforms followed on 2026-12-17; iOS followed on 2026-12-21, with real page loads on a simulator on 2026-12-22 (both in 1.6.0) ([docs/Cross-Platform-API.md](docs/Cross-Platform-API.md), "Web page events").
 - Added on Android (core), Flutter, React Native, HarmonyOS and the Mini Program: `WeakObjectContainer` (one object held weakly in a box; no object once it was collected or torn down) and `LifecycleRegistry.setWeakObject` / `weakObject` / `isTornDown`. See [docs/Cross-Platform-API.md](docs/Cross-Platform-API.md), "Weak object container". iOS does not have it yet. No existing API changed.

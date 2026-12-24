@@ -78,7 +78,10 @@ public enum CYLLifecycleCenter {
     }
 
     private static func add(_ prototype: Entry) -> UInt {
+        var dropped: [Entry] = []
+        defer { withExtendedLifetime(dropped) {} }
         lock.lock(); defer { lock.unlock() }
+        dropped = entries
         if let key = prototype.key {
             entries.removeAll { $0.key == key }
         }
@@ -112,7 +115,10 @@ public enum CYLLifecycleCenter {
      */
     @discardableResult
     public static func cancelCallback(identifier: UInt) -> Bool {
+        var dropped: [Entry] = []
+        defer { withExtendedLifetime(dropped) {} }
         lock.lock(); defer { lock.unlock() }
+        dropped = entries
         let before = entries.count
         entries.removeAll { $0.identifier == identifier }
         refreshFlags()
@@ -124,7 +130,10 @@ public enum CYLLifecycleCenter {
      */
     @discardableResult
     public static func cancelCallback(key: String) -> Bool {
+        var dropped: [Entry] = []
+        defer { withExtendedLifetime(dropped) {} }
         lock.lock(); defer { lock.unlock() }
+        dropped = entries
         let before = entries.count
         entries.removeAll { $0.key == key }
         refreshFlags()
@@ -186,7 +195,10 @@ public enum CYLLifecycleCenter {
     @discardableResult
     public static func addDeallocObserver(key: String? = nil,
                                           callback: @escaping (_ description: String, _ info: CYLLifecycleInfo) -> Void) -> UInt {
+        var dropped: [DeallocObserver] = []
+        defer { withExtendedLifetime(dropped) {} }
         lock.lock(); defer { lock.unlock() }
+        dropped = deallocObservers
         if let key {
             deallocObservers.removeAll { $0.key == key }
         }
@@ -198,7 +210,10 @@ public enum CYLLifecycleCenter {
 
     @discardableResult
     public static func cancelDeallocObserver(identifier: UInt) -> Bool {
+        var dropped: [DeallocObserver] = []
+        defer { withExtendedLifetime(dropped) {} }
         lock.lock(); defer { lock.unlock() }
+        dropped = deallocObservers
         let before = deallocObservers.count
         deallocObservers.removeAll { $0.identifier == identifier }
         return deallocObservers.count < before
@@ -222,7 +237,10 @@ public enum CYLLifecycleCenter {
      * For tests: removes every observer and forgets the scroll state.
      */
     static func reset() {
+        var dropped: [Any] = []
+        defer { withExtendedLifetime(dropped) {} }
         lock.lock(); defer { lock.unlock() }
+        dropped = [entries, deallocObservers]
         entries = []
         deallocObservers = []
         scrollingOwners.removeAllObjects()

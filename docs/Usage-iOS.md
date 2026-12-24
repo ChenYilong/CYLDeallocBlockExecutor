@@ -121,6 +121,9 @@ cylWillDealloc(key: "theme.removeObserver") { owner, _, _ in
 | `cyl_executeAtDealloc:` (deprecated) | `cyl_executeAtDealloc(_:)` (deprecated) |
 | `CYLDeallocCallbackIllegalIdentifier` | `cylDeallocCallbackIllegalIdentifier` |
 
+- [EN] **Limit of the deprecated `cyl_executeAtDealloc`.** What one of its blocks adds to its dying owner still stays at the address when the owner has only such blocks (and, with `cylWillDealloc` blocks too, in some launches), as does what an app's own associated object adds in its `deinit` after the library's cleanup.
+- [CN] **已废弃的 `cyl_executeAtDealloc` 的限制。** 它的块给正在释放的对象添加的内容，在该对象只有这种块时仍会留在这个地址上（同时还有 `cylWillDealloc` 块时，部分启动中也会）；应用自己的关联对象在本库清理之后、在它的 `deinit` 里添加的内容也一样。
+
 | 中文 | English |
 |:--|:--|
 | 1.4.0 的行为变化：`cylCancelDeallocCallback(identifier:)` 只在真的取消了 block 时返回 `true`。 | Change in 1.4.0: `cylCancelDeallocCallback(identifier:)` returns `true` only when a block was really cancelled. |
@@ -244,6 +247,8 @@ urlObservation = webView.observe(\.url) { [weak pages] webView, _ in pages?.hist
 - [CN] **挂在 web view 上的块也不要强引用 `self`**（内层的 `[weak self]` 同样会让外层块捕获 `self`：外层也要写 `[weak self]`）。
 - [EN] **No strong `self` in a cleanup.** Controller → web view → page → cleanup → controller is a cycle that closing the screen does not break. Use `[weak self]`, or capture the object to release (`[bridge]`). In `deinit` a weak `self` is already nil, so work that must run at close needs the object itself.
 - [CN] **清理块里不要强引用 `self`。** 控制器 → web view → 页面 → 清理块 → 控制器会成环，关闭页面也不会打破。用 `[weak self]`，或只捕获要释放的对象（`[bridge]`）。`deinit` 期间弱引用的 `self` 已是 nil，关闭时必须做的事要捕获对象本身。
+- [EN] **A load that is blocked while a page still loads is not reported.** WebKit can fail a load without ever starting it (an app-bound domain). While the current page is committed and still loading, `didFailProvisionalNavigation` leaves that page alone and returns `false`. After the page has finished, such a load is a page of its own that fails. A second case is not reported either: a load of the same address that is blocked again while the page that failed for it is still the current one (the same blocked link tapped twice).
+- [CN] **页面仍在加载时被拦截的加载不会上报。** WebKit 可能让一个从未开始的加载直接失败（例如 app-bound 域名限制）。当前页面已提交且仍在加载时，`didFailProvisionalNavigation` 不改动该页面并返回 `false`。页面加载完成之后，这样的加载会作为一个独立的失败页面上报。还有一种情况也不上报：因某地址失败的页面仍是当前页面时，同一地址再次被拦截（例如再点一次同一个被拦截的链接）。
 - [EN] **A cancelled load still leaves the old page.** After stop, a download (`-999`, WebKit 102) or a failed provisional load, `WKWebView` may keep showing the old document, but its page was already left and its cleanups ran: a JavaScript bridge registered there is gone until the next load or a reload.
 - [CN] **取消的加载也会离开旧页面。** 停止、下载（`-999`、WebKit 102）或临时导航失败后，`WKWebView` 可能仍显示旧文档，但它的页面已经离开、清理块已经执行：注册在上面的 JavaScript bridge 要到下次加载或刷新才恢复。
 - [EN] **Last leave.** Call `pages.onDestroy()` in the `deinit` of the object that owns the web view; with `owner:` alone, blocks on the web view can miss the last `webPageDidLeave`.

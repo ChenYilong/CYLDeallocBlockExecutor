@@ -25,6 +25,7 @@ typealias CYLLifecycleErasedCallback = (_ owner: AnyObject, _ identifier: UInt, 
 /**
  * The blocks of one object: its dealloc blocks (run when the model is released with its owner) and its lifecycle blocks.
  * Every mutation and every read happens under `lock`; blocks always run outside it, so a block can add or cancel blocks.
+ * A removed block is also released outside it (`dropped`): what the block captured can call back into the model in its `deinit`.
  */
 final class CYLCallbackModel {
 
@@ -69,9 +70,13 @@ final class CYLCallbackModel {
         lock.lock()
         tornDown = true
         let pending = deallocCallbacks
+        let unused = lifecycleEntries
         deallocCallbacks = [:]
         deallocKeys = [:]
+        lifecycleEntries = [:]
+        lifecycleKeys = [:]
         lock.unlock()
+        defer { withExtendedLifetime(unused) {} }
         // Run in the order the callbacks were added.
         let info = CYLLifecycleInfo.dealloc
         CYLLifecycleLog.log("teardown \(CYLLifecycleLog.describe(owner.takeUnretainedValue())): \(pending.count) block(s)")
@@ -87,6 +92,13 @@ final class CYLCallbackModel {
         return tornDown
     }
 
+    /// The owner's associations are already being removed when its blocks run, so what one of them adds to the owner is
+    /// stored anew and nothing would ever remove it: an object allocated at this address later would find it. Such blocks
+    /// never run; they and the identifier sequence are dropped here.
+    fileprivate func discardAdditionsOfTeardown() {
+        (owner.takeUnretainedValue() as? NSObject)?.cylDiscardAdditionsOfTeardown()
+    }
+
     // MARK: - Dealloc
 
     /**
@@ -95,10 +107,12 @@ final class CYLCallbackModel {
     @discardableResult
     func addDeallocCallback(_ callback: @escaping CYLDeallocCallback, identifier: UInt, key: String? = nil) -> UInt {
         guard identifier > 0 else { return cylDeallocCallbackIllegalIdentifier }
+        var dropped: [Any] = []
+        defer { withExtendedLifetime(dropped) {} }
         lock.lock(); defer { lock.unlock() }
         if let key {
             if let previous = deallocKeys[key] {
-                deallocCallbacks.removeValue(forKey: previous)
+                dropped.append(deallocCallbacks.removeValue(forKey: previous) as Any)
             }
             deallocKeys[key] = identifier
         }
@@ -112,17 +126,23 @@ final class CYLCallbackModel {
      */
     func removeDeallocCallback(identifier: UInt) -> Bool {
         guard identifier != cylDeallocCallbackIllegalIdentifier else { return false }
+        var dropped: [Any] = []
+        defer { withExtendedLifetime(dropped) {} }
         lock.lock(); defer { lock.unlock() }
-        let removed = deallocCallbacks.removeValue(forKey: identifier) != nil
+        let removed = deallocCallbacks.removeValue(forKey: identifier)
+        dropped.append(removed as Any)
         deallocKeys = deallocKeys.filter { $0.value != identifier }
-        return removed
+        return removed != nil
     }
 
     /**
      * Removes the dealloc blocks added without a key; keyed blocks belong to whoever holds the key.
      */
     func removeAllDeallocCallbacks() {
+        var dropped: [Any] = []
+        defer { withExtendedLifetime(dropped) {} }
         lock.lock(); defer { lock.unlock() }
+        dropped.append(deallocCallbacks)
         let keyed = Set(deallocKeys.values)
         deallocCallbacks = deallocCallbacks.filter { keyed.contains($0.key) }
     }
@@ -157,10 +177,12 @@ final class CYLCallbackModel {
      */
     func addLifecycleCallback(_ callback: @escaping CYLLifecycleErasedCallback, identifier: UInt, event: CYLLifecycleEvent,
                               timing: CYLLifecycleTiming, invokeOnce: Bool, key: String?) {
+        var dropped: [Any] = []
+        defer { withExtendedLifetime(dropped) {} }
         lock.lock(); defer { lock.unlock() }
         if let key {
             if let previous = lifecycleKeys[key] {
-                lifecycleEntries.removeValue(forKey: previous)
+                dropped.append(lifecycleEntries.removeValue(forKey: previous) as Any)
             }
             lifecycleKeys[key] = identifier
         }
@@ -173,10 +195,12 @@ final class CYLCallbackModel {
      */
     func addCustomCallback(_ callback: @escaping CYLLifecycleErasedCallback, identifier: UInt, custom: String, invokeOnce: Bool,
                            key: String?) {
+        var dropped: [Any] = []
+        defer { withExtendedLifetime(dropped) {} }
         lock.lock(); defer { lock.unlock() }
         if let key {
             if let previous = lifecycleKeys[key] {
-                lifecycleEntries.removeValue(forKey: previous)
+                dropped.append(lifecycleEntries.removeValue(forKey: previous) as Any)
             }
             lifecycleKeys[key] = identifier
         }
@@ -205,7 +229,10 @@ final class CYLCallbackModel {
     /// Returns true when the forward is new or changed, so a repeated identical call (every layout pass) costs nothing.
     @discardableResult
     func setForward(to target: NSObject, events: Set<CYLLifecycleEvent>?) -> Bool {
+        var loaded: [NSObject] = []
+        defer { withExtendedLifetime(loaded) {} }
         lock.lock(); defer { lock.unlock() }
+        loaded = forwards.compactMap { $0.target.object }
         if let existing = forwards.first(where: { $0.target.object === target }), existing.events == events { return false }
         forwards.removeAll { $0.target.object == nil || $0.target.object === target }
         forwards.append((Weak(target), events))
@@ -216,7 +243,10 @@ final class CYLCallbackModel {
      * The live targets that receive `event` (nil: a posted custom event, which every forward receives).
      */
     func forwardTargets(for event: CYLLifecycleEvent?) -> [NSObject] {
+        var loaded: [NSObject] = []
+        defer { withExtendedLifetime(loaded) {} }
         lock.lock(); defer { lock.unlock() }
+        loaded = forwards.compactMap { $0.target.object }
         forwards.removeAll { $0.target.object == nil }
         return forwards.compactMap { entry in
             guard let target = entry.target.object else { return nil }
@@ -234,8 +264,11 @@ final class CYLCallbackModel {
     }
 
     func removeLifecycleCallback(identifier: UInt) -> Bool {
+        var dropped: [Any] = []
+        defer { withExtendedLifetime(dropped) {} }
         lock.lock(); defer { lock.unlock() }
         guard let entry = lifecycleEntries.removeValue(forKey: identifier) else { return false }
+        dropped.append(entry)
         if let key = entry.key, lifecycleKeys[key] == identifier {
             lifecycleKeys.removeValue(forKey: key)
         }
@@ -246,7 +279,10 @@ final class CYLCallbackModel {
      * Removes the blocks of `event` added without a key; keyed blocks belong to whoever holds the key.
      */
     func removeAllLifecycleCallbacks(event: CYLLifecycleEvent, timing: CYLLifecycleTiming?) {
+        var dropped: [Any] = []
+        defer { withExtendedLifetime(dropped) {} }
         lock.lock(); defer { lock.unlock() }
+        dropped.append(lifecycleEntries)
         lifecycleEntries = lifecycleEntries.filter { $0.value.key != nil || !Self.matches($0.value, event, timing) }
     }
 
@@ -355,8 +391,16 @@ final class CYLCallbackModel {
 /// What the owner holds: the model's blocks run when the owner lets go of it, even while someone else still holds the model.
 private final class CYLCallbackAnchor {
     let model: CYLCallbackModel
+    private var isDiscarded = false
     init(_ model: CYLCallbackModel) { self.model = model }
-    deinit { model.tearDown() }
+    deinit {
+        guard !isDiscarded else { return }
+        model.tearDown()
+        model.discardAdditionsOfTeardown()
+    }
+
+    /// Its blocks were added while the owner was being torn down: they never run.
+    func discard() { isDiscarded = true }
 }
 
 extension NSObject {
@@ -382,6 +426,18 @@ extension NSObject {
         guard create else { return nil }
         cylDeallocCallbackLock.lock(); defer { cylDeallocCallbackLock.unlock() }
         return cylCallbackModelLocked(create: true)
+    }
+
+    fileprivate func cylDiscardAdditionsOfTeardown() {
+        // Releasing what was added can add again (a captured object's `deinit`), so look until nothing is left.
+        while true {
+            let anchor = objc_getAssociatedObject(self, &cylCallbackModelKey) as? CYLCallbackAnchor
+            let hasExecutors = cylDiscardDeallocExecutors()
+            guard anchor != nil || hasExecutors else { break }
+            anchor?.discard()
+            objc_setAssociatedObject(self, &cylCallbackModelKey, nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        }
+        objc_setAssociatedObject(self, &cylGlobalIdentifierKey, nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     }
 
     private func cylCallbackModelLocked(create: Bool) -> CYLCallbackModel? {

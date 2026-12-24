@@ -2975,3 +2975,41 @@ Task, from the coordinator, after pull request 97 was merged: merge `master`, ad
 Its two iOS questions, answered from `CYLWebPage.swift` (not from a run): after a failed page, iOS ignores a failure for another address and a failure repeated after the finish. The other ports report both.
 
 **Result:** pushed as `8d6f54c`. Local full run: 15 passed, 0 failed, in 3 runs on that commit (lifecycle tests 215 passed, 0 failed). GitHub: all 11 jobs and SonarCloud passed after 3 re-runs of jobs that got no macOS runner. Corrected afterwards: the forward-target sentence did not hold for the Mini Program, which has no `markMounted()`.
+
+## TODO (2026-12-24): one tracking pull request after PR 99, and its to-do items
+
+Owner's order of 2026-12-24 19:03 NZDT, as handed to this session in short form (the verbatim words were not passed on): merge all open pull requests when CI is green; read their descriptions and comments; move every open task to one new branch with a draft pull request; then work on the to-do items of its description; keep it a draft, not ready for review.
+
+Pull request 100 (branch `ChenYilong/track-after-99`) is that pull request. To do here, each code fix starting from a test that fails first: the three open web view and dealloc defects, the failure difference between iOS and the other ports, and the three release script follow-ups. Code is pushed only after the CI of pull request 99 and of the 1.6.0 tag is done.
+
+## DONE (2026-12-24): version 1.6.0, pull request 99
+
+Owner's choice of 2026-12-24: release 1.6.0 (the waiting 1.5.3 upload was left unapproved, and cancelled later that day together with the 1.5.2 one, on the owner's order). Pull request 99 prepared the version only: `release.sh bump 1.6.0`, the install lines, the changelog and what a review of `34927c4` asked for (`20a2cd2`, Markdown only). Runs and dry runs are in the text of [pull request 99](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/99): local CI 15 passed, 0 failed on `34927c4` and on `20a2cd2`; all 11 GitHub jobs passed on `34927c4`. Simulators only, no device.
+
+Merged as `d5fb1c2` and tagged 1.6.0 in this repository and the mirror by the coordinating session. The release run 51528502325 ended as a failure on 2026-12-24 at 07:22 UTC: GitHub had no macOS runner for it, and no step ran. All its steps were done by hand on a Mac, from a clean clone of the tag, at 19:37 to 19:41 NZDT: `check-tag`, `spm` (Debug and Release, simulator and device), the GitHub Release, the XCFramework for Carthage (built and uploaded), the mirror tag, `check-tags`, and `verify-spm 1.6.0` (a cold consumer builds with both URLs). The uploads of run 51528502337 passed, and all the registries list 1.6.0.
+
+**Still open:** approve the upload run 51528502337, press Publish in the Central Portal, decide on the 1.5.1 deployment there; after that, remove "not yet on Maven Central, npm or pub.dev" from the changelog and the usage pages.
+
+**Update (2026-12-24, 21:46):** the upload run passed, Publish was pressed, and Maven Central (core and android), npm and pub.dev list 1.6.0. The wording is removed. Only the 1.5.1 deployment in the Central Portal stays open, for the owner.
+
+## Task log (2026-12-24): the workable items of pull request 100
+
+Each code fix started from a test that failed on the unfixed sources, in Debug and Release on an iOS 27.2 simulator (the failure-difference checks in Debug only).
+
+- **Blocked load on a loading page.** A probe app with real `WKWebView` loads (27.2) showed the order: `didFailProvisionalNavigation` with a navigation that never started, then the loading page's `didFinish`, which the failed page swallowed. A committed page that still loads now ignores a provisional failure. Before the commit nothing changed: there the blocked load had cancelled the page's own load.
+- **Keyed cleanup hang.** Eight ways to drop a block hung, not only replacing by key. Removed blocks are now released after the model's lock.
+- **Dealloc block adding to its dying owner.** Later objects at the reused address lost dealloc blocks and started their identifiers above 1 (iOS 17.5 and 27.2). What a teardown added stayed at the address (a lifecycle or custom event block then ran for a later object there); it is now dropped, with the identifier sequence.
+- **Failure difference.** The same probe showed it happens with real loads (a failed page, then a blocked load). iOS now follows the other ports. A behaviour change for the owner to accept.
+- **Release scripts.** `bump` sets `MARKETING_VERSION` and the HarmonyOS package version (`Tests/test-release-bump.sh` checks both); the header of `publish-platforms.sh` no longer calls an Android repeat safe.
+- **Found, not fixed:** `CYLLifecycleCenter` releases removed global observers while it holds its own lock, the same shape as the keyed cleanup hang. Read from the code, not run. Fixed in the review round below.
+
+### Review round of `d5169e4` (2026-12-24)
+
+An independent review, each finding reproduced by a second reviewer on iOS 27.2 and 17.5 simulators.
+
+- **Callback store.** `CYLLifecycleCenter` released removed blocks under its lock (also in 1.6.0): a block holding the last reference to an object with blocks of this library hung the main thread. Discarding late executors changed the array it enumerated (new on this branch). `tearDown()` released the lifecycle blocks after the cleanup, and forward targets could be released under the model's lock (both also in 1.6.0). All fixed; new checks for each, except the forward targets: no deterministic test is possible, the reviewer's stress run hung 2 of 2 before and never after.
+- **Web pages.** The guard for another load's failure now also needs the page to be still loading, and drops only the address of the failed load (both new on this branch).
+- **Tests and sentences.** The dying-owner check repeats its round while no address is reused (the allocator promises no reuse). The changelog, the comment of `cylWillDealloc(callback:)` and the entry above no longer say that such a block never ran before.
+- **Scripts and documents.** `release.sh bump` sets the HarmonyOS lock file and keeps file modes; the HarmonyOS publish order, the hand-set version pins and the 1.6.0 release run are corrected.
+- **Limit, not fixed:** what a block of the deprecated `cyl_executeAtDealloc` adds to its dying owner can still stay at the address (`Usage-iOS.md`).
+

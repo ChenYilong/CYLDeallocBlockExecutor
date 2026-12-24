@@ -316,7 +316,7 @@ Cleaning the committed files does not change old records in the local claude-mem
 | Mode | When | What to read |
 |---|---|---|
 | `weekly` | Once a week | **Incremental.** Read `CHANGES.md` for the last commit read, then `git diff --stat <last commit read>..HEAD`. Re-read only the areas that changed (section 6 maps files to areas). If nothing changed outside `docs/` and `OUTPUT_DIR`, skip the run and add one line to `CHANGES.md` |
-| `release <tag>` | **Before each release tag is created** | A **full pass** on the release commit, plus every area changed since the previous release tag (`git diff --stat <previous tag>..HEAD`). Finish it, merge the skill pull request (section 7) and only then tag, so the tag carries the skills and the mirror gets them. Update the version pins in the integration skill (the `from:` lines) in the same pull request: `scripts/release.sh bump` edits only `README.md` and `docs/*.md`, never `.agents/skills/` |
+| `release <tag>` | **Before each release tag is created** | A **full pass** on the release commit, plus every area changed since the previous release tag (`git diff --stat <previous tag>..HEAD`). Finish it, merge the skill pull request (section 7) and only then tag, so the tag carries the skills and the mirror gets them. Update the version pins in the integration skill in the same pull request: `scripts/release.sh bump` edits the `from:` lines with a repository URL in the skill too; the Maven, pub.dev and npm versions there are set by hand |
 
 Every run: section 0 first; one branch and one pull request for notes and skills together; follow section 4 before committing, and the owner approves committing generated notes.
 
