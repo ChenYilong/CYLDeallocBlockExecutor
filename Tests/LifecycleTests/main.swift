@@ -733,9 +733,14 @@ func runCenterDropTests() {
     checkCenterDropDoesNotHang("resetting the global callbacks does not hang", add: unkeyed) { _ in CYLLifecycleCenter.reset() }
 }
 
-/// A target of the weak object checks; it counts its own release.
-final class WeakTarget: NSObject {}
-final class PlainSwiftTarget {}
+/// A target of the weak object checks.
+final class WeakTarget: NSObject {
+    let name = "target"
+}
+/// A target that is no `NSObject`, so that Swift's own weak reference holds it.
+final class PlainSwiftTarget {
+    let name = "plain"
+}
 
 func runWeakObjectTests() {
     var target: WeakTarget? = WeakTarget()
@@ -745,7 +750,8 @@ func runWeakObjectTests() {
     withExtendedLifetime(target) {
         check(box.target === target && box.isAlive && box.refersTo(target), "weak container: gives its object")
         check(!box.refersTo(WeakTarget()) && !box.refersTo(nil), "weak container: another object and nil are not the target")
-        check(box == box && box != other, "weak container: two containers of one object are two set members")
+        let sameBox = box
+        check(box == sameBox && box != other, "weak container: two containers of one object are two set members")
     }
     target = nil
     check(box.target == nil && !box.isAlive && !box.refersTo(nil), "weak container: nothing after the object is released")
@@ -810,7 +816,8 @@ func runWeakObjectTests() {
     CYLLifecycleCenter.reset()
     fresh.cylSetWeakObject(fresh, forKey: "self")
     withExtendedLifetime(fresh) { check(fresh.cylWeakObject(forKey: "self") === fresh, "weak object: the owner itself") }
-    check(fresh.cylWillDealloc(callback: { _, _, _ in }) == 1, "weak object: identifiers still start at 1")
+    check(fresh.cylWillDealloc(callback: { _, _, _ in /* only the identifier is checked */ }) == 1,
+          "weak object: identifiers still start at 1")
 
     // Inside the owner's own dealloc block a weak reference reads nothing, and so does the key.
     var inBlock: (AnyObject?, AnyObject?)? = nil
@@ -1525,16 +1532,25 @@ final class CutOffServer {
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
         guard let listener = try? NWListener(using: parameters) else { return nil }
         self.listener = listener
-        listener.newConnectionHandler = { [weak self] connection in
-            connection.start(queue: .main)
-            connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { _, _, _, _ in
-                let body = "<html><body>" + String(repeating: "<p>x</p>", count: 2000)
-                let head = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: \(body.utf8.count * 4)\r\n\r\n"
-                connection.send(content: Data((head + body).utf8), completion: .contentProcessed { _ in })
-                self?.held.append(connection)
-            }
-        }
+        listener.newConnectionHandler = { [weak self] connection in self?.accept(connection) }
         listener.start(queue: .main)
+    }
+
+    /// Reads the request and sends the headers and a part of the body; the connection stays open.
+    private func accept(_ connection: NWConnection) {
+        connection.start(queue: .main)
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] _, _, _, _ in
+            self?.answer(connection)
+        }
+    }
+
+    private func answer(_ connection: NWConnection) {
+        let body = "<html><body>" + String(repeating: "<p>x</p>", count: 2000)
+        let head = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: \(body.utf8.count * 4)\r\n\r\n"
+        connection.send(content: Data((head + body).utf8), completion: .contentProcessed { _ in
+            // A failed send shows as a missing commit, which the checks report.
+        })
+        held.append(connection)
     }
 
     func drop(reset: Bool) {
@@ -1553,27 +1569,32 @@ final class ForwardingDelegate: NSObject, WKNavigationDelegate {
     var pages: CYLWebViewPageBinding?
     var calls: [String] = []
 
-    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+    /// The checks load from the loopback server only: every other navigation is cancelled.
+    func webView(_: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+        action.request.url?.host == "127.0.0.1" ? .allow : .cancel
+    }
+
+    func webView(_: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         calls.append("start")
         pages?.didStartProvisionalNavigation(navigation)
     }
 
-    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+    func webView(_: WKWebView, didCommit navigation: WKNavigation!) {
         calls.append("commit")
         pages?.didCommit(navigation)
     }
 
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    func webView(_: WKWebView, didFinish navigation: WKNavigation!) {
         calls.append("finish")
         pages?.didFinish(navigation)
     }
 
-    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+    func webView(_: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         calls.append("fail \((error as NSError).code)")
         pages?.didFail(navigation, withError: error)
     }
 
-    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+    func webView(_: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         calls.append("fail provisional \((error as NSError).code)")
         pages?.didFailProvisionalNavigation(navigation, withError: error)
     }

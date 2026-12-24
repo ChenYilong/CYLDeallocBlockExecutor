@@ -107,7 +107,7 @@ final class CYLCallbackModel {
     /// released after it.
     func setWeakObject(_ box: CYLWeakObjectContainer<AnyObject>?, key: String) {
         var dropped: [Any] = []
-        defer { withExtendedLifetime(dropped) {} }
+        defer { withExtendedLifetime(dropped) { /* held until after the unlock */ } }
         lock.lock(); defer { lock.unlock() }
         dropped.append(weakObjects[key] as Any)
         weakObjects[key] = box
@@ -121,7 +121,7 @@ final class CYLCallbackModel {
         lock.unlock()
         guard let box else { return nil }
         // The box must not be let go of under the lock below either.
-        defer { withExtendedLifetime(box) {} }
+        defer { withExtendedLifetime(box) { /* held until after the unlock */ } }
         if let target = box.target { return target }
         lock.lock(); defer { lock.unlock() }
         if weakObjects[key] === box { weakObjects[key] = nil }
@@ -133,7 +133,7 @@ final class CYLCallbackModel {
         let dropped = weakObjects
         weakObjects = [:]
         lock.unlock()
-        withExtendedLifetime(dropped) {}
+        withExtendedLifetime(dropped) { /* released here, outside the lock */ }
     }
 
     // MARK: - Dealloc
