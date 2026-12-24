@@ -1332,6 +1332,21 @@ func runWebPageSecondReviewTests(first: URL, second: URL) {
     check(script.left == ["a navigation"] && !script.binding.currentPage.isReload, "a failure without a start is not a reload",
           "\(script.left)")
 
+    // A blocked load has no start of its own: its provisional failure is not that of the committed page that still loads.
+    script = WebPageScript()
+    script.loading = true
+    script.binding.didStartProvisionalNavigation(nil, url: first)
+    script.entry = (item: NSObject(), url: first)
+    script.binding.didCommit(nil, url: first)
+    script.binding.historyUpdated(url: third)
+    let blocked = NSError(domain: "WKErrorDomain", code: 13, userInfo: [NSURLErrorFailingURLErrorKey: third])
+    let failed = script.binding.didFailProvisionalNavigation(nil, withError: blocked)
+    check(!failed && !script.binding.currentPage.isFailed, "a blocked load does not fail the page that still loads",
+          "\(failed) \(String(describing: script.binding.currentPage.error))")
+    script.binding.didFinish(nil)
+    check(script.binding.currentPage.isFinished && script.binding.currentPage.url == first, "that page still finishes, at its address",
+          "\(String(describing: script.binding.currentPage.url))")
+
     // A leave block that starts a page every time: every started page is left once.
     var started: [Int] = []
     var ended: [Int] = []

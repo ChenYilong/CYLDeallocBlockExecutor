@@ -555,10 +555,11 @@ public final class CYLWebViewPageBinding: NSObject {
         pages.pageFinished()
     }
 
-    /// Forward `didFailProvisionalNavigation`. True when the page failed.
+    /// Forward `didFailProvisionalNavigation`. True when the page failed. While the current page is committed and still loading,
+    /// the failure is another load's (one that never started, such as a blocked one): the page keeps loading and it is false.
     @discardableResult
     public func didFailProvisionalNavigation(_ navigation: WKNavigation?, withError error: Error) -> Bool {
-        !isSuperseded(navigation) && fail(error)
+        !isSuperseded(navigation) && fail(error, provisional: true)
     }
 
     /// Forward `didFail` (after the commit). True when the page failed.
@@ -575,11 +576,17 @@ public final class CYLWebViewPageBinding: NSObject {
         pendingIsStep = false
     }
 
-    private func fail(_ error: Error) -> Bool {
-        endLoad()
+    private func fail(_ error: Error, provisional: Bool = false) -> Bool {
         let error = error as NSError
-        if error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled { return false }
-        if error.domain == "WebKitErrorDomain" && error.code == 102 { return false }
+        let isCancellation = (error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled)
+            || (error.domain == "WebKitErrorDomain" && error.code == 102)
+        // A provisional failure is never about a committed document: the page's own load goes on.
+        if provisional && !isCancellation && currentPage.isCommitted && !currentPage.isFinished && !currentPage.isFailed {
+            dropPending()
+            return false
+        }
+        endLoad()
+        if isCancellation { return false }
         // A pending address is that of the load that failed: the page being left does not take it.
         dropPending()
         return pages.pageFailed(url: error.userInfo[NSURLErrorFailingURLErrorKey] as? URL, errorCode: error.code,
