@@ -3062,3 +3062,14 @@ Temporary app (not in the repository): a copy of `ReactNative/example` with `rea
 - An app's own block that uses such an owner still ends the process in a Debug build (Swift `takeUnretainedValue()`, or an Objective-C block with a strong owner parameter); Release survived in the probe. Documented.
 - **Two failed runs on iOS 17.5, Debug** (during the second review): one failed the three "connection closed after the commit" checks, one "a real reload after pushState is a reload". 8 of 10 runs passed on that commit and 4 of 4 on the push before; the load average was between about 390 and 1000 in the later runs. The cause is not proven. No limit was raised.
 
+
+**A view that left its scroll view, and a view controller that only forwards (2026-12-25).**
+
+- A view with a scroll block is no longer delivered to once it is out of the window or its nearest enclosing scroll view is another one. This is decided when a scroll moment is delivered, so it also covers a move within one window and a move of an ancestor. A view that heard `scrollWillBeginDragging` still hears the ends of that drag. `cylObserveScrolling(of:)` subscriptions stay.
+- A view controller with no block of its own for a view controller event, but a forward that takes it, delivers it after `super`.
+
+Open questions, nothing changed for them:
+
+1. A view moved from scroll view A to B within one window stops hearing A, but does not start hearing B until a window hook or a new block. Doing so needs one more hook on every `UIView`, and would still miss a moved ancestor.
+2. A view that joins a scroll view in the middle of a drag hears the end without the beginning, as before.
+3. A view controller keeps its subscription to an earlier content scroll view after it got another one. Dropping it when `viewDidAppear` finds a different scroll view looks right; dropping it earlier has no clear moment.

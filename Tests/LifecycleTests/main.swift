@@ -911,6 +911,45 @@ func runLeftScrollViewChecks(_ window: UIWindow) {
     second.removeFromSuperview()
 }
 
+/// A forward of a view controller delivers once, whatever else the controller has, and manual dispatch switches it off.
+func runForwardingControllerChecks() {
+    var heard: [String] = []
+    func pair() -> (PlainViewController, NSObject) {
+        let controller = PlainViewController()
+        let target = NSObject()
+        for timing in CYLLifecycleTiming.allCases {
+            target.cylAddLifecycleCallback(for: .viewDidAppear, timing: timing) { _, _, _ in heard.append("\(timing)") }
+        }
+        controller.cylForwardLifecycleEvents([.viewDidAppear], to: target)
+        heard = []
+        return (controller, target)
+    }
+    let only = pair()
+    appearAndDisappear(only.0)
+    check(heard == ["\(CYLLifecycleTiming.afterSuper)"], "a forward-only controller delivers once, after super", "\(heard)")
+
+    for timing in CYLLifecycleTiming.allCases {
+        let blocked = pair()
+        blocked.0.cylAddLifecycleCallback(for: .viewDidAppear, timing: timing) { _, _, _ in }
+        appearAndDisappear(blocked.0)
+        check(heard == ["\(timing)"], "a controller with a block and a forward delivers once, at the block's timing", "\(timing) \(heard)")
+    }
+
+    let manual = pair()
+    manual.0.cylSetManualLifecycleDispatch(true, for: [.viewDidAppear])
+    appearAndDisappear(manual.0)
+    check(heard == [], "manual dispatch switches a forward off", "\(heard)")
+
+    let someManual = pair()
+    someManual.0.cylSetManualLifecycleDispatch(true, for: [.viewDidAppear], timings: [.beforeSuper])
+    appearAndDisappear(someManual.0)
+    check(heard == [], "...also when only one timing is manual", "\(heard)")
+
+    let performed = pair()
+    performed.0.cylPerformLifecycle(.viewDidAppear, callSuper: { performed.0.viewDidAppear(false) })
+    check(heard == ["\(CYLLifecycleTiming.end)"], "a forward-only controller in cylPerformLifecycle delivers once", "\(heard)")
+}
+
 func runWeakObjectTests() {
     var target: WeakTarget? = WeakTarget()
     let box = CYLWeakObjectContainer(target!)
@@ -2766,6 +2805,7 @@ func runObservableTests(window: UIWindow) {
 
     runViewWithoutLifecycleInterestChecks(window)
     runLeftScrollViewChecks(window)
+    runForwardingControllerChecks()
 
     // appDidBecomeActiveOnScreen: the app became active again; only owners on screen at that moment hear it, once per activation.
     log = []
@@ -2894,9 +2934,20 @@ func runHookInstallCheck(_ name: String, window: UIWindow) {
         let target = NSObject()
         target.cylAddLifecycleCallback(for: .didEnterScreen) { _, _, _ in log.append("enter") }
         target.cylAddLifecycleCallback(for: .didLeaveScreen) { _, _, _ in log.append("leave") }
+        target.cylAddLifecycleCallback(for: .viewDidAppear) { _, _, _ in log.append("appear") }
+        target.cylAddLifecycleCallback(for: .viewDidDisappear) { _, _, _ in log.append("disappear") }
         controller.cylForwardLifecycleEvents(to: target)
         appearAndDisappear(controller)
-        check(log == ["enter", "leave"], "a view controller with only a forward of all events delivers the screen events", "\(log)")
+        check(log == ["appear", "enter", "disappear", "leave"],
+              "a view controller with only a forward of all events delivers appearance and screen events, once each", "\(log)")
+    case "controllerForwardSome":
+        let controller = PlainViewController()
+        let target = NSObject()
+        target.cylAddLifecycleCallback(for: .viewDidAppear) { _, _, _ in log.append("appear") }
+        target.cylAddLifecycleCallback(for: .viewDidDisappear) { _, _, _ in log.append("disappear") }
+        controller.cylForwardLifecycleEvents([.viewDidAppear], to: target)
+        appearAndDisappear(controller)
+        check(log == ["appear"], "a view controller that only forwards one event delivers that event", "\(log)")
     case "globalControllerScreen":
         var heard: [ObjectIdentifier: [String]] = [:]
         CYLLifecycleCenter.addCallback(for: .didEnterScreen) { owner, _, _ in heard[ObjectIdentifier(owner), default: []].append("enter") }

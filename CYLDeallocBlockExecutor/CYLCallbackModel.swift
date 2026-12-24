@@ -490,6 +490,19 @@ final class CYLCallbackModel {
         return lifecycleEntries.values.contains { $0.event == event && $0.timing == timing }
     }
 
+    /**
+     * Whether the automatic hook has to dispatch `event` for the forwards alone: a forward takes the event, the owner has no
+     * block of its own for it (with one, the forwards hear it at the block's timing), no point of it is manual, and no override
+     * is running `cylPerformLifecycle` (its `.end` reaches the forwards).
+     */
+    func forwardsNeedDispatch(_ event: CYLLifecycleEvent) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        return performingCounts[event] == nil
+            && !manualPoints.contains { $0.event == event }
+            && !lifecycleEntries.values.contains { $0.event == event }
+            && forwards.contains { $0.events?.contains(event) ?? true }
+    }
+
     private static func matches(_ entry: LifecycleEntry, _ event: CYLLifecycleEvent, _ timing: CYLLifecycleTiming?) -> Bool {
         entry.event == event && (timing == nil || entry.timing == timing)
     }
