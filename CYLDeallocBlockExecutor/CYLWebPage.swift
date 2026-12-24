@@ -590,8 +590,9 @@ public final class CYLWebViewPageBinding: NSObject {
         let isCancellation = (error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled)
             || (error.domain == "WebKitErrorDomain" && error.code == 102)
         // A provisional failure is never about a committed document: the page's own load goes on.
-        if provisional && !isCancellation && currentPage.isCommitted && !currentPage.isFinished && !currentPage.isFailed {
-            dropPending()
+        if provisional && !isCancellation && currentPage.isCommitted && !currentPage.isFinished && !currentPage.isFailed && !loadOver {
+            // Only the address of the load that failed: a pending one of the page (a `goBack()` inside it) still waits.
+            if pendingURL == (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL) { dropPending() }
             return false
         }
         endLoad()

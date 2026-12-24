@@ -947,6 +947,79 @@ func runWebPageURLObservationTests(first: URL, second: URL) {
     runWebPageReviewTests(first: first, second: second)
     runWebPageSecondReviewTests(first: first, second: second)
     runWebPageThirdReviewTests(first: first, second: second)
+    runWebPageGuardTests(first: first, second: second)
+}
+
+/// The guard for a failure of another load while the current page is committed and still loading.
+func runWebPageGuardTests(first: URL, second: URL) {
+    let third = webPageURL("c")
+    let fragment = URL(string: first.absoluteString + "#s")!
+    let blocked = NSError(domain: "WKErrorDomain", code: 13, userInfo: [NSURLErrorFailingURLErrorKey: third])
+    let cancelled = NSError(domain: NSURLErrorDomain, code: NSURLErrorCancelled)
+    let lost = NSError(domain: NSURLErrorDomain, code: NSURLErrorNetworkConnectionLost)
+
+    func committedAndLoading() -> WebPageScript {
+        let script = WebPageScript()
+        script.loading = true
+        script.binding.didStartProvisionalNavigation(nil, url: first)
+        script.entry = (item: NSObject(), url: first)
+        script.binding.didCommit(nil, url: first)
+        return script
+    }
+
+    // stopLoading(), or the web content process ended: the page stays committed and unfinished, but nothing loads.
+    for stopped in [true, false] {
+        let script = committedAndLoading()
+        script.end()
+        if stopped { _ = script.binding.didFail(nil, withError: cancelled) }
+        check(script.binding.didFailProvisionalNavigation(nil, withError: blocked),
+              "a blocked load is reported after the load \(stopped ? "was stopped" : "ended without a callback")")
+    }
+
+    var script = committedAndLoading()
+    check(script.binding.didFail(nil, withError: lost) && script.binding.currentPage.isFailed,
+          "a failure after the commit fails the page that still loads")
+    check(script.binding.didFailProvisionalNavigation(nil, withError: blocked) && script.binding.currentPage.index == 2,
+          "a blocked load after that is page 2", "\(script.binding.currentPage.index)")
+
+    // The same when the app reports the failure to the controller, so the binding still takes the page as loading.
+    script = committedAndLoading()
+    _ = script.binding.pages.pageFailed(url: first)
+    check(script.binding.didFailProvisionalNavigation(nil, withError: blocked) && script.binding.currentPage.index == 2,
+          "a blocked load after a failure reported to the controller is page 2", "\(script.binding.currentPage.index)")
+
+    script = committedAndLoading()
+    script.binding.pages.pageFinished()
+    check(script.binding.didFailProvisionalNavigation(nil, withError: blocked) && script.binding.currentPage.index == 2,
+          "a blocked load after a finish reported to the controller is page 2", "\(script.binding.currentPage.index)")
+
+    script = committedAndLoading()
+    script.binding.historyUpdated(url: third)
+    _ = script.binding.didFailProvisionalNavigation(nil, withError: blocked)
+    script.end()
+    script.binding.didFinish(nil)
+    check(script.binding.currentPage.url == first, "the page does not take the address of the blocked load",
+          "\(String(describing: script.binding.currentPage.url))")
+
+    script = committedAndLoading()
+    _ = script.binding.didFailProvisionalNavigation(nil, withError: blocked)
+    script.entry = (item: NSObject(), url: second)
+    script.binding.historyUpdated(url: second)
+    script.left = []
+    script.binding.didStartProvisionalNavigation(nil, url: second)
+    check(script.left == ["b reload"], "after a blocked load a new entry of the page is still its address", "\(script.left)")
+
+    // goBack() inside the loading page, not yet in the history, when a load of another address is blocked.
+    script = committedAndLoading()
+    let firstItem = script.entry!.item
+    script.entry = (item: NSObject(), url: fragment)
+    script.binding.historyUpdated(url: fragment)
+    script.binding.historyUpdated(url: first)
+    _ = script.binding.didFailProvisionalNavigation(nil, withError: blocked)
+    script.entry = (item: firstItem, url: first)
+    script.binding.didFinish(nil)
+    check(script.binding.currentPage.url == first, "a pending goBack() step survives a blocked load of another address",
+          "\(String(describing: script.binding.currentPage.url))")
 }
 
 /// A binding with a scripted history entry and loading state, and what each left page reported.
