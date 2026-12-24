@@ -101,7 +101,7 @@ if U=$(new_sim cyl-cdbe-lifecycle); then
   drop_sim "$U"
 else skip "simulator create failed" lifecycle-debug lifecycle-release; fi
 if [[ -d "$HOME/Library/Android/sdk" ]]; then
-  job android env JAVA_HOME="${CYL_JAVA_HOME:-$HOME/develop/jdk/jdk-17.0.21+9/Contents/Home}" ANDROID_HOME="$HOME/Library/Android/sdk" bash -c 'cd Android && ./gradlew :core:test :binding:testDebugUnitTest --console=plain && env -u JAVA_HOME bash scripts/gradle.sh --version'
+  job android env JAVA_HOME="${CYL_JAVA_HOME:-$HOME/develop/jdk/jdk-17.0.21+9/Contents/Home}" ANDROID_HOME="$HOME/Library/Android/sdk" bash -c 'cd Android && ./gradlew :core:test :binding:testDebugUnitTest --console=plain && out=$(env -u JAVA_HOME bash -x scripts/gradle.sh --version 2>&1) && echo "$out" && echo "$out" | grep -E "export .?JAVA_HOME="'
 else skip "no Android SDK at the default place" android; fi
 if [[ -x "$FLUTTER" ]]; then job flutter bash -c 'set -e; cd Flutter; net_check pub.dev; retry 4 "$0" pub get; "$0" analyze; "$0" test' "$FLUTTER"; else skip "flutter not found" flutter; fi
 echo "own simulators left: $(xcrun simctl list devices | grep -c cyl-cdbe-)"
