@@ -932,7 +932,8 @@ func runForwardingControllerChecks() {
         let blocked = pair()
         blocked.0.cylAddLifecycleCallback(for: .viewDidAppear, timing: timing) { _, _, _ in }
         appearAndDisappear(blocked.0)
-        check(heard == ["\(timing)"], "a controller with a block and a forward delivers once, at the block's timing", "\(timing) \(heard)")
+        let expected = CYLLifecycleTiming.allCases.filter { $0 == timing || $0 == .afterSuper }.map { "\($0)" }
+        check(heard == expected, "a controller with a block and a forward runs each block of the target once", "\(timing) \(heard)")
     }
 
     let manual = pair()
@@ -943,11 +944,36 @@ func runForwardingControllerChecks() {
     let someManual = pair()
     someManual.0.cylSetManualLifecycleDispatch(true, for: [.viewDidAppear], timings: [.beforeSuper])
     appearAndDisappear(someManual.0)
-    check(heard == [], "...also when only one timing is manual", "\(heard)")
+    check(heard == ["\(CYLLifecycleTiming.afterSuper)"], "...another timing made manual leaves it on", "\(heard)")
+
+    let afterManual = pair()
+    afterManual.0.cylSetManualLifecycleDispatch(true, for: [.viewDidAppear], timings: [.afterSuper])
+    appearAndDisappear(afterManual.0)
+    check(heard == [], "...and making its own timing manual switches it off", "\(heard)")
+
+    // A target with one block, at the default timing, as an app writes it.
+    func oneBlock() -> (PlainViewController, NSObject) {
+        let controller = PlainViewController()
+        let target = NSObject()
+        target.cylAddLifecycleCallback(for: .viewDidAppear) { _, _, _ in heard.append("appear") }
+        controller.cylForwardLifecycleEvents([.viewDidAppear], to: target)
+        heard = []
+        return (controller, target)
+    }
+    for timing in CYLLifecycleTiming.allCases {
+        let blocked = oneBlock()
+        blocked.0.cylAddLifecycleCallback(for: .viewDidAppear, timing: timing) { _, _, _ in }
+        appearAndDisappear(blocked.0)
+        check(heard == ["appear"], "a controller with a block at another timing still delivers to its forward, once", "\(timing) \(heard)")
+    }
+    let overriding = oneBlock()
+    overriding.0.cylPerformLifecycle(.viewDidAppear, callSuper: { overriding.0.viewDidAppear(false) })
+    check(heard == ["appear"], "a forward hears a controller whose override uses cylPerformLifecycle, once", "\(heard)")
 
     let performed = pair()
     performed.0.cylPerformLifecycle(.viewDidAppear, callSuper: { performed.0.viewDidAppear(false) })
-    check(heard == ["\(CYLLifecycleTiming.end)"], "a forward-only controller in cylPerformLifecycle delivers once", "\(heard)")
+    check(heard == ["\(CYLLifecycleTiming.afterSuper)", "\(CYLLifecycleTiming.end)"],
+          "a forward-only controller in cylPerformLifecycle runs each block of the target once", "\(heard)")
 }
 
 func runWeakObjectTests() {
@@ -2940,6 +2966,16 @@ func runHookInstallCheck(_ name: String, window: UIWindow) {
         appearAndDisappear(controller)
         check(log == ["appear", "enter", "disappear", "leave"],
               "a view controller with only a forward of all events delivers appearance and screen events, once each", "\(log)")
+    case "controllerForwardObserved":
+        for timing in [CYLLifecycleTiming.beforeSuper, .end] {
+            CYLLifecycleCenter.addCallback(for: .viewDidAppear, timing: timing) { _, _, _ in /* another part of the app */ }
+        }
+        let controller = PlainViewController()
+        let target = NSObject()
+        target.cylAddLifecycleCallback(for: .viewDidAppear) { _, _, _ in log.append("appear") }
+        controller.cylForwardLifecycleEvents([.viewDidAppear], to: target)
+        appearAndDisappear(controller)
+        check(log == ["appear"], "a global observer of another timing does not switch a forward off", "\(log)")
     case "controllerForwardSome":
         let controller = PlainViewController()
         let target = NSObject()

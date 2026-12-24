@@ -67,14 +67,11 @@ enum CYLLifecycleHooks {
             return observed && !(model?.isManualDispatch(event, timing: timing) ?? false)
                 && CYLLifecycleCenter.hasObservers(for: event, timing: timing)
         }
-        let before = dispatches(.beforeSuper)
-        if before {
+        if dispatches(.beforeSuper) {
             viewController.cylFireLifecycle(event, timing: .beforeSuper, info: info)
         }
         callOriginal()
-        // A controller that only forwards the event delivers it here, unless something above or below already does.
-        let forwardsOnly = !before && !dispatches(.end) && (model?.forwardsNeedDispatch(event) ?? false)
-        if dispatches(.afterSuper) || forwardsOnly {
+        if dispatches(.afterSuper) {
             viewController.cylFireLifecycle(event, timing: .afterSuper, info: info)
         }
         if dispatches(.end), !classOverrides(viewController, event: event) {

@@ -464,8 +464,8 @@ extension NSObject {
      * Forwards the lifecycle events fired on this object to `target` (all events, or `events`): a `UITabBarItem` is not a view, so
      * it receives the events of the button that shows it. The target is held weakly; forwarding to the same target again
      * replaces the earlier forward. Posted custom events are forwarded too.
-     * A view controller that has no block of its own for one of its appearance, layout or other view controller events delivers
-     * that event to its forwards after `super` (`.afterSuper`).
+     * A view controller delivers its appearance, layout and other view controller events to its forwards after `super`
+     * (`.afterSuper`), with or without blocks of its own, unless that point is manual.
      */
     public func cylForwardLifecycleEvents(_ events: Set<CYLLifecycleEvent>? = nil, to target: NSObject) {
         guard cylCallbackModel(create: true)?.setForward(to: target, events: events) == true else { return }

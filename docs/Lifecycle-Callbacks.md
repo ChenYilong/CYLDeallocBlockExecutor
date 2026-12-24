@@ -3066,7 +3066,7 @@ Temporary app (not in the repository): a copy of `ReactNative/example` with `rea
 **A view that left its scroll view, and a view controller that only forwards (2026-12-25).**
 
 - A view with a scroll block is no longer delivered to once it is out of the window or its nearest enclosing scroll view is another one. This is decided when a scroll moment is delivered, so it also covers a move within one window and a move of an ancestor. A view that heard `scrollWillBeginDragging` still hears the ends of that drag. `cylObserveScrolling(of:)` subscriptions stay.
-- A view controller with no block of its own for a view controller event, but a forward that takes it, delivers it after `super`.
+- A view controller with a forward that takes a view controller event delivers it after `super`, whatever blocks and global observers there are at other timings; manual dispatch of `.afterSuper` switches it off.
 
 Open questions, nothing changed for them:
 

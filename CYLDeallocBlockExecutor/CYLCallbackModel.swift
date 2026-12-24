@@ -479,7 +479,7 @@ final class CYLCallbackModel {
     }
 
     /**
-     * Whether the automatic hook dispatches `event` at `timing`: some block waits for it and the owner did not declare that
+     * Whether the automatic hook dispatches `event` at `timing`: some block or forward waits for it and the owner did not declare that
      * point manual; `.end` also waits while the owner runs `cylPerformLifecycle` for the event.
      */
     func dispatchesAutomatically(_ event: CYLLifecycleEvent, timing: CYLLifecycleTiming) -> Bool {
@@ -487,20 +487,9 @@ final class CYLCallbackModel {
         guard !manualPoints.contains(DispatchPoint(event: event, timing: timing)) else { return false }
         // While an override runs cylPerformLifecycle, it fires .end itself at its outermost level.
         guard timing != .end || performingCounts[event] == nil else { return false }
+        // A forward that takes the event hears it after `super`, whatever blocks the owner has at other timings.
+        if timing == .afterSuper && forwards.contains(where: { $0.events?.contains(event) ?? true }) { return true }
         return lifecycleEntries.values.contains { $0.event == event && $0.timing == timing }
-    }
-
-    /**
-     * Whether the automatic hook has to dispatch `event` for the forwards alone: a forward takes the event, the owner has no
-     * block of its own for it (with one, the forwards hear it at the block's timing), no point of it is manual, and no override
-     * is running `cylPerformLifecycle` (its `.end` reaches the forwards).
-     */
-    func forwardsNeedDispatch(_ event: CYLLifecycleEvent) -> Bool {
-        lock.lock(); defer { lock.unlock() }
-        return performingCounts[event] == nil
-            && !manualPoints.contains { $0.event == event }
-            && !lifecycleEntries.values.contains { $0.event == event }
-            && forwards.contains { $0.events?.contains(event) ?? true }
     }
 
     private static func matches(_ entry: LifecycleEntry, _ event: CYLLifecycleEvent, _ timing: CYLLifecycleTiming?) -> Bool {
