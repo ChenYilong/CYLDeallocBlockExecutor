@@ -23,7 +23,7 @@ import ObjectiveC
  */
 enum CYLLifecycleSources {
 
-    private static var windowHooksInstalled = false
+    private(set) static var windowHooksInstalled = false
     private static var visibilityKey: UInt8 = 0
     private static var scrollObserverKey: UInt8 = 0
 
@@ -52,8 +52,9 @@ enum CYLLifecycleSources {
                 touchOwners.add(view)
             }
         case .scrollWillBeginDragging, .scrollDidEndDragging, .scrollDidEndScrolling:
-            if let view = owner as? UIView, view.window != nil {
-                observeEnclosingScrollView(of: view)
+            if let view = owner as? UIView {
+                installWindowHooks()
+                if view.window != nil { observeEnclosingScrollView(of: view) }
             } else if let viewController = owner as? UIViewController, viewController.isViewLoaded, viewController.view.window != nil {
                 observeContentScrollView(of: viewController)
             }

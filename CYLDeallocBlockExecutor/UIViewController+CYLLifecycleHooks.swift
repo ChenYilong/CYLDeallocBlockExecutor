@@ -18,6 +18,7 @@ import ObjectiveC
 enum CYLLifecycleHooks {
 
     private static let installation: Void = install()
+    private(set) static var isInstalled = false
 
     static func installIfNeeded() {
         _ = installation
@@ -77,6 +78,7 @@ enum CYLLifecycleHooks {
     }
 
     private static func install() {
+        isInstalled = true
         for event in [CYLLifecycleEvent.viewDidLoad, .viewWillLayoutSubviews, .viewDidLayoutSubviews, .viewSafeAreaInsetsDidChange,
                       .viewLayoutMarginsDidChange, .didReceiveMemoryWarning] {
             hookNoArgument(event)

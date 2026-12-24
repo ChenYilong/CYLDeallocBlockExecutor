@@ -2760,6 +2760,29 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
+// MARK: - Checks that run before anything installs a hook
+
+/// Hooks stay once installed, so each of these runs in a launch of its own (`-beforeHooks <name>`, see the test script).
+func runHookInstallCheck(_ name: String, window: UIWindow) {
+    check(!CYLLifecycleSources.windowHooksInstalled && !CYLLifecycleHooks.isInstalled, "\(name): no hook is installed yet")
+    log = []
+    switch name {
+    case "scrollBeforeWindow":
+        let scrollView = UIScrollView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        let view = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+        scrollView.addSubview(view)
+        view.cylAddLifecycleCallback(for: .scrollWillBeginDragging) { _, _, _ in log.append("drag") }
+        window.addSubview(scrollView)
+        CYLLifecycleSources.existingScrollObserver(of: scrollView)?.dragBegan()
+        check(log == ["drag"], "a scroll block on a view not yet in a window hears the drag", "\(log)")
+    default:
+        check(false, "unknown check \(name)")
+    }
+    print("RESULT: \(failures.isEmpty ? "PASS" : "FAIL") \(passes) passed, \(failures.count) failed \(failures)")
+    fflush(stdout)
+    exit(failures.isEmpty ? 0 : 1)
+}
+
 /// iOS 27 requires the scene life cycle.
 @objc(CYLTestSceneDelegate)
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
@@ -2774,7 +2797,12 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             UIViewController.cylTestInstallExchange()
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            runTests(window: window)
+            let arguments = CommandLine.arguments
+            if let flag = arguments.firstIndex(of: "-beforeHooks"), flag + 1 < arguments.count {
+                runHookInstallCheck(arguments[flag + 1], window: window)
+            } else {
+                runTests(window: window)
+            }
         }
     }
 }

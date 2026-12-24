@@ -75,7 +75,14 @@ report_missing_result() {
 missing=0
 report_missing_result "$OUT/log1.txt" "run 1" || missing=1
 report_missing_result "$OUT/log2.txt" "run 2 (-exchangeFirst)" || missing=1
+# The checks of what gets installed when nothing else installed it: one launch each, because hooks stay once installed.
+for check in scrollBeforeWindow; do
+  xcrun simctl launch --console-pty --terminate-running-process "$UDID" com.chenyilong.CYLLifecycleTests -beforeHooks "$check" 2>&1 \
+    | tee "$OUT/log-$check.txt" || true
+  report_missing_result "$OUT/log-$check.txt" "check $check" || missing=1
+done
 [[ "$missing" -eq 0 ]] || exit 1
 grep -q "RESULT: PASS" "$OUT/log1.txt"
 grep -q "RESULT: PASS" "$OUT/log2.txt"
+for log in "$OUT"/log-*.txt; do grep -q "RESULT: PASS" "$log"; done
 echo "ALL RUNS PASSED"

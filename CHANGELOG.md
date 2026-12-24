@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- iOS: a scroll block on a view that was not yet in a window now hears the drag also when nothing else in the process had installed the window hooks.
 - iOS, **behaviour change**: a view with only a dealloc block or a weak key is no longer tracked for screen events (no KVO on it), so a `didEnterScreen` block or forward added while it is on screen runs, also for a view with only a dealloc block (before, it did not run). Against 1.6.0, a global `didEnterScreen` or `didLeaveScreen` observer added while such a view is already in a window no longer hears it until its next window move, as for a plain view (`cylRefreshScreenState()`, called after the observer was added, also starts following it).
 - Android: `LifecycleRegistry.of` looks only at the registries of its own owner; registries of collected owners are removed through a `ReferenceQueue`. It no longer walks every registry on each call.
 - Added on iOS: `CYLWeakObjectContainer<T>` (one object held weakly in a box, `Hashable` by identity; Objective-C uses `initWithTarget:`) and `cylSetWeakObject(_:forKey:)` / `cylWeakObject(forKey:)` on any `NSObject`, as on the other platforms. Inside the dealloc blocks that run while an object is being deallocated both give nothing ([docs/Usage-iOS.md](docs/Usage-iOS.md), "Weak object container"). No existing API changed.
