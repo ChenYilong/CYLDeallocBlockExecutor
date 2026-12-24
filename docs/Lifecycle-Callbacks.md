@@ -2968,8 +2968,10 @@ Task, from the coordinator: fix the six 1-point items of the independent review 
 
 Entry added by pull request 98 from the "For the log" section of pull request 97. Task, "continue fix all pr to 100 scores": the non-iOS findings of the review of PRs 88 to 96 and the items of the Windows run. Merged on 2026-12-24 (`3cbb66f`); the finding tables, the limits left and the runs are in the text of [pull request 97](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/97).
 
-## DOING (2026-12-24): merge master into pull request 98
+## DONE (2026-12-24): merge master into pull request 98
 
 Task, from the coordinator, after pull request 97 was merged: merge `master`, add the lines of pull request 97's "For the log" still missing, record that the full local run is the rule again (owner, 2026-12-24), push once, run `Tests/run-local-ci.sh` on the pushed commit. No Swift change. No merge.
 
 Its two iOS questions, answered from `CYLWebPage.swift` (not from a run): after a failed page, iOS ignores a failure for another address and a failure repeated after the finish. The other ports report both.
+
+**Result:** pushed as `8d6f54c`. Local full run: 15 passed, 0 failed, in 3 runs on that commit (lifecycle tests 215 passed, 0 failed). GitHub: all 11 jobs and SonarCloud passed after 3 re-runs of jobs that got no macOS runner. Corrected afterwards: the forward-target sentence did not hold for the Mini Program, which has no `markMounted()`.

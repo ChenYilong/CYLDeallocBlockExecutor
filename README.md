@@ -29,7 +29,7 @@ Chinese first, English second in every pair; code is written once. Details are i
 | 3 | 加依赖（让助手做，或自己做）：Xcode 里 File > Add Package Dependencies，粘贴所选地址，版本选 Up to Next Major，产品选 `CYLDeallocBlockExecutor`；或写进 `Package.swift`（见下面代码）。Swift 用 `import CYLDeallocBlockExecutor`，Objective-C 用 `@import Foundation;` 再 `@import CYLDeallocBlockExecutor;`。 | Add the dependency (let the assistant do it, or do it yourself): in Xcode, File > Add Package Dependencies, paste the chosen URL, rule Up to Next Major, product `CYLDeallocBlockExecutor`; or write it in `Package.swift` (code below). Swift: `import CYLDeallocBlockExecutor`; Objective-C: `@import Foundation;` then `@import CYLDeallocBlockExecutor;`. |
 | 4 | 对助手下指令，点名 skill。例子见下面。助手会选地址和版本、写依赖、给每个功能加带 key 的 block、按清单自检。 | Give the assistant a task and name the skill. Examples below. It picks the URL and version, writes the dependency, adds a keyed block per feature and runs the checklist. |
 | 5 | 自检（skill 第 4 节）：依赖图里只有一份库（`swift package show-dependencies`）；写一个测试，创建对象、加带 key 的销毁 block、释放对象，block 恰好执行一次；再写一个取消 key 的测试，没有执行；循环创建释放 100 次，内存不增长；功能关闭时 `cylCancelLifecycleCallback(key:)` 返回 `true`。不要声称真机行为。 | Self-check (skill section 4): one copy of the library in the graph (`swift package show-dependencies`); a test that creates the object, adds a keyed dealloc block, releases the object and sees the block run once; a test that cancels the key and sees no run; create and release 100 times with no memory growth; `cylCancelLifecycleCallback(key:)` returns `true` when the feature is switched off. Do not claim real-device behavior. |
-| 6 | 其他平台：同一个 skill 的第 3 节有 Android、Flutter、React Native、HarmonyOS、小程序的安装与宿主接线，以及已知的坑（例如小程序 npm 包可能缺 `weak.js`，请先复制 `MiniProgram/`）。 | Other platforms: section 3 of the same skill has install and host wiring for Android, Flutter, React Native, HarmonyOS and the Mini Program, with the known pitfalls (for example the Mini Program npm package may lack `weak.js`; copy `MiniProgram/` first). |
+| 6 | 其他平台：同一个 skill 的第 3 节有 Android、Flutter、React Native、HarmonyOS、小程序的安装与宿主接线，以及已知的坑。 | Other platforms: section 3 of the same skill has install and host wiring for Android, Flutter, React Native, HarmonyOS and the Mini Program, with the known pitfalls. |
 | 7 | 更新与卸载：升级库的 tag 时 skill 也跟着升（`claude plugin marketplace update cyldeallocblockexecutor`，再 `claude plugin update cyldeallocblockexecutor-skills@cyldeallocblockexecutor`）；卸载用 `claude plugin uninstall cyldeallocblockexecutor-skills@cyldeallocblockexecutor`；方式 B 重新运行 `curl` 即可。 | Update and uninstall: when the library moves to a new tag, move the skill with it (`claude plugin marketplace update cyldeallocblockexecutor`, then `claude plugin update cyldeallocblockexecutor-skills@cyldeallocblockexecutor`); uninstall with `claude plugin uninstall cyldeallocblockexecutor-skills@cyldeallocblockexecutor`; for route B run the `curl` again. |
 | 8 | 出问题：`marketplace add` 找不到清单，说明所选 tag 没有 `.claude-plugin/`，换更新的 tag 或用方式 B；SwiftPM 报重复 target，说明两个地址同时出现；skill 里写死的 `from:` 版本可能已过期，先看最新 tag。 | Troubleshooting: `marketplace add` finds no manifest: the chosen tag has no `.claude-plugin/`; use a newer tag or route B. SwiftPM reports duplicate targets: both URLs are in the graph. The `from:` versions written in the skill can be out of date; check the newest tag first. |
 
@@ -47,10 +47,10 @@ curl -fsSL https://raw.githubusercontent.com/ChenYilong/CYLDeallocBlockExecutor/
 
 ```swift
 // Package.swift (stand-alone app, this repository)
-.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.5.3"),
+.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.6.0"),
 .product(name: "CYLDeallocBlockExecutor", package: "CYLDeallocBlockExecutor"),
 // or, with CYLTabBarController or CYLSearchViewController in the graph (the mirror)
-.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git", from: "1.5.3"),
+.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git", from: "1.6.0"),
 .product(name: "CYLDeallocBlockExecutor", package: "CYLDeallocBlockExecutor-Swift"),
 ```
 
@@ -115,7 +115,7 @@ Swift Package Manager (the core, `iOS 15+`; also for another package's `Package.
 ```swift
 // Package.swift
 dependencies: [
-    .package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.5.3"),
+    .package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.6.0"),
 ],
 targets: [
     .target(name: "YourTarget", dependencies: [
@@ -124,13 +124,13 @@ targets: [
 ]
 ```
 
-If your package graph also contains CYLTabBarController or CYLSearchViewController, use the source mirror instead: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git", from: "1.5.3")`, with `package: "CYLDeallocBlockExecutor-Swift"` in the product. Both of them depend on the mirror (CYLTabBarController 1.101.1 and CYLSearchViewController `master`, checked 2026-12-09). One graph must name only one of the two URLs: both URLs together give duplicate targets. The mirror has the same files and tags and downloads about 120 KB instead of about 40 MB.
+If your package graph also contains CYLTabBarController or CYLSearchViewController, use the source mirror instead: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git", from: "1.6.0")`, with `package: "CYLDeallocBlockExecutor-Swift"` in the product. Both of them depend on the mirror (CYLTabBarController 1.101.1 and CYLSearchViewController `master`, checked 2026-12-09). One graph must name only one of the two URLs: both URLs together give duplicate targets. The mirror has the same files and tags and downloads about 120 KB instead of about 40 MB.
 
 Example app: open `.examples/CYLDeallocBlockExecutor-Example.xcodeproj` (a hidden folder, so that Carthage does not resolve its packages; in Finder press ⇧⌘. or run `open .examples/CYLDeallocBlockExecutor-Example.xcodeproj`) and run the scheme `CYLDeallocBlockExecutor-Example`.
 
 | 中文 | English |
 |:--|:--|
-| Xcode：File > Add Package Dependencies，填入仓库地址，选择 `CYLDeallocBlockExecutor`。版本用 `from: "1.4.0"`（标签 1.4.0 已发布）。Swift 代码 `import CYLDeallocBlockExecutor`；Objective-C 代码 `@import CYLDeallocBlockExecutor;`（用 1.3.0 的 `cyl_` 选择子）。`Tests/check-spm-consumers.sh` 用一个 Swift 包和一个 Objective-C 包检查这两种用法。 | Xcode: File > Add Package Dependencies, enter the repository URL, pick `CYLDeallocBlockExecutor`. Use `from: "1.4.0"` (the tag 1.4.0 is published). Swift code uses `import CYLDeallocBlockExecutor`; Objective-C code uses `@import CYLDeallocBlockExecutor;` (with the 1.3.0 `cyl_` selectors). `Tests/check-spm-consumers.sh` checks both uses with one Swift package and one Objective-C package. |
+| Xcode：File > Add Package Dependencies，填入仓库地址，选择 `CYLDeallocBlockExecutor`。版本用 `from: "1.6.0"`。Swift 代码 `import CYLDeallocBlockExecutor`；Objective-C 代码 `@import CYLDeallocBlockExecutor;`（用 1.3.0 的 `cyl_` 选择子）。`Tests/check-spm-consumers.sh` 用一个 Swift 包和一个 Objective-C 包检查这两种用法。 | Xcode: File > Add Package Dependencies, enter the repository URL, pick `CYLDeallocBlockExecutor`. Use `from: "1.6.0"`. Swift code uses `import CYLDeallocBlockExecutor`; Objective-C code uses `@import CYLDeallocBlockExecutor;` (with the 1.3.0 `cyl_` selectors). `Tests/check-spm-consumers.sh` checks both uses with one Swift package and one Objective-C package. |
 
 Swift Package Manager assessment, score and plan: [docs/SPM-Support.md](docs/SPM-Support.md).
 

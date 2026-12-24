@@ -13,14 +13,14 @@ Reference / 参考: [Lifecycle-Callbacks.md](Lifecycle-Callbacks.md) (design / �
 
 ```swift
 // Swift Package Manager, in Package.swift
-.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.5.3")
+.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.6.0")
 // and in the target
 .product(name: "CYLDeallocBlockExecutor", package: "CYLDeallocBlockExecutor")
 ```
 
 | 中文 | English |
 |:--|:--|
-| 如果你的依赖图里还有 CYLTabBarController 或 CYLSearchViewController，请改用源码镜像 `https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git`（产品里写 `package: "CYLDeallocBlockExecutor-Swift"`）：它们两个都依赖镜像（2026-12-09 查看 CYLTabBarController 1.101.1 和 CYLSearchViewController `master`）。同一个依赖图只能出现两个 URL 中的一个，两个都写会产生重复的 target。镜像的文件和 tag 与本仓库相同，下载约 120 KB，而不是约 40 MB。 | If your package graph also contains CYLTabBarController or CYLSearchViewController, use the source mirror instead: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git", from: "1.5.3")`, with `package: "CYLDeallocBlockExecutor-Swift"` in the product. Both of them depend on the mirror (CYLTabBarController 1.101.1 and CYLSearchViewController `master`, checked 2026-12-09). One graph must name only one of the two URLs: both URLs together give duplicate targets. The mirror has the same files and tags and downloads about 120 KB instead of about 40 MB. |
+| 如果你的依赖图里还有 CYLTabBarController 或 CYLSearchViewController，请改用源码镜像 `https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git`（产品里写 `package: "CYLDeallocBlockExecutor-Swift"`）：它们两个都依赖镜像（2026-12-09 查看 CYLTabBarController 1.101.1 和 CYLSearchViewController `master`）。同一个依赖图只能出现两个 URL 中的一个，两个都写会产生重复的 target。镜像的文件和 tag 与本仓库相同，下载约 120 KB，而不是约 40 MB。 | If your package graph also contains CYLTabBarController or CYLSearchViewController, use the source mirror instead: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git", from: "1.6.0")`, with `package: "CYLDeallocBlockExecutor-Swift"` in the product. Both of them depend on the mirror (CYLTabBarController 1.101.1 and CYLSearchViewController `master`, checked 2026-12-09). One graph must name only one of the two URLs: both URLs together give duplicate targets. The mirror has the same files and tags and downloads about 120 KB instead of about 40 MB. |
 
 | 中文 | English |
 |:--|:--|

@@ -2,7 +2,7 @@
 
 iOS is published by the git tag: the SwiftPM source mirror `CYLDeallocBlockExecutor-Swift` is tagged by `scripts/release.sh tag` and the Release workflow, with the repository secret `SWIFT_MIRROR_TOKEN` (`SPM-Support`, `Release`). This document does the same for the other platforms: one release tag publishes every registry, with `scripts/publish-platforms.sh` and the workflow `docs/todo/20261206/publish-platforms.yml`, removed 2026-12-07: the workflow is `.github/workflows/publish-platforms.yml` on `master` (`e2f00bf`).
 
-**Status (2026-12-07): 1.5.0 is published** on Maven Central (`io.github.chenyilong:cyl-dealloc-block-executor-core` and `-android`), npm (the React Native package, renamed `cyl-dealloc-block-executor-react-native` from 1.5.1 on, see CHANGELOG.md; and `cyl-dealloc-block-executor-miniprogram`) and pub.dev (`cyl_dealloc_block_executor`, first version by hand); HarmonyOS is by hand and not done. Below, the text written before the first run is kept as it was. Publishing, registering names and creating secrets are the owner's. Registry versions can never be replaced. The scripts are in pull request #62 (branch `feat/platform-publish-master`, based on `master` after #58 to #60 were merged; the older branch `feat/platform-publish` holds the same text on the old base). The version to release is **1.5.0** (`master` has `feat` commits since 1.4.1); the tag also releases iOS.
+**Status (2026-12-07): 1.5.0 is published** on Maven Central (`io.github.chenyilong:cyl-dealloc-block-executor-core` and `-android`), npm (the React Native package, renamed `cyl-dealloc-block-executor-react-native` after 1.5.1, see CHANGELOG.md; and `cyl-dealloc-block-executor-miniprogram`) and pub.dev (`cyl_dealloc_block_executor`, first version by hand); HarmonyOS is by hand and not done. **2026-12-24:** on npm, 1.5.0 and 1.5.1 of the React Native package are under the old name `cyl-dealloc-block-executor`; the new name starts with 1.6.0. 1.5.1 is not on Maven Central (its deployment was VALIDATED and nobody pressed Publish, or it was dropped). Below, the text written before the first run is kept as it was. Publishing, registering names and creating secrets are the owner's. Registry versions can never be replaced. The scripts are in pull request #62 (branch `feat/platform-publish-master`, based on `master` after #58 to #60 were merged; the older branch `feat/platform-publish` holds the same text on the old base). The version to release is **1.5.0** (`master` has `feat` commits since 1.4.1); the tag also releases iOS.
 
 ## What is published where
 
@@ -120,7 +120,7 @@ No CI step: the HAR is built with DevEco Studio and `ohpm publish` asks for the 
 3. **CI green** on the head of pull request #62 (the head changes when the workflow is added).
 4. **Merge** pull request #62, then `sh scripts/release.sh tag 1.5.0`: it tags the main repository and the Swift mirror, and the tag push starts `release.yml` (iOS) and `publish-platforms.yml` (the other platforms, behind the `release` approval).
 5. **Read the run.** Maven Central: the deployment waits in the Portal (`USER_MANAGED`); press Publish after it shows VALIDATED. Until then `repo1.maven.org` has nothing. npm: when the first publish worked, configure the trusted publisher and delete `NPM_TOKEN`. pub.dev: publish the first version by hand before the workflow can. HarmonyOS: by hand.
-6. **A failed platform** is repaired by running the workflow again with the same tag (Actions > Publish platforms > Run workflow, tag `1.5.0`): platforms that already have the version print "already published" and are skipped.
+6. **A failed platform** is repaired in Actions > Publish platforms with the same tag; platforms that already have the version print "already published" and are skipped. npm: **Run workflow** or **Re-run failed jobs**. pub.dev: only **Re-run failed jobs** of the run that the tag push started. Android: first look in the Central Portal; if a deployment of this version is VALIDATED, press **Publish** and do not run again, because the script asks only repo1.maven.org.
 7. **Afterwards**: `docs/Usage-Android.md` should name both coordinates (JitPack `com.github.ChenYilong:…` and Central `io.github.chenyilong:…`), and the usage documents of the other platforms get their install lines.
 
 ## Run it
@@ -130,7 +130,7 @@ bash scripts/publish-platforms.sh <android|react-native|mini-program|flutter|all
 bash scripts/publish-platforms.sh <platform> <x.y.z> --publish                                         # needs the tag on origin and the secrets
 ```
 
-Each platform first asks its registry whether the version exists and then does nothing ("already published"), so a repair run of one platform is safe. A missing secret stops with its name, like the `SWIFT_MIRROR_TOKEN` step. `--publish` also requires `scripts/release.sh check-tag` to pass (tag equals `s.version` and exists on origin).
+Each platform first asks its registry whether the version exists and then does nothing ("already published"), so a repair run of one platform is safe for npm and pub.dev; for Android, look in the Central Portal first (step 6). A missing secret stops with its name, like the `SWIFT_MIRROR_TOKEN` step. `--publish` also requires `scripts/release.sh check-tag` to pass (tag equals `s.version` and exists on origin).
 
 ## What was checked (2026-12-06, macOS, JDK 17)
 

@@ -26,7 +26,7 @@ The Carthage XCFramework (`scripts/release.sh xcframework`, then `gh release upl
 
 ## Swift Package Manager
 
-The tag is the release: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.5.3")`. Do not move or delete a published tag.
+The tag is the release: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.6.0")`. Do not move or delete a published tag.
 
 Dependents use the mirror URL `https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git` with `from:` (CYLTabBarController 1.101.1 and CYLSearchViewController `master` do, checked 2026-12-09), so every graph names one URL. That is why a release always tags both repositories (`release.sh tag`). An app that uses only this library may use either URL, but not both.
 
@@ -36,4 +36,4 @@ Trunk is read-only since 2026-12-02 and stays at 1.4.0; the release flow runs no
 
 2026-12-06: the mirror script takes the commit from the tag on `origin` and stops, before archiving, when a local tag of the same name points elsewhere.
 
-Publishing the Android, npm and Flutter packages (and what to register and which GitHub secrets to create) is in `docs/Publishing-Platforms.md` (2026-12-06; nothing uploaded yet).
+Publishing the Android, npm and Flutter packages (and what to register and which GitHub secrets to create) is in `docs/Publishing-Platforms.md` (2026-12-06).
