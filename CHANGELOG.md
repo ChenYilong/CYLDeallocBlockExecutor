@@ -5,8 +5,10 @@
 - iOS web page events, **behaviour change**: after a failed page, a failure for another address (or a failure after the failed page's finish) is a page of its own, as on the other platforms. Before, iOS ignored every failure until another page started.
 - iOS web view: a load that WebKit fails without starting it (an app-bound domain) no longer marks the page that is committed and still loading as failed; that page keeps its finish. The blocked load is not reported then.
 - iOS: replacing or cancelling a dealloc or lifecycle block no longer hangs when an object the old block captured cancels on the same owner in its `deinit`.
-- iOS: a block added to an object by one of its own dealloc blocks no longer stays behind at that address, where it stopped the dealloc blocks of a later object. Such a block never ran and still does not.
-- The framework that Carthage builds carries the release version (`MARKETING_VERSION`, was 1.3.0), and `scripts/release.sh bump` sets it and the HarmonyOS package version.
+- iOS: a block that a `cylWillDealloc` block adds to its own object while that object is being deallocated is now dropped. Before, it stayed behind at that address: a later object there lost its dealloc blocks, and a lifecycle block could run for that later object.
+- iOS: replacing or cancelling a `CYLLifecycleCenter` callback or dealloc observer no longer hangs the main thread when the old block held the last reference to an object that has blocks of this library.
+- iOS: what the release of an object captured by a lifecycle block adds during the teardown no longer stays at the address, and a weak forward target that loses its last reference during a forward is no longer released under a lock (a hang).
+- The framework that Carthage builds carries the release version (`MARKETING_VERSION`, was 1.3.0), and `scripts/release.sh bump` sets it and the HarmonyOS package version with its lock file, and keeps the file modes.
 
 ## 1.6.0
 

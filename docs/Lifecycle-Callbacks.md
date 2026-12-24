@@ -2998,8 +2998,18 @@ Each code fix started from a test that failed on the unfixed sources, in Debug a
 
 - **Blocked load on a loading page.** A probe app with real `WKWebView` loads (27.2) showed the order: `didFailProvisionalNavigation` with a navigation that never started, then the loading page's `didFinish`, which the failed page swallowed. A committed page that still loads now ignores a provisional failure. Before the commit nothing changed: there the blocked load had cancelled the page's own load.
 - **Keyed cleanup hang.** Eight ways to drop a block hung, not only replacing by key. Removed blocks are now released after the model's lock.
-- **Dealloc block adding to its dying owner.** Later objects at the reused address lost dealloc blocks and started their identifiers above 1 (iOS 17.5 and 27.2). Blocks added during a teardown did not run on either; they are now dropped, with the identifier sequence.
+- **Dealloc block adding to its dying owner.** Later objects at the reused address lost dealloc blocks and started their identifiers above 1 (iOS 17.5 and 27.2). What a teardown added stayed at the address (a lifecycle or custom event block then ran for a later object there); it is now dropped, with the identifier sequence.
 - **Failure difference.** The same probe showed it happens with real loads (a failed page, then a blocked load). iOS now follows the other ports. A behaviour change for the owner to accept.
 - **Release scripts.** `bump` sets `MARKETING_VERSION` and the HarmonyOS package version (`Tests/test-release-bump.sh` checks both); the header of `publish-platforms.sh` no longer calls an Android repeat safe.
-- **Found, not fixed:** `CYLLifecycleCenter` releases removed global observers while it holds its own lock, the same shape as the keyed cleanup hang. Read from the code, not run.
+- **Found, not fixed:** `CYLLifecycleCenter` releases removed global observers while it holds its own lock, the same shape as the keyed cleanup hang. Read from the code, not run. Fixed in the review round below.
+
+### Review round of `d5169e4` (2026-12-24)
+
+An independent review, each finding reproduced by a second reviewer on iOS 27.2 and 17.5 simulators.
+
+- **Callback store.** `CYLLifecycleCenter` released removed blocks under its lock (also in 1.6.0): a block holding the last reference to an object with blocks of this library hung the main thread. Discarding late executors changed the array it enumerated (new on this branch). `tearDown()` released the lifecycle blocks after the cleanup, and forward targets could be released under the model's lock (both also in 1.6.0). All fixed; new checks for each, except the forward targets: no deterministic test is possible, the reviewer's stress run hung 2 of 2 before and never after.
+- **Web pages.** The guard for another load's failure now also needs the page to be still loading, and drops only the address of the failed load (both new on this branch).
+- **Tests and sentences.** The dying-owner check repeats its round while no address is reused (the allocator promises no reuse). The changelog, the comment of `cylWillDealloc(callback:)` and the entry above no longer say that such a block never ran before.
+- **Scripts and documents.** `release.sh bump` sets the HarmonyOS lock file and keeps file modes; the HarmonyOS publish order, the hand-set version pins and the 1.6.0 release run are corrected.
+- **Limit, not fixed:** what a block of the deprecated `cyl_executeAtDealloc` adds to its dying owner can still stay at the address (`Usage-iOS.md`).
 
