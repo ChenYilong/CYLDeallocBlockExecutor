@@ -1480,6 +1480,31 @@ func runWebPageSecondReviewTests(first: URL, second: URL) {
     check(script.binding.currentPage.isFinished && script.binding.currentPage.url == first, "that page still finishes, at its address",
           "\(String(describing: script.binding.currentPage.url))")
 
+    // The order WebKit gives on a simulator: a page fails, then a blocked load fails without a start of its own.
+    script = WebPageScript()
+    script.loading = true
+    script.binding.didStartProvisionalNavigation(nil, url: first)
+    let unreachable = NSError(domain: "WebKitErrorDomain", code: 103, userInfo: [NSURLErrorFailingURLErrorKey: first])
+    _ = script.binding.didFailProvisionalNavigation(nil, withError: unreachable)
+    script.left = []
+    check(script.binding.didFailProvisionalNavigation(nil, withError: blocked)
+              && script.binding.currentPage.url == third && script.binding.currentPage.error?.code == 13
+              && script.left == ["a navigation"],
+          "after a failed page a failure for another address is a page of its own", "\(script.left)")
+
+    // As the other ports: a second report is the same failure by either address, until that load finishes.
+    let failing = CYLWebPageController()
+    failing.pageStarted(url: first)
+    check(failing.pageFailed(url: second), "the failure of another address fails the page that loads")
+    check(!failing.pageFailed(url: second) && !failing.pageFailed(url: first) && !failing.pageFailed()
+              && failing.currentPage.index == 1, "a second report of a failure by either address is ignored")
+    check(!failing.pageFinished() && failing.pageFailed(url: second) && failing.currentPage.index == 2,
+          "a failure after the failed page finished is a new page", "\(failing.currentPage.index)")
+    let adopted = failing.currentPage
+    check(failing.pageFailed(url: third) && failing.currentPage.index == 3 && adopted.isLeft
+              && failing.pageStarted(url: third) === failing.currentPage,
+          "a failure for another address is a new page that its start keeps", "\(failing.currentPage.index)")
+
     // A leave block that starts a page every time: every started page is left once.
     var started: [Int] = []
     var ended: [Int] = []

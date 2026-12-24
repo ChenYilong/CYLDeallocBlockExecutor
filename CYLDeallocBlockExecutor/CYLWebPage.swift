@@ -149,6 +149,9 @@ public final class CYLWebPage: NSObject {
     /// True from `webPageDidFail` on.
     public var isFailed: Bool { error != nil }
 
+    /// A failed page got its finish: a later failure, also for the same address, is another load.
+    var failureOver = false
+
     /// Set when the page is left, before `webPageDidLeave` fires.
     public internal(set) var leaveReason: CYLWebPageLeaveReason?
 
@@ -217,7 +220,8 @@ public final class CYLWebPage: NSObject {
  *   reported without a start, for the same address, is that same load and keeps the page that failure started;
  * - `webPageDidCommit`: `pageCommitted`, once per page;
  * - `webPageDidFinish`: `pageFinished`, once per page and never after a failure;
- * - `webPageDidFail`: `pageFailed` for the main document, once per page; a sub-resource failure is ignored;
+ * - `webPageDidFail`: `pageFailed` for the main document, once per page; a sub-resource failure and a second report of the
+ *   same failure are ignored;
  * - `webPageDidLeave`: the page before a new page, and the current page in `destroy()`. Right after it the page's scopes end
  *   and the page's teardown blocks run, once.
  *
@@ -342,6 +346,7 @@ public final class CYLWebPageController: NSObject {
     public func pageFinished() -> Bool {
         let page = currentPage
         adoptNext = nil
+        if page.isFailed { page.failureOver = true }
         if isDestroyed || !page.isStarted || page.isFinished || page.isFailed { return false }
         page.isFinished = true
         fire(page, .webPageDidFinish)
@@ -349,17 +354,21 @@ public final class CYLWebPageController: NSObject {
     }
 
     /**
-     * A load failed. Only a failure of the main document fails the page: `webPageDidFail` fires once, with `CYLWebPage.error`.
-     * A failure reported while no load is open (before the first start, or after the current page finished) starts a new page
-     * for it first, then that page fails. False for a sub-resource, for an already failed page and after `destroy()`.
+     * A load failed. Only a failure of the main document fails the page: `webPageDidFail` fires once per page, with
+     * `CYLWebPage.error`. A failure reported while no load is open (before the first start, or after the current page finished
+     * or failed) starts a new page for it first, then that page fails. False for a sub-resource, for a second report of the
+     * current page's failure (the same address, or none, before that load finishes) and after `destroy()`.
      */
     @discardableResult
     public func pageFailed(url: URL? = nil, errorCode: Int = 0, domain: String? = nil, description: String? = nil,
                            isMainFrame: Bool = true) -> Bool {
         adoptNext = nil
-        if isDestroyed || !isMainFrame || currentPage.isFailed { return false }
+        let shown = currentPage
+        // A second report of the same failure. A failure for another address is a load whose start was not reported.
+        let repeated = shown.isFailed && !shown.failureOver && (url == nil || url == shown.url || url == shown.error?.url)
+        if isDestroyed || !isMainFrame || repeated { return false }
         var inferred = false
-        if !currentPage.isStarted || currentPage.isFinished {
+        if !shown.isStarted || shown.isFinished || shown.isFailed {
             if pageStarted(url: url) == nil { return false }
             inferred = true
         }
