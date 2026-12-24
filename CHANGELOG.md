@@ -8,7 +8,7 @@
 - iOS: a block added to an object by one of its own dealloc blocks no longer stays behind at that address, where it stopped the dealloc blocks of a later object. Such a block never ran and still does not.
 - The framework that Carthage builds carries the release version (`MARKETING_VERSION`, was 1.3.0), and `scripts/release.sh bump` sets it and the HarmonyOS package version.
 
-## 1.6.0 (not yet on Maven Central, npm or pub.dev)
+## 1.6.0
 
 - iOS web page lifecycle, fixes after a review: `history.back()` / `history.forward()` to another document is `navigation`, not `reload`; a load asked for while a commit is on its way no longer moves the page to its address; `cylObserveWebPages` returns a new binding after `onDestroy()`, keeps one owner at a time and destroys on the main thread; a page started by a `webPageDidLeave` block gets its own leave. The sample of docs/Usage-iOS.md compiles as printed and no longer keeps the view controller alive.
 - iOS: after `loadHTMLString` replaced the page at address A, loading A again is reported as `navigation`, not `reload`. This holds once the HTML page has finished loading; while it is still loading, loading A is reported as `reload`. Run with real loads on iOS 27.2 and 17.5 simulators.
@@ -29,7 +29,7 @@
 - React Native on HarmonyOS (RNOH): no `WeakRef` needed, and the memory warning comes from RNOH's `memoryWarning` event. Written, never run on RNOH.
 - HarmonyOS: a second `LifecycleController` for a torn-down owner hears forwarded events again.
 
-## 1.5.3 (git tag of 2026-12-17; not yet on Maven Central, npm or pub.dev)
+## 1.5.3 (git tag of 2026-12-17; never published to Maven Central, npm or pub.dev, where 1.6.0 carries its changes)
 
 - Android: web page lifecycle. Core: `LifecycleEvent.webPageDidStart`, `webPageDidCommit`, `webPageDidFinish`, `webPageDidFail`, `webPageDidLeave` (appended), `LifecycleInfo.webPage`, `WebPage`, `WebPageScope`, `WebPageError`, `WebPageLeaveReason`, `WebPageController`. Binding: `AndroidBinding.observeWebView(webView, owner)`, `WebViewPageBinding`. Additive for source, except a `when` over every `LifecycleEvent` without `else`; modules that build or copy a `LifecycleInfo` and were compiled against 1.5.0 must be recompiled (the Java constructor of 1.5.0 is kept); the other platforms followed on 2026-12-17; iOS followed on 2026-12-21, with real page loads on a simulator on 2026-12-22 (both in 1.6.0) ([docs/Cross-Platform-API.md](docs/Cross-Platform-API.md), "Web page events").
 - Added on Android (core), Flutter, React Native, HarmonyOS and the Mini Program: `WeakObjectContainer` (one object held weakly in a box; no object once it was collected or torn down) and `LifecycleRegistry.setWeakObject` / `weakObject` / `isTornDown`. See [docs/Cross-Platform-API.md](docs/Cross-Platform-API.md), "Weak object container". iOS does not have it yet. No existing API changed.

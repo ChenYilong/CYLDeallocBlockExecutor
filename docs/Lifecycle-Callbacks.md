@@ -2990,6 +2990,8 @@ Merged as `d5fb1c2` and tagged 1.6.0 in this repository and the mirror by the co
 
 **Still open:** approve the upload run 51528502337, press Publish in the Central Portal, decide on the 1.5.1 deployment there; after that, remove "not yet on Maven Central, npm or pub.dev" from the changelog and the usage pages.
 
+**Update (2026-12-24, 21:46):** the upload run passed, Publish was pressed, and Maven Central (core and android), npm and pub.dev list 1.6.0. The wording is removed. Only the 1.5.1 deployment in the Central Portal stays open, for the owner.
+
 ## Task log (2026-12-24): the workable items of pull request 100
 
 Each code fix started from a test that failed on the unfixed sources, in Debug and Release on an iOS 27.2 simulator.

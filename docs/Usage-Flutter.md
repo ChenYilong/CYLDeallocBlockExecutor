@@ -13,7 +13,6 @@ Reference / 参考: [Cross-Platform-API.md](https://github.com/ChenYilong/CYLDea
 
 ```yaml
 dependencies:
-  # If pub.dev does not list 1.6.0 yet, use the git dependency below.
   cyl_dealloc_block_executor: ^1.6.0
   # or from git:
   # cyl_dealloc_block_executor:
