@@ -7,7 +7,9 @@
 # Without --publish nothing is uploaded: the package is built in a temporary copy and checked (a dry run). With --publish the
 # upload runs, and a missing credential stops with the name of the secret and the command to run by hand, like the SwiftPM
 # mirror step (SWIFT_MIRROR_TOKEN). Versions on these registries can never be replaced, so every platform first asks its
-# registry whether the version is already there and then does nothing (a repair run of one platform is safe).
+# registry whether the version is already there and then does nothing: a repair run of one platform is safe for npm and
+# pub.dev. Not so for Android: Maven Central answers only after Publish was pressed in the Central Portal, and a deployment
+# that still waits there is not seen, so a second run uploads another one. Look in the Portal before repeating it.
 # Secrets (docs/Publishing-Platforms.md):
 #   android       MAVEN_CENTRAL_USERNAME, MAVEN_CENTRAL_PASSWORD (Central Portal user token), SIGNING_KEY, SIGNING_PASSWORD
 #   npm           none with a trusted publisher (GitHub OIDC); NPM_TOKEN until the package exists (first publish) or as a fallback
