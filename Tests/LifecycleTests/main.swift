@@ -531,6 +531,7 @@ func runTests(window: UIWindow) {
     waitForRotation {
         check(!sizes.isEmpty, "viewWillTransition with size (scene rotation)", "\(sizes)")
         runObservableTests(window: window)
+        runCallbackModelTests()
         runWebPageTests()
         for (name, passed) in CYLRunObjCCompatChecks().sorted(by: { $0.key < $1.key }) {
             check(passed.boolValue, name)
@@ -541,6 +542,73 @@ func runTests(window: UIWindow) {
             fflush(stdout)
             exit(failures.isEmpty ? 0 : 1)
         }
+    }
+}
+
+/// Runs its block when it is released: the block of a callback that holds it is being dropped.
+final class OnDeinit {
+    private let run: () -> Void
+    init(_ run: @escaping () -> Void) { self.run = run }
+    deinit { run() }
+}
+
+/// Owners of a check that hung: releasing one on the main thread would hang the whole run.
+var stuckOwners: [NSObject] = []
+
+/// Drops a callback whose captured object calls back into the same owner when it is released. `drop` runs on another thread:
+/// on the lock of the model the call would never return.
+func checkDropDoesNotHang(_ name: String, add: (NSObject, OnDeinit) -> UInt, drop: @escaping (NSObject, UInt) -> Void) {
+    let owner = NSObject()
+    unowned(unsafe) let unretained = owner
+    var released = false
+    var identifier: UInt = 0
+    autoreleasepool {
+        let token = OnDeinit {
+            _ = unretained.cylCancelDeallocCallback(key: "cyl.test.hang")
+            _ = unretained.cylCancelLifecycleCallback(key: "cyl.test.hang")
+            released = true
+        }
+        identifier = add(owner, token)
+    }
+    let done = DispatchSemaphore(value: 0)
+    let added = identifier
+    DispatchQueue.global().async {
+        drop(owner, added)
+        done.signal()
+    }
+    let returned = done.wait(timeout: .now() + 20) == .success
+    if !returned { stuckOwners.append(owner) }
+    check(returned && released, name, returned ? "the callback was not released" : "hung")
+}
+
+func runCallbackModelTests() {
+    let key = "cyl.test.hang"
+    let dealloc: (NSObject, OnDeinit) -> UInt = { owner, token in owner.cylWillDealloc(key: key) { _, _, _ in _ = token } }
+    let plain: (NSObject, OnDeinit) -> UInt = { owner, token in owner.cylWillDealloc(callback: { _, _, _ in _ = token }) }
+    checkDropDoesNotHang("replacing a keyed dealloc callback", add: dealloc) { owner, _ in _ = owner.cylWillDealloc(key: key) { _, _, _ in } }
+    checkDropDoesNotHang("cancelling a dealloc callback by key", add: dealloc) { owner, _ in _ = owner.cylCancelDeallocCallback(key: key) }
+    checkDropDoesNotHang("cancelling a dealloc callback by identifier", add: plain) { owner, id in _ = owner.cylCancelDeallocCallback(identifier: id) }
+    checkDropDoesNotHang("cancelling all dealloc callbacks", add: plain) { owner, _ in owner.cylCancelAllDeallocCallbacks() }
+    let lifecycle: (NSObject, OnDeinit) -> UInt = { owner, token in
+        owner.cylAddLifecycleCallback(for: .didReceiveMemoryWarning, key: key) { _, _, _ in _ = token }
+    }
+    let unkeyed: (NSObject, OnDeinit) -> UInt = { owner, token in
+        owner.cylAddLifecycleCallback(for: .didReceiveMemoryWarning) { _, _, _ in _ = token }
+    }
+    checkDropDoesNotHang("replacing a keyed lifecycle callback", add: lifecycle) { owner, _ in
+        _ = owner.cylAddLifecycleCallback(for: .didReceiveMemoryWarning, key: key) { _, _, _ in }
+    }
+    let custom: (NSObject, OnDeinit) -> UInt = { owner, token in
+        owner.cylAddLifecycleCallback(forCustomEvent: "cyl.test", key: key) { _, _, _ in _ = token }
+    }
+    checkDropDoesNotHang("replacing a keyed custom event callback", add: custom) { owner, _ in
+        _ = owner.cylAddLifecycleCallback(forCustomEvent: "cyl.test", key: key) { _, _, _ in }
+    }
+    checkDropDoesNotHang("cancelling a lifecycle callback by identifier", add: unkeyed) { owner, id in
+        _ = owner.cylCancelLifecycleCallback(identifier: id)
+    }
+    checkDropDoesNotHang("cancelling all lifecycle callbacks", add: unkeyed) { owner, _ in
+        owner.cylCancelAllLifecycleCallbacks(for: .didReceiveMemoryWarning)
     }
 }
 

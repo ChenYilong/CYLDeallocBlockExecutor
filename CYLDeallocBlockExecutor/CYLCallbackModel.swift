@@ -25,6 +25,7 @@ typealias CYLLifecycleErasedCallback = (_ owner: AnyObject, _ identifier: UInt, 
 /**
  * The blocks of one object: its dealloc blocks (run when the model is released with its owner) and its lifecycle blocks.
  * Every mutation and every read happens under `lock`; blocks always run outside it, so a block can add or cancel blocks.
+ * A removed block is also released outside it (`dropped`): what the block captured can call back into the model in its `deinit`.
  */
 final class CYLCallbackModel {
 
@@ -95,10 +96,12 @@ final class CYLCallbackModel {
     @discardableResult
     func addDeallocCallback(_ callback: @escaping CYLDeallocCallback, identifier: UInt, key: String? = nil) -> UInt {
         guard identifier > 0 else { return cylDeallocCallbackIllegalIdentifier }
+        var dropped: [Any] = []
+        defer { withExtendedLifetime(dropped) {} }
         lock.lock(); defer { lock.unlock() }
         if let key {
             if let previous = deallocKeys[key] {
-                deallocCallbacks.removeValue(forKey: previous)
+                dropped.append(deallocCallbacks.removeValue(forKey: previous) as Any)
             }
             deallocKeys[key] = identifier
         }
@@ -112,17 +115,23 @@ final class CYLCallbackModel {
      */
     func removeDeallocCallback(identifier: UInt) -> Bool {
         guard identifier != cylDeallocCallbackIllegalIdentifier else { return false }
+        var dropped: [Any] = []
+        defer { withExtendedLifetime(dropped) {} }
         lock.lock(); defer { lock.unlock() }
-        let removed = deallocCallbacks.removeValue(forKey: identifier) != nil
+        let removed = deallocCallbacks.removeValue(forKey: identifier)
+        dropped.append(removed as Any)
         deallocKeys = deallocKeys.filter { $0.value != identifier }
-        return removed
+        return removed != nil
     }
 
     /**
      * Removes the dealloc blocks added without a key; keyed blocks belong to whoever holds the key.
      */
     func removeAllDeallocCallbacks() {
+        var dropped: [Any] = []
+        defer { withExtendedLifetime(dropped) {} }
         lock.lock(); defer { lock.unlock() }
+        dropped.append(deallocCallbacks)
         let keyed = Set(deallocKeys.values)
         deallocCallbacks = deallocCallbacks.filter { keyed.contains($0.key) }
     }
@@ -157,10 +166,12 @@ final class CYLCallbackModel {
      */
     func addLifecycleCallback(_ callback: @escaping CYLLifecycleErasedCallback, identifier: UInt, event: CYLLifecycleEvent,
                               timing: CYLLifecycleTiming, invokeOnce: Bool, key: String?) {
+        var dropped: [Any] = []
+        defer { withExtendedLifetime(dropped) {} }
         lock.lock(); defer { lock.unlock() }
         if let key {
             if let previous = lifecycleKeys[key] {
-                lifecycleEntries.removeValue(forKey: previous)
+                dropped.append(lifecycleEntries.removeValue(forKey: previous) as Any)
             }
             lifecycleKeys[key] = identifier
         }
@@ -173,10 +184,12 @@ final class CYLCallbackModel {
      */
     func addCustomCallback(_ callback: @escaping CYLLifecycleErasedCallback, identifier: UInt, custom: String, invokeOnce: Bool,
                            key: String?) {
+        var dropped: [Any] = []
+        defer { withExtendedLifetime(dropped) {} }
         lock.lock(); defer { lock.unlock() }
         if let key {
             if let previous = lifecycleKeys[key] {
-                lifecycleEntries.removeValue(forKey: previous)
+                dropped.append(lifecycleEntries.removeValue(forKey: previous) as Any)
             }
             lifecycleKeys[key] = identifier
         }
@@ -234,8 +247,11 @@ final class CYLCallbackModel {
     }
 
     func removeLifecycleCallback(identifier: UInt) -> Bool {
+        var dropped: [Any] = []
+        defer { withExtendedLifetime(dropped) {} }
         lock.lock(); defer { lock.unlock() }
         guard let entry = lifecycleEntries.removeValue(forKey: identifier) else { return false }
+        dropped.append(entry)
         if let key = entry.key, lifecycleKeys[key] == identifier {
             lifecycleKeys.removeValue(forKey: key)
         }
@@ -246,7 +262,10 @@ final class CYLCallbackModel {
      * Removes the blocks of `event` added without a key; keyed blocks belong to whoever holds the key.
      */
     func removeAllLifecycleCallbacks(event: CYLLifecycleEvent, timing: CYLLifecycleTiming?) {
+        var dropped: [Any] = []
+        defer { withExtendedLifetime(dropped) {} }
         lock.lock(); defer { lock.unlock() }
+        dropped.append(lifecycleEntries)
         lifecycleEntries = lifecycleEntries.filter { $0.value.key != nil || !Self.matches($0.value, event, timing) }
     }
 
