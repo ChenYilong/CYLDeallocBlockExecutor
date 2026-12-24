@@ -3049,3 +3049,9 @@ Temporary app (not in the repository): a copy of `ReactNative/example` with `rea
 - Memory warning: `didReceiveMemoryWarning` fired once, in both runs, when `lldb` called `_performMemoryWarning`, which is private and used only for this check. The Simulator menu was not used. `notifyutil -p UISimulatedMemoryWarningNotification` reached nothing on this runtime.
 - A first run used port 1, which WebKit refuses as a restricted port (error 103); the refused connection results are from the second run.
 - Not run: a GET form to a `#fragment`, pull-to-refresh.
+
+### Item 4 (2026-12-25): iPad pointer scroll and `didTouchOutside`
+
+- XCUITest sends a pointer scroll on an iPad simulator (iOS 27.2): `XCUIElement` and `XCUICoordinate` `scroll(byDeltaX:deltaY:)`.
+- A temporary app (not in the repository) recorded what its window received. The scroll moved a list outside the owner and arrived as `.scroll` events (and `.hover` for the coordinate form), with no touches: `didTouchOutside` did not fire. The controls, a swipe and a tap on the same list, fired it once each.
+- No change: the event is defined as a touch that begins. No device, no real trackpad.
