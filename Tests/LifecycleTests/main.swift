@@ -582,31 +582,45 @@ func checkDropDoesNotHang(_ name: String, add: (NSObject, OnDeinit) -> UInt, dro
 }
 
 /// A dealloc block adds a block to the owner that is going away. Nothing of it may stay at the owner's address: an object
-/// allocated there later must run its own blocks. `add` is what the dying owner does.
-func checkAddingToADyingOwner(_ name: String, add: @escaping (NSObject) -> Void) {
+/// allocated there later must run its own blocks. `add` is what the dying owner does, `prepare` what it gets before. The
+/// allocator promises no reuse, so a round without a reused address is repeated.
+func checkAddingToADyingOwner(_ name: String, prepare: ((NSObject) -> Void)? = nil, add: @escaping (NSObject) -> Void) {
     let rounds = 200
-    var dying: Set<ObjectIdentifier> = []
-    for _ in 0..<rounds {
-        autoreleasepool {
-            let owner = NSObject()
-            dying.insert(ObjectIdentifier(owner))
-            owner.cylWillDealloc(callback: { unowned, _, _ in
-                guard let owner = unowned.takeUnretainedValue() as? NSObject else { return }
-                add(owner)
-            })
-        }
-    }
     var reused = 0
     var ran = 0
     var firstIdentifiers: Set<UInt> = []
-    var later: [NSObject] = (0..<rounds).map { _ in NSObject() }
-    for owner in later {
-        if dying.contains(ObjectIdentifier(owner)) { reused += 1 }
-        firstIdentifiers.insert(owner.cylWillDealloc(callback: { _, _, _ in ran += 1 }))
-    }
-    later.removeAll()
+    var attempts = 0
+    repeat {
+        attempts += 1
+        ran = 0
+        firstIdentifiers = []
+        var dying: Set<ObjectIdentifier> = []
+        for _ in 0..<rounds {
+            autoreleasepool {
+                let owner = NSObject()
+                dying.insert(ObjectIdentifier(owner))
+                prepare?(owner)
+                owner.cylWillDealloc(callback: { unowned, _, _ in
+                    guard let owner = unowned.takeUnretainedValue() as? NSObject else { return }
+                    add(owner)
+                })
+            }
+        }
+        var later: [NSObject] = (0..<rounds).map { _ in NSObject() }
+        for owner in later {
+            if dying.contains(ObjectIdentifier(owner)) { reused += 1 }
+            firstIdentifiers.insert(owner.cylWillDealloc(callback: { _, _, _ in ran += 1 }))
+        }
+        later.removeAll()
+    } while reused == 0 && attempts < 20
     check(reused > 0 && ran == rounds && firstIdentifiers == [1], name,
           "reused addresses \(reused), blocks run \(ran) of \(rounds), first identifiers \(firstIdentifiers.sorted())")
+}
+
+/// Holds something that runs `onRelease` on `owner`, which may be in its teardown: no weak reference is possible then.
+func dyingOwnerToken(_ owner: NSObject, onRelease: @escaping (NSObject) -> Void) -> OnDeinit {
+    unowned(unsafe) let unretained = owner
+    return OnDeinit { onRelease(unretained) }
 }
 
 var lateBlockRuns = 0
@@ -643,10 +657,83 @@ func runDyingOwnerTests() {
         })
     }
     checkAddingToADyingOwner("a dealloc block that always adds itself again ends", add: again)
+    checkAddingToADyingOwner("what the release of a late block adds is dropped too") { owner in
+        let token = dyingOwnerToken(owner) { $0.cylWillDealloc(callback: { _, _, _ in }) }
+        owner.cylWillDealloc(callback: { _, _, _ in _ = token })
+    }
+    var executorRuns = 0
+    checkAddingToADyingOwner("executors added by the release of a late executor are dropped") { owner in
+        let token = dyingOwnerToken(owner) { object in
+            for _ in 0..<40 { object.cyl_executeAtDealloc { executorRuns += 1 } }
+        }
+        owner.cyl_executeAtDealloc { _ = token }
+    }
+    check(executorRuns == 0, "none of those executors runs", "\(executorRuns)")
+    checkAddingToADyingOwner("what the release of a lifecycle block adds does not stay at the address", prepare: { owner in
+        let token = dyingOwnerToken(owner) { $0.cylWillDealloc(callback: { _, _, _ in }) }
+        owner.cylAddLifecycleCallback(for: .didReceiveMemoryWarning) { _, _, _ in _ = token }
+    }, add: { _ in })
+}
+
+/// Drops a global callback that holds the last reference to an object with a block of this library: that object's teardown
+/// takes the lock of `CYLLifecycleCenter`. `drop` runs on another thread, so a hang is seen; the lock stays held then, and the
+/// run ends here.
+func checkCenterDropDoesNotHang(_ name: String, add: (NSObject) -> UInt, drop: @escaping (UInt) -> Void) {
+    var released = false
+    var identifier: UInt = 0
+    autoreleasepool {
+        let captured = NSObject()
+        captured.cylWillDealloc(callback: { _, _, _ in released = true })
+        identifier = add(captured)
+    }
+    let done = DispatchSemaphore(value: 0)
+    let added = identifier
+    DispatchQueue.global().async {
+        drop(added)
+        done.signal()
+    }
+    if done.wait(timeout: .now() + 20) != .success {
+        check(false, name, "hung")
+        print("RESULT: FAIL \(passes) passed, \(failures.count) failed \(failures)")
+        fflush(stdout)
+        exit(1)
+    }
+    check(released, name, "the captured object was not released")
+    CYLLifecycleCenter.reset()
+}
+
+func runCenterDropTests() {
+    CYLLifecycleCenter.reset()
+    let key = "cyl.test.center"
+    checkCenterDropDoesNotHang("a second whileUserScrolls does not hang", add: { captured in
+        CYLLifecycleCenter.whileUserScrolls(key: key, pause: { _ = captured }, resume: {})
+        return 0
+    }, drop: { _ in CYLLifecycleCenter.whileUserScrolls(key: key, pause: {}, resume: {}) })
+    let keyed: (NSObject) -> UInt = { captured in
+        CYLLifecycleCenter.addCallback(for: .didReceiveMemoryWarning, key: key) { _, _, _ in _ = captured }
+    }
+    let unkeyed: (NSObject) -> UInt = { captured in
+        CYLLifecycleCenter.addCallback(for: .didReceiveMemoryWarning) { _, _, _ in _ = captured }
+    }
+    checkCenterDropDoesNotHang("cancelling a global callback by key does not hang", add: keyed) { _ in
+        CYLLifecycleCenter.cancelCallback(key: key)
+    }
+    checkCenterDropDoesNotHang("cancelling a global callback by identifier does not hang", add: unkeyed) { identifier in
+        CYLLifecycleCenter.cancelCallback(identifier: identifier)
+    }
+    let observer: (NSObject) -> UInt = { captured in CYLLifecycleCenter.addDeallocObserver(key: key) { _, _ in _ = captured } }
+    checkCenterDropDoesNotHang("replacing a dealloc observer does not hang", add: observer) { _ in
+        CYLLifecycleCenter.addDeallocObserver(key: key) { _, _ in }
+    }
+    checkCenterDropDoesNotHang("cancelling a dealloc observer does not hang", add: observer) { identifier in
+        CYLLifecycleCenter.cancelDeallocObserver(identifier: identifier)
+    }
+    checkCenterDropDoesNotHang("resetting the global callbacks does not hang", add: unkeyed) { _ in CYLLifecycleCenter.reset() }
 }
 
 func runCallbackModelTests() {
     runDyingOwnerTests()
+    runCenterDropTests()
     let key = "cyl.test.hang"
     let dealloc: (NSObject, OnDeinit) -> UInt = { owner, token in owner.cylWillDealloc(key: key) { _, _, _ in _ = token } }
     let plain: (NSObject, OnDeinit) -> UInt = { owner, token in owner.cylWillDealloc(callback: { _, _, _ in _ = token }) }

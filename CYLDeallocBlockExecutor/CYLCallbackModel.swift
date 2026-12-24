@@ -70,9 +70,13 @@ final class CYLCallbackModel {
         lock.lock()
         tornDown = true
         let pending = deallocCallbacks
+        let unused = lifecycleEntries
         deallocCallbacks = [:]
         deallocKeys = [:]
+        lifecycleEntries = [:]
+        lifecycleKeys = [:]
         lock.unlock()
+        defer { withExtendedLifetime(unused) {} }
         // Run in the order the callbacks were added.
         let info = CYLLifecycleInfo.dealloc
         CYLLifecycleLog.log("teardown \(CYLLifecycleLog.describe(owner.takeUnretainedValue())): \(pending.count) block(s)")
@@ -225,7 +229,10 @@ final class CYLCallbackModel {
     /// Returns true when the forward is new or changed, so a repeated identical call (every layout pass) costs nothing.
     @discardableResult
     func setForward(to target: NSObject, events: Set<CYLLifecycleEvent>?) -> Bool {
+        var loaded: [NSObject] = []
+        defer { withExtendedLifetime(loaded) {} }
         lock.lock(); defer { lock.unlock() }
+        loaded = forwards.compactMap { $0.target.object }
         if let existing = forwards.first(where: { $0.target.object === target }), existing.events == events { return false }
         forwards.removeAll { $0.target.object == nil || $0.target.object === target }
         forwards.append((Weak(target), events))
@@ -236,7 +243,10 @@ final class CYLCallbackModel {
      * The live targets that receive `event` (nil: a posted custom event, which every forward receives).
      */
     func forwardTargets(for event: CYLLifecycleEvent?) -> [NSObject] {
+        var loaded: [NSObject] = []
+        defer { withExtendedLifetime(loaded) {} }
         lock.lock(); defer { lock.unlock() }
+        loaded = forwards.compactMap { $0.target.object }
         forwards.removeAll { $0.target.object == nil }
         return forwards.compactMap { entry in
             guard let target = entry.target.object else { return nil }
