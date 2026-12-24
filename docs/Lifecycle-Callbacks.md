@@ -2973,3 +2973,9 @@ Entry added by pull request 98 from the "For the log" section of pull request 97
 Task, from the coordinator, after pull request 97 was merged: merge `master`, add the lines of pull request 97's "For the log" still missing, record that the full local run is the rule again (owner, 2026-12-24), push once, run `Tests/run-local-ci.sh` on the pushed commit. No Swift change. No merge.
 
 Its two iOS questions, answered from `CYLWebPage.swift` (not from a run): after a failed page, iOS ignores a failure for another address and a failure repeated after the finish. The other ports report both.
+
+## TODO (2026-12-24): one tracking pull request after PR 99, and its to-do items
+
+Owner's order of 2026-12-24 19:03 NZDT, as handed to this session in short form (the verbatim words were not passed on): merge all open pull requests when CI is green; read their descriptions and comments; move every open task to one new branch with a draft pull request; then work on the to-do items of its description; keep it a draft, not ready for review.
+
+Pull request 100 (branch `ChenYilong/track-after-99`) is that pull request. To do here, each code fix starting from a test that fails first: the three open web view and dealloc defects, the failure difference between iOS and the other ports, and the three release script follow-ups. Code is pushed only after the CI of pull request 99 and of the 1.6.0 tag is done.
