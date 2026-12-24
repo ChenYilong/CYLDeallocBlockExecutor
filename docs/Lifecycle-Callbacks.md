@@ -3033,7 +3033,7 @@ Plan for this Mac, in order: weak object container for iOS; the iOS `WKWebView` 
 ### Item 2 (2026-12-25): iOS `WKWebView` cases, real loads against a loopback server
 
 - **Connection lost after the commit: covered.** iOS 27.2 and 17.5 simulators: declared length, closed or reset, gives `didFail` -1005; the library reports start, commit, fail, no finish, and a reload leaves the failed page. Six checks in `Tests/LifecycleTests/main.swift`. No defect found, no library change.
-- A chunked response cut short: -1005 on 27.2 (closed or reset) and on 17.5 after a reset; on 17.5 an orderly close ends as `didFinish`. This is WebKit's answer to the app, noted in `Usage-iOS.md`.
+- A response cut short, seen with a probe in two equal rounds per system (no test covers it). Chunked, iOS 17.5: an orderly close exactly between two chunks ends as `didFinish`, other cuts give -1005 or -1017; iOS 27.2: always -1005. Neither `Content-Length` nor chunked: `didFinish` after an orderly close on both systems, and after a reset on 17.5 only (27.2 gives -1005). This is WebKit's answer to the app, noted in `Usage-iOS.md`.
 - **A network change during a load: not produced, open.** `simctl` has no network command, and a simulator uses the interfaces of the Mac, which were not touched.
 - **Error -1009 (offline): not produced, open**, for the same reason. The existing checks pass -1009 to the controller by hand; that is not an offline load.
 - While writing the checks, their helper classes were put between `@MainActor` and `runWebPageAsyncTests`, so that function ran off the main thread and the run ended with no `RESULT` line. The attribute is back on it; the existing checks run as before.
