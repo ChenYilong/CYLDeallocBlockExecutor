@@ -195,7 +195,7 @@ public enum CYLLifecycleCenter {
     /**
      * Observes the teardown of every object that the library keeps something for (blocks, forwards, weak objects; not the blocks of the deprecated
      * `cyl_executeAtDealloc`), to know when any control (or any object) goes away. The callback gets
-     * a description (class name and address), never the owner: it is being destroyed. For logging and bookkeeping, not cleanup.
+     * a description (class name and a number made from its address, different in each launch), never the owner: it is being destroyed. For logging and bookkeeping, not cleanup.
      */
     @discardableResult
     public static func addDeallocObserver(key: String? = nil,
@@ -227,11 +227,14 @@ public enum CYLLifecycleCenter {
     /**
      * Called by an object's model while the object is being destroyed (observers get its description, never the object).
      */
-    static func dispatchDealloc(description: String) {
-        CYLLifecycleLog.log("dealloc \(description)")
+    static func dispatchDealloc(description makeDescription: @autoclosure () -> String) {
+        CYLLifecycleLog.log("dealloc \(makeDescription())")
         lock.lock()
         let observers = deallocObservers
         lock.unlock()
+        // The text sends `-class` to an object that is half destroyed: only when someone reads it.
+        guard !observers.isEmpty else { return }
+        let description = makeDescription()
         for observer in observers {
             observer.callback(description, CYLLifecycleInfo.dealloc)
         }

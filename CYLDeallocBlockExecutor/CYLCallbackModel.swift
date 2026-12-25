@@ -30,7 +30,7 @@ struct CYLDyingOwner {
     private typealias Get = @convention(c) (UnsafeRawPointer, UnsafeRawPointer) -> Unmanaged<AnyObject>?
     private typealias Set = @convention(c) (UnsafeRawPointer, UnsafeRawPointer, UnsafeRawPointer?, objc_AssociationPolicy) -> Void
     private typealias ClassOfObject = @convention(c) (UnsafeRawPointer) -> AnyClass
-    private typealias ClassMessage = @convention(c) (UnsafeRawPointer, Selector) -> AnyClass
+    private typealias ClassMessage = @convention(c) (UnsafeRawPointer, Selector) -> AnyClass?
 
     private static let get: Get = {
         let function: @convention(c) (Any, UnsafeRawPointer) -> Any? = objc_getAssociatedObject
@@ -56,11 +56,13 @@ struct CYLDyingOwner {
     }
 
     /// The text of `CYLLifecycleLog.describe` for this owner: its `-class` (which KVO keeps as the original one) and the hash of
-    /// its `ObjectIdentifier`, which is the address and nothing else, so it can be made from the pointer.
+    /// its `ObjectIdentifier`, which is the address and nothing else, so it can be made from the pointer. A `-class` that reads
+    /// what the teardown already removed answers nil; the runtime class is named then. For an instance of a Swift class that
+    /// something else moved to a runtime-made subclass, the class name can be that subclass.
     var description: String {
         let message = NSSelectorFromString("class")
         let implementation = class_getMethodImplementation(Self.classOfObject(pointer), message)
-        let name: AnyClass = implementation.map { unsafeBitCast($0, to: ClassMessage.self)(pointer, message) } ?? Self.classOfObject(pointer)
+        let name: AnyClass = implementation.flatMap { unsafeBitCast($0, to: ClassMessage.self)(pointer, message) } ?? Self.classOfObject(pointer)
         let identifier = unsafeBitCast(pointer, to: ObjectIdentifier.self)
         return "\(name)@\(String(UInt(bitPattern: identifier.hashValue), radix: 16))"
     }

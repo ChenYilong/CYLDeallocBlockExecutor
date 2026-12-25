@@ -976,6 +976,80 @@ func runForwardingControllerChecks() {
           "a forward-only controller in cylPerformLifecycle runs each block of the target once", "\(heard)")
 }
 
+/// A view whose hash and equality follow something that changes.
+final class MutableHashView: UIView {
+    var value = 0
+    override var hash: Int { value }
+    override func isEqual(_ object: Any?) -> Bool { (object as? MutableHashView)?.value == value }
+}
+
+/// Scroll subscribers are told apart by identity, and the lift reaches a view that left during the drag.
+func runChangingSubscriberChecks(_ window: UIWindow) {
+    let scrollView = UIScrollView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+    window.addSubview(scrollView)
+    var heard: [String] = []
+    func view(_ name: String) -> MutableHashView {
+        let view = MutableHashView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+        scrollView.addSubview(view)
+        view.cylAddLifecycleCallback(for: .scrollWillBeginDragging) { _, _, _ in heard.append("begin \(name)") }
+        view.cylAddLifecycleCallback(for: .scrollDidEndDragging) { _, _, _ in heard.append("lift \(name)") }
+        view.cylAddLifecycleCallback(for: .scrollDidEndScrolling) { _, _, _ in heard.append("end \(name)") }
+        return view
+    }
+    func drag(during: () -> Void = {}) -> [String] {
+        heard = []
+        let observer = CYLLifecycleSources.existingScrollObserver(of: scrollView)
+        observer?.dragBegan()
+        during()
+        observer?.dragEnded()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        return heard
+    }
+    let all = { (name: String) in ["begin \(name)", "lift \(name)", "end \(name)"] }
+
+    let leaving = view("a")
+    check(drag { leaving.removeFromSuperview() } == all("a"), "a view that leaves mid-drag hears the lift and the end", "\(heard)")
+
+    let changing = view("a")
+    changing.value = 1
+    check(drag() == all("a"), "a view whose hash changed still hears its scroll view", "\(heard)")
+    changing.removeFromSuperview()
+    changing.cylObserveScrolling(of: scrollView)
+    changing.value = 2
+    check(drag() == all("a"), "...also as the app's own subscriber", "\(heard)")
+    changing.value = 3
+
+    let twin = view("b")
+    twin.value = 3
+    check(drag().sorted() == (all("a") + all("b")).sorted(), "two equal views are two subscribers", "\(heard)")
+    twin.removeFromSuperview()
+    scrollView.removeFromSuperview()
+}
+
+/// An owner moved to a runtime-made class whose `-class` reads an association, which is gone when the owner is torn down.
+final class ReclassedOwner: NSObject {}
+
+private var reclassedKey: UInt8 = 0
+
+func runReclassedOwnerCheck() {
+    let reclassed: AnyClass = objc_allocateClassPair(ReclassedOwner.self, "CYLTestReclassedOwner", 0)!
+    let message: @convention(block) (AnyObject) -> AnyClass? = { objc_getAssociatedObject($0, &reclassedKey) as? AnyClass }
+    class_addMethod(reclassed, NSSelectorFromString("class"), imp_implementationWithBlock(message), "#@:")
+    objc_registerClassPair(reclassed)
+    var ran = false
+    var observed: [String] = []
+    let token = CYLLifecycleCenter.addDeallocObserver { description, _ in observed.append(description) }
+    autoreleasepool {
+        let owner = ReclassedOwner()
+        object_setClass(owner, reclassed)
+        objc_setAssociatedObject(owner, &reclassedKey, ReclassedOwner.self, .OBJC_ASSOCIATION_ASSIGN)
+        owner.cylWillDealloc { _, _ in ran = true }
+    }
+    CYLLifecycleCenter.cancelDeallocObserver(identifier: token)
+    check(ran && observed.contains { $0.hasPrefix("CYLTestReclassedOwner@") },
+          "an owner whose -class answers nil during the teardown is released without a crash", "\(observed)")
+}
+
 func runWeakObjectTests() {
     var target: WeakTarget? = WeakTarget()
     let box = CYLWeakObjectContainer(target!)
@@ -2832,6 +2906,8 @@ func runObservableTests(window: UIWindow) {
     runViewWithoutLifecycleInterestChecks(window)
     runLeftScrollViewChecks(window)
     runForwardingControllerChecks()
+    runChangingSubscriberChecks(window)
+    runReclassedOwnerCheck()
 
     // appDidBecomeActiveOnScreen: the app became active again; only owners on screen at that moment hear it, once per activation.
     log = []

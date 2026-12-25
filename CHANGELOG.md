@@ -2,8 +2,9 @@
 
 ## Unreleased
 
+- iOS: scroll subscribers are told apart by identity, so two equal objects both hear the scroll view, also when the `hash` of one changes.
 - iOS, **behaviour change**: a view controller now delivers its view controller events (`viewDidAppear` and the others) to its forward targets after `super`, also when it has no block of its own for them or only one at another timing. Manual dispatch of `.afterSuper` switches it off.
-- iOS, **behaviour change**: a view with a scroll block no longer hears a scroll view it has left (removed from the window, or moved to another place in it). A drag it saw begin still ends for it. What the app subscribed with `cylObserveScrolling(of:)` stays.
+- iOS, **behaviour change**: a view with a scroll block no longer hears a scroll view it has left (removed from the window, or moved to another place in it). A drag it saw begin still ends for it. After a move within one window, also when another scroll view is put between, a view hears no scroll view until it enters a window again or gets a new scroll block. A view that was away when a drag began and comes back before it ends hears the end without the beginning. What the app subscribed with `cylObserveScrolling(of:)` stays, also after the view left.
 - iOS: a dealloc block, lifecycle block, forward or weak key on an object whose references Core Foundation or libdispatch counts (`Timer`, `NSURL`, `CGImage`, `DispatchQueue` and others) no longer ends the process when that object is released (also in 1.6.0 and 1.6.1). Such an object's own dealloc block must still not use it.
 - iOS, **behaviour change**: global `didEnterScreen` and `didLeaveScreen` observers now also hear view controllers without blocks of their own.
 - iOS: a view controller with only `didEnterScreen`, `didLeaveScreen` or scroll blocks now hears them, and one that forwards all events delivers the screen events, also when nothing else in the process had installed the view controller hooks.

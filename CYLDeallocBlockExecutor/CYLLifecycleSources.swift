@@ -452,11 +452,11 @@ final class CYLScrollObserver: NSObject {
 
     private weak var scrollView: UIScrollView?
     /// Subscribed with `cylObserveScrolling(of:)`: stays as long as the owner and the scroll view live.
-    private let appSubscribers = NSHashTable<NSObject>.weakObjects()
+    private let appSubscribers = CYLScrollObserver.identityTable()
     /// Subscribed by the library itself (a view with a scroll block, the content scroll view of a view controller).
-    private let librarySubscribers = NSHashTable<NSObject>.weakObjects()
+    private let librarySubscribers = CYLScrollObserver.identityTable()
     /// Heard a `scrollWillBeginDragging` whose `scrollDidEndScrolling` has not been sent: they hear the ends, also after they left.
-    private let owedEnd = NSHashTable<NSObject>.weakObjects()
+    private let owedEnd = CYLScrollObserver.identityTable()
     private var offsetObservation: NSKeyValueObservation?
     private var dragging = false
     private var decelerating = false
@@ -466,6 +466,11 @@ final class CYLScrollObserver: NSObject {
     /// How many `notify` calls are running, and whether a block asked for an interruption meanwhile.
     private var notifyDepth = 0
     private var interruptPending = false
+
+    /// Weak, and told apart by identity: an owner's `hash` may change, and two equal owners are two subscribers.
+    private static func identityTable() -> NSHashTable<NSObject> {
+        NSHashTable<NSObject>(options: [.weakMemory, .objectPointerPersonality])
+    }
 
     init(scrollView: UIScrollView) {
         self.scrollView = scrollView
@@ -607,14 +612,14 @@ final class CYLScrollObserver: NSObject {
             }
         }
         // The owners' own blocks first, then the global observers (once), as everywhere else.
-        let owed = NSHashTable<NSObject>.weakObjects()
+        let owed = CYLScrollObserver.identityTable()
         if event != .scrollWillBeginDragging {
             owed.union(owedEnd)
         }
         if event == .scrollDidEndScrolling {
             owedEnd.removeAllObjects()
         }
-        let candidates = NSHashTable<NSObject>.weakObjects()
+        let candidates = CYLScrollObserver.identityTable()
         candidates.union(appSubscribers)
         candidates.union(librarySubscribers)
         candidates.union(owed)
@@ -638,7 +643,8 @@ extension NSObject {
      * Makes `scrollView` report its scrolling to this object (`scrollWillBeginDragging`, `scrollDidEndDragging`,
      * `scrollDidEndScrolling`), without touching its delegate. View controllers do it by themselves for their content scroll view
      * once they are on screen and a scroll block waits, and a view does it for its nearest enclosing scroll view; use this for any
-     * other scroll view. What you subscribe here stays while `self` and the scroll view live, also after a view left the window. Holds
+     * other scroll view. After a move within one window, also when another scroll view is put between, a view hears no scroll
+     * view until it enters a window again or gets a new scroll block. What you subscribe here stays while `self` and the scroll view live, also after a view left the window. Holds
      * `self` weakly.
      */
     public func cylObserveScrolling(of scrollView: UIScrollView) {
