@@ -13,10 +13,16 @@ How to read the claims:
 
 1. **Per platform or one rule set? A mix.** Rules are per language already: no rule text covers two languages. Keep **one engine (ast-grep) for this repository's own pattern rules** where it can parse the language, and add **each platform's own linter for its built-in and type-aware checks**. Write a native custom rule only where ast-grep cannot parse the code or the rule needs types. Details: "One rule set, or one linter per platform?".
 2. **Porting today's rules to native linters gained nothing.** SwiftLint and detekt reached the same findings as the three ast-grep rules, with more work or more run time. This is measured, and it disagrees with the expectation that dedicated custom rules per platform would be better.
-3. **SonarCloud has no way, that I found, to run a new bug-pattern rule of your own for Swift or Kotlin.** It offers no rule templates and no way to create a rule. It accepts your own input in three narrower ways: dependency rules between parts of the code (Team or Enterprise plan; C#, Java, JavaScript, Python and TypeScript only), your own sources and sinks for its injection checks (Kotlin among the languages; the page names no plan), and reports imported from your own linter (CI-based analysis only). Turning its built-in rules on or off needs a custom quality profile, which the Team plan has; on the free open source (OSS) plan the documentation contradicts itself. Details: "What it can and cannot do with custom rules".
+3. **SonarCloud has no way, that I found, to run a new bug-pattern rule of your own for Swift or Kotlin.** It returns [no rule templates](https://sonarcloud.io/api/rules/search?organization=chenyilong&is_template=true), and no way to create such a rule is documented or listed in its public API.
+   - **Today, on this plan:** you can only adjust what its built-in rules report, for example by [marking a finding False positive or Accept](https://docs.sonarsource.com/sonarqube-cloud/managing-your-projects/issues/editing).
+   - **Team plan:** adds [custom quality profiles and gates](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans) (turn built-in rules on or off) and, for JavaScript, TypeScript, C#, Java and Python only, dependency rules between parts of the code. For the free open source (OSS) plan the documentation disagrees with itself: the [plans page](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans) lists custom profiles and gates under OSS, while the [editing](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/editing-a-custom-quality-profile), [creating](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/creating-a-quality-profile) and [quality gates](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-gates/introduction-to-quality-gates) pages name only Team and Enterprise.
+   - **CI-based analysis:** lets you [import reports from your own linter](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/importing-external-issues/external-analyzer-reports). SonarCloud shows the findings but does not run or manage those rules.
+   - **Not possible or undocumented:** rule templates, your own secret patterns, your own Swift or Kotlin pattern rule.
+
+   Details: "What it can and cannot do with custom rules".
 4. **Gitar can hold your own checks in plain language, but they are AI review, not lint.** Repository rules need Pro, Enterprise or the Open Source plan. Gitar cannot run a linter on a public repository.
 5. **A test stays the first defence.** A rule catches one written shape of a mistake, not the mistake.
-6. **Do not pay for custom SonarCloud profiles or gates.** The Team plan has both (the owner read this on the organization's compare-plans page, and the [plans page](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans) agrees), but nothing here needs them yet. The organization is not on a paid plan. The 80% coverage condition is not evaluated today and paying would not add it, no gate blocks a merge today, and no rule or threshold that needs changing has been named. SonarCloud's plan for open source (OSS) may give both features free (its documentation contradicts itself on this); the answer does not depend on it. Details: "Paid SonarCloud features: is it worth paying?".
+6. **Do not pay for custom SonarCloud profiles or gates.** The Team plan has both (the owner read this on the organization's compare-plans page, and the [plans page](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans) agrees), but nothing here needs them yet. The organization is not on a paid plan. The 80% coverage condition is not evaluated today and paying would not add it, no gate blocks a merge today, and no rule or threshold that needs changing has been named. Whether SonarCloud's free open source (OSS) plan has them is unclear (the [plans page](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans) lists custom profiles and gates under OSS, while the [editing](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/editing-a-custom-quality-profile), [creating](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/creating-a-quality-profile) and [quality gates](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-gates/introduction-to-quality-gates) pages name only Team and Enterprise); the answer does not depend on it. Details: "Paid SonarCloud features: is it worth paying?".
 
 ## Customise lint: from a bug to a rule
 
@@ -334,9 +340,10 @@ The organization is not on a paid plan (Free inferred). None of the routes below
 | :-- | :-- | :-- |
 | Mark a finding False positive or Accept | In the UI | [editing issues](https://docs.sonarsource.com/sonarqube-cloud/managing-your-projects/issues/editing) |
 | Silence a line with `NOSONAR` | Most languages | [inline comments](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-gates/tracking-inline-comments) |
+| Ignore issues by file content or block | **Ignore Issues on Files / in Blocks**, Administration > General Settings > Analysis scope. Whether Automatic Analysis applies them is **not verified** | [advanced exclusions](https://docs.sonarsource.com/sonarqube-cloud/managing-your-projects/project-analysis/setting-analysis-scope/advanced-exclusions) |
 | Limit what is analyzed | `.sonarcloud.properties`. The page says no wildcards, this repository's file uses `**`: **not verified** which is right | [automatic analysis](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/automatic-analysis) |
-| Add text to a built-in rule's description | It documents how you use the rule; it checks nothing. Permission needed: not named | [viewing rules](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-rules/viewing-rules) |
-| Add your own tags to rules | Needs the Administer Quality Profiles permission; it checks nothing | [tags](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-rules/adding-tags-to-rule) |
+| Add text to a built-in rule's description | It documents how you use the rule; it checks nothing. The page names no plan or permission; **not tried** | [viewing rules](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-rules/viewing-rules) |
+| Add your own tags to rules | Needs the Administer Quality Profiles permission; it checks nothing. The page names no plan; **not tried** | [tags](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-rules/adding-tags-to-rule) |
 | Switch a language to a smaller built-in profile | **Not verified** on Free | see "Choose between the built-in profiles" |
 
 **What needs a paid or OSS plan.**
@@ -352,7 +359,7 @@ The contradiction about OSS: the [plans page](https://docs.sonarsource.com/sonar
 
 The two architecture features cover [C#, Java, JavaScript, Python and TypeScript](https://docs.sonarsource.com/sonarqube-cloud/architecture-analysis) only, so of this repository the TypeScript and JavaScript parts; not Swift or Kotlin. They check dependencies, not code patterns. Whether Automatic Analysis applies them is **not verified**.
 
-**A route with no plan named: the security engine.** You can add your own sources, sanitizers, passthroughs and sinks to existing injection rules, as JSON under Project > Administration > General Settings > SAST Engine, for [Java, PHP, C#, Python, Kotlin and Go](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/security-engine-custom-configuration). It teaches built-in security rules about your functions; it is not a new rule. This library takes no web input that I know of, so I see little use for it. Whether it is available on Free or applied by Automatic Analysis is **not verified** (the page says to check the analysis logs, which Automatic Analysis does [not provide](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/automatic-analysis)).
+**A route with no plan named: the security engine.** You can add your own sources, sanitizers, passthroughs and sinks to existing injection rules, as JSON under Project > Administration > General Settings > SAST Engine, for [Java, PHP, C#, Python, Kotlin and Go](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/security-engine-custom-configuration). It teaches built-in security rules about your functions; it is not a new rule. I did not check whether any of those rules applies to this library's web view code. Whether it is available on Free or applied by Automatic Analysis is **not verified** (the page says to check the analysis logs, which Automatic Analysis does [not provide](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/automatic-analysis)).
 
 **What needs CI-based analysis** (not the Automatic Analysis used today, which [imports no external reports](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/automatic-analysis)). The pages name no plan.
 
@@ -370,7 +377,7 @@ SonarCloud shows imported findings, but it does not run or manage those rules: t
 | :-- | :-- | :-- |
 | Create a rule from a template | No templates for any language tried, on this organization (read without login). The same empty answer for `sonarsource`, a paying organization, so it is not a matter of this plan | [rule search](https://sonarcloud.io/api/rules/search?organization=chenyilong&is_template=true) |
 | Create a rule through the public API | The `api/rules` actions are `repositories`, `search`, `show`, `tags`, `update`; there is no `create` | [web services](https://sonarcloud.io/api/webservices/list) |
-| Your own secret patterns | "Not yet available on SonarQube Cloud. Support is planned." | [CLI secrets detection](https://docs.sonarsource.com/sonarqube-cli/analysis/secrets-detection) |
+| Your own secret patterns | "Custom secret rules are not yet available on SonarQube Cloud. Support is planned." | [CLI secrets detection](https://docs.sonarsource.com/sonarqube-cli/analysis/secrets-detection) |
 | Write your own Swift or Kotlin pattern rule | No documentation page found in the SonarQube Cloud index | [index](https://docs.sonarsource.com/sonarqube-cloud/llms.txt) |
 
 To check your own bug patterns, use ast-grep or a platform linter in CI, as in the rest of this report.
@@ -483,9 +490,11 @@ Whether each condition is evaluated today is in the first table of this section.
 
 | Feature | Pay? | Do instead |
 | :-- | :-- | :-- |
-| Custom quality profiles | **No** | Keep "Sonar way comprehensive"; put our own rules in the repository. If it reports too much, try a smaller built-in profile first (below). To turn off one built-in rule, ask for the OSS plan |
+| Custom quality profiles | **No** | Keep "Sonar way comprehensive"; put our own rules in the repository. If it reports too much, try a smaller built-in profile first (below). To turn off one built-in rule, the documented route is the Team plan; use the OSS plan only if Sonar confirms it has custom profiles |
 | Custom quality gates | **No** | Keep "Sonar way". If "no new issue" should be enforced, use the CI script |
 | Overall (Team has both features; you do not need them yet) | **No** | 1. Ask Sonar whether this organization can move to the OSS plan. 2. If merges should be blocked, protect `master` with required checks ([free for public repositories](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)); that setting is the owner's |
+
+The owner's confirmation that Team has both features does not change the answer: this comparison already counted them as Team features.
 
 **The answer would change if** one of these happens:
 
@@ -843,6 +852,7 @@ Carried over from version 2, one reader's judgement, **not re-checked**: of 113 
 - The Gitar plan of this account.
 - Whether the OSS plan really includes editing custom profiles.
 - Whether a Free organization can switch between the built-in profiles.
+- Architecture rules and the security engine configuration: whether they work on Free and under Automatic Analysis.
 - All SonarCloud click steps: they are copied from the documentation and were not performed.
 - Whether an existing Free organization can move to the OSS plan, and whether this one is eligible.
 - How the coverage condition behaves under CI-based analysis without coverage reports.
