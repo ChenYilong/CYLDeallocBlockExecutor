@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+set -o pipefail
+if grep -q name < <(ls); then echo found; fi

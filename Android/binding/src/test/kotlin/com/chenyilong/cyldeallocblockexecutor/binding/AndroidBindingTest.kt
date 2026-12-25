@@ -19,6 +19,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
 
 class HostActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
@@ -30,6 +32,9 @@ class HostActivity : FragmentActivity() {
 class PlainFragment : Fragment() {
     override fun onCreateView(i: android.view.LayoutInflater, c: android.view.ViewGroup?, s: android.os.Bundle?): View = View(requireContext())
 }
+
+/** Equal by value: two instances are still two owners. */
+private data class EqualOwner(val name: String)
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -194,6 +199,33 @@ class AndroidBindingTest {
             }
         }
         assertEquals(listOf("window true", "window false"), log)
+    }
+
+    @Test fun equalOwnersGetTheirOwnController() {
+        val first = EqualOwner("screen")
+        val second = EqualOwner("screen")
+        val controller = AndroidBinding.controllerOf(first)
+        assertNotSame(controller, AndroidBinding.controllerOf(second))
+        assertSame(controller, AndroidBinding.controllerOf(first))
+    }
+
+    @Test fun observingForAnEqualOwnerKeepsTheFirstObservation() {
+        val first = EqualOwner("screen")
+        val second = EqualOwner("screen")
+        ActivityScenario.launch(HostActivity::class.java).use { s ->
+            s.onActivity { a ->
+                val view = View(a)
+                for ((label, owner) in listOf("first" to first, "second" to second)) {
+                    // The registry is already keyed by identity, so each block sits with its own owner.
+                    LifecycleRegistry.of(owner)
+                        .addLifecycleCallback<Any>(LifecycleEvent.didMoveToWindow) { _, _, _ -> log.add(label) }
+                    AndroidBinding.observeWindow(owner, view)
+                }
+                (a.findViewById<FrameLayout>(1001)).addView(view)
+                // Read here: closing the activity detaches the view and reports the move again.
+                assertEquals(listOf("first", "second"), log)
+            }
+        }
     }
 
     @Test fun observingTheSameOwnerAndViewAgainReplacesTheEarlierObservation() {

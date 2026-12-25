@@ -66,7 +66,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
-      - run: shellcheck Tests/*.sh scripts/release.sh scripts/sync-swift-mirror.sh scripts/publish-platforms.sh
+      # ast-grep rules (lint/) and shellcheck on every .sh file, both pinned and checked by SHA-256 (lint/README.md).
+      - name: Lint rules and shellcheck
+        run: bash Tests/check-lint.sh
       # Guards: no image or video under docs/ (they belong to the image repository, AGENTS.md tag `assets`), and
       # Package.swift and the podspec describe the same library.
       - name: No images under docs/

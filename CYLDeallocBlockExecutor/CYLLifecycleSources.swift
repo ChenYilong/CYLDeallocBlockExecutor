@@ -92,7 +92,7 @@ enum CYLLifecycleSources {
      */
     static func observeVisibleScrollViews() {
         guard let applicationClass = NSClassFromString("UIApplication") as? NSObject.Type,
-              let application = applicationClass.perform(NSSelectorFromString("sharedApplication"))?.takeUnretainedValue() as? NSObject,
+              let application = applicationClass.perform(NSSelectorFromString("sharedApplication"))?.takeUnretainedValue() as? NSObject, // ast-grep-ignore: swift-take-unretained-value -- the shared application is never deallocated
               let scenes = application.value(forKey: "connectedScenes") as? Set<UIScene> else { return }
         for case let windowScene as UIWindowScene in scenes {
             for window in windowScene.windows {
@@ -151,7 +151,7 @@ enum CYLLifecycleSources {
 
     private static func visibleViewControllers() -> [UIViewController] {
         guard let applicationClass = NSClassFromString("UIApplication") as? NSObject.Type,
-              let application = applicationClass.perform(NSSelectorFromString("sharedApplication"))?.takeUnretainedValue() as? NSObject,
+              let application = applicationClass.perform(NSSelectorFromString("sharedApplication"))?.takeUnretainedValue() as? NSObject, // ast-grep-ignore: swift-take-unretained-value -- the shared application is never deallocated
               let scenes = application.value(forKey: "connectedScenes") as? Set<UIScene> else { return [] }
         var found: [UIViewController] = []
         func walk(_ viewController: UIViewController) {

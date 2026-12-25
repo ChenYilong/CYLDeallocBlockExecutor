@@ -71,7 +71,7 @@ net_check() { # fail fast and say so when a host that a job needs cannot be reac
 export -f retry net_check # the jobs below run in child shells
 drop_sim() { local udid=$1; xcrun simctl shutdown "$udid" > /dev/null 2>&1; xcrun simctl delete "$udid" > /dev/null 2>&1; }
 
-job shellcheck bash -c 'shellcheck Tests/*.sh scripts/release.sh scripts/sync-swift-mirror.sh scripts/publish-platforms.sh'
+job shellcheck bash -c 'set -e; for t in ast-grep shellcheck; do retry 4 bash Tests/lint-tool.sh "$t" > /dev/null; done; bash Tests/check-lint.sh'
 job node bash -c 'set -e; node Tests/check-no-dependencies.mjs; (cd ReactNative && node --test "test/*.test.ts"); (cd HarmonyOS && node --import ./test/register.mjs --test "test/*.test.ts"); (cd MiniProgram && node --test "test/*.test.js")'
 job guards bash -c 'set -e; bash Tests/check-no-docs-images.sh; bash Tests/check-spm-podspec-parity.sh; bash Tests/test-release-bump.sh; bash Tests/test-local-ci-scripts.sh'
 job consumers bash Tests/check-spm-consumers.sh

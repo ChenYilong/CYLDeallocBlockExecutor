@@ -48,7 +48,7 @@ struct CYLDyingOwner {
     init(_ owner: Unmanaged<AnyObject>) { pointer = UnsafeRawPointer(owner.toOpaque()) }
 
     func associatedObject(_ key: UnsafeRawPointer) -> AnyObject? {
-        Self.get(pointer, key)?.takeUnretainedValue()
+        Self.get(pointer, key)?.takeUnretainedValue() // ast-grep-ignore: swift-take-unretained-value -- the associated value, not the dying owner
     }
 
     func removeAssociatedObject(_ key: UnsafeRawPointer, _ policy: objc_AssociationPolicy) {

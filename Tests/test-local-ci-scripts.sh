@@ -68,7 +68,7 @@ if [[ $rc -ne 0 ]]; then ok "run-local-ci exits non-zero when jobs fail"; else b
 for name in remote lifecycle-debug lifecycle-release android flutter flutter-ios; do
   has "$work/ci.log" "$name exit=127" "a job that did not start prints exit=127: $name"
 done
-if grep -E '^failed:' "$work/ci.log" | grep -w shellcheck | grep -qw spm; then ok "run-local-ci names the failed jobs"; else bad "run-local-ci does not name shellcheck and spm as failed"; fi
+if grep -qw spm < <(grep -E '^failed:' "$work/ci.log" | grep -w shellcheck); then ok "run-local-ci names the failed jobs"; else bad "run-local-ci does not name shellcheck and spm as failed"; fi
 if grep -Eq '^total: [0-9]+ passed, [0-9]+ failed, [0-9]+ not started' "$work/ci.log"; then ok "run-local-ci prints a total"; else bad "run-local-ci prints no total"; fi
 
 rm -f "$work/bin/sleep"   # the watchdog of the next script needs the real one

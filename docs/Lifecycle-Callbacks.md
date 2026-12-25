@@ -3021,6 +3021,34 @@ Done here: `release.sh bump 1.6.1`, the version pins that are set by hand, the c
 
 The known limit in the changelog (objects counted by Core Foundation or libdispatch) was run before it was written: a probe on an iOS 27.2 simulator with the sources of 1.6.0 and of this version, on `Timer`, `NSURL`, `DispatchQueue`, a heap `NSString` and a large `NSNumber`. A dealloc block, a lifecycle block and a forward each ended the process (exit 133); `cyl_executeAtDealloc` ran its block.
 
+## DONE (2026-12-25): first batch of lint rules
+
+Owner's answer of 2026-12-25, verbatim: "Start the first batch". The task as the coordinating session passed it on (local paths left out), verbatim:
+
+> Build the first batch of lint rules for CYLDeallocBlockExecutor. Five rules:
+> 1. ast-grep: a stored callback removed or replaced while a lock is held, so that it is released inside the lock. It must report on 232b2f5 (16) and 9c5dc7e (9) and be silent on 7585579 and master.
+> 2. ast-grep: takeUnretainedValue() in the library folder CYLDeallocBlockExecutor/ only. master has 4 real hits; their fix is in draft pull request 101 (not yet pushed). Do not fix them here: mark each with a suppression comment that names pull request 101.
+> 3. ast-grep: Kotlin WeakHashMap with an Any key, in the Android library. master has 2 hits in AndroidBinding.kt. Fix them only with a test that fails first; if the fix is not small and clear, suppress with the reason and tell me.
+> 4. Guard script: after scripts/release.sh bump, no file still has an old version in an install instruction. Extend Tests/test-release-bump.sh or add Tests/check-*.sh; fix the 10 lines it finds, or make bump write them where docs/Release.md allows it (registry versions must not be written before the upload, so read that rule).
+> 5. shellcheck pinned to 0.12.0 in CI and in Tests/run-local-ci.sh, run on every .sh file of the repository; fix what it finds.
+>
+> Layout: lint/rules, lint/tests with one bad and one good sample for each rule, Tests/check-lint.sh that runs the rule tests and the scan. Pin the ast-grep version and verify the download with a checksum taken from the official release. A new CI step goes into the ubuntu shellcheck job and into Tests/run-local-ci.sh in the same commit (no macOS runner needed). Findings show as GitHub annotations. Suppressions are on the line with a reason. Note in docs/Lifecycle-Callbacks.md as other tasks do, and add one short section on how to add a rule for a new bug (lint/README.md).
+> Then: push, open a pull request against master, ready for review, not a draft, title "chore: 🧹 first batch of lint rules". Run bash Tests/run-local-ci.sh <sha> when no other run is going and post the result as a comment. Do not merge.
+
+Done: `lint/` (three ast-grep rules with good and bad samples, `lint/README.md` on how to add one), `Tests/check-lint.sh` in the `shellcheck` job of `ci.yml` and of `run-local-ci.sh`, pinned ast-grep 0.51.4 and shellcheck 0.12.0 checked by SHA-256 (`Tests/lint-tool.sh`).
+
+| Rule | Measured |
+| :-- | :-- |
+| Removal under a lock | 16 on `232b2f5`, 9 on `9c5dc7e`, 0 on `7585579` and on `master` (full `git archive` of each) |
+| `takeUnretainedValue()` | 6 on `master`, suppressed on the line: 4 crash risks whose fix is pending in pull request 101, 2 reads of the shared application (safe; found only with `?.`) |
+| `WeakHashMap` with an `Any` key | 3 matches on 2 places of `AndroidBinding.kt` on `master`, fixed with `WeakIdentityMap`; both new tests failed before the fix. 1 on `3eb1eef` (the original bug), 0 on its fix `a2e12f3` |
+| Old versions after `bump` | 11 lines: the Xcode row of `README.md` is now written by `bump`; 10 name registry versions (8 file and kind pairs) and stay hand-set |
+| shellcheck 0.12.0, 25 scripts | 1 finding (`test-local-ci-scripts.sh`, SC2337), fixed |
+
+The registry lines cannot move with `bump` (`docs/Release.md`), so `test-release-bump.sh` checks two things: in the tree every install instruction names `s.version`, and after `bump` only the listed hand-set ones are old.
+
+Not covered: the lock rule reads only the `defer { lock.unlock() }` form and the collection names of `lint/README.md`; no rule was added for Flutter, React Native, HarmonyOS or the Mini Program.
+
 ## Task log: tracking pull request after PR 100 (2026-12-25)
 
 Status: **TODO** (pull request 101, draft).
