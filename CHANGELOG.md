@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Android: owners that are equal (`equals`) are no longer treated as one by `AndroidBinding`. Before, two equal data-class owners shared one controller, and observing a view for one removed the other's window or visibility observation. Owners are now compared by identity, as `LifecycleRegistry` does.
+
 ## 1.6.1
 
 - iOS: replacing or cancelling a `CYLLifecycleCenter` callback or dealloc observer no longer hangs the main thread for ever when the old block held the last reference to an object that has blocks of this library.

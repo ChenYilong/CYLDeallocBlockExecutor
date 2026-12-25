@@ -1,0 +1,27 @@
+id: kotlin-weakhashmap-any-key
+language: kotlin
+severity: error
+message: WeakHashMap with an Any key compares keys with equals(); two equal owners share one entry, and a key that changes while stored is lost.
+note: Compare owners by identity (WeakReference with referenceEquals and System.identityHashCode), as LifecycleRegistry does (lint/README.md).
+files: ["Android/**/*.kt"]
+rule:
+  any:
+    - kind: user_type
+      regex: '^(java\.util\.)?WeakHashMap<\s*Any\??\s*,'
+    # A constructor call. Matched by its two parts, because after `?:` the grammar puts the elvis expression
+    # (ending in WeakHashMap) and the type arguments side by side.
+    - kind: call_expression
+      all:
+        - has: { regex: '(^|[^A-Za-z0-9_])WeakHashMap$' }
+        - has: { kind: call_suffix, regex: '^<\s*Any\??\s*,' }
+    # A constructor call with no type arguments, where the declared type gives the Any key.
+    - kind: call_expression
+      all:
+        - has: { regex: '(^|[^A-Za-z0-9_])WeakHashMap$' }
+        - has: { kind: call_suffix, regex: '^\(' }
+        - inside:
+            stopBy: end
+            kind: property_declaration
+            has:
+              kind: variable_declaration
+              has: { stopBy: end, kind: user_type, regex: '^[A-Za-z.]*Map<\s*Any\??\s*,' }

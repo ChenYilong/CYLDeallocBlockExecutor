@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Sample that shellcheck 0.12.0 rejects (SC2337): with pipefail, `grep -q` can close the pipe early and fail the test.
+set -o pipefail
+if ls | grep -q name; then echo found; fi

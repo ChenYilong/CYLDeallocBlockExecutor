@@ -89,10 +89,12 @@ update_spm() {
     cp "$file" "$file.tmp"
     for url in "$SPM_URL" "${SPM_URL%.git}-Swift.git"; do
       url_pattern=$(printf '%s' "$url" | sed 's/[.]/\\./g')
-      # Three forms: `.package(url: "<url>", from: "x")`, a table cell `` `<url>`, `from: "x"` `` and `:git => '<url>', :tag => 'x'`.
+      # Four forms: `.package(url: "<url>", from: "x")`, a table cell `` `<url>`, `from: "x"` ``, `:git => '<url>', :tag => 'x'`
+      # and the Xcode row of README.md (`版本用 `from: "x"``, no URL on the match). Registry versions are never written here.
       sed -e "s|\($url_pattern\", from: \"\)[^\"]*\"|\1$version\"|g" \
         -e "s|\($url_pattern\`, \`from: \"\)[^\"]*\"|\1$version\"|g" \
-        -e "s|\($url_pattern', :tag => '\)[^']*'|\1$version'|g" "$file.tmp" > "$file.tmp2"
+        -e "s|\($url_pattern', :tag => '\)[^']*'|\1$version'|g" \
+        -e "s|\(版本用 \`from: \"\)[^\"]*\"|\1$version\"|g" "$file.tmp" > "$file.tmp2"
       mv "$file.tmp2" "$file.tmp"
     done
     if cmp -s "$file" "$file.tmp"; then

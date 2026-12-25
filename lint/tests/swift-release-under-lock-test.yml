@@ -1,0 +1,23 @@
+id: swift-release-under-lock
+valid:
+  # Good: the old value outlives the unlock.
+  - |
+    func cancel(key: String) {
+        var dropped: [Entry] = []
+        defer { withExtendedLifetime(dropped) {} }
+        lock.lock(); defer { lock.unlock() }
+        dropped = entries
+        entries.removeAll { $0.key == key }
+    }
+invalid:
+  # Bad: the removed block is released while the lock is held.
+  - |
+    func cancel(key: String) {
+        lock.lock(); defer { lock.unlock() }
+        entries.removeAll { $0.key == key }
+    }
+  - |
+    func replace(previous: UInt) {
+        lock.lock(); defer { lock.unlock() }
+        deallocCallbacks.removeValue(forKey: previous)
+    }
