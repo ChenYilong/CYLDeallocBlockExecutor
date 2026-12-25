@@ -3029,3 +3029,5 @@ Owner's order of 25 December 2026, verbatim: "Place the the 'Free-RAM' file at t
 `Free-RAM.sh` and `Free-RAM.ps1` move to `scripts/`, with no wrapper or link left in the root. The `docs` folder exists already.
 
 Done: both files moved with their names, the `.sh` still `100755`; the paths inside them, the header and usage lines and [Free-RAM.md](Free-RAM.md) are updated. No program in `Tests/`, `.github/`, `.claude/`, `scripts/` or a package file calls the old path. On macOS: `shellcheck` clean, `--help` exit 0, dry runs from the root, `scripts/`, `scripts/free-ram/` and a path with a space; `--yes` was not run. The `.ps1` is still plain ASCII and was not run here (no PowerShell); the Windows dry run and the CI results are on the pull request.
+
+Also in this pull request (2026-12-25): the research report [Lint-Rules-Research.md](Lint-Rules-Research.md) (in Chinese), added unchanged.
