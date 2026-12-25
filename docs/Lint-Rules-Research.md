@@ -1,6 +1,6 @@
 # Lint research: turn each bug into a rule, and how to customise lint
 
-Version 8, 2026-12-26. Repository data from `master` at `5d00991`, [pull request 103](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/103) (this report), and [pull request 104](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/104) at `4c0ff81`, which is **open and not merged**. Product facts come from the official documentation, public repositories, and public APIs, read on 2026-12-25 and re-verified on 2026-12-26.
+Version 9, 2026-12-26. Repository data from `master` at `5d00991`, [pull request 103](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/103) (this report), and [pull request 104](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/104) at `4c0ff81`, which is **open and not merged**. Product facts come from the official documentation, public repositories, and public APIs, read on 2026-12-25 and re-verified on 2026-12-26.
 
 How to read the claims:
 
@@ -23,7 +23,7 @@ How to read the claims:
 4. **Gitar can hold your own checks in plain language, but they are AI review, not lint.** Repository rules need Pro, Enterprise or the Open Source plan. Gitar cannot run a linter on a public repository.
 5. **A test stays the first defence.** A rule catches one written shape of a mistake, not the mistake.
 6. **Do not pay for custom SonarCloud profiles or gates.** The Team plan has both (the owner read this on the organization's compare-plans page, and the [plans page](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans) agrees), but nothing here needs them yet. The organization is not on a paid plan. The 80% coverage condition is not evaluated today and paying would not add it, no gate blocks a merge today, and no rule or threshold that needs changing has been named. Whether SonarCloud's free open source (OSS) plan has them is unclear (the [plans page](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans) lists custom profiles and gates under OSS, while the [editing](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/editing-a-custom-quality-profile), [creating](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/creating-a-quality-profile) and [quality gates](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-gates/introduction-to-quality-gates) pages name only Team and Enterprise); the answer does not depend on it. Details: "Paid SonarCloud features: is it worth paying?".
-7. **CodeGraph complements linters; it does not replace them.** [`colbymchenry/codegraph`](https://github.com/colbymchenry/codegraph) (MIT, latest release [`v1.6.7`](https://github.com/colbymchenry/codegraph/releases/tag/v1.6.7)) is a local-first code knowledge graph and MCP server for AI coding agents — built to cut discovery tool calls and tokens processed (with a documented trade-off: larger persistent context occupancy in multi-turn sessions). It has **no custom bug-pattern lint engine**, though it does offer two CI-usable structural commands (`codegraph cycles` and `codegraph affected`) plus library/UI dead-code analysis. Use it alongside ast-grep and platform linters for cross-file/cross-language exploration and impact analysis (including Dart, ArkTS `.ets`, Objective-C, Swift↔ObjC, and React Native bridges). Details: "CodeGraph: token-saving code intelligence (and what it is not)".
+7. **CodeGraph complements ast-grep; it does not replace it.** [`colbymchenry/codegraph`](https://github.com/colbymchenry/codegraph) (MIT, latest release [`v1.6.7`](https://github.com/colbymchenry/codegraph/releases/tag/v1.6.7)) is a local-first code knowledge graph and MCP server for AI coding agents — built to cut discovery tool calls and tokens processed (with a documented trade-off: larger persistent context occupancy in multi-turn sessions). It has **no custom bug-pattern lint engine**, though it does offer two CI-usable structural commands (`codegraph cycles` and `codegraph affected`) plus library/UI dead-code analysis. Use it alongside ast-grep and platform linters for cross-file/cross-language exploration and impact analysis (including Dart, ArkTS `.ets`, Objective-C, Swift↔ObjC, and React Native bridges). Details: "CodeGraph: token-saving code intelligence (and what it is not)" and "Head-to-head: CodeGraph vs ast-grep (including ast-grep-mcp)".
 
 ## Customise lint: from a bug to a rule
 
@@ -45,7 +45,8 @@ The layout below is the one pull request 104 adds. **None of it is on `master` y
 | A fixed shape in one source file (Swift, Kotlin, TypeScript, JavaScript, Bash) | An ast-grep rule |
 | Two files that disagree (versions, mirrored settings) | A script `Tests/check-*.sh` with a good and a bad sample |
 | A shell pitfall that ShellCheck already knows | Nothing new: keep ShellCheck on every script |
-| Dart, PowerShell, Objective-C | Not among ast-grep's built-in [languages](https://ast-grep.github.io/reference/languages.html): the platform's own linter |
+| PowerShell, Objective-C | Not among ast-grep's built-in [languages](https://ast-grep.github.io/reference/languages.html) or [`0.51.4` registry](https://github.com/ast-grep/ast-grep/blob/0.51.4/crates/language/src/registry.rs): the platform's own linter |
+| Dart (`.dart`) | Compiled in ast-grep `0.51.4` default [`builtin-parser`](https://github.com/ast-grep/ast-grep/blob/0.51.4/crates/language/Cargo.toml) (omitted from the docs table; **not tested here**); keep `flutter analyze` / analyzer plugins for built-in and typed checks |
 | ArkTS with `struct` (`.ets` pages) | ast-grep parses it only partly: the HarmonyOS linter, or its built-in rules only, otherwise a test |
 | Needs to know a type | A type-aware rule of the platform's linter |
 | Ordering, timing, object lifetime | A test; optionally a review hint for Gitar |
@@ -212,7 +213,7 @@ At `4c0ff81` the three ast-grep rules report nothing and their samples pass (run
 - Two are the shared application object, which is never deallocated.
 - Four are marked "crash risk during teardown; the fix is pending in pull request 101". Pull request 101 is still an open draft. **A green lint job does not mean these four are fixed.**
 
-CI state re-checked on 2026-12-26 (`4c0ff81`): 11 checks passed (`changes`, `shellcheck`, Node suites, Android, Flutter, Carthage, SwiftPM package release check, SPM + Example build, Lifecycle tests debug, SonarCloud Code Analysis, and Gitar); 2 macOS checks were pending (`Lifecycle tests (release)` and `SPM remote consumer`).
+CI state re-checked on 2026-12-26 (`4c0ff81`): 11 checks passed (`changes`, `shellcheck`, Node suites, Android, Flutter, Carthage, SwiftPM package release check, SPM + Example build, Lifecycle tests debug, SonarCloud Code Analysis, and Gitar); `Lifecycle tests (release)` was cancelled after 4h18m28s and `SPM remote consumer` was still pending.
 
 ## Measured: the same three rules in native linters
 
@@ -760,11 +761,92 @@ What structural and CI-adjacent checks it *does* include:
 
 **Takeaway:** keep CodeGraph strictly in the **complement** column — it replaces repetitive file exploration and adds cross-language bridge tracing plus optional `cycles`/`affected` CI helpers, while ast-grep, ShellCheck, and platform linters stay responsible for every lint rule.
 
+## Head-to-head: CodeGraph vs ast-grep (including `ast-grep-mcp`)
+
+All facts below were verified from primary sources on 2026-12-26: `colbymchenry/codegraph` (`v1.6.7` / `main` at `e0a0db7`), `ast-grep/ast-grep` (`0.51.4`), and `ast-grep/ast-grep-mcp` (`db0ab09`).
+
+### 1. Token-saving and context efficiency
+
+| Aspect | CodeGraph (`codegraph_explore`) | ast-grep + `ast-grep-mcp` |
+| :-- | :-- | :-- |
+| Default MCP surface | **1 tool** (`codegraph_explore`); 7 narrower tools unlisted unless enabled via `CODEGRAPH_MCP_TOOLS` ([`src/mcp/tools.ts`](https://github.com/colbymchenry/codegraph/blob/main/src/mcp/tools.ts)) | **4 tools**: `dump_syntax_tree`, `test_match_code_rule`, `find_code`, `find_code_by_rule` ([`main.py`](https://github.com/ast-grep/ast-grep-mcp/blob/main/main.py)) |
+| Context returned per call | Verbatim symbol source grouped by file + call paths (incl. dynamic dispatch) + blast-radius summary, replacing multi-step `grep`/`Read` loops | Exact AST match snippets/locations (optionally capped via `max_results`, default `0` = unlimited) or a snippet's syntax tree |
+| File outline / summary | `codegraph files` + `codegraph node` (symbol metadata or full file with dependents) | `ast-grep outline` CLI (`ast-grep-outline` crate in `0.51.4`), not exposed in `ast-grep-mcp` |
+| Measured token / cost benchmarks | **Published (self-reported, 2026-08-05):** 7-repo Opus 4.8 single-question benchmark: **88% fewer tool calls, 53% faster, 62% fewer tokens processed, 44% cheaper, 0 file reads** ([README](https://github.com/colbymchenry/codegraph/blob/main/README.md#benchmark-results)). **Trade-offs:** 3-turn `claude-sonnet-5` sessions left **~80% more retrieval context resident** (e.g. VS Code 67k vs 18k tokens) ([occupancy](https://github.com/colbymchenry/codegraph/blob/main/docs/benchmarks/residual-context-occupancy.md)); 37-cell `v0.9.4` matrix cut reads 76% but cost **$15.4 vs $13.8** on short <10-call flows ([matrix](https://github.com/colbymchenry/codegraph/blob/main/docs/benchmarks/codegraph-ab-matrix.md)) | **Not published / not verified:** neither `ast-grep` nor `ast-grep-mcp` publishes a multi-repo agent token/cost benchmark |
+| Measured on this repository? | **No** (not installed or run here) | **No** (`ast-grep-mcp` not run; CLI lint rules measured in 0.02 s) |
+
+### 2. Lint and bug-pattern enforcement
+
+| Capability | CodeGraph | ast-grep (`sg`) |
+| :-- | :-- | :-- |
+| Custom bug-pattern rules (e.g. `swift-release-under-lock`, `kotlin-weakhashmap-any-key`) | **No** — no rule DSL, YAML rules, or pattern matcher | **Yes** — YAML rules with `pattern`, `kind`, `inside`/`has`, `constraints`, `any`/`all`/`not` |
+| Automated rewriting / codemod autofix | **No** | **Yes** — `fix`, `transform`, `rewriter`, `--update-all`, `--interactive` ([rewrite guide](https://ast-grep.github.io/guide/rewrite-code.html)) |
+| Rule unit-test harness | **No** | **Yes** — `ast-grep test` with `valid`/`invalid` YAML samples and snapshots |
+| Severity levels & inline suppressions | **No** | **Yes** — `error`/`warning`/`info`/`hint`/`off`, `ast-grep-ignore: <id>`, `--error=no-suppress-all`, `--error=unused-suppression` |
+| Circular file imports | **Yes** — `codegraph cycles` (Tarjan SCC, `--json`, exits `1` on cycles) | **No** (no cross-file import graph) |
+| Diff-based affected test selection | **Yes** — `codegraph affected` (`--stdin`, `--cross-tier`, `--filter`, `--json`) | **No** |
+| Dead-code / unreachable symbol analysis | **Partial** — `buildDeadCodeReport` exists in the library API and `codegraph ui` (**gated behind `CODEGRAPH_UI=1`**), not as a CLI lint command or MCP tool | **No** (cannot reason about cross-file callers) |
+| Cross-file blast radius & dynamic dispatch | **Yes** — `codegraph impact` / `callers` / `callees` / `implementations` | **No** (single-file AST only) |
+| Full compiler type checking | **No** (AST + heuristic/framework resolvers only) | **No** |
+
+### 3. Language and file-type coverage in this repository
+
+Counts outside `docs/` on this branch (2026-12-26). `ast-grep` column checked against [`0.51.4` `registry.rs`](https://github.com/ast-grep/ast-grep/blob/0.51.4/crates/language/src/registry.rs) and `builtin-parser` default feature in [`crates/language/Cargo.toml`](https://github.com/ast-grep/ast-grep/blob/0.51.4/crates/language/Cargo.toml); `CodeGraph` column checked against [README](https://github.com/colbymchenry/codegraph/blob/main/README.md#supported-languages) and [`codegraph-kernel/src/langs.rs`](https://github.com/colbymchenry/codegraph/blob/main/codegraph-kernel/src/langs.rs) on `main` (`e0a0db7`).
+
+| Language / file type | Files outside `docs/` | CodeGraph | ast-grep (`0.51.4`) |
+| :-- | --: | :-- | :-- |
+| Swift (`.swift`) | 31 | **Full** (Rust kernel) | **Built-in** (PR #104 runs 2 Swift rules; `main.swift` had 13 parse error nodes on `master`) |
+| Objective-C (`.m`, `.h`; 0 `.mm`) | 8 | **Partial** (classes, protocols, methods, `#import`, message sends; `objc` grammar in `langs.rs` on `main`) | **No** (`.h` maps to C, not Objective-C) |
+| Kotlin (`.kt`, `.kts`) | 36 | **Full** (Rust kernel) | **Built-in** (`.kt`, `.ktm`, `.kts`; PR #104 runs 1 Kotlin rule) |
+| Dart (`.dart`) | 15 | **Full** (Rust kernel) | **Built-in in `0.51.4` source** (`tree-sitter-dart` `0.3.0` in default `builtin-parser`, omitted from the docs table; **not tested here**) |
+| ArkTS / HarmonyOS (`.ets`) | 4 | **Full** (ArkUI `@Component`/`@ComponentV2`, decorators, `build()`, `router.pushUrl`, ohpm `file:` imports; `arkts` grammar in `langs.rs` on `main`) | **No** (parsed as TS on `master`: `Index.ets` had 14 error nodes) |
+| TypeScript / JavaScript (`.ts`, `.tsx`, `.js`, `.mjs`) | 76 | **Full** (Rust kernel) | **Built-in** (`.ts`/`.cts`/`.mts`, `.tsx`, `.js`/`.cjs`/`.mjs`/`.jsx`) |
+| RN / Expo / Swift↔ObjC bridges | spans above | **Yes** (legacy bridge, TurboModules, Fabric/Paper, native→JS events, Expo Modules, Swift↔ObjC) | **No** (no cross-file or cross-language resolution) |
+| Shell / Bash (`.sh`) | 22 | **No** | **Built-in** (`1` error node in `scripts/free-ram/macos-simulators.sh` on `master`; keep ShellCheck for built-ins) |
+| PowerShell (`.ps1`) | 6 | **No** | **No** (use PSScriptAnalyzer) |
+| Mini Program markup (`.wxml`, `.wxss`; 0 `.wxs`) | 4 | **No** | **No built-in extension mapping** (`Html`/`Css` exist; `languageGlobs` remapping not tested here) |
+| Config / data (`.json`, `.json5`, `.yaml`, `.yml`) | 51 | **Not indexed as code symbols** (`oh-package.json5` read for ArkTS module resolution) | **Built-in** for `.json`, `.yaml`, `.yml` (not `.json5`) |
+
+### 4. CI and CLI integration
+
+| Aspect | CodeGraph | ast-grep (`sg`) |
+| :-- | :-- | :-- |
+| Execution model | Requires pre-built local index (`codegraph init` / `codegraph index`), updated by watcher or `codegraph sync` | Stateless: parses target files on each run, zero DB or daemon |
+| CI gate usage | `codegraph cycles` exits `1` when cycles exist; `codegraph affected` feeds test runners; `--json` supported; no SARIF or GitHub annotation formatter documented | `ast-grep scan` exits non-zero on `severity: error`; `--format github`, `--format sarif` (SARIF 2.1.0), `--json`; `ast-grep test` verifies samples (`Tests/check-lint.sh` in PR #104) |
+| Speed / footprint | Rust parser + incremental sync (<1 s on save per README); stores `.codegraph/codegraph.db` + WAL (local disk advised; network shares can block) | Measured here: **0.02 s** (3 rules, whole tree), **54 MB** single binary, no persistent state |
+| Repo config footprint | Optional `codegraph.json`; **note:** `codegraph install` writes a marker-fenced section into `AGENTS.md`/`CLAUDE.md` and adds auto-allow permissions unless skipped | `lint/sgconfig.yml`, `lint/rules/*.yml`, `lint/tests/*-test.yml` (all committed, reviewable YAML) |
+
+### 5. Architecture
+
+- **CodeGraph:** local-first **indexed graph database**. A compiled Rust tree-sitter kernel (README: 20 languages; `main` `e0a0db7` `langs.rs` additionally registers grammars including `arkts` and `objc`) plus portable fallback extracts symbols and edges into SQLite (`.codegraph/codegraph.db`) with FTS5 search, runs cross-file and framework/bridge resolvers, and keeps it fresh via native OS watchers and a shared background daemon. Ships with a bundled Node runtime (or npm library on Node 22.5+).
+- **ast-grep + `ast-grep-mcp`:** **on-demand AST matcher and rewriter**. The Rust CLI (`0.51.4`, 29 built-in languages in `registry.rs` under default `builtin-parser`) parses files per invocation with tree-sitter, evaluates structural YAML rules/rewrites, and outputs diagnostics, diffs, JSON, or SARIF. `ast-grep-mcp` is a thin, experimental Python MCP wrapper (`requires-python >=3.13`, `uv`/`uvx`) that shells out to the `ast-grep` binary.
+
+### 6. Maturity, license, and maintenance (GitHub API, 2026-12-26)
+
+| Repo | Created | License | Stars / forks | Open issues | Latest release | Last push | Notes |
+| :-- | :-- | :-- | --: | --: | :-- | :-- | :-- |
+| [`colbymchenry/codegraph`](https://github.com/colbymchenry/codegraph) | 2026-01-18 | MIT | 81,133 / 5,416 | 420 | [`v1.6.7`](https://github.com/colbymchenry/codegraph/releases/tag/v1.6.7) (2026-11-30; 38 releases) | 2026-12-25 (`main` 114 commits ahead of `v1.6.7`) | Fast-moving (~11 months old); npm provenance + SLSA v1.0 L2; anonymous telemetry on by default during interactive setup |
+| [`ast-grep/ast-grep`](https://github.com/ast-grep/ast-grep) | 2022-07-01 | MIT | 17,209 / 561 | 57 | [`0.51.4`](https://github.com/ast-grep/ast-grep/releases/tag/0.51.4) (2026-12-12; 100+ releases) | 2026-12-25 | Mature (~4.5 years old), frequent stable releases, pinned in PR #104, no telemetry documented |
+| [`ast-grep/ast-grep-mcp`](https://github.com/ast-grep/ast-grep-mcp) | 2025-03-31 | MIT | 511 / 30 | 14 | **None** (0 releases; pin commit `db0ab09`) | 2026-12-23 | Explicitly marked experimental; requires `uv` and Python `>=3.13` |
+
+### 7. Recommendation: both together vs choosing one per task
+
+Do **not** choose one to replace the other — they occupy different layers. Keep **ast-grep mandatory in CI** for custom bug-pattern rules, treat **CodeGraph as an optional companion** for agent exploration and import-graph checks, and keep **`ast-grep-mcp` optional** for interactive rule authoring:
+
+| Task | Use | Why |
+| :-- | :-- | :-- |
+| Enforce custom single-file bug-pattern rules in CI (Swift, Kotlin, JS/TS, Bash, and candidate Dart rules) | **ast-grep** only | Stateless, 0.02 s, `severity: error`, `valid`/`invalid` tests, suppressions, GitHub annotations |
+| Bulk AST codemod / safe structural rewrite | **ast-grep** only | Built-in `fix`/`transform`/`rewriter` and `--interactive` |
+| Agent exploration, "how does X reach Y?", refactoring blast radius across Swift↔ObjC, RN, Expo, Dart, ArkTS | **CodeGraph** only | Single-call cross-file/cross-language graph; cuts discovery calls (watch window occupancy in long sessions) |
+| CI circular-import gate or diff-based test selection | **CodeGraph** (`cycles` / `affected`) | ast-grep has no cross-file import graph (not set up here yet) |
+| Turn a newly fixed bug into a tested lint rule with an AI agent | **Both** | CodeGraph finds callers/bridges and regression scope; `ast-grep-mcp` (or `ast-grep` CLI) inspects ASTs, tests YAML rules, and scans history |
+| PowerShell, `.wxml`/`.wxss`, or type-aware bugs | **Neither** (use platform linters) | PSScriptAnalyzer, Mini Program tooling, detekt/Android Lint, `typescript-eslint`, Dart analyzer |
+
 ## One rule set, or one linter per platform?
 
 ### What the code is
 
-Files outside `docs/` on this branch (2026-12-26): 46 TypeScript (+1 `.tsx`), 31 Swift, 27 Kotlin (+9 `.kts`), 23 JavaScript (+6 `.mjs`), 22 shell, 15 Dart, 6 PowerShell, 4 ArkTS (`.ets`), 4 `.m`, 4 `.h`. The Objective-C files are tests, consumer checks and one bridging header, not library code.
+Files outside `docs/` on this branch (2026-12-26): 46 TypeScript (+1 `.tsx`), 31 Swift, 27 Kotlin (+9 `.kts`), 23 JavaScript (+6 `.mjs`), 22 shell, 15 Dart, 6 PowerShell, 4 ArkTS (`.ets`), 4 `.m`, 4 `.h`, 2 `.wxml`, 2 `.wxss`, 31 `.json`, 12 `.json5`, 4 `.yaml`, 4 `.yml`. The Objective-C files are tests, consumer checks and one bridging header, not library code.
 
 **Parse coverage of ast-grep 0.51.4** (run here, files with syntax error nodes on `master`): `HarmonyOS/entry/src/main/ets/pages/Index.ets` has 14 (the ArkUI `struct` syntax, parsed as TypeScript), `Tests/LifecycleTests/main.swift` 13, `scripts/free-ram/macos-simulators.sh` 1; the other Swift, Kotlin, TypeScript, JavaScript and Bash files have none. A rule can miss code inside an error node.
 
@@ -777,7 +859,8 @@ Files outside `docs/` on this branch (2026-12-26): 46 TypeScript (+1 `.tsx`), 31
 | Test of a rule | `ast-grep test` for all | A different harness each; none documented for SwiftLint regex rules |
 | Findings on the three measured rules | Baseline | The same |
 | Run time (measured) | 0.02 s for 3 rules | 0.09 s SwiftLint; 5.35 s detekt, for fewer rules |
-| Dart, PowerShell, Objective-C | **Cannot** | Can |
+| PowerShell, Objective-C | **Cannot** | Can |
+| Dart (`.dart`) | Built-in in `0.51.4` source (omitted from docs; not tested here) | Can |
 | Type information | **No** | Yes in some (detekt, typescript-eslint, Android Lint, Dart analyzer) |
 | Built-in checks | None shipped with pull request 104 | Many |
 
@@ -935,6 +1018,7 @@ Carried over from version 2, one reader's judgement, **not re-checked**: of 113 
 - Every row marked "No" in the per-platform table; a Linux run of SwiftLint; detekt with type resolution.
 - Whether `codelinter` accepts own rules, and what it needs in CI.
 - The `ast-grep-mcp` server, the Claude Code skill and the `.mcp.json` above: none was run.
-- **CodeGraph:** not installed or run on this repository; token savings, cost, and residual context occupancy on this repo (198 counted source files outside `docs/`) are not measured.
+- **CodeGraph:** not installed or run on this repository; token savings, cost, and residual context occupancy on this repo (198 counted `.swift`/`.m`/`.h`/`.kt`/`.kts`/`.dart`/`.ets`/`.ts`/`.tsx`/`.js`/`.mjs`/`.sh`/`.ps1` source files outside `docs/`) are not measured.
+- **ast-grep:** `Dart` support compiled in `0.51.4` default `builtin-parser` (omitted from the docs table) was not tested on this repository's `.dart` files; `languageGlobs` remapping for `.wxml`/`.wxss` was not tested; no agent token/cost benchmark exists for `ast-grep` or `ast-grep-mcp`.
 - **CodeGraph:** `codegraph cycles`, `codegraph affected`, and `codegraph ui` (gated behind `CODEGRAPH_UI=1`) were not run here, and SQLite WAL behavior on external/exFAT volumes was not tested.
 - **CodeGraph:** the hosted PR review platform (`getcodegraph.com`, waitlist/early beta) availability and pricing.
