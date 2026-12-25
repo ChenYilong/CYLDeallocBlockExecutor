@@ -1,20 +1,21 @@
 # Lint research: turn each bug into a rule, and how to customise lint
 
-Version 3, 2026-12-25. Repository data from `master` at `5d00991` and from [pull request 104](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/104) at `4c0ff81`, which is **open and not merged**. Product facts come from the official documentation and public APIs, read on 2026-12-25.
+Version 4, 2026-12-25. Repository data from `master` at `5d00991` and from [pull request 104](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/104) at `4c0ff81`, which is **open and not merged**. Product facts come from the official documentation and public APIs, read on 2026-12-25.
 
 How to read the claims:
 
-- A linked claim was read in that source on 2026-12-25.
+- A linked claim was read in that source on 2026-12-25. Exception: licence names come from the GitHub API (LLVM's from its licence file), and their links were only checked to open.
 - "Run here" means the command was run on this repository on 2026-12-25.
 - "Carried over" means it comes from version 2 of this report and was **not checked again**.
 - "Not verified" means exactly that.
 
 ## Conclusions
 
-1. **Write custom rules as files in the repository and run them in CI.** Use ast-grep for code patterns and a small script for "two files disagree". This works on any SonarCloud or Gitar plan, because it needs neither.
-2. **SonarCloud has no documented way to hold your own rules.** It returns no rule templates for this organization. What you can do is choose and tune its built-in rules (from the Team or OSS plan), or import another tool's findings (only with CI-based analysis, not with the Automatic Analysis used today).
-3. **Gitar can hold your own checks in plain language, but they are AI review, not lint.** Repository rules need Pro, Enterprise or the Open Source plan. Gitar cannot run ast-grep on a public repository.
-4. **A test stays the first defence.** A rule catches one written shape of a mistake, not the mistake.
+1. **Per platform or one rule set? A mix.** Rules are per language already: no rule text covers two languages. Keep **one engine (ast-grep) for this repository's own pattern rules** where it can parse the language, and add **each platform's own linter for its built-in and type-aware checks**. Write a native custom rule only where ast-grep cannot parse the code or the rule needs types. Details: "One rule set, or one linter per platform?".
+2. **Porting today's rules to native linters gained nothing.** SwiftLint and detekt reached the same findings as the three ast-grep rules, with more work or more run time. This is measured, and it disagrees with the expectation that dedicated custom rules per platform would be better.
+3. **SonarCloud has no documented way to hold your own rules.** It returns no rule templates for this organization. You can tune its built-in rules (Team or OSS plan) or import another tool's findings (CI-based analysis only, not the Automatic Analysis used today).
+4. **Gitar can hold your own checks in plain language, but they are AI review, not lint.** Repository rules need Pro, Enterprise or the Open Source plan. Gitar cannot run a linter on a public repository.
+5. **A test stays the first defence.** A rule catches one written shape of a mistake, not the mistake.
 
 ## Customise lint: from a bug to a rule
 
@@ -36,7 +37,9 @@ The layout below is the one pull request 104 adds. **None of it is on `master` y
 | A fixed shape in one source file (Swift, Kotlin, TypeScript, JavaScript, Bash) | An ast-grep rule |
 | Two files that disagree (versions, mirrored settings) | A script `Tests/check-*.sh` with a good and a bad sample |
 | A shell pitfall that ShellCheck already knows | Nothing new: keep ShellCheck on every script |
-| Dart or PowerShell | Not ast-grep's built-in [languages](https://ast-grep.github.io/reference/languages.html); see "Other linters" |
+| Dart, PowerShell, Objective-C | Not among ast-grep's built-in [languages](https://ast-grep.github.io/reference/languages.html): the platform's own linter |
+| ArkTS with `struct` (`.ets` pages) | ast-grep parses it only partly: the HarmonyOS linter, or its built-in rules only, otherwise a test |
+| Needs to know a type | A type-aware rule of the platform's linter |
 | Ordering, timing, object lifetime | A test; optionally a review hint for Gitar |
 
 ### Worked example: the lock that hung the main thread
@@ -199,7 +202,7 @@ At `4c0ff81` the three ast-grep rules report nothing and their samples pass (run
 - Two are the shared application object, which is never deallocated.
 - Four are marked "crash risk during teardown; the fix is pending in pull request 101". Pull request 101 is still an open draft. **A green lint job does not mean these four are fixed.**
 
-CI state when this was written: `shellcheck`, Node, Android, Flutter, SonarCloud and Gitar passed; the macOS jobs were pending.
+CI state when version 3 was written: `shellcheck`, Node, Android, Flutter, SonarCloud and Gitar passed; the macOS jobs were pending.
 
 ## Measured: the same three rules in native linters
 
@@ -236,7 +239,7 @@ The samples of pull request 104 give the same verdict in the native rules: every
 | Rule lines, without tests | 64 (3 rules) | 15 (2 rules, one very long regex) | 36 of Kotlin and 4 of configuration (1 rule) |
 | Build step | none | none for regex rules | compile to a JAR: 33.5 s once, on a loaded machine |
 | Run time, median of 5 | 0.02 s (3 rules, whole tree) | 0.09 s (2 rules, library folder) | 5.35 s (1 rule, `Android/`, includes JVM start) |
-| Download | 54 MB binary | 36 MB binary | 81 MB JAR and a JDK |
+| Size on disk | 54 MB binary | 36 MB binary | 81 MB JAR and a JDK |
 
 The machine's load average was far above its core count during the timings, so compare the orders of magnitude only. SwiftLint ran here on a Mac with Xcode installed; a Linux run was not tried.
 
@@ -418,20 +421,148 @@ The plan of this account is **not verified**. The [Open Source plan](https://doc
 
 4. **Only if a Gitar finding should block:** set Settings > Configuration > Approvals > Block merges, **and** protect `master` so that reviews are required.
 
-## Other linters, if ast-grep is not enough
+## One rule set, or one linter per platform?
 
-| Linter | How a custom rule is written | Source |
+### What the code is
+
+Files outside `docs/`: 46 TypeScript, 31 Swift, 27 Kotlin, 23 JavaScript, 22 shell, 15 Dart, 6 PowerShell, 4 ArkTS (`.ets`). The Objective-C files are tests, consumer checks and one bridging header, not library code.
+
+**Parse coverage of ast-grep 0.51.4** (run here, files with syntax error nodes on `master`): `HarmonyOS/entry/src/main/ets/pages/Index.ets` has 14 (the ArkUI `struct` syntax, parsed as TypeScript), `Tests/LifecycleTests/main.swift` 13, `scripts/free-ram/macos-simulators.sh` 1; the other Swift, Kotlin, TypeScript, JavaScript and Bash files have none. A rule can miss code inside an error node.
+
+### Comparison
+
+| Question | One engine for our rules (ast-grep) | One linter per platform for our rules |
 | :-- | :-- | :-- |
-| SwiftLint | Regex rules in its config (official builds), or Swift rules that need a custom build | [README](https://github.com/realm/SwiftLint#defining-custom-rules) |
-| detekt | A Kotlin rule set packaged as a JAR | [extensions](https://detekt.dev/docs/introduction/extensions/) |
-| ktlint | A rule set JAR | [custom rule set](https://github.com/ktlint/ktlint/blob/master/documentation/snapshot/docs/api/custom-rule-set.md) |
-| ESLint | `no-restricted-syntax` with a selector, or a plugin | [selectors](https://eslint.org/docs/latest/extend/selectors), [custom rules](https://eslint.org/docs/latest/extend/custom-rules) |
-| Dart analyzer | A plugin with custom diagnostics (Dart 3.10 and later) | [plugins](https://dart.dev/tools/analyzer-plugins) |
-| PSScriptAnalyzer (PowerShell) | A rule function in a module, passed with `CustomizedRulePath` | [guide](https://learn.microsoft.com/en-us/powershell/utility-modules/psscriptanalyzer/create-custom-rule) |
-| Semgrep | YAML rules; Dart and Bash are listed below full maturity | [languages](https://docs.semgrep.dev/supported-languages) |
-| ast-grep with another grammar | A compiled tree-sitter library; since 0.50.0 it must be explicitly allowed | [custom language](https://ast-grep.github.io/advanced/custom-language.html) |
+| Rules to write for a mistake on two platforms | Two | Two |
+| Languages to write rules in | YAML patterns | YAML regex, Kotlin, Dart, JavaScript, PowerShell |
+| Test of a rule | `ast-grep test` for all | A different harness each; none documented for SwiftLint regex rules |
+| Findings on the three measured rules | Baseline | The same |
+| Run time (measured) | 0.02 s for 3 rules | 0.09 s SwiftLint; 5.35 s detekt, for fewer rules |
+| Dart, PowerShell, Objective-C | **Cannot** | Can |
+| Type information | **No** | Yes in some (detekt, typescript-eslint, Android Lint, Dart analyzer) |
+| Built-in checks | None shipped with pull request 104 | Many |
 
-Recommendation: keep one tool (ast-grep) for this repository's own rules, and add a language's linter only when a real bug needs it. Turning on a linter's default rules brings many warnings (carried over; measured once, not reviewed).
+### Per platform: how a custom rule is made
+
+| Platform, tool, licence | Write | Test | In CI | Run here? |
+| :-- | :-- | :-- | :-- | :-- |
+| iOS Swift: SwiftLint, [MIT](https://github.com/realm/SwiftLint/blob/0.65.1/LICENSE) | [Regex in `.swiftlint.yml`](https://github.com/realm/SwiftLint/blob/0.65.1/README.md#defining-custom-rules), or a Swift rule that needs SwiftLint built with Bazel | Swift rules can be unit tested; I found no test harness for regex rules | It [uses SourceKit](https://github.com/realm/SwiftLint/blob/0.65.1/README.md): macOS with Xcode (tried), or Linux with the SourceKit library (not tried) | **Yes** |
+| iOS Objective-C: clang-tidy, [Apache-2.0 with LLVM exception](https://llvm.org/LICENSE.txt) | [Query-based custom checks](https://clang.llvm.org/extra/clang-tidy/QueryBasedCustomChecks.html) (marked experimental), or a C++ check | [`check_clang_tidy.py`](https://clang.llvm.org/extra/clang-tidy/Contributing.html) for C++ checks | Needs compile flags; runner and time not verified | No. Little reason: no Objective-C in the library |
+| Android: detekt, [Apache-2.0](https://github.com/detekt/detekt/blob/v1.23.8/LICENSE) | [Kotlin rule set JAR](https://github.com/detekt/detekt/blob/v1.23.8/website/docs/introduction/extensions.md) | [`detekt-test` with JUnit](https://github.com/detekt/detekt/blob/v1.23.8/website/docs/introduction/extensions.md) | Existing `android` job; compile the JAR. [Type resolution](https://github.com/detekt/detekt/blob/v1.23.8/website/docs/gettingstarted/type-resolution.md) needs the compile classpath and is marked experimental | **Yes**, without type resolution |
+| Android: Android Lint, [samples Apache-2.0](https://github.com/googlesamples/android-custom-lint-rules) | [Detector in a JAR](https://github.com/googlesamples/android-custom-lint-rules); the API is not final | [`lint-tests`](https://googlesamples.github.io/android-custom-lint-rules/api-guide/unit-testing.md.html) | Gradle, or the standalone tool, with the Android SDK ([lint](https://developer.android.com/studio/write/lint)). `Android/core` is a plain Kotlin/JVM module, so lint must be set up for it too (how: not verified) | No |
+| Android: ktlint, [MIT](https://github.com/ktlint/ktlint/blob/master/LICENSE) | [Rule set JAR](https://github.com/ktlint/ktlint/blob/master/documentation/snapshot/docs/api/custom-rule-set.md) | Kotlin tests | JDK; it is built around style, so I would not put bug rules in it | No |
+| Flutter/Dart: analyzer plugin, [BSD-3-Clause SDK](https://github.com/dart-lang/sdk/blob/main/LICENSE) | [A Dart package](https://dart.dev/tools/analyzer-plugins), Dart 3.10 or later | [`analyzer_testing`](https://github.com/dart-lang/sdk/blob/main/pkg/analysis_server_plugin/doc/testing_rules.md) | Runs inside `flutter analyze`, which the `flutter` job already runs | No |
+| React Native and Mini Program: ESLint, [MIT](https://github.com/eslint/eslint/blob/v10.17.0/LICENSE) | [`no-restricted-syntax` selector](https://eslint.org/docs/latest/extend/selectors) or [a plugin](https://eslint.org/docs/latest/extend/custom-rules) | [`RuleTester`](https://eslint.org/docs/latest/extend/custom-rules) | `node-suites` job plus the npm packages. [Typed rules](https://typescript-eslint.io/getting-started/typed-linting) (typescript-eslint, MIT) build the TypeScript project first. `.wxml` files are not covered | No |
+| HarmonyOS: DevEco Code Linter (`codelinter`), proprietary | Configures built-in rules in `code-linter.json5`. Own rules: a [secondary article](https://ost.51cto.com/posts/29500) says they are not supported (**not verified**) | none found | [Command line tool](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/ide-command-line-codelinter) (both pages known only from a search summary; runner and time **not verified**) | No |
+| Shell: ShellCheck, [GPL-3.0](https://github.com/koalaman/shellcheck/blob/v0.12.0/LICENSE) | No option to load an own rule in the [manual](https://github.com/koalaman/shellcheck/blob/v0.12.0/shellcheck.1.md); it has optional built-in checks. Own rules: ast-grep (Bash) | n/a | ubuntu, in pull request 104 | Built-ins only |
+| PowerShell: PSScriptAnalyzer, [MIT](https://github.com/PowerShell/PSScriptAnalyzer/blob/main/LICENSE) | [A rule function in a module](https://learn.microsoft.com/en-us/powershell/utility-modules/psscriptanalyzer/create-custom-rule), `-CustomizedRulePath` | The guide names no harness: run it on sample files | Any runner with `pwsh` | No |
+
+Do not start with `custom_lint` for Dart: its [repository](https://github.com/invertase/dart_custom_lint) is archived.
+
+detekt 1.23.8 is built for Kotlin 2.0.21 ([compatibility](https://detekt.dev/docs/introduction/compatibility)); this repository uses 2.4.0. It parsed the Kotlin sources here; type resolution across that gap was not tried.
+
+Other engines: [Semgrep](https://docs.semgrep.dev/supported-languages) lists Dart and Bash below full maturity; ast-grep can load [another grammar](https://ast-grep.github.io/advanced/custom-language.html) as a compiled library. Neither was tried.
+
+**SonarCloud and Gitar, the same for every row.** Some of these tools have named importers (SwiftLint, detekt, ktlint, Android Lint, ESLint), but an importer only works under CI-based analysis, which this project does not use. Gitar cannot run any of them on a public repository; it can read and explain a failed CI log.
+
+### Do types matter here?
+
+- A keyword search of the fix commits since 2026-11-20 showed no bug that I can say needed type information. This was not a review of each commit.
+- Two near cases: `dfade3f`, a type error that `tsc` found; and `7885094`, an empty `catch` in a PowerShell script that SonarCloud reported. PSScriptAnalyzer has a [built-in rule](https://learn.microsoft.com/en-us/powershell/utility-modules/psscriptanalyzer/rules/avoidusingemptycatchblock) for empty catch blocks (not run on the old code).
+- Where types would help: the lock rule recognises block collections **by their names**. A type-aware rule could ask what the collection holds. In Swift that means a rule built into SwiftLint or another analyzer; not tried.
+
+### Recommendation
+
+**A mix: one engine for our own pattern rules, the platform's linter for everything it already knows.**
+
+1. Pull request 104's ast-grep rules need no change for this recommendation: one command and one test format for Swift, Kotlin and (later) TypeScript, JavaScript and Bash. Its suppressed findings stay open (see above), and merging is the owner's decision.
+2. Then add built-in checks, one pull request each, in this order: **ESLint** for React Native and Mini Program; **detekt or Android Lint**; **PSScriptAnalyzer** (small, and the only way to reach PowerShell); **SwiftLint**. `flutter analyze` already runs. Turning on defaults can produce many warnings (version 2, not reviewed), so start with few rules.
+3. Write a native custom rule only when a real bug is in Dart or PowerShell code, or needs a type. For ArkUI pages use the HarmonyOS linter's built-in rules, otherwise a test.
+4. HarmonyOS: check what `codelinter` can do on the owner's machine before planning anything.
+
+**Why this order.** Of 114 fix commits since 2026-11-20 (up to `5d00991`, `.md` files ignored, a commit can touch several folders): the iOS library 31, `ReactNative` 22, `Android` 22, `HarmonyOS` 18, `scripts` 16, `Flutter` 16, `MiniProgram` 16 (also `Tests` 36). ESLint covers two of the busy folders at once. SwiftLint comes last although the iOS library has the most fixes, because its two known bug patterns already have ast-grep rules and it needs a runner with SourceKit. The counts show where bugs were, not that a linter would have caught them.
+
+Where this differs from the lean to "a dedicated lint rule per platform": **agreed** that rules are per platform and that each platform should run its own linter; **not agreed** that our own rules should move there. The measured rules did not improve, and they gained a build step, a slower run and a second test system.
+
+**The strongest case for the other answer.** Both `WeakHashMap` rules match only a written `Any`, although the bug is about the key's type. A type-resolved detekt or Android Lint rule could also catch a key type that is inferred or hidden behind an alias (not tried). If such a bug appears, write that rule in the native tool.
+
+### What would change in pull request 104
+
+Taking the recommendation: **nothing has to change.** The additions above are later pull requests. One optional step: name the unsupported languages in `lint/README.md`.
+
+Moving the three rules to native linters instead would mean:
+
+- A `.swiftlint.yml` and a detekt rule module with `detekt-test`, in place of `lint/rules/`.
+- Rewriting the six `ast-grep-ignore` comments to `// swiftlint:disable:next take_unretained_value` (run here: it silences the custom rule on the next line).
+- A SwiftLint step on a runner with SourceKit, and a detekt step in the `android` job.
+- New download pins with checksums. detekt 1.23.8 publishes no checksum on its release, so the pin would be a value computed by us.
+- Keeping ShellCheck and `Tests/check-install-versions.sh` as they are.
+
+## Let an agent write and test rules
+
+From the ast-grep page on [prompting](https://ast-grep.github.io/advanced/prompting). Nothing here was installed or configured; no agent file of this repository was changed.
+
+| Way | What it is | How |
+| :-- | :-- | :-- |
+| Full documentation as context | [`llms.txt`](https://ast-grep.github.io/llms.txt) (index) and [`llms-full.txt`](https://ast-grep.github.io/llms-full.txt) (everything, about 860 KB) | Give the agent the link |
+| A standing instruction | A paragraph in `AGENTS.md` | An example of my own, not from that page: "Rules live in `lint/`. Before adding one, show the syntax tree of the bad sample, write `valid` and `invalid` samples, and run `ast-grep test`." |
+| Claude Code skill | [ast-grep/agent-skill](https://github.com/ast-grep/agent-skill); GitHub reports no licence for it | `/plugin marketplace add ast-grep/agent-skill`, then `/plugin install ast-grep`; name ast-grep in the request |
+| MCP server | [ast-grep-mcp](https://github.com/ast-grep/ast-grep-mcp), experimental, MIT, no releases | See below |
+
+### MCP server: install and configure
+
+Needs `ast-grep`, [`uv`](https://docs.astral.sh/uv/) and an MCP client. **None of this was run.**
+
+The install and configuration in the [server's README](https://github.com/ast-grep/ast-grep-mcp):
+
+```bash
+git clone https://github.com/ast-grep/ast-grep-mcp.git
+cd ast-grep-mcp
+uv sync
+```
+
+```json
+{
+  "mcpServers": {
+    "ast-grep": {
+      "command": "uv",
+      "args": ["--directory", "/absolute/path/to/ast-grep-mcp", "run", "main.py"],
+      "env": {}
+    }
+  }
+}
+```
+
+Adapted to this repository: a project file `.mcp.json` for [Claude Code](https://code.claude.com/docs/en/mcp) that runs a pinned commit without a clone:
+
+```json
+{
+  "mcpServers": {
+    "ast-grep": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/ast-grep/ast-grep-mcp@db0ab0969b4f7e69f6a6fc4362313008a5811db1", "ast-grep-server"],
+      "env": {
+        "AST_GREP_PATH": "<path printed by: bash Tests/lint-tool.sh ast-grep>",
+        "AST_GREP_CONFIG": "<repository>/lint/sgconfig.yml"
+      }
+    }
+  }
+}
+```
+
+`AST_GREP_PATH` matters here because pull request 104 keeps its pinned binary in a cache folder, not on `PATH`. The commit is pinned because the project has no release; read the code before trusting it with your files.
+
+### The loop: from a bug to a tested rule
+
+| Step | MCP tool | Without MCP |
+| :-- | :-- | :-- |
+| 1. Take the bad sample from the code before the fix, the good one from the fix | | |
+| 2. Look at the syntax tree | `dump_syntax_tree` | `ast-grep run -p 'lock.lock()' -l swift --debug-query=ast` (run here) |
+| 3. Try the rule on the samples; combine small sub-rules until it matches only the bad one | `test_match_code_rule` | `ast-grep scan --inline-rules '<yaml>' --stdin` (run here) |
+| 4. Search the sources before the fix and after it | `find_code_by_rule` | `ast-grep scan -c lint/sgconfig.yml --filter <id> .` |
+| 5. Save the rule and both samples in `lint/`, then run `bash Tests/check-lint.sh` | | |
+
+The agent proposes; step 4 on the real history and a human reading each finding decide.
 
 ## How much of the bug history can become rules
 
@@ -447,3 +578,6 @@ Carried over from version 2, one reader's judgement, **not re-checked**: of 113 
 - The classification of the fix commits.
 - Whether `.sonarcloud.properties` accepts wildcards, and whether Automatic Analysis applies Ignore Issues settings.
 - How `check-lint.sh` behaves on an exFAT volume.
+- Every row marked "No" in the per-platform table; a Linux run of SwiftLint; detekt with type resolution.
+- Whether `codelinter` accepts own rules, and what it needs in CI.
+- The MCP server, the Claude Code skill and the `.mcp.json` above: none was run.
