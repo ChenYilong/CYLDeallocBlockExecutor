@@ -41,7 +41,7 @@ for ((i = 0; i < ${#patterns[@]}; i += 2)); do
     where=$(cut -d : -f 1-2 <<<"$hit")
     echo "$where: ${patterns[i]} $version"
     [[ -z "${CYL_ANNOTATE:-}" ]] ||
-      echo "::error file=${where%:*},line=${where##*:}::install instruction names $version, not $expected (docs/Release.md)"
+      echo "::error file=${where%:*},line=${where##*:}::install instruction names $version, not $expected (docs/Release.md)" >&2
   done < <(grep -HnoE -- "${patterns[i + 1]}" "${files[@]}")
 done
 [[ $found -gt 0 ]] || { echo "error: no install instruction found in $dir: the patterns are out of date" >&2; exit 2; }

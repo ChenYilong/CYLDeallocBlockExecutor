@@ -35,7 +35,7 @@ if [[ ! -x "$cache/$binary" ]]; then
   mkdir -p "$(dirname "$cache")"
   work=$(mktemp -d "$(dirname "$cache")/download.XXXXXX")
   trap 'rm -rf "$work"' EXIT
-  curl -fsSL --retry 4 --retry-all-errors --connect-timeout 10 -o "$work/$asset" "$url"
+  curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --retry-all-errors --connect-timeout 10 -o "$work/$asset" "$url"
   got=$(shasum -a 256 "$work/$asset" | cut -d ' ' -f 1)
   [[ "$got" == "$sha" ]] || { echo "error: $asset has SHA-256 $got, expected $sha" >&2; exit 2; }
   mkdir "$work/out"

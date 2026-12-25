@@ -23,7 +23,8 @@ while IFS= read -r -d '' file; do
 done < <(git ls-files -co --exclude-standard -z)
 [[ ${#files[@]} -gt 0 ]] || { echo "error: git lists no file" >&2; exit 2; }
 mkdir "$work/repo"
-printf '%s\0' "${files[@]}" | COPYFILE_DISABLE=1 xargs -0 tar -cf - | tar -xf - -C "$work/repo" || exit 2
+# The list goes to one tar: xargs could split a long list into two archives, and the second would be lost.
+printf '%s\0' "${files[@]}" | COPYFILE_DISABLE=1 tar -cf - --null -T - | tar -xf - -C "$work/repo" || exit 2
 
 echo "== rule samples"
 (cd "$work/repo" && "$ast_grep" test -c lint/sgconfig.yml --skip-snapshot-tests) || fail "ast-grep rule samples"
