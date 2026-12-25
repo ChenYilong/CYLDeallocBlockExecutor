@@ -3039,3 +3039,9 @@ Owner's order of 25 December 2026, verbatim: "Re-research, entirely in English; 
 No further details by the owner were found in the branch, the comments of pull requests 103 and 104 or the local checkouts, so the order itself sets the added weight: how to customise lint.
 
 Done: [Lint-Rules-Research.md](Lint-Rules-Research.md) is rewritten in English (version 3) from documentation read on 2026-12-25, with a main section on writing a rule. PR 104 (open) is described at `4c0ff81`; neither it nor any SonarCloud or Gitar setting was changed.
+
+## TODO (2026-12-25): per-platform linters against one rule set
+
+Owner's order of 25 December 2026, verbatim: "This research report has been updated; ast-grep now includes further details, such as how to integrate mcp: https://ast-grep.github.io/advanced/prompting. Furthermore, based on the different project platforms, create custom lint rules—for example, Swift lint for the iOS platform and lint for Android. We should reassess the feasibility of a unified lint rule for all platforms, as indicated in the original research report. I suspect that creating a dedicated lint rule for each platform may be a more viable approach."
+
+No edit of the report by the owner was found since version 3.

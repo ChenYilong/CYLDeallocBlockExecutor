@@ -201,6 +201,112 @@ At `4c0ff81` the three ast-grep rules report nothing and their samples pass (run
 
 CI state when this was written: `shellcheck`, Node, Android, Flutter, SonarCloud and Gitar passed; the macOS jobs were pending.
 
+## Measured: the same three rules in native linters
+
+All numbers were run here on 2026-12-25 (macOS, arm64) with ast-grep 0.51.4, SwiftLint 0.65.1 and detekt 1.23.8. The native rules are prototypes in a scratch folder; they are not in the repository.
+
+**Truth set.** For the lock rule: the functions that the fixes `9c5dc7e` and `7585579` changed to extend a removed block's lifetime. `tearDown()` is left out: before the fix it removed no lifecycle entry, the fix added that clearing. That leaves 15 functions before the first fix (`9c5dc7e^`) and 8 after it. Counts are per function, because SwiftLint reports one match per function here and ast-grep one per removal. For the `WeakHashMap` rule: 3 places in `AndroidBinding.kt` fixed by `f7f7f88` and 1 in `LifecycleRegistry.kt` fixed by `a2e12f3`.
+
+### Lock rule
+
+| Rule | Before `9c5dc7e` (of 15) | After it (of 8) | Other functions flagged before the fixes | Functions flagged on fixed code |
+| :-- | --: | --: | --: | --: |
+| ast-grep (pull request 104) | 15 | 8 | 0 | 0 |
+| SwiftLint, version 1 | not scored | not scored | not scored | 2 |
+| SwiftLint, version 2 (`withExtendedLifetime` anywhere in the function) | 13 | 8 | 2 | 1 |
+| SwiftLint, version 3 (also `= x.filter`) | 15 | 8 | 2 | 1 |
+| SwiftLint, version 4 (also requires `defer { unlock }`) | 15 | 8 | 0 | 0 |
+
+Version 4 matches ast-grep, but only after four versions on the very code used for scoring, and by copying a condition of the ast-grep rule. It is not evidence that a SwiftLint regex would have been this good on the first day. The ast-grep rule was also written with this history in view; its number of drafts is not counted here.
+
+### The other two rules
+
+| Rule | ast-grep | Native | Result |
+| :-- | :-- | :-- | :-- |
+| `takeUnretainedValue()` | 6 findings on `master` | SwiftLint regex: 6 | The same. On the branch of pull request 104, SwiftLint still reports 6 because the suppressions there are written for ast-grep: a migration step, not a false positive |
+| `WeakHashMap` keyed by `Any` | 3 on `master`, 0 on the fix | detekt custom rule: 3 and 0 | The same on every revision tried |
+| Same, with detekt's built-in `ForbiddenImport` (no code) | | Flags 2 files on `master` | **Too coarse**: it flags the same 2 files on the fixed code, because it sees the import, not the key type |
+
+The samples of pull request 104 give the same verdict in the native rules: every `invalid` sample is flagged and no `valid` sample is (1 and 2, 1 and 2, 3 and 4 samples).
+
+### Cost
+
+| | ast-grep | SwiftLint | detekt |
+| :-- | :-- | :-- | :-- |
+| Rule lines, without tests | 64 (3 rules) | 15 (2 rules, one very long regex) | 36 of Kotlin and 4 of configuration (1 rule) |
+| Build step | none | none for regex rules | compile to a JAR: 33.5 s once, on a loaded machine |
+| Run time, median of 5 | 0.02 s (3 rules, whole tree) | 0.09 s (2 rules, library folder) | 5.35 s (1 rule, `Android/`, includes JVM start) |
+| Download | 54 MB binary | 36 MB binary | 81 MB JAR and a JDK |
+
+The machine's load average was far above its core count during the timings, so compare the orders of magnitude only. SwiftLint ran here on a Mac with Xcode installed; a Linux run was not tried.
+
+**What this does not show.** All three rules are purely syntactic and were first written for ast-grep; the detekt rule uses no type information. Equal results show that native linters can **copy** these rules, not what they could add beyond them.
+
+### The native rules as run
+
+`.swiftlint.yml`:
+
+```yaml
+only_rules:
+  - custom_rules
+custom_rules:
+  release_under_lock:
+    name: Release under lock
+    regex: '\bfunc\b(?!(?:(?!\bfunc\b)[\s\S])*?withExtendedLifetime)(?:(?!\bfunc\b)[\s\S])*?\.lock\(\)\s*;?\s*defer\s*\{\s*\w+\.unlock\(\)(?:(?!\bfunc\b)[\s\S])*?\b\w*(?:[Cc]allbacks|[Ee]ntries|[Oo]bservers|[Hh]andlers|[Bb]locks|forwards)(?:\.(?:removeAll|removeValue)\b|\[[^\]\n]*\]\s*=\s*nil|\s*=\s*\[|\s*=\s*\w+\.filter\b)'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: A stored callback is removed under a lock without extending its lifetime.
+    severity: error
+  take_unretained_value:
+    name: takeUnretainedValue
+    regex: '\.takeUnretainedValue\(\)'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: takeUnretainedValue() retains its object; on a deallocating object that crashes.
+    severity: error
+```
+
+detekt rule, `WeakAnyKey.kt`:
+
+```kotlin
+package cyl.lint
+
+import io.gitlab.arturbosch.detekt.api.*
+import org.jetbrains.kotlin.psi.*
+
+class WeakHashMapAnyKey(config: Config) : Rule(config) {
+    override val issue = Issue(javaClass.simpleName, Severity.Defect,
+        "WeakHashMap with an Any key compares keys with equals().", Debt.TWENTY_MINS)
+
+    private fun anyFirst(args: List<KtTypeProjection>) = args.firstOrNull()?.typeReference?.text in setOf("Any", "Any?")
+
+    private fun report(element: KtElement) = report(CodeSmell(issue, Entity.from(element), issue.description))
+
+    override fun visitTypeReference(typeReference: KtTypeReference) {
+        super.visitTypeReference(typeReference)
+        val element = typeReference.typeElement
+        val type = (if (element is KtNullableType) element.innerType else element) as? KtUserType ?: return
+        if (type.referencedName == "WeakHashMap" && anyFirst(type.typeArguments)) report(type)
+    }
+
+    override fun visitCallExpression(expression: KtCallExpression) {
+        super.visitCallExpression(expression)
+        if (expression.calleeExpression?.text != "WeakHashMap") return
+        val declared = expression.getStrictParentOfTypeProperty()?.typeReference?.typeElement as? KtUserType
+        val declaredAny = declared != null && declared.referencedName?.endsWith("Map") == true && anyFirst(declared.typeArguments)
+        if (anyFirst(expression.typeArguments) || (expression.typeArguments.isEmpty() && declaredAny)) report(expression)
+    }
+
+    private fun KtElement.getStrictParentOfTypeProperty(): KtProperty? =
+        generateSequence(parent) { it.parent }.filterIsInstance<KtProperty>().firstOrNull()
+}
+
+class CylRules : RuleSetProvider {
+    override val ruleSetId = "cyl"
+    override fun instance(config: Config) = RuleSet(ruleSetId, listOf(WeakHashMapAnyKey(config)))
+}
+```
+
+It is packaged with a file `META-INF/services/io.gitlab.arturbosch.detekt.api.RuleSetProvider` containing `cyl.lint.CylRules`, activated by `cyl: WeakHashMapAnyKey: active: true`, and run with `--plugins cyl-rules.jar --disable-default-rulesets`.
+
 ## SonarCloud
 
 ### This project today
