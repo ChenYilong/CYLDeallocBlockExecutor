@@ -369,7 +369,7 @@ The SARIF row matters. "Sonar way" requires a security rating of A on new code (
 What it costs:
 
 - Pull requests from forks get no secret, so they need a second workflow ([same page](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/ci-based-analysis/github-actions-for-sonarcloud)).
-- "Sonar way" also requires 80% coverage on new code. Automatic Analysis has no coverage; with CI-based analysis you should expect to have to supply coverage reports (**not verified** how the gate reacts without them).
+- "Sonar way" also defines 80% coverage on new code. It is not evaluated today, because Automatic Analysis has no coverage; with CI-based analysis you should expect to have to supply coverage reports (**not verified** how the gate reacts without them).
 
 The lint job already blocks the pull request, so the only gain is one dashboard.
 
