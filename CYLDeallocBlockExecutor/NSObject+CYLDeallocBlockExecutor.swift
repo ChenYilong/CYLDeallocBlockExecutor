@@ -56,6 +56,8 @@ extension NSObject {
     /// Limit: on an object whose references Core Foundation or libdispatch counts (a `CGImage`, `Timer`, `NSURL`,
     /// `InputStream`, many `NSString` and `NSNumber` objects, a `DispatchQueue`) the block must not use its owner:
     /// `takeUnretainedValue()` retains it, and retaining such an object while it is disposed of ends the process.
+    /// Exception: a `CGDataProvider` goes away without the runtime removing its associated objects, so its blocks never run;
+    /// put nothing on one.
     ///
     /// - Returns: The task identifier.
     @discardableResult

@@ -388,7 +388,7 @@ Windows 11 (22631); Android emulator 37.2.13.0, API 37 x86_64, WebView 158.0.812
 | New owner, 10 owners | 26.71 / 31.75 | 0.83 / 0.90 |
 | New owner, 10000 owners | 569.94 / 584.77 | 1.05 / 1.04 |
 
-On JVM 17 the time no longer grows with the number of live owners in the way it did, and it is not slow after a peak. One slow call remains: the first call after a mass collection removes all dead registries at once, about 2.4 to 2.7 ms for 10000, about the same as before the change.
+On JVM 17 the time no longer grows in proportion to the number of live owners: it stays near or below about 1 microsecond up to 10000 owners in this run, and it is not slow after a peak. One slow call remains: the first call after a mass collection removes all dead registries at once, about 2.4 to 2.7 ms for 10000, about the same as before the change.
 
 The same two commits on an **Android emulator, API 37, x86_64, non-debuggable APK (ART)**, microseconds, median of round 1 / round 2, 31 trials each. Compare the two commits only within this session: `1493bd5` was slower here than in the earlier one (653 at 10000 owners in the row above), and the computer was not idle.
 
