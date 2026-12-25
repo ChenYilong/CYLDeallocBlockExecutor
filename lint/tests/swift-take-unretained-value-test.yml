@@ -1,0 +1,11 @@
+id: swift-take-unretained-value
+valid:
+  - |
+    func teardown(owner: UnsafeMutableRawPointer) {
+        log(owner)
+    }
+invalid:
+  - |
+    func teardown(owner: Unmanaged<AnyObject>) {
+        log(owner.takeUnretainedValue())
+    }

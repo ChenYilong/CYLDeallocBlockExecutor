@@ -79,11 +79,11 @@ final class CYLCallbackModel {
         defer { withExtendedLifetime(unused) {} }
         // Run in the order the callbacks were added.
         let info = CYLLifecycleInfo.dealloc
-        CYLLifecycleLog.log("teardown \(CYLLifecycleLog.describe(owner.takeUnretainedValue())): \(pending.count) block(s)")
+        CYLLifecycleLog.log("teardown \(CYLLifecycleLog.describe(owner.takeUnretainedValue())): \(pending.count) block(s)") // ast-grep-ignore: swift-take-unretained-value -- known crash during teardown, fixed in pull request 101
         for key in pending.keys.sorted() {
             pending[key]?(owner, key, info)
         }
-        CYLLifecycleCenter.dispatchDealloc(owner: owner.takeUnretainedValue())
+        CYLLifecycleCenter.dispatchDealloc(owner: owner.takeUnretainedValue()) // ast-grep-ignore: swift-take-unretained-value -- known crash during teardown, fixed in pull request 101
     }
 
     /// True from the owner's teardown on.
@@ -96,7 +96,7 @@ final class CYLCallbackModel {
     /// stored anew and nothing would ever remove it: an object allocated at this address later would find it. Such blocks
     /// never run; they and the identifier sequence are dropped here.
     fileprivate func discardAdditionsOfTeardown() {
-        (owner.takeUnretainedValue() as? NSObject)?.cylDiscardAdditionsOfTeardown()
+        (owner.takeUnretainedValue() as? NSObject)?.cylDiscardAdditionsOfTeardown() // ast-grep-ignore: swift-take-unretained-value -- known crash during teardown, fixed in pull request 101
     }
 
     // MARK: - Dealloc

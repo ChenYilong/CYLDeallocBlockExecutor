@@ -1,0 +1,25 @@
+id: swift-release-under-lock
+language: swift
+severity: error
+message: A stored callback is removed while a lock is held, so it can be released inside the lock; its deinit can call back and hang.
+note: Keep the old value in a variable declared before the lock and release it after the unlock, with `defer { withExtendedLifetime(dropped) {} }` (lint/README.md).
+files: ["CYLDeallocBlockExecutor/**/*.swift"]
+rule:
+  any:
+    - pattern: $LIST.removeAll { $$$ }
+    - pattern: $LIST.removeAll($$$)
+    - pattern: $LIST.removeValue($$$)
+    - pattern: $LIST = []
+    - pattern: "$LIST = [:]"
+    - pattern: $LIST = $LIST.filter { $$$ }
+    - pattern: $LIST[$KEY] = nil
+  inside:
+    stopBy: end
+    kind: function_declaration
+    all:
+      - has: { pattern: $LOCK.lock(), stopBy: end }
+      - has: { pattern: "defer { $LOCK.unlock() }", stopBy: end }
+      - not: { has: { pattern: withExtendedLifetime, stopBy: end } }
+constraints:
+  # Names of the collections that hold blocks, or objects whose last reference can end with the removal.
+  LIST: { regex: "(Callbacks|callbacks|Entries|entries|Observers|observers|Handlers|handlers|Blocks|blocks|forwards)$" }

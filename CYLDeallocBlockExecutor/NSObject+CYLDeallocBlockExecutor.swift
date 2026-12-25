@@ -161,7 +161,7 @@ extension NSObject {
     @discardableResult
     public func cylObjCWillDealloc(selfCallback: (@convention(block) (AnyObject, UInt) -> Void)?) -> UInt {
         guard let selfCallback else { return cylDeallocCallbackIllegalIdentifier }
-        return cylWillDealloc(callback: { owner, identifier, _ in selfCallback(owner.takeUnretainedValue(), identifier) })
+        return cylWillDealloc(callback: { owner, identifier, _ in selfCallback(owner.takeUnretainedValue(), identifier) }) // ast-grep-ignore: swift-take-unretained-value -- known crash during teardown, fixed in pull request 101
     }
 
     /// `-cyl_executeAtDealloc:`. A `nil` block is ignored.

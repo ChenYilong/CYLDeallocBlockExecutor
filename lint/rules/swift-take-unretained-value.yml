@@ -1,0 +1,8 @@
+id: swift-take-unretained-value
+language: swift
+severity: error
+message: takeUnretainedValue() retains its object; on an object that is being deallocated that crashes.
+note: During teardown and dealloc pass the owner as a raw pointer (Unmanaged.toOpaque()) and do not turn it back into a reference. Where the object is known to be alive, suppress on the line with the reason (lint/README.md).
+files: ["CYLDeallocBlockExecutor/**/*.swift"]
+rule:
+  pattern: $X.takeUnretainedValue()
