@@ -3055,3 +3055,11 @@ Owner's order, verbatim: "Please update your research document, create a table t
 The listed features: assigning custom quality profiles and custom quality gates in SonarCloud, with the gate "Sonar way" and its conditions on new code.
 
 Result: version 5 of docs/Lint-Rules-Research.md. Recommendation: do not pay. The OSS plan includes custom profiles and gates (moving this organization to it is not documented), and the coverage condition is not evaluated under Automatic Analysis on any plan. No SonarCloud, Gitar or GitHub setting was changed and nothing was bought.
+
+## DONE (2026-12-25): custom quality profile editing and organization pages
+
+Owner's order, verbatim: "read and add https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/editing-a-custom-quality-profile https://docs.sonarsource.com/sonarqube-cloud/getting-started/viewing-organizations"
+
+The owner then repeated the request: "read and add more detail to your doc".
+
+Result: version 6 of docs/Lint-Rules-Research.md with the steps for viewing the organization and editing quality profiles. The organization reports the Free plan. The recommendation stays: do not pay. No setting was changed.

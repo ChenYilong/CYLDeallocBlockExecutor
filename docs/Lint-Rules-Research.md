@@ -1,6 +1,6 @@
 # Lint research: turn each bug into a rule, and how to customise lint
 
-Version 5, 2026-12-25. Repository data from `master` at `5d00991` and from [pull request 104](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/104) at `4c0ff81`, which is **open and not merged**. Product facts come from the official documentation and public APIs, read on 2026-12-25.
+Version 6, 2026-12-25. Repository data from `master` at `5d00991` and from [pull request 104](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/104) at `4c0ff81`, which is **open and not merged**. Product facts come from the official documentation and public APIs, read on 2026-12-25.
 
 How to read the claims:
 
@@ -16,7 +16,7 @@ How to read the claims:
 3. **SonarCloud has no documented way to hold your own rules.** It returns no rule templates for this organization. You can tune its built-in rules (Team or OSS plan) or import another tool's findings (CI-based analysis only, not the Automatic Analysis used today).
 4. **Gitar can hold your own checks in plain language, but they are AI review, not lint.** Repository rules need Pro, Enterprise or the Open Source plan. Gitar cannot run a linter on a public repository.
 5. **A test stays the first defence.** A rule catches one written shape of a mistake, not the mistake.
-6. **Do not pay for custom SonarCloud profiles or gates.** The 80% coverage condition is not evaluated today and paying would not add it, no gate blocks a merge today, and no rule or threshold that needs changing has been named. SonarCloud's plan for open source (OSS) would give both features free, if Sonar grants it; the answer does not depend on that. Details: "Paid SonarCloud features: is it worth paying?".
+6. **Do not pay for custom SonarCloud profiles or gates.** The organization is on the Free plan. The 80% coverage condition is not evaluated today and paying would not add it, no gate blocks a merge today, and no rule or threshold that needs changing has been named. SonarCloud's plan for open source (OSS) would give both features free, if Sonar grants it; the answer does not depend on that. Details: "Paid SonarCloud features: is it worth paying?".
 
 ## Customise lint: from a bug to a rule
 
@@ -322,14 +322,14 @@ It is packaged with a file `META-INF/services/io.gitlab.arturbosch.detekt.api.Ru
 | Quality profiles | Built-in "Sonar way comprehensive" for every language analyzed | SonarCloud API |
 | Quality gate | Built-in "Sonar way" | [gate API](https://sonarcloud.io/api/qualitygates/get_by_project?project=ChenYilong_CYLDeallocBlockExecutor&organization=chenyilong) |
 | Dart | **Not analyzed**: Automatic Analysis excludes Dart and Objective-C | [Automatic analysis](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/automatic-analysis) |
-| Subscription plan | Not visible from outside. The owner's profile and gate pages say the current plan cannot assign custom ones, so I infer the **Free** plan | see "Paid SonarCloud features" |
+| Subscription plan | **Free** (the answer says `"subscription":"FREE"`, read without login) | [organization API](https://sonarcloud.io/api/navigation/organization?organization=chenyilong), which is not a documented API |
 
 ### What it can and cannot do with custom rules
 
 | Question | Answer |
 | :-- | :-- |
 | Author a new rule in SonarCloud | **No documented way.** An unauthenticated query returns zero rule templates for this organization ([API](https://sonarcloud.io/api/rules/search?organization=chenyilong&is_template=true)), and I found no documentation page about writing custom rules |
-| Turn built-in rules on or off, change severity or parameters | Only in a custom quality profile ([editing a profile](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/editing-a-custom-quality-profile)): not on the Free plan; on Team, Enterprise and the OSS plan ([plans](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans)) |
+| Turn built-in rules on or off, change severity or parameters | Only in a custom quality profile ([editing a profile](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/editing-a-custom-quality-profile)): not on the Free plan; on Team and Enterprise; the [plans page](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans) also lists the OSS plan, the [editing page](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/editing-a-custom-quality-profile) does not |
 | Change the quality gate | Custom gates: same plan limit |
 | Limit what is analyzed | `.sonarcloud.properties` (sources, inclusions, exclusions, duplication exclusions, encoding, a few language versions; no wildcards according to the [page](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/automatic-analysis), although this repository's file uses `**` patterns: **not verified** which is right) |
 | Silence one finding | Mark it **False positive** or **Accept** it in the UI ([editing issues](https://docs.sonarsource.com/sonarqube-cloud/managing-your-projects/issues/editing)); in-line `NOSONAR` in [most languages](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-gates/tracking-inline-comments) |
@@ -352,7 +352,7 @@ The SARIF row matters. "Sonar way" requires a security rating of A on new code (
 
 ### Steps for the owner
 
-**A. See the plan (2 minutes).** SonarCloud > organization `chenyilong` > [billing and usage](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/viewing-billing-and-usage).
+**A. See the plan.** It is **Free**. To see it yourself, follow "View the organization, its plan, members and projects" below.
 
 **B. Tune built-in rules, keeping Automatic Analysis (Team or OSS plan).**
 
@@ -401,7 +401,7 @@ The built-in gate "Sonar way" is already applied, free. What is paid is **changi
 | | Free | Team | OSS |
 | :-- | :-- | :-- | :-- |
 | Price | 0 | [from $34 a month](https://www.sonarsource.com/plans-and-pricing/), up to 100k lines of private code | 0 |
-| Custom quality profiles and gates | No | Yes | **Yes** |
+| Custom quality profiles and gates | No | Yes | Listed on the plans page; see the conflict below |
 | Private projects | Up to 50k lines | Yes | None allowed |
 | Branch analysis | Main branch only | Yes | Yes |
 | Pull request analysis | Only towards the main branch | Yes | Yes |
@@ -415,7 +415,8 @@ Source: [subscription plans](https://docs.sonarsource.com/sonarqube-cloud/admini
 
 - The [sign-up page](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/signing-up-for-plan) describes choosing OSS when an organization is **created**, and the [plan change page](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/changing-plan) describes OSS to Free only. Moving this organization from Free to OSS is **not documented** there; ask Sonar. A second organization might mean moving the projects (not verified).
 - The pricing page also reads "SonarQube Team Plan, free for your private projects up to 50k LOC", while the plans page and the owner's pages show no custom profiles or gates on Free. This conflict is unresolved.
-- The plans page says legacy free organizations were moved to OSS, but the owner's pages show a plan without custom profiles. Check SonarCloud > Billing and usage.
+- The plans page says legacy free organizations were moved to OSS, but this organization reports the Free plan.
+- The [editing](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/editing-a-custom-quality-profile) and [creating](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/creating-a-quality-profile) pages say custom profiles are "only available in the Team and Enterprise plans", while the plans page lists them under OSS too. Ask Sonar this in the same message.
 - The anonymous API lists 37 projects of the organization, all public. It cannot show private ones. Whether every project must have an open source licence is not verified.
 
 ### Can open source replace the paid features?
@@ -424,7 +425,7 @@ Source: [subscription plans](https://docs.sonarsource.com/sonarqube-cloud/admini
 
 | Paid capability | What it gives | Now | Open source replaces it | Cost to build and keep | What is lost |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| Custom quality profile | Choose, tune or add SonarCloud's built-in rules per language; a child profile follows its parent | Built-in "Sonar way comprehensive"; single findings can be marked False positive, Accept or `NOSONAR`. So far rule problems were handled without a custom profile: the `cyl_` naming issues are accepted (`.sonarcloud.properties`), `7885094` changed code for S8657, and pull request 104 changed code for S6506 (carried over) | **Partly**: each linter has its own rule file in the repository (`lint/`, `.swiftlint.yml`, detekt and ESLint configs) | One config per linter, kept by hand | It does not change what SonarCloud reports; no parent that updates itself across tools; no single screen |
+| Custom quality profile | Choose, tune or add SonarCloud's built-in rules, per language or for all languages at once; a severity change alters what the gate counts; a child profile follows its parent | Built-in "Sonar way comprehensive"; single findings can be marked False positive, Accept or `NOSONAR`. So far rule problems were handled without a custom profile: the `cyl_` naming issues are accepted (`.sonarcloud.properties`), `7885094` changed code for S8657, and pull request 104 changed code for S6506 (carried over) | **Partly**: each linter has its own rule file in the repository (`lint/`, `.swiftlint.yml`, detekt and ESLint configs) | One config per linter, kept by hand | It does not change what SonarCloud reports; no parent that updates itself across tools; no single screen |
 | Custom quality gate | Own thresholds and conditions, such as [number of new issues above 0](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-gates/introduction-to-quality-gates) | "Sonar way", not blocking | **Partly, well enough here**: CI jobs as required checks; for "no new issue", a script that reads the public API and fails (free, but it relies on SonarCloud, so not open source alone) | A short script (not written) that must wait for the analysis of the head commit; branch protection | SonarCloud's own green or red does not follow your rule; new-code periods |
 
 Whether each condition is evaluated today is in the first table of this section.
@@ -444,15 +445,162 @@ Whether each condition is evaluated today is in the first table of this section.
 
 | Feature | Pay? | Do instead |
 | :-- | :-- | :-- |
-| Custom quality profiles | **No** | Keep "Sonar way comprehensive"; put our own rules in the repository. If a built-in rule must be turned off, ask for the OSS plan |
+| Custom quality profiles | **No** | Keep "Sonar way comprehensive"; put our own rules in the repository. If it reports too much, try a smaller built-in profile first (below). To turn off one built-in rule, ask for the OSS plan |
 | Custom quality gates | **No** | Keep "Sonar way". If "no new issue" should be enforced, use the CI script |
 | Overall | **No** | 1. Ask Sonar whether this organization can move to the OSS plan. 2. If merges should be blocked, protect `master` with required checks ([free for public repositories](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)); that setting is the owner's |
 
 **The answer would change if** one of these happens:
 
 1. A private project needs more than the Free plan allows, or custom profiles or gates.
-2. The OSS plan is refused **and** a built-in rule keeps reporting wrongly and cannot be handled with Accept or `NOSONAR`.
+2. The OSS plan is refused, or does not include profile editing, **and** a built-in rule keeps reporting wrongly and cannot be handled with Accept or `NOSONAR`.
 3. The project moves to CI-based analysis, the OSS plan is refused, and the 80% coverage condition then fails pull requests: lowering it needs a custom gate (inferred).
+
+## SonarCloud how-to: the organization page and custom quality profiles
+
+All steps below are **from the documentation, not performed**. Nothing in SonarCloud was changed.
+
+**What you can do today on the Free plan:** view everything in the first part (billing and member management need organization admin rights). Editing custom profiles needs Team or Enterprise, or the OSS plan if Sonar confirms it includes editing.
+
+### View the organization, its plan, members and projects
+
+Source for this part unless another link is given: [Retrieving your organizations](https://docs.sonarsource.com/sonarqube-cloud/getting-started/viewing-organizations).
+
+**List your organizations**
+
+1. Open your account menu (top right).
+2. Select **View all** at the bottom of **My Organizations**.
+3. The **Organizations** page lists the organizations you are a member of. The `Admin` tag marks those you administer. From here you can also leave an organization and, with the permission, create, upgrade or delete one.
+
+**Open one organization**, in any of these ways:
+
+- Account menu > **My Organizations** > the organization.
+- **My Projects** page > the organization link in the project list.
+- By address: `https://sonarcloud.io/organizations/chenyilong` (EU region). The page says a free plan organization can be viewed without being a member.
+- **Explore** in the top bar, or `https://sonarcloud.io/explore/projects`, then select the organization.
+
+**What the organization page shows:** name and avatar; the navigation bar; the **organization key**; the **subscription plan**; and a button to the bound GitHub organization or account. To check the plan, read the plan label there.
+
+| Menu entry | What it shows | Who |
+| :-- | :-- | :-- |
+| Projects | The organization's projects that you can access; signed in, this includes any private ones you may see | Depends on access |
+| Issues | Issues of those projects | Members |
+| Policies > License profiles | Allowed and forbidden dependency licences (Advanced Security) | Some entries need permission |
+| Policies > Rules | The rules available through the quality profiles | |
+| Policies > Quality profiles | General and language-specific profiles | |
+| Policies > Quality gates | The quality gates | |
+| Billing and usage | The subscription; [lines of code and project count](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/viewing-billing-and-usage), with a per-project breakdown behind the project count | Admin |
+| Members | The members; admins add and remove them | |
+| Groups | User groups | |
+| Permissions | Permissions of users and groups | |
+| Permission templates | Default permissions for new projects | |
+| Scoped organizations | Scoped organization tokens | |
+| Webhooks | Webhooks | |
+| Administration | Organization administration | Admin |
+
+**Check the plan and members (for the owner):**
+
+1. Open the organization and read the plan label (expected: Free).
+2. **Billing and usage** (admin): see the lines of code and the number of projects. The open points above ask about private projects.
+3. **Members**: the Free plan allows [at most 5](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans). Admins add a member with **Add a member** and the exact e-mail address of someone who already signed up, and remove one through the three-dot menu > **Remove from organization's members** ([members](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-organization/users-and-permissions/organization-members)).
+
+### Choose between the built-in profiles
+
+There are [three](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/built-in-quality-profiles). Swift rule counts here, from the public API: core 28, extended 30, comprehensive 65.
+
+| Profile | Activates |
+| :-- | :-- |
+| Sonar way core | Security rules; reliability from Medium severity; maintainability at Blocker only |
+| Sonar way extended | Security rules; reliability from Low; maintainability from High |
+| Sonar way comprehensive | Security rules; all recommended reliability and maintainability rules |
+
+The documentation says core is every language's default. **This organization uses comprehensive as its default** (public API). The built-in page says comprehensive is the former "Sonar way" and existing organizations keep their profiles, which I infer is the reason.
+
+To use another one for this project ([project profiles](https://docs.sonarsource.com/sonarqube-cloud/managing-your-projects/project-analysis/quality-profile-association), needs Administer on the project):
+
+1. Project > **Policies** > **Quality profiles**, **Language-specific** tab.
+2. Select another profile in the list for that language. It is saved automatically.
+
+Or for several languages: **General** tab > **All** > **Use for this project** > **Set for all languages** or **Customize languages** > **Confirm**. The pages name no plan for this, and your notice refuses custom profiles only, so switching between built-ins may work on Free (**not verified**).
+
+### General and language-specific profiles
+
+- A **language-specific** profile holds chosen rules for one language.
+- A **general** profile covers all or several languages at once: you pick security standards and one threshold each for Security, Reliability and Maintainability. It always inherits from Sonar way comprehensive ([understanding](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/understanding-quality-profiles)). For one language, the most recent assignment wins, general or not.
+
+### Create a profile
+
+From [Creating a quality profile](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/creating-a-quality-profile); needs the organization permission **Manage quality profiles**.
+
+- **Extend (child, inherits):** Policies > Quality profiles > **Create new profile** > **Name** > type **Language-specific** > **Language** > **Parent profile** > **Create**. Or: parent's action menu > **Extend** > **New name** > **Extend**.
+- **General:** **Create new profile** > **Name** > type **General profile** > **Next** > optional security standards > **Next** > set the three **Rule thresholds** sliders (**None** to **Info**; the defaults match core: Info, Medium, Blocker) > **Create**.
+- **Copy (no inheritance):** action menu > **Copy** > **Name** > **Copy**.
+- **From scratch:** as Extend, with **Parent profile** set to **None**.
+- **Back up and restore:** action menu > **Back up** gives an XML file (any user can export). **Restore** > **Choose File** > **Restore** needs the permission; restoring over a profile of the same name only adds missing rules.
+
+### Edit a profile
+
+Source unless another link is given: [Editing a quality profile](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/editing-a-custom-quality-profile). It needs **Manage quality profiles**, or authorization for that one profile. Start at *organization* > **Policies** > **Quality profiles**.
+
+**Standards and thresholds of a general profile**
+
+1. **General** tab > find the profile under **In use** or **All** > action menu > **Edit**.
+2. Change the security standards > **Next**.
+3. Move the **Security**, **Reliability** and **Maintainability** sliders (**None** drops a quality; rules of the selected standards stay) > **Save**. Rules you activated one by one stay active.
+
+**Activate rules** (any custom profile)
+
+| Way | Steps |
+| :-- | :-- |
+| One rule, from the profile | **Language-specific** tab > profile row's action menu > **Activate more rules** (or open the profile > **Activate more** under **Rule breakdown**) > **Activate** on the rule's row > adjust parameters and severity if needed > **Activate** |
+| One rule, from the rule | **Rules** page > open the rule > **Quality profiles** section at the bottom > **Activate** > choose the **Quality Profile** > adjust parameters > **Activate** |
+| All inactive rules | Profile > **Rule breakdown** > **Activate more** > **Bulk Change** > **Activate in** *your profile* > confirm |
+| From a comparison | [Compare two profiles](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/viewing-quality-profiles) and activate from the result |
+
+Rules tagged `misra-` can be activated on Enterprise only.
+
+**Deactivate rules** (any custom profile)
+
+| Way | Steps |
+| :-- | :-- |
+| From the profile | **Language-specific** tab > profile > **Inheritance** section > the **X active rules** link > **Deactivate** on a rule's row |
+| All active rules | Same list > **Bulk Change** > **Deactivate in** *your profile* |
+| From the rule | **Rules** page > open the rule > **Quality profiles** section > **Deactivate** beside the profile |
+
+**Change a rule's severity** (per software quality, in one profile)
+
+- From **Rules**: in the filters, **Quality profile** section, select the profile > find the rule > **Change** > set the levels for Security, Reliability, Maintainability > **Save**.
+- From the profile: **Language-specific** tab > the rule count in the **Rules** column > find the rule > **Change** > set the levels > **Save**.
+
+The page gives three reasons: you disagree with the default; a new rule should start low without breaking the gate; or a rule should block the gate. A rule has one type but can affect several qualities; the customized severities map to the type severity, which decides the ratings.
+
+**Rule parameters.** The page documents setting them in the **Activate** dialog. A child whose parameter differs from the parent's counts as **overridden** ([understanding](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/understanding-quality-profiles)).
+
+**Rename:** action menu > **Rename** > new name > **Rename**.
+
+**Change or remove the parent** (language-specific only; a general profile cannot): profile > **Inheritance** section > **Change parent** > pick a parent or **None** > **Change**.
+
+**Make a profile the default** ([default](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/changing-default-quality-profile)): language-specific: action menu > **Set as default**. General: **General** tab > **All** > action menu > **Set as default** > all or chosen languages > **Confirm**.
+
+**Assign to projects** ([associating](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/associating-a-quality-profile-with-projects)): profile > **Projects** section > **Change projects** > **With**, **Without** or **All** tab > select > **Close**. General profile: action menu > **Assign projects** > select > **Assign** (this only adds).
+
+**Permissions** ([granting](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/authorizing-other-users-to-manage-quality-profile)): profile page > **Permissions** section > **Grant permissions to more users** > choose a user or group > **Add**. That person can activate and deactivate rules, assign projects, change the parent, rename, and authorize others. The [plans page](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans) lists this delegation for **Enterprise only**, so on Team or OSS expect the organization permission only.
+
+### How inheritance behaves
+
+As [the page](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/understanding-quality-profiles) states it:
+
+- A child is always a custom profile; its parent can be built-in or custom; hierarchies can have several levels.
+- The child inherits the parent's **active** rules. Rules already active in the child are not changed when the relation is made.
+- The child can activate more rules, deactivate inherited ones, and change parameters.
+- "A rule activation or deactivation in the parent profile is reflected in the child profiles whatever the status (active or inactive) of the rule in the child profile." So a later change in the parent can undo your choice for that rule.
+- A parameter change in the parent reaches the child unless the child overrode it.
+- Inheriting from a built-in profile brings new rules, configuration changes and removal of deprecated rules automatically.
+
+### What this changes
+
+- **The recommendation does not change: do not pay.** The plan is Free, and nothing on these pages adds a reason to pay.
+- Corrected from version 5: the plan is read, not inferred; whether OSS includes custom profiles is now marked as conflicting; per-profile delegation is Enterprise only; a custom profile can also be one "general" profile for all languages.
+- New free option to try before anything paid: a smaller built-in profile for a noisy language.
 
 ## Gitar
 
@@ -652,7 +800,10 @@ Carried over from version 2, one reader's judgement, **not re-checked**: of 113 
 
 ## Not verified
 
-- The SonarCloud plan (inferred: Free) and the Gitar plan of this account.
+- The Gitar plan of this account.
+- Whether the OSS plan really includes editing custom profiles.
+- Whether a Free organization can switch between the built-in profiles.
+- All SonarCloud click steps: they are copied from the documentation and were not performed.
 - Whether an existing Free organization can move to the OSS plan, and whether this one is eligible.
 - How the coverage condition behaves under CI-based analysis without coverage reports.
 - Whether `.gitar/review/` works without a paid plan.
