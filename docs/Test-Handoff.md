@@ -277,7 +277,7 @@ Still not run: the React Native and Mini Program parts of row 1 and React Native
 
 ### Blocked or skipped (not in the batch)
 
-- Android U2 (`LifecycleRegistry.of` scans every registry): measured on 2026-12-25 and changed afterwards; measured again after the change on JVM 17, the emulator (ART) is still open; see "Windows results, 2026-12-25".
+- Android U2 (`LifecycleRegistry.of` scans every registry): measured on 2026-12-25 and changed afterwards; measured again after the change on JVM 17 and on an emulator (ART); see "Windows results, 2026-12-25".
 - Lifecycle and custom blocks share one key space on iOS: owner decision.
 - Mini Program row 8 of round 19: the fix belongs in the CYLTabBarController repository.
 - Flutter example application ID and release signing: owner, before any store build.
@@ -371,7 +371,7 @@ Windows 11 (22631); Android emulator 37.2.13.0, API 37 x86_64, WebView 158.0.812
 | Flutter, real timeout | **Run**: the server read the request and never answered; for 10 minutes 5 s the WebView gave no callback and the library no event. Documented in the usage pages. The plain Android view was not run for this case |
 | Flutter SSL sample, link tap | **PASS** 10/10 |
 | Mini Program `appDidBecomeActiveOnScreen` after a real background | **PASS** 3/3 (DevTools simulator); not at launch |
-| `LifecycleRegistry.of`, median microseconds, ART non-debuggable | 10 owners 0.72, 100: 4.88, 1000: 49.8, 10000: 653; 10 owners after a peak of 10000: 27.4. Measured before the change to the lookup; after it, measured on JVM 17 (table below), the emulator (ART) is still open |
+| `LifecycleRegistry.of`, median microseconds, ART non-debuggable | 10 owners 0.72, 100: 4.88, 1000: 49.8, 10000: 653; 10 owners after a peak of 10000: 27.4. Measured before the change to the lookup; after it, measured on JVM 17 and on an emulator (tables below) |
 | `Android/scripts/gradle.sh` on Linux | **NOT RUN** on Windows (no WSL or Docker). A step in the GitHub Android job now runs it with `JAVA_HOME` unset |
 | React Native on HarmonyOS | **NOT RUN** (no RNOH host app). It stays open |
 
@@ -388,5 +388,17 @@ Windows 11 (22631); Android emulator 37.2.13.0, API 37 x86_64, WebView 158.0.812
 | New owner, 10 owners | 26.71 / 31.75 | 0.83 / 0.90 |
 | New owner, 10000 owners | 569.94 / 584.77 | 1.05 / 1.04 |
 
-The time no longer grows with the number of live owners, and it is not slow after a peak. One slow call remains: the first call after a mass collection removes all dead registries at once, about 2.4 to 2.7 ms for 10000, about the same as before the change.
+On JVM 17 the time no longer grows with the number of live owners in the way it did, and it is not slow after a peak. One slow call remains: the first call after a mass collection removes all dead registries at once, about 2.4 to 2.7 ms for 10000, about the same as before the change.
+
+The same two commits on an **Android emulator, API 37, x86_64, non-debuggable APK (ART)**, microseconds, median of round 1 / round 2, 31 trials each. Compare the two commits only within this session: `1493bd5` was slower here than in the earlier one (653 at 10000 owners in the row above), and the computer was not idle.
+
+| Case | `1493bd5` | `2973fb8` |
+| --- | --- | --- |
+| Existing owner, rotating, 10 owners | 0.89 / 0.88 | 0.11 / 0.09 |
+| Existing owner, rotating, 100 owners | 4.80 / 6.54 | 0.11 / 0.10 |
+| Existing owner, rotating, 1000 owners | 59.94 / 82.64 | 0.20 / 0.11 |
+| Existing owner, rotating, 10000 owners | 1105.67 / 1591.30 | 0.99 / 0.79 |
+| 10 owners after a peak of 10000 | 27.74 / 30.12 | 0.12 / 0.10 |
+
+The time after the change is not fully flat: about 0.1 at 10 owners and 0.8 to 1.0 at 10000. Not measured on the emulator: the first call after a mass collection, and the creation of a registry (a fault of the measuring program, not of the library).
 
