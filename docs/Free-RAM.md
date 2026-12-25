@@ -3,13 +3,15 @@
 Scripts that quit heavy apps, shut down idle simulators and quiet the displays, so a simulator run has memory to spare.
 Run them by hand. Every script is a **dry run unless you pass `--yes`**, so read the output first.
 
+The entry points `Free-RAM.sh` and `Free-RAM.ps1` were in the repository root until 25 December 2026; they are in `scripts/` now.
+
 ## macOS
 
-Start with [`Free-RAM.sh`](../Free-RAM.sh) in the repository root. The scripts it uses live in [`scripts/free-ram/`](../scripts/free-ram/), next to the Windows ones. Run every command from the repository root in a terminal. Ported on 2026-12-08 from CYLTableViewPlaceHolder, where they were tested on 2026-11-30.
+Start with [`Free-RAM.sh`](../scripts/Free-RAM.sh) in [`scripts/`](../scripts/). The scripts it uses live in [`scripts/free-ram/`](../scripts/free-ram/), next to the Windows ones. Run every command from the repository root in a terminal. Ported on 2026-12-08 from CYLTableViewPlaceHolder, where they were tested on 2026-11-30.
 
 | Script | What it does |
 | :-- | :-- |
-| [`Free-RAM.sh`](../Free-RAM.sh) | The entry point. Passes all its options to the main script |
+| [`Free-RAM.sh`](../scripts/Free-RAM.sh) | The entry point. Passes all its options to the main script |
 | [`free-ram-macos.sh`](../scripts/free-ram/free-ram-macos.sh) | The main script, in steps: `apps`, `tools`, `simulators`, `lock`, `finder`, `display`, `system`, `terminal` (below) |
 | [`macos-simulators.sh`](../scripts/free-ram/macos-simulators.sh) | Lists simulators as active or idle, shuts down idle ones, restarts at most two, and **force-restarts one simulator even while it is in use** |
 | [`macos-lock.sh`](../scripts/free-ram/macos-lock.sh) | The shared lock of this Mac (`/tmp/cyl/heavy.lock`, also `/tmp/heavy.lock`): status, acquire, release, reset |
@@ -31,8 +33,8 @@ What each step does:
 ### Run it
 
 1. Check that no session is debugging on a simulator: `bash scripts/free-ram/macos-simulators.sh list` (active ones show the process that uses them), the lock (`bash scripts/free-ram/macos-lock.sh status`), and the session list.
-2. Preview: `bash Free-RAM.sh`
-3. Apply: `bash Free-RAM.sh --yes`. Add `--reset-lock` only when no session is building or debugging.
+2. Preview: `bash scripts/Free-RAM.sh`
+3. Apply: `bash scripts/Free-RAM.sh --yes`. Add `--reset-lock` only when no session is building or debugging.
 4. Run it from a terminal that macOS allows to control other apps (Automation and Accessibility for Finder, System Events and iTerm2). From a Claude Code session, run it outside the command sandbox: inside it, quitting apps and AppleScript silently do nothing.
 5. Tell the other sessions (macOS and Windows) that the simulators were restarted, so a session that waited can start its simulator debugging again. In Claude Code: `ListAgents`, then `SendMessage` to every session whose name starts with `mac` or `win`.
 
@@ -50,7 +52,7 @@ To show iTerm2 again, click its Dock icon or press Command-Tab.
 ```bash
 bash scripts/free-ram/macos-simulators.sh force-restart <UDID>          # preview
 bash scripts/free-ram/macos-simulators.sh force-restart <UDID> --yes    # act
-bash Free-RAM.sh --yes --only simulators --force-restart <UDID>         # the same, through the entry point
+bash scripts/Free-RAM.sh --yes --only simulators --force-restart <UDID> # the same, through the entry point
 ```
 
 The script lists the processes that use the simulator (`xcodebuild`, `xctest`, `simctl`, `axe`), stops them (TERM, then KILL after 3 seconds), shuts the device down (`simctl shutdown`; if it does not finish, it kills that device's own `launchd_sim`), boots it and waits for `bootstatus`. It fails unless the device's `launchd_sim` is a new process afterwards. If a device still does not shut down, it prints the last resort, `killall -9 com.apple.CoreSimulator.CoreSimulatorService`, which stops **every** simulator; it never runs that itself.
@@ -97,11 +99,11 @@ Every case ran outside the Claude Code command sandbox, on a throwaway simulator
 
 ## Windows
 
-Start with [`Free-RAM.ps1`](../Free-RAM.ps1) in the repository root. The scripts it uses live in [`scripts/free-ram/`](../scripts/free-ram/), next to the macOS ones. Run every command from the repository root in PowerShell.
+Start with [`Free-RAM.ps1`](../scripts/Free-RAM.ps1) in [`scripts/`](../scripts/). The scripts it uses live in [`scripts/free-ram/`](../scripts/free-ram/), next to the macOS ones. Run every command from the repository root in PowerShell.
 
 | Script | What it does |
 | :-- | :-- |
-| [`Free-RAM.ps1`](../Free-RAM.ps1) | The entry point. Passes all its options to the main script |
+| [`Free-RAM.ps1`](../scripts/Free-RAM.ps1) | The entry point. Passes all its options to the main script |
 | [`free-ram-windows.ps1`](../scripts/free-ram/free-ram-windows.ps1) | The main script. Quits Bionic and `llama-server`, Obsidian, Android Studio, Chrome, Edge, TextExpander, OpenCode, MiniMax Code, Strata, every app whose name or path has "baidu", "copilot" or "jetbrains", and OneDrive; closes all File Explorer windows and restarts Explorer. When the shared lock allows it, also quits WeChat DevTools and WeChat mini programs, watchman and the Gradle / Kotlin daemons, shuts down idle emulators, and resets the lock. Can then restart the emulators you need |
 | [`restart-emulator-windows.ps1`](../scripts/free-ram/restart-emulator-windows.ps1) | Forces a restart of one Android or HarmonyOS emulator, also when it is busy, hung or blocked by a stale lock, and waits until it has booted |
 | [`windows-display.ps1`](../scripts/free-ram/windows-display.ps1) | Dims every display to nearly black (DDC/CI for external monitors, WMI for laptop panels), and restores it |
@@ -111,7 +113,7 @@ Start with [`Free-RAM.ps1`](../Free-RAM.ps1) in the repository root. The scripts
 ### Run it
 
 1. Check that no session is debugging on an emulator: read the shared lock (`Get-Content C:\w\heavy.lock\owner`) and ask in the session list. A lock that appears or changes means someone is working **now**, even if you checked a few minutes ago.
-2. Preview: `powershell -ExecutionPolicy Bypass -File .\Free-RAM.ps1`
+2. Preview: `powershell -ExecutionPolicy Bypass -File .\scripts\Free-RAM.ps1`
 3. Apply: add `-Yes`. Add `-Force` only when you are sure that the lock's owner is not debugging.
 4. To restart the emulators your task needs in the same run, add for example `-RestartAvd <AVD name> -Port 5556 -Headless -ReadOnly -RestartHarmony "<instance name>"`. List the names with `emulator -list-avds` and DevEco's `Emulator.exe -list`.
 5. Add `-Dim` to darken the displays, or run `windows-display.ps1 -Yes`. To **restore**, run `powershell -ExecutionPolicy Bypass -File .\scripts\free-ram\windows-display.ps1 -Restore -Yes`. Keep this line at hand before you dim: the screen will be dark.
@@ -228,4 +230,4 @@ The owner's request, in English. When asking, the owner stated that no simulator
 4. macOS part: quit CleanMyMac, WeChat DevTools and the HarmonyOS IDE, the HarmonyOS emulator, Gradle, Obsidian, Xcode, Android Studio, the Android emulator and Chrome; restart Finder and close all its windows; shut down inactive simulators; restart the iOS simulators and keep at most two; mirror all displays; reduce transparency; hide every iTerm2 window and keep iTerm2 running.
 5. When done, send every Windows and macOS session: "The simulators were restarted. If you were waiting for a simulator, you can start simulator debugging again."
 
-On macOS this is `bash Free-RAM.sh --yes --reset-lock`, then step 5 by hand ([macOS](#macos)).
+On macOS this is `bash scripts/Free-RAM.sh --yes --reset-lock`, then step 5 by hand ([macOS](#macos)).

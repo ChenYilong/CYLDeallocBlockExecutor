@@ -10,6 +10,7 @@
 # -FreeDisk also quits Ollama and LM Studio and runs move-to-d-windows.ps1: LLM models, Downloads and
 # Chrome caches move to D: with a junction left on C:. -OneDrive adds the OneDrive folders (not Documents\GitHub).
 # See docs/Free-RAM.md. This file stays plain ASCII for Windows PowerShell 5.1.
+# Entry point: ..\Free-RAM.ps1
 [CmdletBinding()]
 param(
     [switch]$Yes,

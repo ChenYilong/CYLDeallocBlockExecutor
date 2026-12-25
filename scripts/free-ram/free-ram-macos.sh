@@ -1,10 +1,10 @@
 #!/bin/bash
-# Frees RAM on a macOS development machine. Documentation: docs/Free-RAM.md (macOS). Entry point: ../../Free-RAM.sh
+# Frees RAM on a macOS development machine. Documentation: docs/Free-RAM.md (macOS). Entry point: ../Free-RAM.sh
 # Ported from CYLTableViewPlaceHolder (free-ram-macos.sh, tested there 2026-11-30).
 #
-#   Free-RAM.sh                                     dry run: list what would happen; change nothing
-#   Free-RAM.sh --yes                               the full cleanup
-#   Free-RAM.sh --yes --force-restart <UDID>[,UDID] also restart these simulators although something uses them
+#   bash scripts/Free-RAM.sh                                     dry run: list what would happen; change nothing
+#   bash scripts/Free-RAM.sh --yes                               the full cleanup
+#   bash scripts/Free-RAM.sh --yes --force-restart <UDID>[,UDID] also restart these simulators although something uses them
 #
 # Options:
 #   --yes                  act (without it, nothing is changed)

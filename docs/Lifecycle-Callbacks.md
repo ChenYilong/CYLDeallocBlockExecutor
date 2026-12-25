@@ -1639,7 +1639,7 @@ Prompt (verbatim):
 
 English: handle the task in English. Find or create the free-RAM document in `docs`, with separate Windows and macOS sections; if the section for this machine has content, follow it, otherwise write the scripts into the root scripts folder and document how a developer runs them by hand, with relative links. Test the scripts, above all that a busy emulator can still be forced to restart. The recorded task is in [Free-RAM.md](Free-RAM.md).
 
-Status: DONE. The entry point is [`Free-RAM.ps1`](../Free-RAM.ps1) with three scripts in [`scripts/free-ram/`](../scripts/free-ram/); the macOS section already existed and is unchanged. A busy, a hung and a stale-locked Android emulator and a busy HarmonyOS emulator were each force-restarted. The cleanup run found a log-file bug that made its Android restart fail; after the fix, two Android restarts passed, the second with `adb shell` attached. Details: [test record](Free-RAM.md#test-record-2026-11-30-windows-11).
+Status: DONE. The entry point is [`Free-RAM.ps1`](../scripts/Free-RAM.ps1) with three scripts in [`scripts/free-ram/`](../scripts/free-ram/); the macOS section already existed and is unchanged. A busy, a hung and a stale-locked Android emulator and a busy HarmonyOS emulator were each force-restarted. The cleanup run found a log-file bug that made its Android restart fail; after the fix, two Android restarts passed, the second with `adb shell` attached. Details: [test record](Free-RAM.md#test-record-2026-11-30-windows-11).
 
 ## TODO → DONE (fix awaiting CI): find the cause of two intermittent Lifecycle tests (2026-12-02)
 
@@ -3021,3 +3021,11 @@ Done here: `release.sh bump 1.6.1`, the version pins that are set by hand, the c
 
 The known limit in the changelog (objects counted by Core Foundation or libdispatch) was run before it was written: a probe on an iOS 27.2 simulator with the sources of 1.6.0 and of this version, on `Timer`, `NSURL`, `DispatchQueue`, a heap `NSString` and a large `NSNumber`. A dealloc block, a lifecycle block and a forward each ended the process (exit 133); `cyl_executeAtDealloc` ran its block.
 
+
+## DONE (2026-12-25): move the Free-RAM entry points into scripts
+
+Owner's order of 25 December 2026, verbatim: "Place the the 'Free-RAM' file at the root level into the 'scripts' folder. Also create a 'docs' folder."
+
+`Free-RAM.sh` and `Free-RAM.ps1` move to `scripts/`, with no wrapper or link left in the root. The `docs` folder exists already.
+
+Done: both files moved with their names, the `.sh` still `100755`; the paths inside them, the header and usage lines and [Free-RAM.md](Free-RAM.md) are updated. No program in `Tests/`, `.github/`, `.claude/`, `scripts/` or a package file calls the old path. On macOS: `shellcheck` clean, `--help` exit 0, dry runs from the root, `scripts/`, `scripts/free-ram/` and a path with a space; `--yes` was not run. The `.ps1` is still plain ASCII and was not run here (no PowerShell); the Windows dry run and the CI results are on the pull request.
