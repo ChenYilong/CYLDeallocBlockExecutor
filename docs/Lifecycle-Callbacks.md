@@ -3063,3 +3063,11 @@ Owner's order, verbatim: "read and add https://docs.sonarsource.com/sonarqube-cl
 The owner then repeated the request: "read and add more detail to your doc".
 
 Result: version 6 of docs/Lint-Rules-Research.md with the steps for viewing the organization and editing quality profiles. The organization is not on a paid plan. The recommendation stays: do not pay. No setting was changed.
+
+## DONE (2026-12-26): re-verify the SonarCloud conclusion on own rules
+
+Owner's order, verbatim: "update docs description:" followed by the quotation of conclusion 3: "SonarCloud has no documented way to hold your own rules. It returns no rule templates for this organization. You can tune its built-in rules (Team plan; OSS where the plans page is right, see the conflict below) or import another tool's findings (CI-based analysis only, not the Automatic Analysis used today)."
+
+Added by the owner while the task ran, verbatim: "i see Team plan support Custom quality profile and quality gate https://sonarcloud.io/organizations/chenyilong/billing/compare-plans"
+
+Result: version 7 of docs/Lint-Rules-Research.md. The old sentence was too broad: there are narrow documented routes (architecture rules, security engine configuration), but none adds a Swift or Kotlin pattern rule. The recommendation stays: do not pay. No setting was changed.
