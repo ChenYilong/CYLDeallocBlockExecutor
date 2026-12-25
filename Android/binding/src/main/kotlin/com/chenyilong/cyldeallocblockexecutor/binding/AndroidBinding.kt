@@ -30,7 +30,7 @@ import java.util.WeakHashMap
  * with `LifecycleRegistry.of(activity)`, or [controllerOf].
  */
 object AndroidBinding {
-    private val controllers = WeakHashMap<Any, LifecycleController<*>>()
+    private val controllers = WeakIdentityMap<LifecycleController<*>>()
     private val activities = WeakHashMap<Activity, Boolean>()
     private var installed: Application? = null
     private var startedActivities = 0
@@ -78,8 +78,8 @@ object AndroidBinding {
      */
     private fun replaceObservation(tag: Int, owner: Any, view: View, remove: () -> Unit): Boolean {
         @Suppress("UNCHECKED_CAST")
-        val observations = view.getTag(tag) as WeakHashMap<Any, () -> Unit>?
-            ?: WeakHashMap<Any, () -> Unit>().also { view.setTag(tag, it) }
+        val observations = view.getTag(tag) as WeakIdentityMap<() -> Unit>?
+            ?: WeakIdentityMap<() -> Unit>().also { view.setTag(tag, it) }
         val earlier = observations.put(owner, remove)
         earlier?.invoke()
         return earlier != null
