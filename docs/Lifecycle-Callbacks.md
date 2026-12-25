@@ -3062,4 +3062,4 @@ Owner's order, verbatim: "read and add https://docs.sonarsource.com/sonarqube-cl
 
 The owner then repeated the request: "read and add more detail to your doc".
 
-Result: version 6 of docs/Lint-Rules-Research.md with the steps for viewing the organization and editing quality profiles. The organization reports the Free plan. The recommendation stays: do not pay. No setting was changed.
+Result: version 6 of docs/Lint-Rules-Research.md with the steps for viewing the organization and editing quality profiles. The organization is not on a paid plan. The recommendation stays: do not pay. No setting was changed.

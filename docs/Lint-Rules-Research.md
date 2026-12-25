@@ -13,10 +13,10 @@ How to read the claims:
 
 1. **Per platform or one rule set? A mix.** Rules are per language already: no rule text covers two languages. Keep **one engine (ast-grep) for this repository's own pattern rules** where it can parse the language, and add **each platform's own linter for its built-in and type-aware checks**. Write a native custom rule only where ast-grep cannot parse the code or the rule needs types. Details: "One rule set, or one linter per platform?".
 2. **Porting today's rules to native linters gained nothing.** SwiftLint and detekt reached the same findings as the three ast-grep rules, with more work or more run time. This is measured, and it disagrees with the expectation that dedicated custom rules per platform would be better.
-3. **SonarCloud has no documented way to hold your own rules.** It returns no rule templates for this organization. You can tune its built-in rules (Team or OSS plan) or import another tool's findings (CI-based analysis only, not the Automatic Analysis used today).
+3. **SonarCloud has no documented way to hold your own rules.** It returns no rule templates for this organization. You can tune its built-in rules (Team plan; OSS where the plans page is right, see the conflict below) or import another tool's findings (CI-based analysis only, not the Automatic Analysis used today).
 4. **Gitar can hold your own checks in plain language, but they are AI review, not lint.** Repository rules need Pro, Enterprise or the Open Source plan. Gitar cannot run a linter on a public repository.
 5. **A test stays the first defence.** A rule catches one written shape of a mistake, not the mistake.
-6. **Do not pay for custom SonarCloud profiles or gates.** The organization is on the Free plan. The 80% coverage condition is not evaluated today and paying would not add it, no gate blocks a merge today, and no rule or threshold that needs changing has been named. SonarCloud's plan for open source (OSS) would give both features free, if Sonar grants it; the answer does not depend on that. Details: "Paid SonarCloud features: is it worth paying?".
+6. **Do not pay for custom SonarCloud profiles or gates.** The organization is not on a paid plan. The 80% coverage condition is not evaluated today and paying would not add it, no gate blocks a merge today, and no rule or threshold that needs changing has been named. SonarCloud's plan for open source (OSS) would give both features free, if Sonar grants it; the answer does not depend on that. Details: "Paid SonarCloud features: is it worth paying?".
 
 ## Customise lint: from a bug to a rule
 
@@ -322,7 +322,7 @@ It is packaged with a file `META-INF/services/io.gitlab.arturbosch.detekt.api.Ru
 | Quality profiles | Built-in "Sonar way comprehensive" for every language analyzed | SonarCloud API |
 | Quality gate | Built-in "Sonar way" | [gate API](https://sonarcloud.io/api/qualitygates/get_by_project?project=ChenYilong_CYLDeallocBlockExecutor&organization=chenyilong) |
 | Dart | **Not analyzed**: Automatic Analysis excludes Dart and Objective-C | [Automatic analysis](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/automatic-analysis) |
-| Subscription plan | **Free** (the answer says `"subscription":"FREE"`, read without login) | [organization API](https://sonarcloud.io/api/navigation/organization?organization=chenyilong), which is not a documented API |
+| Subscription plan | **Not a paid plan**: the answer says `"subscription":"FREE"` (read without login). `apache` gets the same word and `sonarsource` gets `PAID`, so it may not separate Free from OSS. **Free** is inferred from your notice that refuses custom profiles; the plan label on the organization page decides | [organization API](https://sonarcloud.io/api/navigation/organization?organization=chenyilong), which is not a documented API |
 
 ### What it can and cannot do with custom rules
 
@@ -352,9 +352,9 @@ The SARIF row matters. "Sonar way" requires a security rating of A on new code (
 
 ### Steps for the owner
 
-**A. See the plan.** It is **Free**. To see it yourself, follow "View the organization, its plan, members and projects" below.
+**A. See the plan.** It is not a paid one, and probably **Free**. To see it yourself, follow "View the organization, its plan, members and projects" below.
 
-**B. Tune built-in rules, keeping Automatic Analysis (Team or OSS plan).**
+**B. Tune built-in rules, keeping Automatic Analysis (Team plan, or OSS if it includes this; see the open points below).**
 
 1. Organization > Policies > Quality profiles > **Create new profile**: keep the type Language-specific and pick "Sonar way comprehensive" as parent profile ([creating](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/creating-a-quality-profile)).
 2. Activate, deactivate or change the severity of rules.
@@ -415,8 +415,8 @@ Source: [subscription plans](https://docs.sonarsource.com/sonarqube-cloud/admini
 
 - The [sign-up page](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/signing-up-for-plan) describes choosing OSS when an organization is **created**, and the [plan change page](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/changing-plan) describes OSS to Free only. Moving this organization from Free to OSS is **not documented** there; ask Sonar. A second organization might mean moving the projects (not verified).
 - The pricing page also reads "SonarQube Team Plan, free for your private projects up to 50k LOC", while the plans page and the owner's pages show no custom profiles or gates on Free. This conflict is unresolved.
-- The plans page says legacy free organizations were moved to OSS, but this organization reports the Free plan.
-- The [editing](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/editing-a-custom-quality-profile) and [creating](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/creating-a-quality-profile) pages say custom profiles are "only available in the Team and Enterprise plans", while the plans page lists them under OSS too. Ask Sonar this in the same message.
+- The plans page says legacy free organizations were moved to OSS, but your pages refuse custom profiles here.
+- The [editing](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/editing-a-custom-quality-profile) and [creating](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/creating-a-quality-profile) pages say custom profiles are "only available in the Team and Enterprise plans", and the [gates page](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-gates/introduction-to-quality-gates) names the same two plans for custom gates, while the plans page lists both under OSS too. Ask Sonar this in the same message.
 - The anonymous API lists 37 projects of the organization, all public. It cannot show private ones. Whether every project must have an open source licence is not verified.
 
 ### Can open source replace the paid features?
@@ -459,7 +459,7 @@ Whether each condition is evaluated today is in the first table of this section.
 
 All steps below are **from the documentation, not performed**. Nothing in SonarCloud was changed.
 
-**What you can do today on the Free plan:** view everything in the first part (billing and member management need organization admin rights). Editing custom profiles needs Team or Enterprise, or the OSS plan if Sonar confirms it includes editing.
+**What you can do today without a paid plan:** view everything in the first part (billing and member management need organization admin rights). Editing custom profiles needs Team or Enterprise, or the OSS plan if Sonar confirms it includes editing.
 
 ### View the organization, its plan, members and projects
 
@@ -475,16 +475,18 @@ Source for this part unless another link is given: [Retrieving your organization
 
 - Account menu > **My Organizations** > the organization.
 - **My Projects** page > the organization link in the project list.
-- By address: `https://sonarcloud.io/organizations/chenyilong` (EU region). The page says a free plan organization can be viewed without being a member.
+- By address: `https://sonarcloud.io/organizations/chenyilong` (EU region). This organization's projects and profiles are readable without login (public API).
 - **Explore** in the top bar, or `https://sonarcloud.io/explore/projects`, then select the organization.
 
 **What the organization page shows:** name and avatar; the navigation bar; the **organization key**; the **subscription plan**; and a button to the bound GitHub organization or account. To check the plan, read the plan label there.
+
+Some entries need a specific permission.
 
 | Menu entry | What it shows | Who |
 | :-- | :-- | :-- |
 | Projects | The organization's projects that you can access; signed in, this includes any private ones you may see | Depends on access |
 | Issues | Issues of those projects | Members |
-| Policies > License profiles | Allowed and forbidden dependency licences (Advanced Security) | Some entries need permission |
+| Policies > License profiles | Allowed and forbidden dependency licences (Advanced Security) | |
 | Policies > Rules | The rules available through the quality profiles | |
 | Policies > Quality profiles | General and language-specific profiles | |
 | Policies > Quality gates | The quality gates | |
@@ -499,7 +501,7 @@ Source for this part unless another link is given: [Retrieving your organization
 
 **Check the plan and members (for the owner):**
 
-1. Open the organization and read the plan label (expected: Free).
+1. Open the organization and read the plan label (expected: Free; it may say OSS).
 2. **Billing and usage** (admin): see the lines of code and the number of projects. The open points above ask about private projects.
 3. **Members**: the Free plan allows [at most 5](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans). Admins add a member with **Add a member** and the exact e-mail address of someone who already signed up, and remove one through the three-dot menu > **Remove from organization's members** ([members](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-organization/users-and-permissions/organization-members)).
 
@@ -525,7 +527,7 @@ Or for several languages: **General** tab > **All** > **Use for this project** >
 ### General and language-specific profiles
 
 - A **language-specific** profile holds chosen rules for one language.
-- A **general** profile covers all or several languages at once: you pick security standards and one threshold each for Security, Reliability and Maintainability. It always inherits from Sonar way comprehensive ([understanding](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/understanding-quality-profiles)). For one language, the most recent assignment wins, general or not.
+- A **general** profile covers all or several languages at once: you pick security standards and one threshold each for Security, Reliability and Maintainability. It always inherits from Sonar way comprehensive ([understanding](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/understanding-quality-profiles)). For one language, the most recent assignment wins, general or not. Changes rule by rule and renaming of a general profile are done on the **Language-specific** tab, where it carries the label **General custom profile** ([editing](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/editing-a-custom-quality-profile)).
 
 ### Create a profile
 
@@ -552,7 +554,7 @@ Source unless another link is given: [Editing a quality profile](https://docs.so
 | Way | Steps |
 | :-- | :-- |
 | One rule, from the profile | **Language-specific** tab > profile row's action menu > **Activate more rules** (or open the profile > **Activate more** under **Rule breakdown**) > **Activate** on the rule's row > adjust parameters and severity if needed > **Activate** |
-| One rule, from the rule | **Rules** page > open the rule > **Quality profiles** section at the bottom > **Activate** > choose the **Quality Profile** > adjust parameters > **Activate** |
+| One rule, from the rule | **Rules** page > open the rule > **Quality profiles** section at the bottom > **Activate** > choose the **Quality Profile** (preselected if the rule is active in all profiles but one) > adjust parameters > **Activate** |
 | All inactive rules | Profile > **Rule breakdown** > **Activate more** > **Bulk Change** > **Activate in** *your profile* > confirm |
 | From a comparison | [Compare two profiles](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/viewing-quality-profiles) and activate from the result |
 
@@ -571,7 +573,7 @@ Rules tagged `misra-` can be activated on Enterprise only.
 - From **Rules**: in the filters, **Quality profile** section, select the profile > find the rule > **Change** > set the levels for Security, Reliability, Maintainability > **Save**.
 - From the profile: **Language-specific** tab > the rule count in the **Rules** column > find the rule > **Change** > set the levels > **Save**.
 
-The page gives three reasons: you disagree with the default; a new rule should start low without breaking the gate; or a rule should block the gate. A rule has one type but can affect several qualities; the customized severities map to the type severity, which decides the ratings.
+The page gives three reasons: you disagree with the default; a new rule should start low without breaking the gate; or a rule should block the gate. A rule has one type but can affect several qualities; the customized severities map to the type severity, which decides the ratings. The mapping goes by priority: Security first, then Reliability, then Maintainability.
 
 **Rule parameters.** The page documents setting them in the **Activate** dialog. A child whose parameter differs from the parent's counts as **overridden** ([understanding](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/understanding-quality-profiles)).
 
@@ -592,15 +594,15 @@ As [the page](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-qu
 - A child is always a custom profile; its parent can be built-in or custom; hierarchies can have several levels.
 - The child inherits the parent's **active** rules. Rules already active in the child are not changed when the relation is made.
 - The child can activate more rules, deactivate inherited ones, and change parameters.
-- "A rule activation or deactivation in the parent profile is reflected in the child profiles whatever the status (active or inactive) of the rule in the child profile." So a later change in the parent can undo your choice for that rule.
+- "A rule activation or deactivation in the parent profile is reflected in the child profiles whatever the status (active or inactive) of the rule in the child profile." I read this as: a later change in the parent can undo your choice for that rule.
 - A parameter change in the parent reaches the child unless the child overrode it.
 - Inheriting from a built-in profile brings new rules, configuration changes and removal of deprecated rules automatically.
 
 ### What this changes
 
-- **The recommendation does not change: do not pay.** The plan is Free, and nothing on these pages adds a reason to pay.
-- Corrected from version 5: the plan is read, not inferred; whether OSS includes custom profiles is now marked as conflicting; per-profile delegation is Enterprise only; a custom profile can also be one "general" profile for all languages.
-- New free option to try before anything paid: a smaller built-in profile for a noisy language.
+- **The recommendation does not change: do not pay.** The plan is not a paid one, and nothing on these pages adds a reason to pay.
+- Corrected from version 5: the public API confirms that the plan is not a paid one; whether OSS includes custom profiles is now marked as conflicting; per-profile delegation is Enterprise only; a custom profile can also be one "general" profile for all languages.
+- Possible free option to try before anything paid (**not verified** on Free): a smaller built-in profile for a noisy language.
 
 ## Gitar
 
