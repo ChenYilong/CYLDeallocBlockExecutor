@@ -1,14 +1,16 @@
 # Changelog
 
-## Unreleased
+## 1.6.1
 
+- iOS: replacing or cancelling a `CYLLifecycleCenter` callback or dealloc observer no longer hangs the main thread for ever when the old block held the last reference to an object that has blocks of this library.
 - iOS web page events, **behaviour change**: after a failed page, a failure for another address (or a failure after the failed page's finish) is a page of its own, as on the other platforms. Before, iOS ignored every failure until another page started.
 - iOS web view: a load that WebKit fails without starting it (an app-bound domain) no longer marks the page that is committed and still loading as failed; that page keeps its finish. The blocked load is not reported then.
 - iOS: replacing or cancelling a dealloc or lifecycle block no longer hangs when an object the old block captured cancels on the same owner in its `deinit`.
 - iOS: a block that a `cylWillDealloc` block adds to its own object while that object is being deallocated is now dropped. Before, it stayed behind at that address: a later object there lost its dealloc blocks, and a lifecycle block could run for that later object.
-- iOS: replacing or cancelling a `CYLLifecycleCenter` callback or dealloc observer no longer hangs the main thread when the old block held the last reference to an object that has blocks of this library.
 - iOS: what the release of an object captured by a lifecycle block adds during the teardown no longer stays at the address, and a weak forward target that loses its last reference during a forward is no longer released under a lock (a hang).
 - The framework that Carthage builds carries the release version (`MARKETING_VERSION`, was 1.3.0), and `scripts/release.sh bump` sets it and the HarmonyOS package version with its lock file, and keeps the file modes.
+- Android, Flutter, React Native, HarmonyOS and the Mini Program: no code change since 1.6.0. Their packages of 1.6.1 carry the new version number.
+- iOS, known limit: a dealloc or lifecycle block or a forward on a `Timer`, `NSURL`, `DispatchQueue` or another object that Core Foundation or libdispatch counts (many `NSString` and `NSNumber` objects too) ends the process when that object is released. This is also so in 1.6.0, and it is not fixed in 1.6.1. The deprecated `cyl_executeAtDealloc` works on these objects.
 
 ## 1.6.0
 
