@@ -47,10 +47,10 @@ curl -fsSL https://raw.githubusercontent.com/ChenYilong/CYLDeallocBlockExecutor/
 
 ```swift
 // Package.swift (stand-alone app, this repository)
-.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.6.0"),
+.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.6.1"),
 .product(name: "CYLDeallocBlockExecutor", package: "CYLDeallocBlockExecutor"),
 // or, with CYLTabBarController or CYLSearchViewController in the graph (the mirror)
-.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git", from: "1.6.0"),
+.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git", from: "1.6.1"),
 .product(name: "CYLDeallocBlockExecutor", package: "CYLDeallocBlockExecutor-Swift"),
 ```
 
@@ -115,7 +115,7 @@ Swift Package Manager (the core, `iOS 15+`; also for another package's `Package.
 ```swift
 // Package.swift
 dependencies: [
-    .package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.6.0"),
+    .package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor.git", from: "1.6.1"),
 ],
 targets: [
     .target(name: "YourTarget", dependencies: [
@@ -124,13 +124,13 @@ targets: [
 ]
 ```
 
-If your package graph also contains CYLTabBarController or CYLSearchViewController, use the source mirror instead: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git", from: "1.6.0")`, with `package: "CYLDeallocBlockExecutor-Swift"` in the product. Both of them depend on the mirror (CYLTabBarController 1.101.1 and CYLSearchViewController `master`, checked 2026-12-09). One graph must name only one of the two URLs: both URLs together give duplicate targets. The mirror has the same files and tags and downloads about 120 KB instead of about 40 MB.
+If your package graph also contains CYLTabBarController or CYLSearchViewController, use the source mirror instead: `.package(url: "https://github.com/ChenYilong/CYLDeallocBlockExecutor-Swift.git", from: "1.6.1")`, with `package: "CYLDeallocBlockExecutor-Swift"` in the product. Both of them depend on the mirror (CYLTabBarController 1.101.1 and CYLSearchViewController `master`, checked 2026-12-09). One graph must name only one of the two URLs: both URLs together give duplicate targets. The mirror has the same files and tags and downloads about 120 KB instead of about 40 MB.
 
 Example app: open `.examples/CYLDeallocBlockExecutor-Example.xcodeproj` (a hidden folder, so that Carthage does not resolve its packages; in Finder press ⇧⌘. or run `open .examples/CYLDeallocBlockExecutor-Example.xcodeproj`) and run the scheme `CYLDeallocBlockExecutor-Example`.
 
 | 中文 | English |
 |:--|:--|
-| Xcode：File > Add Package Dependencies，填入仓库地址，选择 `CYLDeallocBlockExecutor`。版本用 `from: "1.6.0"`。Swift 代码 `import CYLDeallocBlockExecutor`；Objective-C 代码 `@import CYLDeallocBlockExecutor;`（用 1.3.0 的 `cyl_` 选择子）。`Tests/check-spm-consumers.sh` 用一个 Swift 包和一个 Objective-C 包检查这两种用法。 | Xcode: File > Add Package Dependencies, enter the repository URL, pick `CYLDeallocBlockExecutor`. Use `from: "1.6.0"`. Swift code uses `import CYLDeallocBlockExecutor`; Objective-C code uses `@import CYLDeallocBlockExecutor;` (with the 1.3.0 `cyl_` selectors). `Tests/check-spm-consumers.sh` checks both uses with one Swift package and one Objective-C package. |
+| Xcode：File > Add Package Dependencies，填入仓库地址，选择 `CYLDeallocBlockExecutor`。版本用 `from: "1.6.1"`。Swift 代码 `import CYLDeallocBlockExecutor`；Objective-C 代码 `@import CYLDeallocBlockExecutor;`（用 1.3.0 的 `cyl_` 选择子）。`Tests/check-spm-consumers.sh` 用一个 Swift 包和一个 Objective-C 包检查这两种用法。 | Xcode: File > Add Package Dependencies, enter the repository URL, pick `CYLDeallocBlockExecutor`. Use `from: "1.6.1"`. Swift code uses `import CYLDeallocBlockExecutor`; Objective-C code uses `@import CYLDeallocBlockExecutor;` (with the 1.3.0 `cyl_` selectors). `Tests/check-spm-consumers.sh` checks both uses with one Swift package and one Objective-C package. |
 
 Swift Package Manager assessment, score and plan: [docs/SPM-Support.md](docs/SPM-Support.md).
 

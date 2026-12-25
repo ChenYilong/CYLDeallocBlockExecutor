@@ -278,7 +278,7 @@
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
-				MARKETING_VERSION = 1.6.0;
+				MARKETING_VERSION = 1.6.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.chenyilong.CYLDeallocBlockExecutor;
 				PRODUCT_MODULE_NAME = CYLDeallocBlockExecutor;
 				PRODUCT_NAME = CYLDeallocBlockExecutor;
@@ -308,7 +308,7 @@
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
-				MARKETING_VERSION = 1.6.0;
+				MARKETING_VERSION = 1.6.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.chenyilong.CYLDeallocBlockExecutor;
 				PRODUCT_MODULE_NAME = CYLDeallocBlockExecutor;
 				PRODUCT_NAME = CYLDeallocBlockExecutor;
