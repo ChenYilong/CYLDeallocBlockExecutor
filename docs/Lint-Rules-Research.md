@@ -1,6 +1,6 @@
 # Lint research: turn each bug into a rule, and how to customise lint
 
-Version 9, 2026-12-26. Repository data from `master` at `5d00991`, [pull request 103](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/103) (this report), and [pull request 104](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/104) at `4c0ff81`, which is **open and not merged**. Product facts come from the official documentation, public repositories, and public APIs, read on 2026-12-25 and re-verified on 2026-12-26.
+Version 10, 2026-12-26. Repository data from `master` at `5d00991` (before pull request 104 was merged, unless another commit is named), [pull request 103](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/103) (this report), and [pull request 104](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/104) at `4c0ff81`, which is **merged** into `master` (`c618a77`). Product facts come from the official documentation, public repositories, and public APIs, read on 2026-12-25 and re-verified on 2026-12-26.
 
 How to read the claims:
 
@@ -23,11 +23,11 @@ How to read the claims:
 4. **Gitar can hold your own checks in plain language, but they are AI review, not lint.** Repository rules need Pro, Enterprise or the Open Source plan. Gitar cannot run a linter on a public repository.
 5. **A test stays the first defence.** A rule catches one written shape of a mistake, not the mistake.
 6. **Do not pay for custom SonarCloud profiles or gates.** The Team plan has both (the owner read this on the organization's compare-plans page, and the [plans page](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans) agrees), but nothing here needs them yet. The organization is not on a paid plan. The 80% coverage condition is not evaluated today and paying would not add it, no gate blocks a merge today, and no rule or threshold that needs changing has been named. Whether SonarCloud's free open source (OSS) plan has them is unclear (the [plans page](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans) lists custom profiles and gates under OSS, while the [editing](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/editing-a-custom-quality-profile), [creating](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/creating-a-quality-profile) and [quality gates](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-gates/introduction-to-quality-gates) pages name only Team and Enterprise); the answer does not depend on it. Details: "Paid SonarCloud features: is it worth paying?".
-7. **CodeGraph complements ast-grep; it does not replace it.** [`colbymchenry/codegraph`](https://github.com/colbymchenry/codegraph) (MIT, latest release [`v1.6.7`](https://github.com/colbymchenry/codegraph/releases/tag/v1.6.7)) is a local-first code knowledge graph and MCP server for AI coding agents — built to cut discovery tool calls and tokens processed (with a documented trade-off: larger persistent context occupancy in multi-turn sessions). It has **no custom bug-pattern lint engine**, though it does offer two CI-usable structural commands (`codegraph cycles` and `codegraph affected`) plus library/UI dead-code analysis. Use it alongside ast-grep and platform linters for cross-file/cross-language exploration and impact analysis (including Dart, ArkTS `.ets`, Objective-C, Swift↔ObjC, and React Native bridges). Details: "CodeGraph: token-saving code intelligence (and what it is not)" and "Head-to-head: CodeGraph vs ast-grep (including ast-grep-mcp)".
+7. **CodeGraph complements ast-grep and the platform linters; it replaces neither.** [`colbymchenry/codegraph`](https://github.com/colbymchenry/codegraph) (MIT, latest release [`v1.6.7`](https://github.com/colbymchenry/codegraph/releases/tag/v1.6.7)) is a local-first code knowledge graph and MCP server for AI coding agents — built to cut discovery tool calls and tokens processed (with a documented trade-off: larger persistent context occupancy in multi-turn sessions). It has **no custom bug-pattern lint engine**, though it does offer two CI-usable structural commands (`codegraph cycles` and `codegraph affected`) plus library/UI dead-code analysis. Use it alongside ast-grep and platform linters for cross-file/cross-language exploration and impact analysis (including Dart, ArkTS `.ets`, Objective-C, Swift↔ObjC, and React Native bridges). Details: "CodeGraph: token-saving code intelligence (and what it is not)" and "Head-to-head: CodeGraph vs ast-grep (including ast-grep-mcp)".
 
 ## Customise lint: from a bug to a rule
 
-The layout below is the one pull request 104 adds. **None of it is on `master` yet.**
+Pull request 104 added the layout below. It is on `master` (`c618a77`).
 
 | Path | Content |
 | :-- | :-- |
@@ -172,7 +172,7 @@ A directive right after the shebang covers the whole file; elsewhere it covers t
 
 ### Run it locally and in CI
 
-On the branch of pull request 104:
+On `master`:
 
 ```bash
 bash Tests/check-lint.sh                                   # everything, as CI does
@@ -198,9 +198,9 @@ Both tools are pinned: ast-grep [0.51.4](https://github.com/ast-grep/ast-grep/re
 5. Run `bash Tests/check-lint.sh`, then run the rule on the commit before the fix: it must report there and be silent on the fix.
 6. Add the rule to the table in `lint/README.md`.
 
-## What pull request 104 does (not merged)
+## What pull request 104 added (merged)
 
-| Check | What it looks at | Findings on `master` (run here) |
+| Check | What it looks at | Findings on `5d00991`, before the merge (run here) |
 | :-- | :-- | --: |
 | `swift-release-under-lock` | The library sources | 0 |
 | `swift-take-unretained-value` | Every `takeUnretainedValue()` in the library sources | 6 |
@@ -213,7 +213,7 @@ At `4c0ff81` the three ast-grep rules report nothing and their samples pass (run
 - Two are the shared application object, which is never deallocated.
 - Four are marked "crash risk during teardown; the fix is pending in pull request 101". Pull request 101 is still an open draft. **A green lint job does not mean these four are fixed.**
 
-CI state re-checked on 2026-12-26 (`4c0ff81`): 11 checks passed (`changes`, `shellcheck`, Node suites, Android, Flutter, Carthage, SwiftPM package release check, SPM + Example build, Lifecycle tests debug, SonarCloud Code Analysis, and Gitar); `Lifecycle tests (release)` was cancelled after 4h18m28s and `SPM remote consumer` was still pending.
+CI state re-checked on 2026-12-26 (`4c0ff81`): 11 checks passed (`changes`, `shellcheck`, Node suites, Android, Flutter, Carthage, SwiftPM package release check, SPM + Example build, Lifecycle tests debug, SonarCloud Code Analysis, and Gitar); `Lifecycle tests (release)` was cancelled after 4h18m28s and `SPM remote consumer` was still pending. A cancelled check is not a pass: that attempt gave no release-mode result. A later attempt of the same run ([51760391204](https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/51760391204)) passed all 11 jobs, release mode included. After the merge, `bash Tests/check-lint.sh` on the tree of pull request 103 with `master` merged in reports `lint: OK` over 25 scripts (run here).
 
 ## Measured: the same three rules in native linters
 
@@ -237,7 +237,7 @@ Version 4 matches ast-grep, but only after four versions on the very code used f
 
 | Rule | ast-grep | Native | Result |
 | :-- | :-- | :-- | :-- |
-| `takeUnretainedValue()` | 6 findings on `master` | SwiftLint regex: 6 | The same. On the branch of pull request 104, SwiftLint still reports 6 because the suppressions there are written for ast-grep: a migration step, not a false positive |
+| `takeUnretainedValue()` | 6 findings on `master` | SwiftLint regex: 6 | The same. With the suppressions of pull request 104, SwiftLint still reports 6 because the suppressions there are written for ast-grep: a migration step, not a false positive |
 | `WeakHashMap` keyed by `Any` | 3 on `master`, 0 on the fix | detekt custom rule: 3 and 0 | The same on every revision tried |
 | Same, with detekt's built-in `ForbiddenImport` (no code) | | Flags 2 files on `master` | **Too coarse**: it flags the same 2 files on the fixed code, because it sees the import, not the key type |
 
@@ -470,7 +470,7 @@ Source: [subscription plans](https://docs.sonarsource.com/sonarqube-cloud/admini
 
 ### Can open source replace the paid features?
 
-"Now" means: SonarCloud Free with Automatic Analysis, `flutter analyze` and tests in CI, Gitar, and a `shellcheck` job on some scripts. Pull request 104, once merged, adds ast-grep and widens ShellCheck to every script.
+"Now" means: SonarCloud Free with Automatic Analysis, `flutter analyze` and tests in CI, Gitar, and a `shellcheck` job on some scripts. Since pull request 104 was merged, CI also runs ast-grep and ShellCheck on every script.
 
 | Paid capability | What it gives | Now | Open source replaces it | Cost to build and keep | What is lost |
 | :-- | :-- | :-- | :-- | :-- | :-- |
@@ -754,7 +754,7 @@ What structural and CI-adjacent checks it *does* include:
 | Tool | Primary job | Custom bug-pattern rules? | Type / cross-file graph? | Token-saving agent role | CI gate in this repo? |
 | :-- | :-- | :-- | :-- | :-- | :-- |
 | **CodeGraph** | Pre-indexed code knowledge graph (MCP/CLI) | **No** (no rule engine) | Cross-file AST graph + dynamic/bridge heuristics (no full compiler type-checker) | **Yes** — cuts discovery calls/tokens processed (higher residual window occupancy in multi-turn sessions) | Optional (`cycles` exits 1, `affected` selects tests); **not set up** |
-| **ast-grep** (+ `ast-grep-mcp`) | Structural pattern lint & rewrite | **Yes** (YAML rules + `ast-grep test`) | Single-file AST (no cross-file graph or types) | Targeted rule authoring/testing via MCP (`dump_syntax_tree`, `test_match_code_rule`, `find_code_by_rule`) | Yes in PR #104 (`Tests/check-lint.sh`) |
+| **ast-grep** (+ `ast-grep-mcp`) | Structural pattern lint & rewrite | **Yes** (YAML rules + `ast-grep test`) | Single-file AST (no cross-file graph or types) | Targeted rule authoring/testing via MCP (`dump_syntax_tree`, `test_match_code_rule`, `find_code_by_rule`) | Yes (`Tests/check-lint.sh`, from PR #104) |
 | **Platform linters** (SwiftLint, detekt, Android Lint, ESLint, Dart analyzer, PSScriptAnalyzer, `codelinter`, ShellCheck) | Built-in & native custom checks | Yes (except ShellCheck & unverified `codelinter`) | Yes in some (detekt experimental, Android Lint, typescript-eslint, Dart analyzer) | Narrow error output for specific languages | `flutter analyze` and `shellcheck` today; others planned |
 | **SonarCloud** | Cloud static analysis, quality gate, debt/hotspots | **No** Swift/Kotlin custom pattern rules (Team adds custom built-in profiles/gates) | Yes (per Sonar analyzer; excludes Dart under Automatic Analysis) | None (PR decoration / API) | Runs via Automatic Analysis (not blocking `master`) |
 | **Gitar** | AI PR review & plain-language rules | Plain-language AI review (Pro/Enterprise/OSS), **not lint**; cannot run scripts on public repos | LLM-based review + repo instructions | Summarizes PRs and explains CI failures | Check passes on completion (not blocking `master`) |
@@ -791,7 +791,7 @@ All facts below were verified from primary sources on 2026-12-26: `colbymchenry/
 
 ### 3. Language and file-type coverage in this repository
 
-Counts outside `docs/` on this branch (2026-12-26). `ast-grep` column checked against [`0.51.4` `registry.rs`](https://github.com/ast-grep/ast-grep/blob/0.51.4/crates/language/src/registry.rs) and `builtin-parser` default feature in [`crates/language/Cargo.toml`](https://github.com/ast-grep/ast-grep/blob/0.51.4/crates/language/Cargo.toml); `CodeGraph` column checked against [README](https://github.com/colbymchenry/codegraph/blob/main/README.md#supported-languages) and [`codegraph-kernel/src/langs.rs`](https://github.com/colbymchenry/codegraph/blob/main/codegraph-kernel/src/langs.rs) on `main` (`e0a0db7`).
+Counts outside `docs/` on this branch before `master` was merged into it (2026-12-26). `ast-grep` column checked against [`0.51.4` `registry.rs`](https://github.com/ast-grep/ast-grep/blob/0.51.4/crates/language/src/registry.rs) and `builtin-parser` default feature in [`crates/language/Cargo.toml`](https://github.com/ast-grep/ast-grep/blob/0.51.4/crates/language/Cargo.toml); `CodeGraph` column checked against [README](https://github.com/colbymchenry/codegraph/blob/main/README.md#supported-languages) and [`codegraph-kernel/src/langs.rs`](https://github.com/colbymchenry/codegraph/blob/main/codegraph-kernel/src/langs.rs) on `main` (`e0a0db7`).
 
 | Language / file type | Files outside `docs/` | CodeGraph | ast-grep (`0.51.4`) |
 | :-- | --: | :-- | :-- |
@@ -846,7 +846,7 @@ Do **not** choose one to replace the other — they occupy different layers. Kee
 
 ### What the code is
 
-Files outside `docs/` on this branch (2026-12-26): 46 TypeScript (+1 `.tsx`), 31 Swift, 27 Kotlin (+9 `.kts`), 23 JavaScript (+6 `.mjs`), 22 shell, 15 Dart, 6 PowerShell, 4 ArkTS (`.ets`), 4 `.m`, 4 `.h`, 2 `.wxml`, 2 `.wxss`, 31 `.json`, 12 `.json5`, 4 `.yaml`, 4 `.yml`. The Objective-C files are tests, consumer checks and one bridging header, not library code.
+Files outside `docs/` on this branch before `master` was merged into it (2026-12-26): 46 TypeScript (+1 `.tsx`), 31 Swift, 27 Kotlin (+9 `.kts`), 23 JavaScript (+6 `.mjs`), 22 shell, 15 Dart, 6 PowerShell, 4 ArkTS (`.ets`), 4 `.m`, 4 `.h`, 2 `.wxml`, 2 `.wxss`, 31 `.json`, 12 `.json5`, 4 `.yaml`, 4 `.yml`. The Objective-C files are tests, consumer checks and one bridging header, not library code.
 
 **Parse coverage of ast-grep 0.51.4** (run here, files with syntax error nodes on `master`): `HarmonyOS/entry/src/main/ets/pages/Index.ets` has 14 (the ArkUI `struct` syntax, parsed as TypeScript), `Tests/LifecycleTests/main.swift` 13, `scripts/free-ram/macos-simulators.sh` 1; the other Swift, Kotlin, TypeScript, JavaScript and Bash files have none. A rule can miss code inside an error node.
 
@@ -876,7 +876,7 @@ Files outside `docs/` on this branch (2026-12-26): 46 TypeScript (+1 `.tsx`), 31
 | Flutter/Dart: analyzer plugin, [BSD-3-Clause SDK](https://github.com/dart-lang/sdk/blob/main/LICENSE) | [A Dart package](https://dart.dev/tools/analyzer-plugins), Dart 3.10 or later | [`analyzer_testing`](https://github.com/dart-lang/sdk/blob/main/pkg/analysis_server_plugin/doc/testing_rules.md) | Runs inside `flutter analyze`, which the `flutter` job already runs | No |
 | React Native and Mini Program: ESLint, [MIT](https://github.com/eslint/eslint/blob/v10.17.0/LICENSE) | [`no-restricted-syntax` selector](https://eslint.org/docs/latest/extend/selectors) or [a plugin](https://eslint.org/docs/latest/extend/custom-rules) | [`RuleTester`](https://eslint.org/docs/latest/extend/custom-rules) | `node-suites` job plus the npm packages. [Typed rules](https://typescript-eslint.io/getting-started/typed-linting) (typescript-eslint, MIT) build the TypeScript project first. `.wxml` files are not covered | No |
 | HarmonyOS: DevEco Code Linter (`codelinter`), proprietary | Configures built-in rules in `code-linter.json5`. Own rules: a [secondary article](https://ost.51cto.com/posts/29500) says they are not supported (**not verified**) | none found | [Command line tool](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/ide-command-line-codelinter) (both pages known only from a search summary; runner and time **not verified**) | No |
-| Shell: ShellCheck, [GPL-3.0](https://github.com/koalaman/shellcheck/blob/v0.12.0/LICENSE) | No option to load an own rule in the [manual](https://github.com/koalaman/shellcheck/blob/v0.12.0/shellcheck.1.md); it has optional built-in checks. Own rules: ast-grep (Bash) | n/a | ubuntu, in pull request 104 | Built-ins only |
+| Shell: ShellCheck, [GPL-3.0](https://github.com/koalaman/shellcheck/blob/v0.12.0/LICENSE) | No option to load an own rule in the [manual](https://github.com/koalaman/shellcheck/blob/v0.12.0/shellcheck.1.md); it has optional built-in checks. Own rules: ast-grep (Bash) | n/a | ubuntu `shellcheck` job | Built-ins only |
 | PowerShell: PSScriptAnalyzer, [MIT](https://github.com/PowerShell/PSScriptAnalyzer/blob/main/LICENSE) | [A rule function in a module](https://learn.microsoft.com/en-us/powershell/utility-modules/psscriptanalyzer/create-custom-rule), `-CustomizedRulePath` | The guide names no harness: run it on sample files | Any runner with `pwsh` | No |
 
 Do not start with `custom_lint` for Dart: its [repository](https://github.com/invertase/dart_custom_lint) is archived.
@@ -897,7 +897,7 @@ Other engines: [Semgrep](https://docs.semgrep.dev/supported-languages) lists Dar
 
 **A mix: one engine for our own pattern rules, the platform's linter for everything it already knows.**
 
-1. Pull request 104's ast-grep rules need no change for this recommendation: one command and one test format for Swift, Kotlin and (later) TypeScript, JavaScript and Bash. Its suppressed findings stay open (see above), and merging is the owner's decision.
+1. The merged ast-grep rules need no change for this recommendation: one command and one test format for Swift, Kotlin and (later) TypeScript, JavaScript and Bash. Their suppressed findings stay open (see above).
 2. Then add built-in checks, one pull request each, in this order: **ESLint** for React Native and Mini Program; **detekt or Android Lint**; **PSScriptAnalyzer** (small, and the only way to reach PowerShell); **SwiftLint**. `flutter analyze` already runs. Turning on defaults can produce many warnings (version 2, not reviewed), so start with few rules.
 3. Write a native custom rule only when a real bug is in Dart or PowerShell code, or needs a type. For ArkUI pages use the HarmonyOS linter's built-in rules, otherwise a test.
 4. HarmonyOS: check what `codelinter` can do on the owner's machine before planning anything.
@@ -908,7 +908,7 @@ Where this differs from the lean to "a dedicated lint rule per platform": **agre
 
 **The strongest case for the other answer.** Both `WeakHashMap` rules match only a written `Any`, although the bug is about the key's type. A type-resolved detekt or Android Lint rule could also catch a key type that is inferred or hidden behind an alias (not tried). If such a bug appears, write that rule in the native tool.
 
-### What would change in pull request 104
+### What would change in the merged rules
 
 Taking the recommendation: **nothing has to change.** The additions above are later pull requests. One optional step: name the unsupported languages in `lint/README.md`.
 
@@ -981,7 +981,7 @@ Adapted to this repository: a project file `.mcp.json` for [Claude Code](https:/
 }
 ```
 
-`AST_GREP_PATH` matters here because pull request 104 keeps its pinned binary in a cache folder, not on `PATH`. The commit is pinned because the project has no release; read the code before trusting it with your files.
+`AST_GREP_PATH` matters here because `Tests/lint-tool.sh` keeps the pinned binary in a cache folder, not on `PATH`. The commit is pinned because the project has no release; read the code before trusting it with your files.
 
 ### The loop: from a bug to a tested rule
 
