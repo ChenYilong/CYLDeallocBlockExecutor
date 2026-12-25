@@ -16,7 +16,7 @@ How to read the claims:
 3. **SonarCloud has no documented way to hold your own rules.** It returns no rule templates for this organization. You can tune its built-in rules (Team or OSS plan) or import another tool's findings (CI-based analysis only, not the Automatic Analysis used today).
 4. **Gitar can hold your own checks in plain language, but they are AI review, not lint.** Repository rules need Pro, Enterprise or the Open Source plan. Gitar cannot run a linter on a public repository.
 5. **A test stays the first defence.** A rule catches one written shape of a mistake, not the mistake.
-6. **Do not pay for custom SonarCloud profiles or gates.** SonarCloud's free plan for open source (OSS plan) includes both. The 80% coverage condition is not evaluated today, and paying would not change that. Details: "Paid SonarCloud features: is it worth paying?".
+6. **Do not pay for custom SonarCloud profiles or gates.** The 80% coverage condition is not evaluated today and paying would not add it, no gate blocks a merge today, and no rule or threshold that needs changing has been named. SonarCloud's plan for open source (OSS) would give both features free, if Sonar grants it; the answer does not depend on that. Details: "Paid SonarCloud features: is it worth paying?".
 
 ## Customise lint: from a bug to a rule
 
@@ -390,10 +390,10 @@ The built-in gate "Sonar way" is already applied, free. What is paid is **changi
 | Duplicated lines at most 3% | Yes | Yes |
 | **Coverage at least 80%** | Yes | **No** |
 
-- **Coverage is not imported.** Automatic Analysis does [not support coverage information](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/automatic-analysis). On `master` (11,808 new lines) and on pull request 101 (1,231) the gate lists five conditions, without coverage, and the lines to cover are 0. No CI job of this repository measures coverage either.
+- **Coverage is not imported.** Automatic Analysis does [not support coverage information](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/automatic-analysis). On `master` (11,808 new lines) and on pull request 101 (1,231 when read) the gate lists five conditions, without coverage, and the lines to cover are 0. No CI job of this repository measures coverage either.
 - Coverage needs [CI-based analysis](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/test-coverage/overview), on any plan. **Paying does not add it.**
 - Duplication and coverage are also ignored for [fewer than 20 new lines](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-gates/introduction-to-quality-gates).
-- **The gate passes with new issues.** Pull request 101 has 7 new code smells and passes, because the maintainability condition asks for a rating, not for zero issues ([issues API](https://sonarcloud.io/api/issues/search?componentKeys=ChenYilong_CYLDeallocBlockExecutor&pullRequest=101&resolved=false&ps=1)).
+- **The gate passes with new issues.** When read, pull request 101 (a moving draft) had 7 new code smells and passed; I infer this is because the maintainability condition asks for a rating, not for zero issues ([issues API](https://sonarcloud.io/api/issues/search?componentKeys=ChenYilong_CYLDeallocBlockExecutor&pullRequest=101&resolved=false&ps=1)).
 - **No gate blocks a merge today.** `master` has no branch protection and no ruleset (GitHub API).
 
 ### Plans and price
@@ -409,25 +409,30 @@ The built-in gate "Sonar way" is already applied, free. What is paid is **changi
 
 Source: [subscription plans](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans). The pricing page offers the OSS plan to "public, OSI-licensed" repositories; this repository is public and MIT. Only private code counts towards the Team limit, so I infer an organization with only public projects would pay the base price.
 
+**For public projects,** the documented differences from Team that matter here are custom profiles and gates and, on Free, analysis of branches other than `master` and of pull requests towards them. OSS has all of these. Team features that the OSS list does not name were not compared.
+
 **Open points before counting on the OSS plan:**
 
 - The [sign-up page](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/signing-up-for-plan) describes choosing OSS when an organization is **created**, and the [plan change page](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/changing-plan) describes OSS to Free only. Moving this organization from Free to OSS is **not documented** there; ask Sonar. A second organization might mean moving the projects (not verified).
+- The pricing page also reads "SonarQube Team Plan, free for your private projects up to 50k LOC", while the plans page and the owner's pages show no custom profiles or gates on Free. This conflict is unresolved.
 - The plans page says legacy free organizations were moved to OSS, but the owner's pages show a plan without custom profiles. Check SonarCloud > Billing and usage.
 - The anonymous API lists 37 projects of the organization, all public. It cannot show private ones. Whether every project must have an open source licence is not verified.
 
 ### Can open source replace the paid features?
 
-"Now" means: SonarCloud Free with Automatic Analysis, `flutter analyze` and tests in CI, Gitar, and, once pull request 104 is merged, ast-grep and ShellCheck.
+"Now" means: SonarCloud Free with Automatic Analysis, `flutter analyze` and tests in CI, Gitar, and a `shellcheck` job on some scripts. Pull request 104, once merged, adds ast-grep and widens ShellCheck to every script.
 
 | Paid capability | What it gives | Now | Open source replaces it | Cost to build and keep | What is lost |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| Custom quality profile | Choose, tune or add SonarCloud's built-in rules per language; a child profile follows its parent | Built-in "Sonar way comprehensive"; single findings can be marked False positive, Accept or `NOSONAR` | **Partly**: each linter has its own rule file in the repository (`lint/`, `.swiftlint.yml`, detekt and ESLint configs) | One config per linter, kept by hand | It does not change what SonarCloud reports; no parent that updates itself across tools; no single screen |
-| Custom quality gate | Own thresholds and conditions, such as "no new issue" | "Sonar way", not blocking | **Partly, well enough here**: CI jobs as required checks; for "no new issue", a script that reads the public API and fails (free, but it relies on SonarCloud, so not open source alone) | A short script (not written) that must wait for the analysis of the head commit; branch protection | SonarCloud's own green or red does not follow your rule; new-code periods |
+| Custom quality profile | Choose, tune or add SonarCloud's built-in rules per language; a child profile follows its parent | Built-in "Sonar way comprehensive"; single findings can be marked False positive, Accept or `NOSONAR`. So far rule problems were handled without a custom profile: the `cyl_` naming issues are accepted (`.sonarcloud.properties`), `7885094` changed code for S8657, and pull request 104 changed code for S6506 (carried over) | **Partly**: each linter has its own rule file in the repository (`lint/`, `.swiftlint.yml`, detekt and ESLint configs) | One config per linter, kept by hand | It does not change what SonarCloud reports; no parent that updates itself across tools; no single screen |
+| Custom quality gate | Own thresholds and conditions, such as [number of new issues above 0](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-gates/introduction-to-quality-gates) | "Sonar way", not blocking | **Partly, well enough here**: CI jobs as required checks; for "no new issue", a script that reads the public API and fails (free, but it relies on SonarCloud, so not open source alone) | A short script (not written) that must wait for the analysis of the head commit; branch protection | SonarCloud's own green or red does not follow your rule; new-code periods |
+
+Whether each condition is evaluated today is in the first table of this section.
 
 | Gate condition | What a custom gate could change | Open source replacement | Replaces | Cost | What is lost |
 | :-- | :-- | :-- | :-- | :-- | :-- |
 | No new bugs | Stricter or looser rating | Tests and linters | Partly | Exists, plus linter setup | Sonar's bug rules and ratings |
-| No new vulnerabilities | Same | [CodeQL](https://docs.github.com/en/code-security/code-scanning/introduction-to-code-scanning/about-code-scanning-with-codeql) is free on public repositories (the engine is not open source; Swift, Kotlin, JS/TS; not set up here); [Semgrep](https://github.com/semgrep/semgrep) (LGPL-2.1) | Partly; not tried | A workflow; triage | Coverage of Dart, shell and PowerShell differs |
+| No new vulnerabilities | Same | [CodeQL](https://docs.github.com/en/code-security/code-scanning/introduction-to-code-scanning/about-code-scanning-with-codeql) is free on public repositories (the engine has [its own terms](https://github.com/github/codeql-cli-binaries/blob/main/LICENSE.md), not an open source licence; Swift, Kotlin, JS/TS; not set up here); [Semgrep](https://github.com/semgrep/semgrep) (LGPL-2.1) | Partly; not tried | A workflow; triage | Coverage of Dart, shell and PowerShell differs |
 | Limited technical debt | Rating or issue count | Linter complexity and style rules | **No** for the debt rating | Linter setup | The rating, the debt estimate and its history |
 | All new hotspots reviewed | Percentage | Pull request review | **No** equivalent workflow | Manual | The review list and its status |
 | Coverage at least 80% | Lower or remove it | `xcodebuild` code coverage, JaCoCo or Kover, `flutter test --coverage`, a JavaScript coverage tool, with [diff-cover](https://github.com/Bachmann1234/diff_cover) (Apache-2.0, `--fail-under`, reads Cobertura, JaCoCo and LCov) | **Yes**, and it is more than we have now | The largest item: coverage per platform, format conversion, one CI step each (not tried) | One dashboard |
