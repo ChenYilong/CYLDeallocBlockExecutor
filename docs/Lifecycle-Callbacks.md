@@ -3013,3 +3013,11 @@ An independent review, each finding reproduced by a second reviewer on iOS 27.2 
 - **Scripts and documents.** `release.sh bump` sets the HarmonyOS lock file and keeps file modes; the HarmonyOS publish order, the hand-set version pins and the 1.6.0 release run are corrected.
 - **Limit, not fixed:** what a block of the deprecated `cyl_executeAtDealloc` adds to its dying owner can still stay at the address (`Usage-iOS.md`).
 
+## DONE (2026-12-25): version 1.6.1, the version pull request
+
+Owner's order of 2026-12-25, verbatim: "Release 1.6.1 now". This session prepares the version pull request only; another session merges, tags and publishes.
+
+Done here: `release.sh bump 1.6.1`, the version pins that are set by hand, the changelog, and "since 1.6.1" in `Cross-Platform-API.md`. No change to library code, tests or scripts. Pull request 101 is not part of this release. The dry runs and the CI results are in the text and comments of the pull request.
+
+The known limit in the changelog (objects counted by Core Foundation or libdispatch) was run before it was written: a probe on an iOS 27.2 simulator with the sources of 1.6.0 and of this version, on `Timer`, `NSURL`, `DispatchQueue`, a heap `NSString` and a large `NSNumber`. A dealloc block, a lifecycle block and a forward each ended the process (exit 133); `cyl_executeAtDealloc` ran its block.
+

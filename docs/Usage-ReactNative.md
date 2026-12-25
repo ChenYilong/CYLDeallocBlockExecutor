@@ -16,7 +16,7 @@ Reference / 参考: [Cross-Platform-API.md](https://github.com/ChenYilong/CYLDea
 | 仓库根目录没有 `package.json`，不能用 `github:` 直接安装。请先克隆仓库，再用 `file:` 依赖 `ReactNative/` 目录。npm 会建立软链接，因此 Metro 需要把该目录加入 `watchFolders`（未在宿主应用里验证）。 | The repository root has no `package.json`, so a `github:` dependency cannot install it. Clone the repository and depend on its `ReactNative/` folder with `file:`. npm links the folder, so Metro needs it in `watchFolders` (not tried in a host app). |
 
 ```json
-{ "dependencies": { "cyl-dealloc-block-executor-react-native": "^1.6.0" } }
+{ "dependencies": { "cyl-dealloc-block-executor-react-native": "^1.6.1" } }
 ```
 
 | 中文 | English |

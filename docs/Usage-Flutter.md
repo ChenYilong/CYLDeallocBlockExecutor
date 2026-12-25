@@ -13,7 +13,7 @@ Reference / 参考: [Cross-Platform-API.md](https://github.com/ChenYilong/CYLDea
 
 ```yaml
 dependencies:
-  cyl_dealloc_block_executor: ^1.6.0
+  cyl_dealloc_block_executor: ^1.6.1
   # or from git:
   # cyl_dealloc_block_executor:
   #   git:
