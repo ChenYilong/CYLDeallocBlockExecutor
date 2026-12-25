@@ -1,6 +1,6 @@
 # Lint research: turn each bug into a rule, and how to customise lint
 
-Version 4, 2026-12-25. Repository data from `master` at `5d00991` and from [pull request 104](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/104) at `4c0ff81`, which is **open and not merged**. Product facts come from the official documentation and public APIs, read on 2026-12-25.
+Version 5, 2026-12-25. Repository data from `master` at `5d00991` and from [pull request 104](https://github.com/ChenYilong/CYLDeallocBlockExecutor/pull/104) at `4c0ff81`, which is **open and not merged**. Product facts come from the official documentation and public APIs, read on 2026-12-25.
 
 How to read the claims:
 
@@ -16,6 +16,7 @@ How to read the claims:
 3. **SonarCloud has no documented way to hold your own rules.** It returns no rule templates for this organization. You can tune its built-in rules (Team or OSS plan) or import another tool's findings (CI-based analysis only, not the Automatic Analysis used today).
 4. **Gitar can hold your own checks in plain language, but they are AI review, not lint.** Repository rules need Pro, Enterprise or the Open Source plan. Gitar cannot run a linter on a public repository.
 5. **A test stays the first defence.** A rule catches one written shape of a mistake, not the mistake.
+6. **Do not pay for custom SonarCloud profiles or gates.** SonarCloud's free plan for open source (OSS plan) includes both. The 80% coverage condition is not evaluated today, and paying would not change that. Details: "Paid SonarCloud features: is it worth paying?".
 
 ## Customise lint: from a bug to a rule
 
@@ -321,7 +322,7 @@ It is packaged with a file `META-INF/services/io.gitlab.arturbosch.detekt.api.Ru
 | Quality profiles | Built-in "Sonar way comprehensive" for every language analyzed | SonarCloud API |
 | Quality gate | Built-in "Sonar way" | [gate API](https://sonarcloud.io/api/qualitygates/get_by_project?project=ChenYilong_CYLDeallocBlockExecutor&organization=chenyilong) |
 | Dart | **Not analyzed**: Automatic Analysis excludes Dart and Objective-C | [Automatic analysis](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/automatic-analysis) |
-| Subscription plan | Not visible from outside. **Not verified** | see below |
+| Subscription plan | Not visible from outside. The owner's profile and gate pages say the current plan cannot assign custom ones, so I infer the **Free** plan | see "Paid SonarCloud features" |
 
 ### What it can and cannot do with custom rules
 
@@ -371,6 +372,82 @@ What it costs:
 - "Sonar way" also requires 80% coverage on new code. Automatic Analysis has no coverage; with CI-based analysis you should expect to have to supply coverage reports (**not verified** how the gate reacts without them).
 
 The lint job already blocks the pull request, so the only gain is one dashboard.
+
+## Paid SonarCloud features: is it worth paying?
+
+The two features in question, as SonarCloud shows them to the owner: assigning **custom quality profiles** and **custom quality gates** to projects. Read on 2026-12-25 without login or token; nothing was changed or bought.
+
+### What is true for this project today
+
+The built-in gate "Sonar way" is already applied, free. What is paid is **changing** the gate or the rule set.
+
+| Gate condition on new code | Defined ([gate](https://sonarcloud.io/api/qualitygates/show?organization=chenyilong&name=Sonar%20way)) | Evaluated today ([status](https://sonarcloud.io/api/qualitygates/project_status?projectKey=ChenYilong_CYLDeallocBlockExecutor)) |
+| :-- | :-- | :-- |
+| Reliability rating A | Yes | Yes |
+| Security rating A | Yes | Yes |
+| Maintainability rating A | Yes | Yes |
+| Security hotspots reviewed 100% | Yes | Yes (the project has no hotspot) |
+| Duplicated lines at most 3% | Yes | Yes |
+| **Coverage at least 80%** | Yes | **No** |
+
+- **Coverage is not imported.** Automatic Analysis does [not support coverage information](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/automatic-analysis). On `master` (11,808 new lines) and on pull request 101 (1,231) the gate lists five conditions, without coverage, and the lines to cover are 0. No CI job of this repository measures coverage either.
+- Coverage needs [CI-based analysis](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/test-coverage/overview), on any plan. **Paying does not add it.**
+- Duplication and coverage are also ignored for [fewer than 20 new lines](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-gates/introduction-to-quality-gates).
+- **The gate passes with new issues.** Pull request 101 has 7 new code smells and passes, because the maintainability condition asks for a rating, not for zero issues ([issues API](https://sonarcloud.io/api/issues/search?componentKeys=ChenYilong_CYLDeallocBlockExecutor&pullRequest=101&resolved=false&ps=1)).
+- **No gate blocks a merge today.** `master` has no branch protection and no ruleset (GitHub API).
+
+### Plans and price
+
+| | Free | Team | OSS |
+| :-- | :-- | :-- | :-- |
+| Price | 0 | [from $34 a month](https://www.sonarsource.com/plans-and-pricing/), up to 100k lines of private code | 0 |
+| Custom quality profiles and gates | No | Yes | **Yes** |
+| Private projects | Up to 50k lines | Yes | None allowed |
+| Branch analysis | Main branch only | Yes | Yes |
+| Pull request analysis | Only towards the main branch | Yes | Yes |
+| Members | 5 | Unlimited | Unlimited |
+
+Source: [subscription plans](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans). The pricing page offers the OSS plan to "public, OSI-licensed" repositories; this repository is public and MIT. Only private code counts towards the Team limit, so I infer an organization with only public projects would pay the base price.
+
+**Open points before counting on the OSS plan:**
+
+- The [sign-up page](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/signing-up-for-plan) describes choosing OSS when an organization is **created**, and the [plan change page](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/changing-plan) describes OSS to Free only. Moving this organization from Free to OSS is **not documented** there; ask Sonar. A second organization might mean moving the projects (not verified).
+- The plans page says legacy free organizations were moved to OSS, but the owner's pages show a plan without custom profiles. Check SonarCloud > Billing and usage.
+- The anonymous API lists 37 projects of the organization, all public. It cannot show private ones. Whether every project must have an open source licence is not verified.
+
+### Can open source replace the paid features?
+
+"Now" means: SonarCloud Free with Automatic Analysis, `flutter analyze` and tests in CI, Gitar, and, once pull request 104 is merged, ast-grep and ShellCheck.
+
+| Paid capability | What it gives | Now | Open source replaces it | Cost to build and keep | What is lost |
+| :-- | :-- | :-- | :-- | :-- | :-- |
+| Custom quality profile | Choose, tune or add SonarCloud's built-in rules per language; a child profile follows its parent | Built-in "Sonar way comprehensive"; single findings can be marked False positive, Accept or `NOSONAR` | **Partly**: each linter has its own rule file in the repository (`lint/`, `.swiftlint.yml`, detekt and ESLint configs) | One config per linter, kept by hand | It does not change what SonarCloud reports; no parent that updates itself across tools; no single screen |
+| Custom quality gate | Own thresholds and conditions, such as "no new issue" | "Sonar way", not blocking | **Partly, well enough here**: CI jobs as required checks; for "no new issue", a script that reads the public API and fails (free, but it relies on SonarCloud, so not open source alone) | A short script (not written) that must wait for the analysis of the head commit; branch protection | SonarCloud's own green or red does not follow your rule; new-code periods |
+
+| Gate condition | What a custom gate could change | Open source replacement | Replaces | Cost | What is lost |
+| :-- | :-- | :-- | :-- | :-- | :-- |
+| No new bugs | Stricter or looser rating | Tests and linters | Partly | Exists, plus linter setup | Sonar's bug rules and ratings |
+| No new vulnerabilities | Same | [CodeQL](https://docs.github.com/en/code-security/code-scanning/introduction-to-code-scanning/about-code-scanning-with-codeql) is free on public repositories (the engine is not open source; Swift, Kotlin, JS/TS; not set up here); [Semgrep](https://github.com/semgrep/semgrep) (LGPL-2.1) | Partly; not tried | A workflow; triage | Coverage of Dart, shell and PowerShell differs |
+| Limited technical debt | Rating or issue count | Linter complexity and style rules | **No** for the debt rating | Linter setup | The rating, the debt estimate and its history |
+| All new hotspots reviewed | Percentage | Pull request review | **No** equivalent workflow | Manual | The review list and its status |
+| Coverage at least 80% | Lower or remove it | `xcodebuild` code coverage, JaCoCo or Kover, `flutter test --coverage`, a JavaScript coverage tool, with [diff-cover](https://github.com/Bachmann1234/diff_cover) (Apache-2.0, `--fail-under`, reads Cobertura, JaCoCo and LCov) | **Yes**, and it is more than we have now | The largest item: coverage per platform, format conversion, one CI step each (not tried) | One dashboard |
+| Duplication at most 3% | Another limit | [jscpd](https://github.com/kucherenko/jscpd) (MIT; lists Swift, Kotlin, Dart, TypeScript, Bash, PowerShell) | Partly: it has a threshold, but measures the whole tree, not only new code (not tried) | One CI step; exclusions like those in `.sonarcloud.properties` | New-code measure |
+
+**Can open source replace SonarCloud's paid features fully? No.** It cannot reproduce the debt rating, the hotspot workflow, or a parent profile that SonarCloud keeps up to date. It does not need to: none of these is a reason to pay for this repository.
+
+### Recommendation
+
+| Feature | Pay? | Do instead |
+| :-- | :-- | :-- |
+| Custom quality profiles | **No** | Keep "Sonar way comprehensive"; put our own rules in the repository. If a built-in rule must be turned off, ask for the OSS plan |
+| Custom quality gates | **No** | Keep "Sonar way". If "no new issue" should be enforced, use the CI script |
+| Overall | **No** | 1. Ask Sonar whether this organization can move to the OSS plan. 2. If merges should be blocked, protect `master` with required checks ([free for public repositories](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)); that setting is the owner's |
+
+**The answer would change if** one of these happens:
+
+1. A private project needs more than the Free plan allows, or custom profiles or gates.
+2. The OSS plan is refused **and** a built-in rule keeps reporting wrongly and cannot be handled with Accept or `NOSONAR`.
+3. The project moves to CI-based analysis, the OSS plan is refused, and the 80% coverage condition then fails pull requests: lowering it needs a custom gate (inferred).
 
 ## Gitar
 
@@ -570,7 +647,9 @@ Carried over from version 2, one reader's judgement, **not re-checked**: of 113 
 
 ## Not verified
 
-- The SonarCloud plan and the Gitar plan of this account.
+- The SonarCloud plan (inferred: Free) and the Gitar plan of this account.
+- Whether an existing Free organization can move to the OSS plan, and whether this one is eligible.
+- How the coverage condition behaves under CI-based analysis without coverage reports.
 - Whether `.gitar/review/` works without a paid plan.
 - The SARIF effect on the quality gate, and the gate without coverage reports.
 - The example Gitar files.

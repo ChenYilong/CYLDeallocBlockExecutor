@@ -3047,3 +3047,11 @@ Owner's order of 25 December 2026, verbatim: "This research report has been upda
 No edit of the report by the owner was found since version 3.
 
 Result: version 4 of docs/Lint-Rules-Research.md. Recommendation: a mix, one engine (ast-grep) for the repository's own pattern rules and each platform's linter for its built-in and type-aware checks. SwiftLint and detekt prototypes of the three rules of pull request 104 gave the same findings, with more work or run time. Android Lint, ktlint, Dart, ESLint, codelinter, PSScriptAnalyzer and the MCP server were not run. Pull request 104 and all SonarCloud and Gitar settings are unchanged.
+
+## DONE (2026-12-25): can open source replace SonarCloud's paid features
+
+Owner's order, verbatim: "Please update your research document, create a table to compare the existing solutions with the paid options listed below, assess whether our open-source solution can fully replace them, and provide recommendations on whether it is necessary to pay for the features listed below."
+
+The listed features: assigning custom quality profiles and custom quality gates in SonarCloud, with the gate "Sonar way" and its conditions on new code.
+
+Result: version 5 of docs/Lint-Rules-Research.md. Recommendation: do not pay. The OSS plan includes custom profiles and gates (moving this organization to it is not documented), and the coverage condition is not evaluated under Automatic Analysis on any plan. No SonarCloud, Gitar or GitHub setting was changed and nothing was bought.
