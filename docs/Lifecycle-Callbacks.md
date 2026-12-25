@@ -3021,7 +3021,7 @@ Done here: `release.sh bump 1.6.1`, the version pins that are set by hand, the c
 
 The known limit in the changelog (objects counted by Core Foundation or libdispatch) was run before it was written: a probe on an iOS 27.2 simulator with the sources of 1.6.0 and of this version, on `Timer`, `NSURL`, `DispatchQueue`, a heap `NSString` and a large `NSNumber`. A dealloc block, a lifecycle block and a forward each ended the process (exit 133); `cyl_executeAtDealloc` ran its block.
 
-## TODO (2026-12-25): first batch of lint rules
+## DONE (2026-12-25): first batch of lint rules
 
 Owner's answer of 2026-12-25, verbatim: "Start the first batch". The task as the coordinating session passed it on (local paths left out), verbatim:
 
@@ -3034,3 +3034,18 @@ Owner's answer of 2026-12-25, verbatim: "Start the first batch". The task as the
 >
 > Layout: lint/rules, lint/tests with one bad and one good sample for each rule, Tests/check-lint.sh that runs the rule tests and the scan. Pin the ast-grep version and verify the download with a checksum taken from the official release. A new CI step goes into the ubuntu shellcheck job and into Tests/run-local-ci.sh in the same commit (no macOS runner needed). Findings show as GitHub annotations. Suppressions are on the line with a reason. Note in docs/Lifecycle-Callbacks.md as other tasks do, and add one short section on how to add a rule for a new bug (lint/README.md).
 > Then: push, open a pull request against master, ready for review, not a draft, title "chore: 🧹 first batch of lint rules". Run bash Tests/run-local-ci.sh <sha> when no other run is going and post the result as a comment. Do not merge.
+
+Done: `lint/` (three ast-grep rules with good and bad samples, `lint/README.md` on how to add one), `Tests/check-lint.sh` in the `shellcheck` job of `ci.yml` and of `run-local-ci.sh`, pinned ast-grep 0.51.4 and shellcheck 0.12.0 checked by SHA-256 (`Tests/lint-tool.sh`).
+
+| Rule | Measured |
+| :-- | :-- |
+| Removal under a lock | 16 on `232b2f5`, 9 on `9c5dc7e`, 0 on `7585579` and on `master` (full `git archive` of each) |
+| `takeUnretainedValue()` | 4 on `master`, suppressed on the line: pull request 101 fixes them |
+| `WeakHashMap` with an `Any` key | 3 matches on 2 places of `AndroidBinding.kt` on `master`, fixed with `WeakIdentityMap`; both new tests failed before the fix |
+| Old versions after `bump` | 11 lines: the Xcode row of `README.md` is now written by `bump`; 10 name registry versions (8 file and kind pairs) and stay hand-set |
+| shellcheck 0.12.0, 25 scripts | 1 finding (`test-local-ci-scripts.sh`, SC2337), fixed |
+
+The registry lines cannot move with `bump` (`docs/Release.md`), so `test-release-bump.sh` checks two things: in the tree every install instruction names `s.version`, and after `bump` only the listed hand-set ones are old.
+
+Not covered: the lock rule reads only the `defer { lock.unlock() }` form and the collection names of `lint/README.md`; no rule was added for Flutter, React Native, HarmonyOS or the Mini Program.
+
