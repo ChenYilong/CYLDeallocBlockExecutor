@@ -14,3 +14,14 @@ rule:
       all:
         - has: { regex: '(^|[^A-Za-z0-9_])WeakHashMap$' }
         - has: { kind: call_suffix, regex: '^<\s*Any\??\s*,' }
+    # A constructor call with no type arguments, where the declared type gives the Any key.
+    - kind: call_expression
+      all:
+        - has: { regex: '(^|[^A-Za-z0-9_])WeakHashMap$' }
+        - has: { kind: call_suffix, regex: '^\(' }
+        - inside:
+            stopBy: end
+            kind: property_declaration
+            has:
+              kind: variable_declaration
+              has: { stopBy: end, kind: user_type, regex: '^[A-Za-z.]*Map<\s*Any\??\s*,' }

@@ -33,6 +33,12 @@ for rule in "$work"/repo/lint/rules/*.yml; do
   test_file="$work/repo/lint/tests/$id-test.yml"
   { [[ -f "$test_file" ]] && grep -q '^valid:' "$test_file" && grep -q '^invalid:' "$test_file"; } ||
     fail "$id needs a good and a bad sample in lint/tests/$id-test.yml"
+  # A rule of another severity reports without failing the scan; a `files:` pattern that matches nothing checks nothing.
+  grep -qx 'severity: error' "$rule" || fail "$id needs the line 'severity: error'"
+  if grep -qv '^files: \[".*"\]$' < <(grep '^files:' "$rule"); then fail "$id: write files: as a one-line list of quoted patterns"; fi
+  while IFS= read -r pattern; do
+    [[ -n "$(git ls-files -- ":(glob)$pattern")" ]] || fail "$id: the files pattern $pattern matches no file"
+  done < <(grep '^files:' "$rule" | grep -oE '"[^"]+"' | tr -d '"')
 done
 "$shellcheck" lint/tests/shellcheck/good.sample || fail "shellcheck reports the good sample"
 if "$shellcheck" lint/tests/shellcheck/bad.sample >/dev/null; then fail "shellcheck does not report the bad sample"; fi

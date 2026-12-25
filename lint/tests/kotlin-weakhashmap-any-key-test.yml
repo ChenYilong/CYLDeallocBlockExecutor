@@ -1,6 +1,8 @@
 id: kotlin-weakhashmap-any-key
 valid:
   - |
+    val views: MutableMap<View, Listener> = Collections.synchronizedMap(WeakHashMap())
+  - |
     val activities = WeakHashMap<Activity, Boolean>()
   - |
     val controllers = WeakIdentityMap<LifecycleController<*>>()
@@ -11,3 +13,11 @@ invalid:
     val observations = view.getTag(tag) ?: WeakHashMap<Any, () -> Unit>().also { view.setTag(tag, it) }
   - |
     val names: WeakHashMap<Any?, String> = WeakHashMap()
+  # The original code of the bug (3eb1eef).
+  - |
+    class LifecycleRegistry(owner: Any) {
+        companion object {
+            private val registries: MutableMap<Any, LifecycleRegistry> =
+                Collections.synchronizedMap(WeakHashMap())
+        }
+    }

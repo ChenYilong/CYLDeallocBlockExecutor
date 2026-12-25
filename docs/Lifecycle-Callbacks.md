@@ -3040,8 +3040,8 @@ Done: `lint/` (three ast-grep rules with good and bad samples, `lint/README.md` 
 | Rule | Measured |
 | :-- | :-- |
 | Removal under a lock | 16 on `232b2f5`, 9 on `9c5dc7e`, 0 on `7585579` and on `master` (full `git archive` of each) |
-| `takeUnretainedValue()` | 4 on `master`, suppressed on the line: pull request 101 fixes them |
-| `WeakHashMap` with an `Any` key | 3 matches on 2 places of `AndroidBinding.kt` on `master`, fixed with `WeakIdentityMap`; both new tests failed before the fix |
+| `takeUnretainedValue()` | 6 on `master`, suppressed on the line: 4 crash risks whose fix is pending in pull request 101, 2 reads of the shared application (safe; found only with `?.`) |
+| `WeakHashMap` with an `Any` key | 3 matches on 2 places of `AndroidBinding.kt` on `master`, fixed with `WeakIdentityMap`; both new tests failed before the fix. 1 on `3eb1eef` (the original bug), 0 on its fix `a2e12f3` |
 | Old versions after `bump` | 11 lines: the Xcode row of `README.md` is now written by `bump`; 10 name registry versions (8 file and kind pairs) and stay hand-set |
 | shellcheck 0.12.0, 25 scripts | 1 finding (`test-local-ci-scripts.sh`, SC2337), fixed |
 

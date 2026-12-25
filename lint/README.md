@@ -5,7 +5,7 @@ Each rule comes from a bug this repository had. `bash Tests/check-lint.sh` runs 
 | Rule | Where | Bug |
 | :-- | :-- | :-- |
 | `swift-release-under-lock` | `CYLDeallocBlockExecutor/` | a removed block released under the lock hung the main thread (`9c5dc7e`, `7585579`) |
-| `swift-take-unretained-value` | `CYLDeallocBlockExecutor/` | retaining an owner that is being deallocated crashed (pull request 101) |
+| `swift-take-unretained-value` | `CYLDeallocBlockExecutor/` | retaining an owner that is being deallocated crashed (fix pending in pull request 101) |
 | `kotlin-weakhashmap-any-key` | `Android/` | equal owners shared one `WeakHashMap` entry |
 | `Tests/check-install-versions.sh` | Markdown files | a release left old versions in install instructions |
 | shellcheck 0.12.0 | every `.sh` file | `grep -q` behind a pipe under `pipefail` (`338c88b`) |
@@ -16,6 +16,7 @@ What the lock rule does not see: a function that unlocks with a plain `lock.unlo
 
 1. Write the test that fails, and fix the bug.
 2. If the mistake has a fixed shape in the source, add `lint/rules/<id>.yml` ([ast-grep rules](https://ast-grep.github.io/guide/rule-config.html)). Limit it with `files:` to the folder where the shape is wrong.
+   Give it `severity: error`, and write `files:` as a one-line list: `check-lint.sh` fails for another severity and for a pattern that matches no file.
 3. Add `lint/tests/<id>-test.yml`, with at least one `valid` and one `invalid` sample. `check-lint.sh` fails without it.
 4. Run `bash Tests/check-lint.sh`, and run the rule on the commit before the fix: it must report there and stay silent on the fix.
 5. If the mistake is two files that disagree, write a check script (as `Tests/check-install-versions.sh`) with a good and a bad sample under `lint/tests/`.

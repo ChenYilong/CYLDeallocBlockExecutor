@@ -9,3 +9,7 @@ invalid:
     func teardown(owner: Unmanaged<AnyObject>) {
         log(owner.takeUnretainedValue())
     }
+  - |
+    func current(cls: AnyObject, selector: Selector) -> NSObject? {
+        return cls.perform(selector)?.takeUnretainedValue() as? NSObject
+    }
