@@ -36,7 +36,10 @@ case "$tool" in
 esac
 
 cache="${CYL_LINT_CACHE:-$HOME/.cache/cyl-lint}/$tool-$version-$platform"
-digest() { shasum -a 256 "$1" | cut -d ' ' -f 1; }
+digest() {
+  local file=$1
+  shasum -a 256 "$file" | cut -d ' ' -f 1
+}
 if [[ ! -x "$cache/$binary" || "$(digest "$cache/$binary")" != "$bin" ]]; then
   mkdir -p "$(dirname "$cache")"
   work=$(mktemp -d "$(dirname "$cache")/download.XXXXXX")

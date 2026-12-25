@@ -35,6 +35,7 @@ for rule in "$work"/repo/lint/rules/*.yml; do
     fail "$id needs a good and a bad sample in lint/tests/$id-test.yml"
   # A rule of another severity reports without failing the scan; a `files:` pattern that matches nothing checks nothing.
   grep -qx 'severity: error' "$rule" || fail "$id needs the line 'severity: error'"
+  grep -q '^files:' "$rule" || fail "$id needs a files: line"
   if grep -qv '^files: \[".*"\]$' < <(grep '^files:' "$rule"); then fail "$id: write files: as a one-line list of quoted patterns"; fi
   while IFS= read -r pattern; do
     [[ -n "$(git ls-files -- ":(glob)$pattern")" ]] || fail "$id: the files pattern $pattern matches no file"
