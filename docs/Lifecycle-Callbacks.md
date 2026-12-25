@@ -3031,3 +3031,11 @@ Owner's order of 25 December 2026, verbatim: "Place the the 'Free-RAM' file at t
 Done: both files moved with their names, the `.sh` still `100755`; the paths inside them, the header and usage lines and [Free-RAM.md](Free-RAM.md) are updated. No program in `Tests/`, `.github/`, `.claude/`, `scripts/` or a package file calls the old path. On macOS: `shellcheck` clean, `--help` exit 0, dry runs from the root, `scripts/`, `scripts/free-ram/` and a path with a space; `--yes` was not run. The `.ps1` is still plain ASCII and was not run here (no PowerShell); the Windows dry run and the CI results are on the pull request.
 
 Also in this pull request (2026-12-25): the research report [Lint-Rules-Research.md](Lint-Rules-Research.md) (in Chinese), added unchanged.
+
+## DONE (2026-12-25): re-research the lint report, in English
+
+Owner's order of 25 December 2026, verbatim: "Re-research, entirely in English; the report has been saved in the docs/ directory: docs/Lint-Rules-Research.md (branch ChenYilong/free-ram-into-scripts). I have also added further details on how to customise lint, in conjunction with https://sonarcloud.io/ https://app.gitar.ai/"
+
+No further details by the owner were found in the branch, the comments of pull requests 103 and 104 or the local checkouts, so the order itself sets the added weight: how to customise lint.
+
+Done: [Lint-Rules-Research.md](Lint-Rules-Research.md) is rewritten in English (version 3) from documentation read on 2026-12-25, with a main section on writing a rule. PR 104 (open) is described at `4c0ff81`; neither it nor any SonarCloud or Gitar setting was changed.
