@@ -1046,7 +1046,8 @@ func runReclassedOwnerCheck() {
         owner.cylWillDealloc { _, _ in ran = true }
     }
     CYLLifecycleCenter.cancelDeallocObserver(identifier: token)
-    check(ran && observed.contains { $0.hasPrefix("CYLTestReclassedOwner@") },
+    // Without a `-class` answer the runtime class is named; iOS 17.5 prints it with its Swift superclass's name.
+    check(ran && observed.contains { $0.contains("ReclassedOwner@") },
           "an owner whose -class answers nil during the teardown is released without a crash", "\(observed)")
 }
 
