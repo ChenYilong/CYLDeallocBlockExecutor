@@ -12,7 +12,7 @@ How to read the claims:
 ## Conclusions
 
 1. **Write custom rules as files in the repository and run them in CI.** Use ast-grep for code patterns and a small script for "two files disagree". This works on any SonarCloud or Gitar plan, because it needs neither.
-2. **SonarCloud cannot hold your own rules.** It offers no rule templates for this organization, so you cannot author a rule there. You can only choose and tune its built-in rules (from the Team or OSS plan), or import another tool's findings (only with CI-based analysis, not with the Automatic Analysis used today).
+2. **SonarCloud has no documented way to hold your own rules.** It returns no rule templates for this organization. What you can do is choose and tune its built-in rules (from the Team or OSS plan), or import another tool's findings (only with CI-based analysis, not with the Automatic Analysis used today).
 3. **Gitar can hold your own checks in plain language, but they are AI review, not lint.** Repository rules need Pro, Enterprise or the Open Source plan. Gitar cannot run ast-grep on a public repository.
 4. **A test stays the first defence.** A rule catches one written shape of a mistake, not the mistake.
 
@@ -124,9 +124,9 @@ invalid:
 | After the second fix (`7585579`) | 0 |
 | `master` (`5d00991`) | 0 |
 
-The lesson: had the rule existed with the first fix, the nine remaining places would have been listed the same day. A rule limited to the collection of the first fix would not have found them, so write the rule wide, read every finding, then narrow it.
+The lesson: had the rule existed with the first fix, the nine remaining places would have been listed the same day. Version 2 reported that a rule limited to the collections of the first fix would not have found them (carried over), so write the rule wide, read every finding, then narrow it.
 
-**Step 6. Say what it misses.** From `lint/README.md`: a plain `lock.unlock()` instead of `defer`, a collection with another name, and a function that already uses `withExtendedLifetime` for one collection but not another. Version 2 also measured, on an earlier draft of the rule, 16 of 21 deliberately awkward rewrites going unreported (carried over).
+**Step 6. Say what it misses.** From `lint/README.md`: a plain `lock.unlock()` instead of `defer`, a collection with another name, and a function that already uses `withExtendedLifetime` for one collection but not another. Version 2 also measured, on an earlier draft of the rule, 16 of 21 deliberately awkward rewrites going unreported; for the earlier Kotlin rule 13 of 17, and for a Bash `grep -q` pipe rule 12 of 14 (all carried over, on rule drafts that have changed since).
 
 ### Where the rule applies
 
@@ -167,9 +167,11 @@ AG=$(bash Tests/lint-tool.sh ast-grep)                     # the pinned ast-grep
 "$AG" scan -c lint/sgconfig.yml --filter <id> .            # one rule
 ```
 
-On an exFAT or network volume, macOS leaves `._*` files that stop ast-grep; `check-lint.sh` scans a clean copy, so use it there rather than calling ast-grep directly.
+According to a comment in `check-lint.sh` (not tried here), ast-grep stops at the `._*` files that macOS keeps on an exFAT or network volume; the script therefore scans a clean copy, so use it there.
 
 In CI, pull request 104 replaces the old `shellcheck` command of the ubuntu job in `.github/workflows/ci.yml` with `bash Tests/check-lint.sh`, and makes the same change in `Tests/run-local-ci.sh`. Under GitHub Actions the script emits annotations (`--format github`, [CLI](https://ast-grep.github.io/reference/cli/scan.html#format-format)). Exit codes of the script: 0 clean, 1 findings or a failed sample, 2 a tool could not run.
+
+The download in `lint-tool.sh` allows only HTTPS, redirects included. Version 2 reported that without this SonarCloud's rule `shell:S6506` failed the quality gate of pull request 104 (carried over).
 
 Both tools are pinned: ast-grep [0.51.4](https://github.com/ast-grep/ast-grep/releases/tag/0.51.4) and ShellCheck [0.12.0](https://github.com/koalaman/shellcheck/releases/tag/v0.12.0), each the latest release on 2026-12-25.
 
@@ -216,11 +218,11 @@ CI state when this was written: `shellcheck`, Node, Android, Flutter, SonarCloud
 
 | Question | Answer |
 | :-- | :-- |
-| Author a new rule in SonarCloud | **No.** The rules API returns zero rule templates for this organization ([API](https://sonarcloud.io/api/rules/search?organization=chenyilong&is_template=true)), and I found no documentation page about writing custom rules |
+| Author a new rule in SonarCloud | **No documented way.** An unauthenticated query returns zero rule templates for this organization ([API](https://sonarcloud.io/api/rules/search?organization=chenyilong&is_template=true)), and I found no documentation page about writing custom rules |
 | Turn built-in rules on or off, change severity or parameters | Only in a custom quality profile ([editing a profile](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/editing-a-custom-quality-profile)): not on the Free plan; on Team, Enterprise and the OSS plan ([plans](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans)) |
 | Change the quality gate | Custom gates: same plan limit |
 | Limit what is analyzed | `.sonarcloud.properties` (sources, inclusions, exclusions, duplication exclusions, encoding, a few language versions; no wildcards according to the [page](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/automatic-analysis), although this repository's file uses `**` patterns: **not verified** which is right) |
-| Silence one finding | Mark it false positive or accept it in the UI; in-line `NOSONAR` in [most languages](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-gates/tracking-inline-comments) |
+| Silence one finding | Mark it **False positive** or **Accept** it in the UI ([editing issues](https://docs.sonarsource.com/sonarqube-cloud/managing-your-projects/issues/editing)); in-line `NOSONAR` in [most languages](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-gates/tracking-inline-comments) |
 | Ignore issues by file content or block | **Ignore Issues on Files / in Blocks** under Administration > General Settings > Analysis scope ([advanced exclusions](https://docs.sonarsource.com/sonarqube-cloud/managing-your-projects/project-analysis/setting-analysis-scope/advanced-exclusions)); whether Automatic Analysis applies them is **not verified** |
 | Import ast-grep, ShellCheck or other findings under Automatic Analysis | **No.** "Import of external rule engine reports is not supported" ([source](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/automatic-analysis)) |
 | Import them under CI-based analysis | **Yes**, see below |
@@ -244,9 +246,9 @@ The SARIF row matters. "Sonar way" requires a security rating of A on new code (
 
 **B. Tune built-in rules, keeping Automatic Analysis (Team or OSS plan).**
 
-1. Organization > Quality Profiles: create a profile for a language that inherits from "Sonar way comprehensive" ([creating](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/creating-a-quality-profile)).
+1. Organization > Policies > Quality profiles > **Create new profile**: keep the type Language-specific and pick "Sonar way comprehensive" as parent profile ([creating](https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/creating-a-quality-profile)).
 2. Activate, deactivate or change the severity of rules.
-3. Project > Administration > Quality Profiles: assign it.
+3. Project > Policies > Quality profiles > **Language-specific** tab: select the profile for that language; it is saved automatically ([association](https://docs.sonarsource.com/sonarqube-cloud/managing-your-projects/project-analysis/quality-profile-association)).
 
 **C. Show your lint findings in SonarCloud (not recommended now).**
 
@@ -278,7 +280,7 @@ The lint job already blocks the pull request, so the only gain is one dashboard.
 | Push fixes (`gitar auto-apply:on`) | Yes, cannot run tests | Pro and up | [auto-apply](https://docs.gitar.ai/features/code-review/auto-apply) |
 | Learn from past reviews (Knowledge) | Yes | Enterprise | [knowledge](https://docs.gitar.ai/features/knowledge) |
 
-Two facts about this repository:
+Facts about this repository:
 
 - `AGENTS.md` and `CLAUDE.md` are committed, so according to the documentation Gitar already reads them on every pull request.
 - Gitar's comment on pull request 104 says "No rules evaluated", which fits a repository with no `.gitar/` folder.
@@ -337,3 +339,5 @@ Carried over from version 2, one reader's judgement, **not re-checked**: of 113 
 - The example Gitar files.
 - The share of false positives of the rules in daily work.
 - The classification of the fix commits.
+- Whether `.sonarcloud.properties` accepts wildcards, and whether Automatic Analysis applies Ignore Issues settings.
+- How `check-lint.sh` behaves on an exFAT volume.
