@@ -13,6 +13,11 @@ public enum Consumer {
         }
         return ran
     }
+    public static func weakObjectApiCompiles(_ owner: NSObject) -> Bool {
+        let box = CYLWeakObjectContainer(owner)
+        owner.cylSetWeakObject(owner, forKey: "self")
+        return box.isAlive && box.refersTo(owner.cylWeakObject(forKey: "self"))
+    }
     public static func lifecycleApiCompiles(_ viewController: UIViewController) -> UInt {
         viewController.cylAddLifecycleCallback(for: .viewDidLoad) { _, _, _ in /* compiling the call is the test */ }
     }

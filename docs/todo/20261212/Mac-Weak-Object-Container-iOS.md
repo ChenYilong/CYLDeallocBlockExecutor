@@ -1,5 +1,7 @@
 # Hand-over for a macOS session: weak object container on iOS
 
+**Done on 2026-12-25** (pull request 101). What was built and where it differs from the other platforms: [Cross-Platform-API.md](../../Cross-Platform-API.md), "Weak object container". The text below is the hand-over as written.
+
 Written 2026-12-12 by the Windows session (branch `feat/weak-object-container`). Windows sessions do not write iOS code. Nothing below is written or compiled yet.
 
 ## What the other platforms have now

@@ -31,6 +31,7 @@ Reference / 参考: [Lifecycle-Callbacks.md](Lifecycle-Callbacks.md) (design / �
 | 中文 | English |
 |:--|:--|
 | 用 `cylWillDealloc` 的 block 代替 `dealloc`，block 在对象销毁时自动执行。 | A `cylWillDealloc` block replaces `dealloc`; it runs when the object is destroyed. |
+| **限制。** 引用计数由 Core Foundation 或 libdispatch 管理的对象（`CGImage`、`Timer`、`NSURL`、`InputStream`、许多 `NSString` 和 `NSNumber` 对象、`DispatchQueue`）可以设 block、转发和弱引用 key，但它自己的 dealloc block 里不能使用它：`takeUnretainedValue()` 会 retain 这个对象，owner 参数不是 `__unsafe_unretained` 的 Objective-C block 也一样。在 iOS 27.2 和 17.5 模拟器（非真机）的探针里，Debug 和 Release 构建都因此终止进程；只有当 block 实际并未使用该对象（优化器去掉了这次 retain）时 Release 构建才没有终止，一旦真的使用（例如传给 `removeObserver`），同样终止。例外：`CGDataProvider` 销毁时运行时不会移除它的关联对象，所以它的 block 永远不执行，它的 key 会留在该地址上、被之后分配到那里的对象读到；不要往它上面放任何东西。 | **Limit.** An object whose references Core Foundation or libdispatch counts (a `CGImage`, `Timer`, `NSURL`, `InputStream`, many `NSString` and `NSNumber` objects, a `DispatchQueue`) can have blocks, forwards and weak keys, but its own dealloc block must not use it: `takeUnretainedValue()` retains the object, and so does an Objective-C block whose owner parameter is not `__unsafe_unretained`. In probes on iOS 27.2 and 17.5 simulators (not a device) this ended the process in Debug and in Release; a Release build survived only when the block did not really use the owner (the optimizer had removed the retain), and with a real use, such as passing it to `removeObserver`, it ended too. Exception: a `CGDataProvider` goes away without the runtime removing its associated objects, so its blocks never run and its keys stay at the address for a later object; put nothing on one. |
 | 不要在 block 里使用 `weak` 的 `self`：`weak` 变量在 dealloc 中已被置为 `nil`。`owner` 是 `Unmanaged<AnyObject>`（对应 Objective-C 的 `__unsafe_unretained id`），只在 block 内临时用 `owner.takeUnretainedValue()`，不要持有它，也不要让它逃出 block。 | Do not use a `weak` `self` in the block: weak variables are already `nil` during dealloc. `owner` is an `Unmanaged<AnyObject>` (Objective-C's `__unsafe_unretained id`); use `owner.takeUnretainedValue()` only inside the block, and never keep it or let it escape. |
 
 ```swift
@@ -50,6 +51,32 @@ foo.cylWillDealloc { owner, identifier in
 let id = foo.cylWillDealloc { owner, identifier in /* ... */ }
 foo.cylCancelDeallocCallback(identifier: id)   // true when cancelled
 foo.cylCancelAllDeallocCallbacks()
+```
+
+## Weak object container / 弱引用容器
+
+| 中文 | English |
+|:--|:--|
+| `CYLWeakObjectContainer<T>` 弱引用一个对象，自身可以强引用地存放（属性、数组、字典、block）。`target` 是该对象，对象开始销毁后为 `nil`，与 `weak` 一样。容器只和自身相等，哈希值不变，对象没了以后仍能在 `Set` 和字典里找到它。它不向对象转发消息。 | `CYLWeakObjectContainer<T>` holds one object weakly and can itself be stored strongly (a property, an array, a dictionary, a block). `target` is the object, and `nil` once its deallocation began, as for `weak`. A container is equal only to itself and its hash never changes, so it is still found in a `Set` or dictionary after the object is gone. It forwards nothing to the object. |
+| `cylSetWeakObject(_:forKey:)` 在一个对象上按 key 弱引用另一个对象，传 `nil` 删除该 key；`cylWeakObject(forKey:)` 读取。对象销毁时（在它的 dealloc block 之后）忘掉所有 key；离开的网页（`CYLWebPage`、`CYLWebPageScope`）在离开时也忘掉。 | `cylSetWeakObject(_:forKey:)` stores an object under a key on another without keeping it alive, `nil` removes the key; `cylWeakObject(forKey:)` reads it. An object forgets all its keys when it is deallocated (after its dealloc blocks); a web page or page scope that was left (`CYLWebPage`, `CYLWebPageScope`) forgets them when it is left. |
+| **限制。** 在对象自身销毁期间执行的 dealloc block 里，指向它的容器和它自己的 key 都读到 `nil`（其他平台在销毁 block 里仍能读到）。例外：离开的网页或网页作用域，其 block 执行时对象还活着，能读到自己的 key；页面未经离开就被释放时读到 `nil`，所以仍应弱引用捕获对方对象。对正在销毁的 `NSObject`，或拒绝弱引用的对象（活着的 `CGColorSpace` 就是），创建容器或把它作为值存进去，运行时会直接终止进程；其他 Swift 类的对象正在销毁时，容器为空，key 读到 `nil`。引用计数由 Core Foundation 或 libdispatch 管理的对象（`CGImage`、`Timer`、`NSURL`、`InputStream`、许多 `NSString` 和 `NSNumber` 对象、`DispatchQueue`）可以设 block、转发和弱引用 key，但它自己的 dealloc block 里不能使用它：`takeUnretainedValue()` 会 retain 这个对象，owner 参数不是 `__unsafe_unretained` 的 Objective-C block 也一样。在 iOS 27.2 和 17.5 模拟器（非真机）的探针里，Debug 和 Release 构建都因此终止进程；只有当 block 实际并未使用该对象（优化器去掉了这次 retain）时 Release 构建才没有终止，一旦真的使用（例如传给 `removeObserver`），同样终止。例外：`CGDataProvider` 销毁时运行时不会移除它的关联对象，所以它的 block 永远不执行，它的 key 会留在该地址上、被之后分配到那里的对象读到；不要往它上面放任何东西。 | **Limits.** Inside the dealloc blocks that run while the object itself is being deallocated, a container of it and its own keys read `nil` (the other platforms still give the object during their teardown blocks). The exception is a web page or page scope that is left: its blocks run while it is alive and do read its keys. If the page is released without being left, they read `nil`. Making a container for an `NSObject` that is being deallocated, or for an object that refuses weak references (a live `CGColorSpace` does), or storing one as a value, makes the runtime end the process; for an object of any other Swift class that is being deallocated the container is empty and the key reads `nil`. An object whose references Core Foundation or libdispatch counts (a `CGImage`, `Timer`, `NSURL`, `InputStream`, many `NSString` and `NSNumber` objects, a `DispatchQueue`) can have blocks, forwards and weak keys, but its own dealloc block must not use it: `takeUnretainedValue()` retains the object, and so does an Objective-C block whose owner parameter is not `__unsafe_unretained`. In probes on iOS 27.2 and 17.5 simulators (not a device) this ended the process in Debug and in Release; a Release build survived only when the block did not really use the owner (the optimizer had removed the retain), and with a real use, such as passing it to `removeObserver`, it ended too. Exception: a `CGDataProvider` goes away without the runtime removing its associated objects, so its blocks never run and its keys stay at the address for a later object; put nothing on one. |
+
+- [EN] In a dealloc block, do not read the owner's keys: capture the partner weakly in the block (`owner.cylWillDealloc { [weak partner] _, _ in … }`). A key can stay at the address in three cases: a block of the deprecated `cyl_executeAtDealloc` sets it on its dying owner, an app's own associated object does so in its `deinit`, or the `deinit` of a stored property does so while the owner has no associated object yet. A later object at that address reads the key, and its own dealloc blocks may never run.
+- [CN] 在 dealloc block 里不要读 owner 的 key：让 block 弱引用捕获对方对象（`owner.cylWillDealloc { [weak partner] _, _ in … }`）。有三种情况 key 会留在这个地址上：已废弃的 `cyl_executeAtDealloc` 的块给正在释放的 owner 设 key；应用自己的关联对象在 `deinit` 里这样做；或者 owner 还没有任何关联对象时，它的某个存储属性在 `deinit` 里这样做。之后在这个地址上的对象会读到该 key，而且它自己的 dealloc block 可能永远不执行。
+
+```swift
+controller.cylSetWeakObject(delegate, forKey: "delegate")       // not retained
+let current = controller.cylWeakObject(forKey: "delegate") as? MyDelegate
+
+var listeners: Set<CYLWeakObjectContainer<UIViewController>> = []
+listeners.insert(CYLWeakObjectContainer(controller))
+listeners = listeners.filter { $0.isAlive }
+```
+
+```objc
+CYLWeakObjectContainer *box = [[CYLWeakObjectContainer alloc] initWithTarget:delegate];
+[controller cyl_setWeakObject:delegate forKey:@"delegate"];
+id current = [controller cyl_weakObjectForKey:@"delegate"];
 ```
 
 ## Observer outlives the observed controller (issue #8) / 观察者比被观察的控制器活得久（issue #8）
@@ -249,6 +276,8 @@ urlObservation = webView.observe(\.url) { [weak pages] webView, _ in pages?.hist
 - [CN] **清理块里不要强引用 `self`。** 控制器 → web view → 页面 → 清理块 → 控制器会成环，关闭页面也不会打破。用 `[weak self]`，或只捕获要释放的对象（`[bridge]`）。`deinit` 期间弱引用的 `self` 已是 nil，关闭时必须做的事要捕获对象本身。
 - [EN] **A load that is blocked while a page still loads is not reported.** WebKit can fail a load without ever starting it (an app-bound domain). While the current page is committed and still loading, `didFailProvisionalNavigation` leaves that page alone and returns `false`. After the page has finished, such a load is a page of its own that fails. A second case is not reported either: a load of the same address that is blocked again while the page that failed for it is still the current one (the same blocked link tapped twice).
 - [CN] **页面仍在加载时被拦截的加载不会上报。** WebKit 可能让一个从未开始的加载直接失败（例如 app-bound 域名限制）。当前页面已提交且仍在加载时，`didFailProvisionalNavigation` 不改动该页面并返回 `false`。页面加载完成之后，这样的加载会作为一个独立的失败页面上报。还有一种情况也不上报：因某地址失败的页面仍是当前页面时，同一地址再次被拦截（例如再点一次同一个被拦截的链接）。
+- [EN] **A connection lost after the commit, while the page's own response still arrives,** reaches `didFail` (-1005; on the iOS 17.5 simulator also -1017 for some chunked responses) and the page fails once; forward it as above. WebKit does not always see that the content was cut; it then calls `didFinish`, and the page finishes with part of its content: a response with neither `Content-Length` nor chunked encoding after an orderly close (iOS 17.5 and 27.2 simulators) or a reset (17.5 only), and on 17.5 a chunked response closed in order exactly between two chunks.
+- [CN] **页面自身的响应还在接收时，提交后连接中断**，会进入 `didFail`（-1005；在 iOS 17.5 模拟器上，部分分块响应是 -1017），页面失败一次；按上面的方式转发即可。WebKit 并不总能发现内容被截断，这时会调用 `didFinish`，页面带着部分内容完成加载：既没有 `Content-Length` 也不是分块编码的响应，在连接正常关闭后（iOS 17.5 和 27.2 模拟器）或被重置后（仅 17.5）；以及 17.5 上恰好在两个分块之间正常关闭的分块响应。
 - [EN] **A cancelled load still leaves the old page.** After stop, a download (`-999`, WebKit 102) or a failed provisional load, `WKWebView` may keep showing the old document, but its page was already left and its cleanups ran: a JavaScript bridge registered there is gone until the next load or a reload.
 - [CN] **取消的加载也会离开旧页面。** 停止、下载（`-999`、WebKit 102）或临时导航失败后，`WKWebView` 可能仍显示旧文档，但它的页面已经离开、清理块已经执行：注册在上面的 JavaScript bridge 要到下次加载或刷新才恢复。
 - [EN] **Last leave.** Call `pages.onDestroy()` in the `deinit` of the object that owns the web view; with `owner:` alone, blocks on the web view can miss the last `webPageDidLeave`.

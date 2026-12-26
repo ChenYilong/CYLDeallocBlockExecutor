@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- iOS: scroll subscribers are told apart by identity, so two equal objects both hear the scroll view, also when the `hash` of one changes.
+- iOS, **behaviour change**: a view controller now delivers its view controller events (`viewDidAppear` and the others) to its forward targets after `super`, also when it has no block of its own for them or only one at another timing. Manual dispatch of `.afterSuper` switches it off.
+- iOS, **behaviour change**: a view with a scroll block no longer hears a scroll view it has left (removed from the window, or moved to another place in it). A drag it saw begin still ends for it. After a move within one window, also when another scroll view is put between, a view hears no scroll view until it enters a window again or gets a new scroll block. A view that was away when a drag began and comes back before it ends hears the end without the beginning. What the app subscribed with `cylObserveScrolling(of:)` stays, also after the view left.
+- iOS: a dealloc block, lifecycle block, forward or weak key on an object whose references Core Foundation or libdispatch counts (`Timer`, `NSURL`, `CGImage`, `DispatchQueue` and others) no longer ends the process when that object is released (also in 1.6.0 and 1.6.1). Such an object's own dealloc block must still not use it.
+- iOS, **behaviour change**: global `didEnterScreen` and `didLeaveScreen` observers now also hear view controllers without blocks of their own.
+- iOS: a view controller with only `didEnterScreen`, `didLeaveScreen` or scroll blocks now hears them, and one that forwards all events delivers the screen events, also when nothing else in the process had installed the view controller hooks.
+- iOS: a scroll block on a view that was not yet in a window now hears the drag also when nothing else in the process had installed the window hooks.
+- iOS, **behaviour change**: a view with only a dealloc block or a weak key is no longer tracked for screen events (no KVO on it), so a `didEnterScreen` block or forward added while it is on screen runs, also for a view with only a dealloc block (before, it did not run). Against 1.6.0 and 1.6.1, a global `didEnterScreen` or `didLeaveScreen` observer added while such a view is already in a window no longer hears it until its next window move, as for a plain view (`cylRefreshScreenState()`, called after the observer was added, also starts following it).
+- Android: `LifecycleRegistry.of` looks only at the registries of its own owner; registries of collected owners are removed through a `ReferenceQueue`. It no longer walks every registry on each call.
+- Added on iOS: `CYLWeakObjectContainer<T>` (one object held weakly in a box, `Hashable` by identity; Objective-C uses `initWithTarget:`) and `cylSetWeakObject(_:forKey:)` / `cylWeakObject(forKey:)` on any `NSObject`, as on the other platforms. Inside the dealloc blocks that run while an object is being deallocated both give nothing ([docs/Usage-iOS.md](docs/Usage-iOS.md), "Weak object container"). No existing API changed.
 - Android: owners that are equal (`equals`) are no longer treated as one by `AndroidBinding`. Before, two equal data-class owners shared one controller, and observing a view for one removed the other's window or visibility observation. Owners are now compared by identity, as `LifecycleRegistry` does.
 
 ## 1.6.1

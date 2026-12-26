@@ -75,8 +75,20 @@ report_missing_result() {
 missing=0
 report_missing_result "$OUT/log1.txt" "run 1" || missing=1
 report_missing_result "$OUT/log2.txt" "run 2 (-exchangeFirst)" || missing=1
+# The checks of what gets installed when nothing else installed it: one launch each, because hooks stay once installed.
+for check in scrollBeforeWindow controllerScreenBlocks controllerScrollBlocks controllerForwardAll controllerForwardSome controllerForwardObserved globalControllerScreen; do
+  xcrun simctl launch --console-pty --terminate-running-process "$UDID" com.chenyilong.CYLLifecycleTests -beforeHooks "$check" 2>&1 \
+    | tee "$OUT/log-$check.txt" || true
+  report_missing_result "$OUT/log-$check.txt" "check $check" || missing=1
+done
+# Owners whose references Core Foundation or libdispatch counts: one launch each, so that a crash names its type.
+for type in Timer NSURL InputStream NSMutableString NSNumber CGImage DispatchQueue; do
+  xcrun simctl launch --console-pty --terminate-running-process "$UDID" com.chenyilong.CYLLifecycleTests -countedOwner "$type" 2>&1 \
+    | tee "$OUT/log-$type.txt" || true
+  report_missing_result "$OUT/log-$type.txt" "owner $type" || missing=1
+done
 [[ "$missing" -eq 0 ]] || exit 1
-# A launch that did not pass is named with its failed checks: the end of the output shows only the second launch.
+# A launch that did not pass is named with its failed checks: the end of the output shows only the last launch.
 report_failed_checks() {
   local log="$1" name="$2"
   grep -q "RESULT: PASS" "$log" && return 0
@@ -87,5 +99,6 @@ report_failed_checks() {
 failed=0
 report_failed_checks "$OUT/log1.txt" "run 1" || failed=1
 report_failed_checks "$OUT/log2.txt" "run 2 (-exchangeFirst)" || failed=1
+for log in "$OUT"/log-*.txt; do report_failed_checks "$log" "$(basename "$log" .txt)" || failed=1; done
 [[ "$failed" -eq 0 ]] || exit 1
 echo "ALL RUNS PASSED"

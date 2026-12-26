@@ -3049,6 +3049,70 @@ The registry lines cannot move with `bump` (`docs/Release.md`), so `test-release
 
 Not covered: the lock rule reads only the `defer { lock.unlock() }` form and the collection names of `lint/README.md`; no rule was added for Flutter, React Native, HarmonyOS or the Mini Program.
 
+## Task log: tracking pull request after PR 100 (2026-12-25)
+
+Status: **TODO** (pull request 101, draft).
+
+Prompt (owner, 2026-12-24 NZDT; the task gave a short form, not the words): merge all open pull requests when CI is green; read their descriptions and comments; move every open task to one new branch with a draft pull request; then work on the to-do items of its description; keep it a draft, not ready for review.
+
+Plan for this Mac, in order: weak object container for iOS; the iOS `WKWebView` cases never covered; React Native on iOS (web view wiring and memory warning); iPad pointer scroll. The Windows items go to a Windows session.
+
+### Item 1 done (2026-12-25): weak object container on iOS
+
+- `CYLWeakObjectContainer<T>` (Swift) and `CYLWeakObjectContainer` (Objective-C), `cylSetWeakObject(_:forKey:)` / `cylWeakObject(forKey:)`; new file `CYLWeakObjectContainer.swift`, also in the framework project that Carthage builds. The keys are stored in the object's callback model.
+- Red first: 11 new checks failed on stubs; the check for a left web page failed before the model cleared its keys on leave.
+- Then all passed, Debug and Release, iOS 27.2 and 17.5 simulators (the 17.5 one without mobai: `simslim` refuses that runtime). No device.
+- Probed: a `weak` reference to an `NSObject` that is being deallocated, or to an object that refuses weak references, ends the process; for other Swift classes it is empty. Documented as a limit, not worked around.
+- Not tested: the race of the last strong reference going away during a read (no deterministic test). The same holds for the check `weakObjects[key] === box` in the read: an independent review lost 13 of 1.6 million and 52 of 1.5 million rounds without it, and 0 of 4.4 million with it; the suite does not test it.
+- No example was changed: no example of another platform shows the container.
+
+### Item 2 (2026-12-25): iOS `WKWebView` cases, real loads against a loopback server
+
+- **Connection lost after the commit: covered.** iOS 27.2 and 17.5 simulators: declared length, closed or reset, gives `didFail` -1005; the library reports start, commit, fail, no finish, and a reload leaves the failed page. Six checks in `Tests/LifecycleTests/main.swift`. No defect found, no library change.
+- A response cut short, seen with a probe in two equal rounds per system (no test covers it). Chunked, iOS 17.5: an orderly close exactly between two chunks ends as `didFinish`, other cuts give -1005 or -1017; iOS 27.2: always -1005. Neither `Content-Length` nor chunked: `didFinish` after an orderly close on both systems, and after a reset on 17.5 only (27.2 gives -1005). This is WebKit's answer to the app, noted in `Usage-iOS.md`.
+- **A network change during a load: not produced, open.** `simctl` has no network command, and a simulator uses the interfaces of the Mac, which were not touched.
+- **Error -1009 (offline): not produced, open**, for the same reason. The existing checks pass -1009 to the controller by hand; that is not an offline load.
+- While writing the checks, their helper classes were put between `@MainActor` and `runWebPageAsyncTests`, so that function ran off the main thread and the run ended with no `RESULT` line. The attribute is back on it; the existing checks run as before.
+- "real loads and goBack are navigations" failed in one launch (iOS 17.5 simulator, Debug). It passed in the next four runs and in five more from a cold boot. Cause not established; no `master` baseline was run.
+
+### Item 3 (2026-12-25): React Native on iOS
+
+Temporary app (not in the repository): a copy of `ReactNative/example` with `react-native-webview` 13.17.0, React Native 0.88.0, Release, iOS 27.2 simulator, a local server, a timed script. No device.
+
+- Order per load: `onLoadStart`, `webPageDidLeave` (the page before), `webPageDidStart`, `onNavigationStateChange`, `onLoadEnd`, `webPageDidFinish`; a failure: `onError`, `webPageDidFail`, then `onLoadEnd`.
+- Redirect, refused connection (three times), `reload()` after the failure and after a good load, and the `pushState` and fragment cases: as now written in `Usage-ReactNative.md`, "On iOS".
+- Connection lost in the body: no callback from the web view, so the page neither finishes nor fails. `react-native-webview` 13.17.0 has no `didFailNavigation` on iOS. Nothing to fix in this library.
+- Memory warning: `didReceiveMemoryWarning` fired once, in both runs, when `lldb` called `_performMemoryWarning`, which is private and used only for this check. The Simulator menu was not used. `notifyutil -p UISimulatedMemoryWarningNotification` reached nothing on this runtime.
+- A first run used port 1, which WebKit refuses as a restricted port (error 103); the refused connection results are from the second run.
+- Not run: a GET form to a `#fragment`, pull-to-refresh.
+
+### Item 4 (2026-12-25): iPad pointer scroll and `didTouchOutside`
+
+- XCUITest sends a pointer scroll on an iPad simulator (iOS 27.2): `XCUIElement` and `XCUICoordinate` `scroll(byDeltaX:deltaY:)`.
+- A temporary app (not in the repository) recorded what its window received. The scroll moved a list outside the owner and arrived as `.scroll` events (and `.hover` for the coordinate form), with no touches: `didTouchOutside` did not fire. The controls, a swipe and a tap on the same list, fired it once each.
+- No change: the event is defined as a touch that begins. No device, no real trackpad.
+
+### Second review and after (2026-12-25)
+
+- **Owners whose references Core Foundation or libdispatch counts.** Seven types (`Timer`, `NSURL`, `InputStream`, `NSMutableString`, a large `NSNumber`, `CGImage`, `DispatchQueue`) ended the process at their first dealloc block on iOS 27.2, Debug. Cause: the teardown retained the dying owner (the description for the log and the dealloc observers, and the clean-up after the teardown). Now the owner is only a raw pointer there (`CYLDyingOwner`), with the public runtime functions typed to take it; the functions taken as C function values are the symbols themselves (probe). All seven pass in Debug and Release on iOS 27.2 and 17.5 simulators. No device. The clean-up checks still fail when the clean-up is removed (more than ten; the number depends on which addresses are reused). The declarations in the generated Objective-C header did not change, only two comments.
+- An app's own block that uses such an owner ends the process in Debug and in Release (Swift `takeUnretainedValue()`, or an Objective-C block with a strong owner parameter, when the owner is really used). Documented, with `CGDataProvider` as an exception: its associated objects are never removed, so its blocks never run.
+- **Two failed runs on iOS 17.5, Debug** (during the second review): one failed the three "connection closed after the commit" checks, one "a real reload after pushState is a reload". 8 of 10 runs passed on that commit and 4 of 4 on the push before; the load average was between about 390 and 1000 in the later runs. The cause is not proven. No limit was raised.
+
+
+**A view that left its scroll view, and a view controller that only forwards (2026-12-25).**
+
+- A view with a scroll block is no longer delivered to once it is out of the window or its nearest enclosing scroll view is another one. This is decided when a scroll moment is delivered, so it also covers a move within one window and a move of an ancestor. A view that heard `scrollWillBeginDragging` still hears the ends of that drag. `cylObserveScrolling(of:)` subscriptions stay.
+- A view controller with a forward that takes a view controller event delivers it after `super`, whatever blocks and global observers there are at other timings; manual dispatch of `.afterSuper` switches it off.
+
+Open questions, nothing changed for them:
+
+1. A view moved from scroll view A to B within one window stops hearing A, but does not start hearing B until a window hook or a new block. Doing so needs one more hook on every `UIView`, and would still miss a moved ancestor.
+2. A view that joins a scroll view for the first time in the middle of a drag hears the end without the beginning, as before. A view that was away when the drag began and comes back before it ends now does too; before, it had also heard the beginning.
+3. A view controller keeps its subscription to an earlier content scroll view after it got another one. Dropping it when `viewDidAppear` finds a different scroll view looks right; dropping it earlier has no clear moment.
+
+**Review of the four commits (2026-12-25).** Fixed test-first: a Swift owner whose `-class` answers nil during the teardown ended a Release process (introduced by the crash fix); scroll subscribers were found by `hash` and `isEqual`, so an owner whose hash changed heard nothing. Not fixed, older than this pull request: an owner whose `-class` reads a weak instance variable that is already gone can still end the process when a dealloc observer exists or the log is on; forwards have no cycle guard (now said in the comment).
+One run of the lifecycle tests on an iOS 27.2 simulator, Release (load average 709 before, 775 after), failed the three "connection reset after the commit" checks and passed when run again on the same code. The cause is not proven.
+
 ## DONE (2026-12-25): move the Free-RAM entry points into scripts
 
 Owner's order of 25 December 2026, verbatim: "Place the the 'Free-RAM' file at the root level into the 'scripts' folder. Also create a 'docs' folder."
@@ -3113,6 +3177,13 @@ Owner, as the coordinating session passed it on: fix the CI error of job 1602622
 - **Cause.** The check released its owner on a global queue and then waited at most 20 s. Measured in an instrumented scratch copy: the global queue held that block about 2.2 s, then the library destroyed the binding within 45 ms. The hold coincided with WebKit loading Safe Browsing on the main thread during the first navigation of the process (one backtrace). With the block held longer than the limit, the wait's own timer is queued before the library's destroy, and the check fails. An earlier guess (main queue work from the 20,000-round release race) was wrong: that race runs after this check.
 - **Fix.** A new thread releases the owner while the main thread waits, so the library's destroy is on the main queue before the wait starts: queue order decides, not the clock. The check prints the release and destroy times and, when it fails, which condition failed. `Tests/run-lifecycle-tests.sh` names each launch that failed and its failed checks.
 - **Shown to fail** (scratch copy): without the library's dispatch to main, `destroyed false` after 20 s; with the block run on the releasing thread, `on main false`. With a 25 s block queued on main ahead of the destroy, the check passes.
-- **For pull request 101.** `git merge-tree` reports one conflict, in this file. `Tests/LifecycleTests/main.swift` and the script merge without one. Not changed here: there `runWebPageConnectionLossTests` takes the first `await`, and its `webPageWait { server.port != 0 }` has the same 20 s limit.
+- **For pull request 101.** Corrected at the merge below: the conflicts are in this file and in `Tests/run-lifecycle-tests.sh`, not in this file only (the first check ran before the fix was committed). `Tests/LifecycleTests/main.swift` merges without one. Not changed here: there `runWebPageConnectionLossTests` takes the first `await`, and its `webPageWait { server.port != 0 }` has the same 20 s limit.
 - Also: the open Gitar note on [Lint-Rules-Research.md](Lint-Rules-Research.md) (one count now names its commit).
 
+## Task log (2026-12-26): merge master into pull request 103 after pull request 101
+
+Owner's task as the coordinating session passed it on: pull request 101 is merged (`master` at `3c43271`), so pull request 103 conflicts; merge `origin/master` into the branch, keep both task logs and both behaviours of `Tests/run-lifecycle-tests.sh`, correct the entry above that named only this file, run the full local CI, push once, do not merge.
+
+- `Tests/run-lifecycle-tests.sh`: the launches of pull request 101 (one per check and per counted owner type) stay, and every launch that did not pass, theirs included, is named with its failed checks.
+- This file: both sides are kept, those of `master` first.
+- CI results are on the pull request.

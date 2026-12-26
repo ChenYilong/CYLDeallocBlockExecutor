@@ -78,7 +78,7 @@ Without an AI assistant, read the [Skill file](https://github.com/ChenYilong/CYL
 
 | | 中文 | English |
 |:--|:--|:--|
-| 1 | 轻量、无污染：基于 `NSObject` 扩展，适用于任何对象，只用 dealloc block 时不做任何 hook。 | Light and clean: an `NSObject` extension for any object; with only dealloc blocks nothing is hooked. |
+| 1 | 轻量、无污染：基于 `NSObject` 扩展，适用于任何 `NSObject`（`Timer`、`CGImage` 一类对象的 dealloc block 里不能使用它，见 [限制](docs/Usage-iOS.md#one-line-instead-of-dealloc--一行代码代替-dealloc)），只用 dealloc block 时不做任何 hook。 | Light and clean: an `NSObject` extension for any `NSObject` (on one like a `Timer` or `CGImage` the dealloc block must not use it, see the [limit](docs/Usage-iOS.md#one-line-instead-of-dealloc--一行代码代替-dealloc)); with only dealloc blocks nothing is hooked. |
 | 2 | 高性能：对象关联随对象销毁而自动执行 block。 | Fast: the associated object runs the block by itself when the owner is destroyed. |
 | 3 | 简单：一行代码代替 `dealloc`；自动检测销毁时机。 | Simple: one line replaces `dealloc`; the destruction moment is detected for you. |
 | 4 | 把分散的代码集中：`addObserver` 与 `removeObserver` 写在同一处，即使在分类里。 | Keeps code together: `addObserver` and `removeObserver` live in one place, even in a category. |

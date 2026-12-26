@@ -14,8 +14,8 @@ import ObjectiveC
  * - Nothing is installed until an owner (or a global observer) waits for such an event: apps that only use dealloc blocks or
  *   the view controller events pay nothing.
  * - Window hooks replace `willMove(toWindow:)` and `didMoveToWindow` on `UIView` by `method_setImplementation`, with the
- *   previous implementation captured and called, like the view controller hooks. The fast path of a view without blocks is one
- *   associated-object read.
+ *   previous implementation captured and called, like the view controller hooks. The fast path of a view without blocks is two
+ *   associated-object reads per hook.
  * - `UIScrollView.delegate` is never touched (apps, React Native and Flutter own it): the drag comes from the pan gesture
  *   recognizer's target, the end of the deceleration from a timer that polls `isDecelerating`. A scroll view that leaves its
  *   window mid-scroll never reports the end, so the window hooks end the scroll for it.
@@ -23,7 +23,7 @@ import ObjectiveC
  */
 enum CYLLifecycleSources {
 
-    private static var windowHooksInstalled = false
+    private(set) static var windowHooksInstalled = false
     private static var visibilityKey: UInt8 = 0
     private static var scrollObserverKey: UInt8 = 0
 
@@ -40,6 +40,8 @@ enum CYLLifecycleSources {
             if let view = owner as? UIView {
                 installWindowHooks()
                 CYLVisibilityState.of(view).update()
+            } else if owner is UIViewController {
+                CYLLifecycleHooks.installIfNeeded()
             }
         case .appDidBecomeActiveOnScreen:
             if owner is UIView || owner is UIViewController {
@@ -52,10 +54,12 @@ enum CYLLifecycleSources {
                 touchOwners.add(view)
             }
         case .scrollWillBeginDragging, .scrollDidEndDragging, .scrollDidEndScrolling:
-            if let view = owner as? UIView, view.window != nil {
-                observeEnclosingScrollView(of: view)
-            } else if let viewController = owner as? UIViewController, viewController.isViewLoaded, viewController.view.window != nil {
-                observeContentScrollView(of: viewController)
+            if let view = owner as? UIView {
+                installWindowHooks()
+                if view.window != nil { observeEnclosingScrollView(of: view) }
+            } else if let viewController = owner as? UIViewController {
+                CYLLifecycleHooks.installIfNeeded()
+                if viewController.isViewLoaded, viewController.view.window != nil { observeContentScrollView(of: viewController) }
             }
         default:
             break
@@ -71,6 +75,8 @@ enum CYLLifecycleSources {
         case .willMoveToWindow, .didMoveToWindow, .didEnterScreen, .didLeaveScreen,
              .scrollWillBeginDragging, .scrollDidEndDragging, .scrollDidEndScrolling:
             installWindowHooks()
+            // A view controller gets these after its appearance events.
+            if event != .willMoveToWindow && event != .didMoveToWindow { CYLLifecycleHooks.installIfNeeded() }
             if event == .scrollWillBeginDragging || event == .scrollDidEndDragging || event == .scrollDidEndScrolling {
                 observeVisibleScrollViews()
             }
@@ -184,7 +190,7 @@ enum CYLLifecycleSources {
         guard waitsForScrollEvents(viewController), viewController.isViewLoaded else { return }
         let scrollView = viewController.contentScrollView(for: .top) ?? firstScrollView(in: viewController.view)
         if let scrollView {
-            viewController.cylObserveScrolling(of: scrollView)
+            scrollObserver(of: scrollView).subscribeByLibrary(viewController)
         }
     }
 
@@ -252,8 +258,11 @@ enum CYLLifecycleSources {
         hookDidMoveToWindow()
     }
 
-    private static func isInterested(_ view: UIView) -> Bool {
-        view.cylCallbackModel(create: false) != nil || CYLLifecycleCenter.observesViewEvents
+    /// True when the view's screen state has to be followed. A view that was tracked before stays tracked: its state must
+    /// not go stale after its last block is cancelled.
+    static func isInterested(_ view: UIView) -> Bool {
+        CYLLifecycleCenter.observesViewEvents || view.cylCallbackModel(create: false)?.hasLifecycleInterest == true
+            || CYLVisibilityState.exists(for: view)
     }
 
     private static func hookWillMoveToWindow() {
@@ -303,15 +312,17 @@ enum CYLLifecycleSources {
      * The nearest enclosing scroll view of `view` reports to it, when it or a global observer waits for a scroll event.
      */
     static func observeEnclosingScrollView(of view: UIView) {
-        guard waitsForScrollEvents(view) else { return }
+        guard waitsForScrollEvents(view), let scrollView = enclosingScrollView(of: view) else { return }
+        scrollObserver(of: scrollView).subscribeByLibrary(view)
+    }
+
+    static func enclosingScrollView(of view: UIView) -> UIScrollView? {
         var ancestor = view.superview
         while let current = ancestor {
-            if let scrollView = current as? UIScrollView {
-                view.cylObserveScrolling(of: scrollView)
-                return
-            }
+            if let scrollView = current as? UIScrollView { return scrollView }
             ancestor = current.superview
         }
+        return nil
     }
 
     // MARK: - Scrolling
@@ -342,6 +353,9 @@ enum CYLLifecycleSources {
 final class CYLVisibilityState: NSObject {
 
     private static var key: UInt8 = 0
+
+    /// True when the view was tracked before. Makes no state.
+    static func exists(for view: UIView) -> Bool { objc_getAssociatedObject(view, &key) != nil }
 
     static func of(_ view: UIView) -> CYLVisibilityState {
         if let existing = objc_getAssociatedObject(view, &key) as? CYLVisibilityState {
@@ -430,11 +444,19 @@ final class CYLVisibilityState: NSObject {
  * Observes one scroll view without taking over its delegate: the pan gesture recognizer's target gives the drag, a timer
  * gives the end of the deceleration (the first tick with the scroll view neither dragging nor decelerating).
  * Owners subscribe weakly; the observer lives with the scroll view and stops with it.
+ *
+ * What the library subscribed for a view counts while the view is in a window and this is its nearest enclosing scroll view. That
+ * is read when a moment is delivered, not from a hook: a move within one window, or a move of an ancestor, runs no window hook.
  */
 final class CYLScrollObserver: NSObject {
 
     private weak var scrollView: UIScrollView?
-    private let subscribers = NSHashTable<NSObject>.weakObjects()
+    /// Subscribed with `cylObserveScrolling(of:)`: stays as long as the owner and the scroll view live.
+    private let appSubscribers = CYLScrollObserver.identityTable()
+    /// Subscribed by the library itself (a view with a scroll block, the content scroll view of a view controller).
+    private let librarySubscribers = CYLScrollObserver.identityTable()
+    /// Heard a `scrollWillBeginDragging` whose `scrollDidEndScrolling` has not been sent: they hear the ends, also after they left.
+    private let owedEnd = CYLScrollObserver.identityTable()
     private var offsetObservation: NSKeyValueObservation?
     private var dragging = false
     private var decelerating = false
@@ -444,6 +466,11 @@ final class CYLScrollObserver: NSObject {
     /// How many `notify` calls are running, and whether a block asked for an interruption meanwhile.
     private var notifyDepth = 0
     private var interruptPending = false
+
+    /// Weak, and told apart by identity: an owner's `hash` may change, and two equal owners are two subscribers.
+    private static func identityTable() -> NSHashTable<NSObject> {
+        NSHashTable<NSObject>(options: [.weakMemory, .objectPointerPersonality])
+    }
 
     init(scrollView: UIScrollView) {
         self.scrollView = scrollView
@@ -458,7 +485,19 @@ final class CYLScrollObserver: NSObject {
     }
 
     func subscribe(_ owner: NSObject) {
-        subscribers.add(owner)
+        appSubscribers.add(owner)
+    }
+
+    func subscribeByLibrary(_ owner: NSObject) {
+        librarySubscribers.add(owner)
+    }
+
+    /// True when `owner` is to hear this scroll view as things stand now.
+    private func hears(_ owner: NSObject) -> Bool {
+        if appSubscribers.contains(owner) { return true }
+        guard librarySubscribers.contains(owner) else { return false }
+        guard let view = owner as? UIView else { return true }
+        return view.window != nil && CYLLifecycleSources.enclosingScrollView(of: view) === scrollView
     }
 
     @objc private func pan(_ recognizer: UIPanGestureRecognizer) {
@@ -573,7 +612,23 @@ final class CYLScrollObserver: NSObject {
             }
         }
         // The owners' own blocks first, then the global observers (once), as everywhere else.
-        for owner in subscribers.allObjects {
+        let owed = CYLScrollObserver.identityTable()
+        if event != .scrollWillBeginDragging {
+            owed.union(owedEnd)
+        }
+        if event == .scrollDidEndScrolling {
+            owedEnd.removeAllObjects()
+        }
+        let candidates = CYLScrollObserver.identityTable()
+        candidates.union(appSubscribers)
+        candidates.union(librarySubscribers)
+        candidates.union(owed)
+        for owner in candidates.allObjects {
+            // Asked at the owner's turn: a block of an earlier owner may have moved this one.
+            guard owed.contains(owner) || hears(owner) else { continue }
+            if event == .scrollWillBeginDragging {
+                owedEnd.add(owner)
+            }
             owner.cylFireLifecycle(event, timing: .afterSuper, info: info, forwarded: true)
         }
         if let scrollView {
@@ -587,7 +642,10 @@ extension NSObject {
     /**
      * Makes `scrollView` report its scrolling to this object (`scrollWillBeginDragging`, `scrollDidEndDragging`,
      * `scrollDidEndScrolling`), without touching its delegate. View controllers do it by themselves for their content scroll view
-     * once they are on screen and a scroll block waits; use this for any other scroll view. Holds `self` weakly.
+     * once they are on screen and a scroll block waits, and a view does it for its nearest enclosing scroll view; use this for any
+     * other scroll view. After a move within one window, also when another scroll view is put between, a view hears no scroll
+     * view until it enters a window again or gets a new scroll block. What you subscribe here stays while `self` and the scroll view live, also after a view left the window. Holds
+     * `self` weakly.
      */
     public func cylObserveScrolling(of scrollView: UIScrollView) {
         CYLLifecycleSources.scrollObserver(of: scrollView).subscribe(self)

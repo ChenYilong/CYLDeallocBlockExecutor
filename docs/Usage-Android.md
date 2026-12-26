@@ -120,4 +120,8 @@ WebView also calls `onPageFinished` for a cancelled main-frame navigation (`shou
 
 SSL 部分依据 Android 模拟器（API 37，2026-12-23）上的测量：页面自身的证书失败后，`onPageFinished` 带的正是失败地址（9/9）；图片证书错误时带的是页面自己的地址。按现在写法的这些代码已于 2026-12-24 在 Android 模拟器（API 37，非真机）上运行（提交 `4fc035f`）：`location.href` 5/5、点击链接 5/5、页面仍在加载时 5/5、重复失败 10/10、含一张坏证书图片的正常页面 5/5、坏图片之后再访问失败地址 3/3。
 
+服务器接受连接却一直不应答时，不会有失败回调，也不会有开始回调：需要时限的应用应自行设置定时器。此结果于 2026-12-25 在 Android 模拟器（非真机）上用 Flutter（`webview_flutter`）运行（提交 `1493bd5`），观察了 10 分钟；原生 Android 视图未运行这一场景。
+
 The SSL lines rest on a measurement on an Android emulator (API 37, 2026-12-23): after a certificate failure of the page itself `onPageFinished` came with exactly the failing address (9 of 9), and for an image with a bad certificate with the page's own address. These lines as written were run on 2026-12-24 on an Android emulator (API 37, not a device) at `4fc035f`: `location.href` 5 of 5, a link tap 5 of 5, a page still loading 5 of 5, a repeated failure 10 of 10, a good page with one bad image 5 of 5, a bad image and then a failing address 3 of 3.
+
+A server that accepts the connection and never answers gives no failure and no start: an app that needs a limit sets its own timer. This was run on 2026-12-25 at `1493bd5` with Flutter (`webview_flutter`) on an Android emulator (not a device), watched for 10 minutes; the plain Android view was not run for this case.

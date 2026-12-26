@@ -53,6 +53,12 @@ extension NSObject {
     /// A block that is added while the object is being deallocated never runs. The same holds for a block added while
     /// `objc_removeAssociatedObjects` runs on the object.
     ///
+    /// Limit: on an object whose references Core Foundation or libdispatch counts (a `CGImage`, `Timer`, `NSURL`,
+    /// `InputStream`, many `NSString` and `NSNumber` objects, a `DispatchQueue`) the block must not use its owner:
+    /// `takeUnretainedValue()` retains it, and retaining such an object while it is disposed of ends the process.
+    /// Exception: a `CGDataProvider` goes away without the runtime removing its associated objects, so its blocks never run;
+    /// put nothing on one.
+    ///
     /// - Returns: The task identifier.
     @discardableResult
     public func cylWillDealloc(callback: @escaping CYLDeallocCallback) -> UInt {
@@ -126,15 +132,6 @@ extension NSObject {
         cylAddDeallocExecutor(block)
     }
 
-    /// Drops the executors stored on this object without running their blocks; only for the ones added during its teardown.
-    /// True when there were any.
-    func cylDiscardDeallocExecutors() -> Bool {
-        guard let executors = objc_getAssociatedObject(self, &executorsKey) as? NSMutableArray else { return false }
-        objc_setAssociatedObject(self, &executorsKey, nil, .OBJC_ASSOCIATION_RETAIN)
-        executors.forEach { ($0 as? CYLDeallocExecutor)?.discard() }
-        return true
-    }
-
     fileprivate func cylAddDeallocExecutor(_ block: @escaping CYLDeallocExecutorBlock) {
         let executor = CYLDeallocExecutor(block: block)
         cylDeallocCallbackLock.lock(); defer { cylDeallocCallbackLock.unlock() }
@@ -149,6 +146,18 @@ extension NSObject {
     }
 }
 
+extension CYLDyingOwner {
+
+    /// Drops the executors stored on the owner without running their blocks; only for the ones added during its teardown.
+    /// True when there were any.
+    func discardDeallocExecutors() -> Bool {
+        guard let executors = associatedObject(&executorsKey) as? NSMutableArray else { return false }
+        removeAssociatedObject(&executorsKey, .OBJC_ASSOCIATION_RETAIN)
+        executors.forEach { ($0 as? CYLDeallocExecutor)?.discard() }
+        return true
+    }
+}
+
 // MARK: - Objective-C entry points (1.3.0 selectors)
 
 /// The blocks of these selectors cannot use the Swift signatures (`Unmanaged` has no Objective-C form), and Objective-C
@@ -156,12 +165,17 @@ extension NSObject {
 extension NSObject {
 
     /// `-cyl_willDeallocWithSelfCallback:`. `owner` is being deallocated: do not keep it. A `nil` block returns `0`.
+    /// Declare the parameter `__unsafe_unretained` when the owner can be of a type whose references Core Foundation or
+    /// libdispatch counts (see `cylWillDealloc(callback:)`).
     @available(swift, obsoleted: 1.0, message: "Use cylWillDealloc(selfCallback:)")
     @objc(cyl_willDeallocWithSelfCallback:)
     @discardableResult
     public func cylObjCWillDealloc(selfCallback: (@convention(block) (AnyObject, UInt) -> Void)?) -> UInt {
         guard let selfCallback else { return cylDeallocCallbackIllegalIdentifier }
-        return cylWillDealloc(callback: { owner, identifier, _ in selfCallback(owner.takeUnretainedValue(), identifier) }) // ast-grep-ignore: swift-take-unretained-value -- crash risk during teardown; the fix is pending in pull request 101
+        // The block gets the owner as the pointer it is: handing it over as `AnyObject` would retain it (see `CYLDyingOwner`).
+        typealias PointerBlock = @convention(block) (UnsafeRawPointer, UInt) -> Void
+        let block = unsafeBitCast(selfCallback, to: PointerBlock.self)
+        return cylWillDealloc(callback: { owner, identifier, _ in block(UnsafeRawPointer(owner.toOpaque()), identifier) })
     }
 
     /// `-cyl_executeAtDealloc:`. A `nil` block is ignored.

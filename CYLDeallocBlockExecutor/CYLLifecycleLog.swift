@@ -23,7 +23,7 @@ public enum CYLLifecycleLog {
     }
 
     /**
-     * A short name for an owner: class name and address.
+     * A short name for an owner: class name and a number made from its address, different in each launch.
      */
     public static func describe(_ owner: AnyObject) -> String {
         "\(type(of: owner))@\(String(UInt(bitPattern: ObjectIdentifier(owner).hashValue), radix: 16))"

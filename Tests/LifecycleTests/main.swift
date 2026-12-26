@@ -8,6 +8,7 @@
 import UIKit
 import ObjectiveC
 import WebKit
+import Network
 
 var failures: [String] = []
 var passes = 0
@@ -537,6 +538,7 @@ func runTests(window: UIWindow) {
             check(passed.boolValue, name)
         }
         Task { @MainActor in
+            await runWebPageConnectionLossTests()
             await runWebPageAsyncTests()
             print("RESULT: \(failures.isEmpty ? "PASS" : "FAIL") \(passes) passed, \(failures.count) failed \(failures)")
             fflush(stdout)
@@ -731,7 +733,471 @@ func runCenterDropTests() {
     checkCenterDropDoesNotHang("resetting the global callbacks does not hang", add: unkeyed) { _ in CYLLifecycleCenter.reset() }
 }
 
+/// A target of the weak object checks.
+final class WeakTarget: NSObject {
+    let name = "target"
+}
+/// A target that is no `NSObject`, so that Swift's own weak reference holds it.
+final class PlainSwiftTarget {
+    let name = "plain"
+}
+
+/// A view that the library keeps something for, without a lifecycle block or forward, is not tracked: no KVO, and a
+/// screen block added later behaves as on a plain view.
+func runViewWithoutLifecycleInterestChecks(_ window: UIWindow) {
+    CYLLifecycleCenter.reset()
+    let partner = NSObject()
+    let storage: [(String, (UIView) -> Void)] = [
+        ("a weak key", { $0.cylSetWeakObject(partner, forKey: "delegate") }),
+        ("a dealloc block", { $0.cylWillDealloc(callback: { _, _, _ in /* never read */ }) }),
+    ]
+    for (name, prepare) in storage {
+        let view = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+        prepare(view)
+        window.addSubview(view)
+        check(!NSStringFromClass(object_getClass(view)!).hasPrefix("NSKVONotifying_"), "\(name) alone: the view gets no KVO")
+        var entered = 0
+        view.cylAddLifecycleCallback(for: .didEnterScreen) { _, _, _ in entered += 1 }
+        check(entered == 1, "\(name) alone: a didEnterScreen block added on screen runs once", "\(entered)")
+        view.removeFromSuperview()
+    }
+
+    // A view that was tracked stays tracked after its last lifecycle block is cancelled.
+    let left = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+    let first = left.cylAddLifecycleCallback(for: .didEnterScreen) { _, _, _ in /* cancelled below */ }
+    window.addSubview(left)
+    _ = left.cylCancelLifecycleCallback(identifier: first)
+    left.removeFromSuperview()
+    var leaves = 0
+    left.cylAddLifecycleCallback(for: .didLeaveScreen) { _, _, _ in leaves += 1 }
+    check(leaves == 0, "cancelled, removed, then a didLeaveScreen block off screen: it does not run", "\(leaves)")
+
+    let back = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+    let cancelled = back.cylAddLifecycleCallback(for: .didEnterScreen) { _, _, _ in /* cancelled below */ }
+    window.addSubview(back)
+    _ = back.cylCancelLifecycleCallback(identifier: cancelled)
+    back.removeFromSuperview()
+    var heard = 0
+    CYLLifecycleCenter.addCallback(for: .didEnterScreen) { owner, _, _ in if owner === back { heard += 1 } }
+    window.addSubview(back)
+    check(heard == 1, "cancelled, removed, then a global observer: it hears the view come back", "\(heard)")
+    CYLLifecycleCenter.reset()
+    back.removeFromSuperview()
+
+    // The dealloc observer's text, made without the object, is that of `describe`, also while KVO follows the view.
+    var described: [String] = []
+    var expected = ""
+    CYLLifecycleCenter.addDeallocObserver { description, _ in described.append(description) }
+    autoreleasepool {
+        let followed = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+        followed.cylAddLifecycleCallback(for: .didEnterScreen) { _, _, _ in /* makes the view followed */ }
+        window.addSubview(followed)
+        check(NSStringFromClass(object_getClass(followed)!).hasPrefix("NSKVONotifying_"), "the followed view has KVO")
+        expected = CYLLifecycleLog.describe(followed)
+        followed.removeFromSuperview()
+    }
+    check(described.contains(expected) && expected.hasPrefix("UIView@"), "a KVO view is described as before",
+          "\(expected) in \(described)")
+    CYLLifecycleCenter.reset()
+
+    // Each of the three reasons to follow a view, on its own.
+    let moved = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+    var moves = 0
+    moved.cylAddLifecycleCallback(for: .didMoveToWindow) { _, _, _ in moves += 1 }
+    window.addSubview(moved)
+    moved.removeFromSuperview()
+    check(moves == 2, "a view with only a didMoveToWindow block hears both moves", "\(moves)")
+
+    let source = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+    let target = NSObject()
+    var forwarded = 0
+    target.cylAddLifecycleCallback(for: .didMoveToWindow) { _, _, _ in forwarded += 1 }
+    source.cylForwardLifecycleEvents([.didMoveToWindow], to: target)
+    window.addSubview(source)
+    source.removeFromSuperview()
+    check(forwarded == 2, "a view with only a forward of didMoveToWindow delivers both moves", "\(forwarded)")
+
+    let unblocked = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+    var seen: [String] = []
+    CYLLifecycleCenter.addCallback(for: .didEnterScreen) { owner, _, _ in if owner === unblocked { seen.append("enter") } }
+    CYLLifecycleCenter.addCallback(for: .didLeaveScreen) { owner, _, _ in if owner === unblocked { seen.append("leave") } }
+    window.addSubview(unblocked)
+    unblocked.removeFromSuperview()
+    check(seen == ["enter", "leave"], "global screen observers hear a view without blocks", "\(seen)")
+    CYLLifecycleCenter.reset()
+
+    let refreshed = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+    refreshed.cylWillDealloc(callback: { _, _, _ in /* never read */ })
+    window.addSubview(refreshed)
+    refreshed.cylRefreshScreenState()
+    check(!NSStringFromClass(object_getClass(refreshed)!).hasPrefix("NSKVONotifying_"),
+          "cylRefreshScreenState does not follow a view with only a dealloc block")
+    var entered = 0
+    refreshed.cylAddLifecycleCallback(for: .didEnterScreen) { _, _, _ in entered += 1 }
+    check(entered == 1, "after that refresh a didEnterScreen block added on screen runs once", "\(entered)")
+    refreshed.removeFromSuperview()
+}
+
+/// A view hears the scroll view it is in, not one it has left; what the app subscribed itself stays.
+func runLeftScrollViewChecks(_ window: UIWindow) {
+    let first = UIScrollView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+    let second = UIScrollView(frame: CGRect(x: 0, y: 100, width: 100, height: 100))
+    window.addSubview(first)
+    window.addSubview(second)
+    var heard: [String] = []
+    func view() -> UIView {
+        let view = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+        first.addSubview(view)
+        view.cylAddLifecycleCallback(for: .scrollWillBeginDragging) { _, _, _ in heard.append("begin") }
+        view.cylAddLifecycleCallback(for: .scrollDidEndScrolling) { _, _, _ in heard.append("end") }
+        return view
+    }
+    func scroll(_ scrollView: UIScrollView, during: () -> Void = {}) -> [String] {
+        heard = []
+        let observer = CYLLifecycleSources.existingScrollObserver(of: scrollView)
+        observer?.dragBegan()
+        during()
+        observer?.interrupted()
+        return heard
+    }
+
+    let gone = view()
+    check(scroll(first) == ["begin", "end"], "a view in a scroll view hears its scroll", "\(heard)")
+    gone.removeFromSuperview()
+    check(scroll(first) == [], "a view that left the window no longer hears the scroll view", "\(heard)")
+    first.addSubview(gone)
+    check(scroll(first) == ["begin", "end"], "...and hears it once when it is back, as a reused cell", "\(heard)")
+    gone.removeFromSuperview()
+
+    let moved = view()
+    second.addSubview(moved)
+    check(scroll(first) == [], "a view moved to another scroll view within the window no longer hears the first", "\(heard)")
+    first.addSubview(moved)
+    check(scroll(first) == ["begin", "end"], "...and hears it again when it is moved back", "\(heard)")
+    moved.removeFromSuperview()
+
+    let midway = view()
+    check(scroll(first) { midway.removeFromSuperview() } == ["begin", "end"],
+          "a view that leaves in the middle of a scroll still hears its end", "\(heard)")
+    check(scroll(first) == [], "...and nothing of the next", "\(heard)")
+
+    let reused = view()
+    check(scroll(first) { reused.removeFromSuperview(); first.addSubview(reused) } == ["begin", "end"],
+          "a view that leaves and comes back within one scroll hears one end", "\(heard)")
+    reused.removeFromSuperview()
+
+    // Two views; whichever runs first removes the other, which then hears nothing: no begin after it left, and no end.
+    let pair = [view(), view()]
+    for (index, each) in pair.enumerated() {
+        each.cylAddLifecycleCallback(for: .scrollWillBeginDragging) { _, _, _ in pair[1 - index].removeFromSuperview() }
+    }
+    check(scroll(first) == ["begin", "end"], "a view removed by another view's scroll block hears neither begin nor end", "\(heard)")
+    pair.forEach { $0.removeFromSuperview() }
+
+    let both = view()
+    second.addSubview(both)
+    both.cylObserveScrolling(of: second)
+    CYLLifecycleSources.observeEnclosingScrollView(of: both)
+    check(scroll(second) == ["begin", "end"], "the app's subscription and the library's make one delivery", "\(heard)")
+    both.removeFromSuperview()
+
+    let subscribed = view()
+    subscribed.cylObserveScrolling(of: first)
+    window.addSubview(subscribed)
+    check(scroll(first) == ["begin", "end"], "what the app subscribed itself stays after the view left", "\(heard)")
+    subscribed.removeFromSuperview()
+
+    first.removeFromSuperview()
+    second.removeFromSuperview()
+}
+
+/// A forward of a view controller delivers once, whatever else the controller has, and manual dispatch switches it off.
+func runForwardingControllerChecks() {
+    var heard: [String] = []
+    func pair() -> (PlainViewController, NSObject) {
+        let controller = PlainViewController()
+        let target = NSObject()
+        for timing in CYLLifecycleTiming.allCases {
+            target.cylAddLifecycleCallback(for: .viewDidAppear, timing: timing) { _, _, _ in heard.append("\(timing)") }
+        }
+        controller.cylForwardLifecycleEvents([.viewDidAppear], to: target)
+        heard = []
+        return (controller, target)
+    }
+    let only = pair()
+    appearAndDisappear(only.0)
+    check(heard == ["\(CYLLifecycleTiming.afterSuper)"], "a forward-only controller delivers once, after super", "\(heard)")
+
+    for timing in CYLLifecycleTiming.allCases {
+        let blocked = pair()
+        blocked.0.cylAddLifecycleCallback(for: .viewDidAppear, timing: timing) { _, _, _ in }
+        appearAndDisappear(blocked.0)
+        let expected = CYLLifecycleTiming.allCases.filter { $0 == timing || $0 == .afterSuper }.map { "\($0)" }
+        check(heard == expected, "a controller with a block and a forward runs each block of the target once", "\(timing) \(heard)")
+    }
+
+    let manual = pair()
+    manual.0.cylSetManualLifecycleDispatch(true, for: [.viewDidAppear])
+    appearAndDisappear(manual.0)
+    check(heard == [], "manual dispatch switches a forward off", "\(heard)")
+
+    let someManual = pair()
+    someManual.0.cylSetManualLifecycleDispatch(true, for: [.viewDidAppear], timings: [.beforeSuper])
+    appearAndDisappear(someManual.0)
+    check(heard == ["\(CYLLifecycleTiming.afterSuper)"], "...another timing made manual leaves it on", "\(heard)")
+
+    let afterManual = pair()
+    afterManual.0.cylSetManualLifecycleDispatch(true, for: [.viewDidAppear], timings: [.afterSuper])
+    appearAndDisappear(afterManual.0)
+    check(heard == [], "...and making its own timing manual switches it off", "\(heard)")
+
+    // A target with one block, at the default timing, as an app writes it.
+    func oneBlock() -> (PlainViewController, NSObject) {
+        let controller = PlainViewController()
+        let target = NSObject()
+        target.cylAddLifecycleCallback(for: .viewDidAppear) { _, _, _ in heard.append("appear") }
+        controller.cylForwardLifecycleEvents([.viewDidAppear], to: target)
+        heard = []
+        return (controller, target)
+    }
+    for timing in CYLLifecycleTiming.allCases {
+        let blocked = oneBlock()
+        blocked.0.cylAddLifecycleCallback(for: .viewDidAppear, timing: timing) { _, _, _ in }
+        appearAndDisappear(blocked.0)
+        check(heard == ["appear"], "a controller with a block at another timing still delivers to its forward, once", "\(timing) \(heard)")
+    }
+    let overriding = oneBlock()
+    overriding.0.cylPerformLifecycle(.viewDidAppear, callSuper: { overriding.0.viewDidAppear(false) })
+    check(heard == ["appear"], "a forward hears a controller whose override uses cylPerformLifecycle, once", "\(heard)")
+
+    let performed = pair()
+    performed.0.cylPerformLifecycle(.viewDidAppear, callSuper: { performed.0.viewDidAppear(false) })
+    check(heard == ["\(CYLLifecycleTiming.afterSuper)", "\(CYLLifecycleTiming.end)"],
+          "a forward-only controller in cylPerformLifecycle runs each block of the target once", "\(heard)")
+}
+
+/// A view whose hash and equality follow something that changes.
+final class MutableHashView: UIView {
+    var value = 0
+    override var hash: Int { value }
+    override func isEqual(_ object: Any?) -> Bool { (object as? MutableHashView)?.value == value }
+}
+
+/// Scroll subscribers are told apart by identity, and the lift reaches a view that left during the drag.
+func runChangingSubscriberChecks(_ window: UIWindow) {
+    let scrollView = UIScrollView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+    window.addSubview(scrollView)
+    var heard: [String] = []
+    func view(_ name: String) -> MutableHashView {
+        let view = MutableHashView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+        scrollView.addSubview(view)
+        view.cylAddLifecycleCallback(for: .scrollWillBeginDragging) { _, _, _ in heard.append("begin \(name)") }
+        view.cylAddLifecycleCallback(for: .scrollDidEndDragging) { _, _, _ in heard.append("lift \(name)") }
+        view.cylAddLifecycleCallback(for: .scrollDidEndScrolling) { _, _, _ in heard.append("end \(name)") }
+        return view
+    }
+    func drag(during: () -> Void = {}) -> [String] {
+        heard = []
+        let observer = CYLLifecycleSources.existingScrollObserver(of: scrollView)
+        observer?.dragBegan()
+        during()
+        observer?.dragEnded()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        return heard
+    }
+    let all = { (name: String) in ["begin \(name)", "lift \(name)", "end \(name)"] }
+
+    let leaving = view("a")
+    check(drag { leaving.removeFromSuperview() } == all("a"), "a view that leaves mid-drag hears the lift and the end", "\(heard)")
+
+    let changing = view("a")
+    changing.value = 1
+    check(drag() == all("a"), "a view whose hash changed still hears its scroll view", "\(heard)")
+    changing.removeFromSuperview()
+    changing.cylObserveScrolling(of: scrollView)
+    changing.value = 2
+    check(drag() == all("a"), "...also as the app's own subscriber", "\(heard)")
+    changing.value = 3
+
+    let twin = view("b")
+    twin.value = 3
+    check(drag().sorted() == (all("a") + all("b")).sorted(), "two equal views are two subscribers", "\(heard)")
+    twin.removeFromSuperview()
+    scrollView.removeFromSuperview()
+}
+
+/// An owner moved to a runtime-made class whose `-class` reads an association, which is gone when the owner is torn down.
+final class ReclassedOwner: NSObject {}
+
+private var reclassedKey: UInt8 = 0
+
+func runReclassedOwnerCheck() {
+    let reclassed: AnyClass = objc_allocateClassPair(ReclassedOwner.self, "CYLTestReclassedOwner", 0)!
+    let message: @convention(block) (AnyObject) -> AnyClass? = { objc_getAssociatedObject($0, &reclassedKey) as? AnyClass }
+    class_addMethod(reclassed, NSSelectorFromString("class"), imp_implementationWithBlock(message), "#@:")
+    objc_registerClassPair(reclassed)
+    var ran = false
+    var observed: [String] = []
+    let token = CYLLifecycleCenter.addDeallocObserver { description, _ in observed.append(description) }
+    autoreleasepool {
+        let owner = ReclassedOwner()
+        object_setClass(owner, reclassed)
+        objc_setAssociatedObject(owner, &reclassedKey, ReclassedOwner.self, .OBJC_ASSOCIATION_ASSIGN)
+        owner.cylWillDealloc { _, _ in ran = true }
+    }
+    CYLLifecycleCenter.cancelDeallocObserver(identifier: token)
+    // Without a `-class` answer the runtime class is named; iOS 17.5 prints it with its Swift superclass's name.
+    check(ran && observed.contains { $0.contains("ReclassedOwner@") },
+          "an owner whose -class answers nil during the teardown is released without a crash", "\(observed)")
+}
+
+func runWeakObjectTests() {
+    var target: WeakTarget? = WeakTarget()
+    let box = CYLWeakObjectContainer(target!)
+    let other = CYLWeakObjectContainer(target!)
+    let set: Set<CYLWeakObjectContainer<WeakTarget>> = [box]
+    withExtendedLifetime(target) {
+        check(box.target === target && box.isAlive && box.refersTo(target), "weak container: gives its object")
+        check(!box.refersTo(WeakTarget()) && !box.refersTo(nil), "weak container: another object and nil are not the target")
+        let sameBox = box
+        check(box == sameBox && box != other, "weak container: two containers of one object are two set members")
+    }
+    target = nil
+    check(box.target == nil && !box.isAlive && !box.refersTo(nil), "weak container: nothing after the object is released")
+    check(set.contains(box) && !set.contains(other), "weak container: stays in its set after the object is gone")
+    var plain: PlainSwiftTarget? = PlainSwiftTarget()
+    let plainBox = CYLWeakObjectContainer(plain!)
+    withExtendedLifetime(plain) { check(plainBox.target === plain, "weak container: a Swift object that is no NSObject") }
+    plain = nil
+    check(plainBox.target == nil, "weak container: the Swift object is not kept alive")
+
+    // An Objective-C API can hand its box to Swift code, which must be able to read it (deprecated there, not obsoleted).
+    var shared: WeakTarget? = WeakTarget()
+    let objcBox = CYLObjCWeakObjectContainer(target: shared!)
+    withExtendedLifetime(shared) {
+        check(objcBox.target === shared && objcBox.isAlive && objcBox.refersTo(shared), "weak container: Swift reads the Objective-C box")
+    }
+    shared = nil
+
+    let holder = NSObject()
+    var released = false
+    autoreleasepool {
+        let first = WeakTarget()
+        let second = WeakTarget()
+        first.cylWillDealloc(callback: { _, _, _ in released = true })
+        check(holder.cylWeakObject(forKey: "delegate") == nil, "weak object: a key never set gives nothing")
+        holder.cylSetWeakObject(first, forKey: "delegate")
+        check(holder.cylWeakObject(forKey: "delegate") === first, "weak object: set and get")
+        holder.cylSetWeakObject(second, forKey: "delegate")
+        check(holder.cylWeakObject(forKey: "delegate") === second, "weak object: replaced")
+        holder.cylSetWeakObject(nil, forKey: "delegate")
+        check(holder.cylWeakObject(forKey: "delegate") == nil, "weak object: nil removes the key")
+        holder.cylSetWeakObject(first, forKey: "delegate")
+        holder.cylSetWeakObject(second, forKey: "partner")
+        withExtendedLifetime(second) {
+            check(holder.cylWeakObject(forKey: "delegate") === first && holder.cylWeakObject(forKey: "partner") === second,
+                  "weak object: keys are separate")
+        }
+    }
+    check(released && holder.cylWeakObject(forKey: "delegate") == nil, "weak object: the holder does not keep it alive")
+
+    weak var weakA: NSObject?
+    weak var weakB: NSObject?
+    autoreleasepool {
+        let a = NSObject()
+        let b = NSObject()
+        a.cylSetWeakObject(b, forKey: "peer")
+        b.cylSetWeakObject(a, forKey: "peer")
+        weakA = a
+        weakB = b
+        withExtendedLifetime((a, b)) {
+            check(a.cylWeakObject(forKey: "peer") === b && b.cylWeakObject(forKey: "peer") === a, "weak object: two owners store each other")
+        }
+    }
+    check(weakA == nil && weakB == nil, "weak object: no retain cycle")
+
+    let fresh = NSObject()
+    var observed = 0
+    autoreleasepool {
+        let untouched = NSObject()
+        CYLLifecycleCenter.addDeallocObserver(key: "cyl.test.weak") { _, _ in observed += 1 }
+        _ = untouched.cylWeakObject(forKey: "delegate")
+        untouched.cylSetWeakObject(nil, forKey: "delegate")
+    }
+    check(observed == 0, "weak object: a get or a nil set makes no callback model", "\(observed)")
+    autoreleasepool {
+        let stored = NSObject()
+        stored.cylSetWeakObject(stored, forKey: "delegate")
+    }
+    check(observed == 1, "weak object: a set makes one (the control of the check above)", "\(observed)")
+    CYLLifecycleCenter.reset()
+    fresh.cylSetWeakObject(fresh, forKey: "self")
+    withExtendedLifetime(fresh) { check(fresh.cylWeakObject(forKey: "self") === fresh, "weak object: the owner itself") }
+    check(fresh.cylWillDealloc(callback: { _, _, _ in /* only the identifier is checked */ }) == 1,
+          "weak object: identifiers still start at 1")
+
+    // Inside the owner's own dealloc block a weak reference reads nothing, and so does the key.
+    var inBlock: (AnyObject?, AnyObject?)? = nil
+    let partner = NSObject()
+    autoreleasepool {
+        let owner = NSObject()
+        let ownBox = CYLWeakObjectContainer(owner)
+        owner.cylSetWeakObject(partner, forKey: "partner")
+        owner.cylWillDealloc(callback: { unowned, _, _ in
+            let dying = unowned.takeUnretainedValue() as? NSObject
+            inBlock = (ownBox.target, dying?.cylWeakObject(forKey: "partner"))
+        })
+    }
+    check(inBlock != nil && inBlock?.0 == nil && inBlock?.1 == nil, "weak object: nothing inside the owner's own dealloc block",
+          "\(String(describing: inBlock))")
+
+    checkAddingToADyingOwner("a dealloc block setting a weak object leaves nothing at the address") { owner in
+        owner.cylSetWeakObject(partner, forKey: "late")
+    }
+    checkAddingToADyingOwner("what the release of a late block sets weakly does not stay at the address") { owner in
+        let token = dyingOwnerToken(owner) { $0.cylSetWeakObject(partner, forKey: "late") }
+        owner.cylWillDealloc(callback: { _, _, _ in _ = token })
+    }
+    // A later object at a reused address must not see the keys of the owner before it, whether they were set in the
+    // owner's life or while it was being deallocated.
+    checkNoKeysAtAReusedAddress("weak object: a later owner has no keys") { $0.cylSetWeakObject(partner, forKey: "kept") }
+    checkNoKeysAtAReusedAddress("weak object: a key set by a dealloc block does not reach a later owner") { owner in
+        owner.cylWillDealloc(callback: { unowned, _, _ in
+            (unowned.takeUnretainedValue() as? NSObject)?.cylSetWeakObject(partner, forKey: "kept")
+        })
+    }
+}
+
+/// `prepare` is what each owner gets before it goes away. Objects made afterwards must not read the key "kept". The
+/// allocator promises no reuse, so a round without a reused address is repeated.
+func checkNoKeysAtAReusedAddress(_ name: String, prepare: (NSObject) -> Void) {
+    let rounds = 200
+    var reused = 0
+    var stale = 0
+    var attempts = 0
+    repeat {
+        attempts += 1
+        var dying: Set<ObjectIdentifier> = []
+        for _ in 0..<rounds {
+            autoreleasepool {
+                let owner = NSObject()
+                dying.insert(ObjectIdentifier(owner))
+                prepare(owner)
+            }
+        }
+        autoreleasepool {
+            let later = (0..<rounds).map { _ in NSObject() }
+            for owner in later {
+                if dying.contains(ObjectIdentifier(owner)) { reused += 1 }
+                if owner.cylWeakObject(forKey: "kept") != nil { stale += 1 }
+            }
+        }
+    } while reused == 0 && attempts < 20
+    check(reused > 0 && stale == 0, name, "reused addresses \(reused), stale keys \(stale)")
+}
+
 func runCallbackModelTests() {
+    runWeakObjectTests()
     runDyingOwnerTests()
     runCenterDropTests()
     let key = "cyl.test.hang"
@@ -764,7 +1230,8 @@ func runCallbackModelTests() {
     }
 }
 
-/// A web view that may only navigate to app-bound domains (none here): the tests load no page from the network.
+/// A web view for the tests. They load HTML strings, local files and a loopback server, nothing from outside this machine.
+/// The app-bound limit has no effect here: the test app's Info.plist has no `WKAppBoundDomains`.
 func appBoundWebView() -> WKWebView {
     let configuration = WKWebViewConfiguration()
     configuration.limitsNavigationsToAppBoundDomains = true
@@ -809,6 +1276,11 @@ func runWebPageTests() {
     page.cylWillDealloc(callback: { _, _, _ in log.append("page teardown") })
     page.document.addCleanup { log.append("document") }
     page.scope("part").addCleanup { log.append("part") }
+    // A page that was left forgets its weak objects, after its teardown blocks, although the page object lives on.
+    let pagePartner = NSObject()
+    var seenInPageTeardown: AnyObject?
+    page.cylSetWeakObject(pagePartner, forKey: "partner")
+    page.cylWillDealloc(callback: { _, _, _ in seenInPageTeardown = page.cylWeakObject(forKey: "partner") })
     controller.pageCommitted()
     controller.pageCommitted()
     controller.pageFinished()
@@ -817,6 +1289,8 @@ func runWebPageTests() {
     check(log == ["webPageDidStart 1", "webPageDidCommit 1", "webPageDidFinish 1", "webPageDidLeave 1", "part", "document",
                   "page teardown", "webPageDidStart 2"], "web page order, leave and release once", "\(log)")
     check(page.leaveReason == .reload && controller.currentPage.isReload, "web page reload of the same address")
+    check(seenInPageTeardown === pagePartner, "web page: a teardown block of the page still sees its weak objects")
+    check(page.cylWeakObject(forKey: "partner") == nil, "web page: a left page forgets its weak objects")
 
     // Failure: once, never followed by finish; a late cleanup on the left page runs at once.
     log = []
@@ -1363,6 +1837,125 @@ func webPagePause(_ seconds: Double) async {
     try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
 }
 
+/// A loopback HTTP server that sends the headers and part of the body of a longer response, then drops the connection
+/// when the test asks for it.
+final class CutOffServer {
+    private let listener: NWListener
+    private var held: [NWConnection] = []
+    var port: UInt16 { listener.port?.rawValue ?? 0 }
+    var isHolding: Bool { !held.isEmpty }
+
+    init?() {
+        let parameters = NWParameters.tcp
+        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+        guard let listener = try? NWListener(using: parameters) else { return nil }
+        self.listener = listener
+        listener.newConnectionHandler = { [weak self] connection in self?.accept(connection) }
+        listener.start(queue: .main)
+    }
+
+    /// Reads the request and sends the headers and a part of the body; the connection stays open.
+    private func accept(_ connection: NWConnection) {
+        connection.start(queue: .main)
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] _, _, _, _ in
+            self?.answer(connection)
+        }
+    }
+
+    private func answer(_ connection: NWConnection) {
+        let body = "<html><body>" + String(repeating: "<p>x</p>", count: 2000)
+        let head = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: \(body.utf8.count * 4)\r\n\r\n"
+        connection.send(content: Data((head + body).utf8), completion: .contentProcessed { _ in
+            // A failed send shows as a missing commit, which the checks report.
+        })
+        held.append(connection)
+    }
+
+    func drop(reset: Bool) {
+        held.forEach { reset ? $0.forceCancel() : $0.cancel() }
+        held = []
+    }
+
+    func stop() {
+        drop(reset: false)
+        listener.cancel()
+    }
+}
+
+/// Forwards the delegate callbacks as an app does and records them.
+final class ForwardingDelegate: NSObject, WKNavigationDelegate {
+    var pages: CYLWebViewPageBinding?
+    var calls: [String] = []
+
+    /// The checks load from the loopback server only: every other navigation is cancelled.
+    func webView(_: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+        action.request.url?.host == "127.0.0.1" ? .allow : .cancel
+    }
+
+    func webView(_: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        calls.append("start")
+        pages?.didStartProvisionalNavigation(navigation)
+    }
+
+    func webView(_: WKWebView, didCommit navigation: WKNavigation!) {
+        calls.append("commit")
+        pages?.didCommit(navigation)
+    }
+
+    func webView(_: WKWebView, didFinish navigation: WKNavigation!) {
+        calls.append("finish")
+        pages?.didFinish(navigation)
+    }
+
+    func webView(_: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        calls.append("fail \((error as NSError).code)")
+        pages?.didFail(navigation, withError: error)
+    }
+
+    func webView(_: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        calls.append("fail provisional \((error as NSError).code)")
+        pages?.didFailProvisionalNavigation(navigation, withError: error)
+    }
+}
+
+/// Real loads: the connection is lost after the commit. An orderly close and a reset.
+@MainActor
+func runWebPageConnectionLossTests() async {
+    guard let server = CutOffServer() else { return check(false, "connection lost: a loopback server starts") }
+    defer { server.stop() }
+    await webPageWait { server.port != 0 }
+    let address = URL(string: "http://127.0.0.1:\(server.port)/page")!
+    for reset in [false, true] {
+        let how = reset ? "reset" : "closed"
+        let view = appBoundWebView()
+        let delegate = ForwardingDelegate()
+        view.navigationDelegate = delegate
+        delegate.pages = view.cylObserveWebPages()
+        var events: [String] = []
+        for event in [CYLLifecycleEvent.webPageDidStart, .webPageDidCommit, .webPageDidFinish, .webPageDidFail, .webPageDidLeave] {
+            view.cylAddLifecycleCallback(for: event) { _, _, info in
+                events.append("\(event) \(info.webPage?.index ?? -1) \(info.webPage?.error?.code ?? 0)")
+            }
+        }
+        view.load(URLRequest(url: address))
+        await webPageWait { delegate.calls.contains("commit") && server.isHolding }
+        server.drop(reset: reset)
+        await webPageWait { delegate.calls.count > 2 }
+        await webPagePause(0.5)
+        check(delegate.calls == ["start", "commit", "fail -1005"], "connection \(how) after the commit: WebKit fails the load",
+              "\(delegate.calls)")
+        check(events == ["webPageDidStart 1 0", "webPageDidCommit 1 0", "webPageDidFail 1 -1005"],
+              "connection \(how) after the commit: the page fails once and does not finish", "\(events)")
+        events = []
+        view.reload()
+        await webPageWait { events.contains("webPageDidCommit 2 0") }
+        check(events == ["webPageDidLeave 1 -1005", "webPageDidStart 2 0", "webPageDidCommit 2 0"],
+              "connection \(how) after the commit: a reload leaves the failed page", "\(events)")
+        delegate.pages?.onDestroy()
+        server.drop(reset: false)
+    }
+}
+
 /// The web page checks that need the main queue and WebKit's callbacks to run.
 @MainActor
 func runWebPageAsyncTests() async {
@@ -1441,7 +2034,7 @@ func runWebPageAsyncTests() async {
     forwarder.webView.goBack()
     await finished(3)
     check(forwarder.left == ["cyl-a.html navigation", "cyl-b.html navigation"], "real loads and goBack are navigations",
-          "\(forwarder.left)")
+          "\(forwarder.left), \(forwarder.starts) starts of 3")
     forwarder.webView.loadFileURL(pageB, allowingReadAccessTo: folder)
     await finished(4)
     await webPageWait { forwarder.webView.url?.query == "p" }
@@ -1836,6 +2429,8 @@ final class WebPageForwarder: NSObject, WKNavigationDelegate {
     let webView = appBoundWebView()
     let binding: CYLWebViewPageBinding
     var left: [String] = []
+    /// Start callbacks from WebKit: they tell a web process that stopped answering from an error of the library.
+    var starts = 0
     private var observation: NSKeyValueObservation?
 
     override init() {
@@ -1853,6 +2448,7 @@ final class WebPageForwarder: NSObject, WKNavigationDelegate {
         action.request.url?.isFileURL == true ? .allow : .cancel
     }
     func webView(_: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        starts += 1
         binding.didStartProvisionalNavigation(navigation)
     }
     func webView(_: WKWebView, didCommit navigation: WKNavigation!) { binding.didCommit(navigation) }
@@ -2320,6 +2916,12 @@ func runObservableTests(window: UIWindow) {
     screenController.endAppearanceTransition()
     check(log == ["appear", "enter", "disappear", "leave"], "view controller screen events follow the appearance events", "\(log)")
 
+    runViewWithoutLifecycleInterestChecks(window)
+    runLeftScrollViewChecks(window)
+    runForwardingControllerChecks()
+    runChangingSubscriberChecks(window)
+    runReclassedOwnerCheck()
+
     // appDidBecomeActiveOnScreen: the app became active again; only owners on screen at that moment hear it, once per activation.
     log = []
     let activeOn = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
@@ -2403,6 +3005,181 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
+// MARK: - Checks that run before anything installs a hook
+
+/// An appearance and a disappearance, as UIKit drives them.
+func appearAndDisappear(_ viewController: UIViewController) {
+    viewController.beginAppearanceTransition(true, animated: false)
+    viewController.endAppearanceTransition()
+    viewController.beginAppearanceTransition(false, animated: false)
+    viewController.endAppearanceTransition()
+}
+
+/// Hooks stay once installed, so each of these runs in a launch of its own (`-beforeHooks <name>`, see the test script).
+func runHookInstallCheck(_ name: String, window: UIWindow) {
+    check(!CYLLifecycleSources.windowHooksInstalled && !CYLLifecycleHooks.isInstalled, "\(name): no hook is installed yet")
+    log = []
+    switch name {
+    case "scrollBeforeWindow":
+        let scrollView = UIScrollView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        let view = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
+        scrollView.addSubview(view)
+        view.cylAddLifecycleCallback(for: .scrollWillBeginDragging) { _, _, _ in log.append("drag") }
+        window.addSubview(scrollView)
+        CYLLifecycleSources.existingScrollObserver(of: scrollView)?.dragBegan()
+        check(log == ["drag"], "a scroll block on a view not yet in a window hears the drag", "\(log)")
+    case "controllerScreenBlocks":
+        let controller = PlainViewController()
+        controller.cylAddLifecycleCallback(for: .didEnterScreen) { _, _, _ in log.append("enter") }
+        controller.cylAddLifecycleCallback(for: .didLeaveScreen) { _, _, _ in log.append("leave") }
+        appearAndDisappear(controller)
+        check(log == ["enter", "leave"], "a view controller with only screen blocks hears them", "\(log)")
+    case "controllerScrollBlocks":
+        let controller = PlainViewController()
+        let scrollView = UIScrollView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        controller.view.addSubview(scrollView)
+        controller.cylAddLifecycleCallback(for: .scrollWillBeginDragging) { _, _, _ in log.append("drag") }
+        window.addSubview(controller.view)
+        controller.beginAppearanceTransition(true, animated: false)
+        controller.endAppearanceTransition()
+        CYLLifecycleSources.existingScrollObserver(of: scrollView)?.dragBegan()
+        check(log == ["drag"], "a view controller with only a scroll block hears the drag", "\(log)")
+    case "controllerForwardAll":
+        let controller = PlainViewController()
+        let target = NSObject()
+        target.cylAddLifecycleCallback(for: .didEnterScreen) { _, _, _ in log.append("enter") }
+        target.cylAddLifecycleCallback(for: .didLeaveScreen) { _, _, _ in log.append("leave") }
+        target.cylAddLifecycleCallback(for: .viewDidAppear) { _, _, _ in log.append("appear") }
+        target.cylAddLifecycleCallback(for: .viewDidDisappear) { _, _, _ in log.append("disappear") }
+        controller.cylForwardLifecycleEvents(to: target)
+        appearAndDisappear(controller)
+        check(log == ["appear", "enter", "disappear", "leave"],
+              "a view controller with only a forward of all events delivers appearance and screen events, once each", "\(log)")
+    case "controllerForwardObserved":
+        for timing in [CYLLifecycleTiming.beforeSuper, .end] {
+            CYLLifecycleCenter.addCallback(for: .viewDidAppear, timing: timing) { _, _, _ in /* another part of the app */ }
+        }
+        let controller = PlainViewController()
+        let target = NSObject()
+        target.cylAddLifecycleCallback(for: .viewDidAppear) { _, _, _ in log.append("appear") }
+        controller.cylForwardLifecycleEvents([.viewDidAppear], to: target)
+        appearAndDisappear(controller)
+        check(log == ["appear"], "a global observer of another timing does not switch a forward off", "\(log)")
+    case "controllerForwardSome":
+        let controller = PlainViewController()
+        let target = NSObject()
+        target.cylAddLifecycleCallback(for: .viewDidAppear) { _, _, _ in log.append("appear") }
+        target.cylAddLifecycleCallback(for: .viewDidDisappear) { _, _, _ in log.append("disappear") }
+        controller.cylForwardLifecycleEvents([.viewDidAppear], to: target)
+        appearAndDisappear(controller)
+        check(log == ["appear"], "a view controller that only forwards one event delivers that event", "\(log)")
+    case "globalControllerScreen":
+        var heard: [ObjectIdentifier: [String]] = [:]
+        CYLLifecycleCenter.addCallback(for: .didEnterScreen) { owner, _, _ in heard[ObjectIdentifier(owner), default: []].append("enter") }
+        CYLLifecycleCenter.addCallback(for: .didLeaveScreen) { owner, _, _ in heard[ObjectIdentifier(owner), default: []].append("leave") }
+        func events(_ owner: AnyObject) -> [String] { heard[ObjectIdentifier(owner)] ?? [] }
+        let plain = PlainViewController()
+        appearAndDisappear(plain)
+        check(events(plain) == ["enter", "leave"], "global screen observers hear a view controller without blocks", "\(events(plain))")
+        CYLLifecycleCenter.addCallback(for: .viewDidAppear) { _, _, _ in /* makes the appearance event observed */ }
+        let observed = PlainViewController()
+        appearAndDisappear(observed)
+        check(events(observed) == ["enter", "leave"], "...also with a global viewDidAppear observer", "\(events(observed))")
+        let blocked = PlainViewController()
+        for (event, word) in [(CYLLifecycleEvent.viewDidAppear, "appear"), (.didEnterScreen, "enter"),
+                              (.viewDidDisappear, "disappear"), (.didLeaveScreen, "leave")] {
+            blocked.cylAddLifecycleCallback(for: event) { _, _, _ in log.append(word) }
+        }
+        appearAndDisappear(blocked)
+        check(log == ["appear", "enter", "disappear", "leave"] && events(blocked) == ["enter", "leave"],
+              "a view controller with blocks: screen events after the appearance events, once", "\(log) \(events(blocked))")
+        let parent = PlainViewController()
+        let child = PlainViewController()
+        parent.addChild(child)
+        parent.view.addSubview(child.view)
+        child.didMove(toParent: parent)
+        appearAndDisappear(parent)
+        check(events(parent) == ["enter", "leave"] && events(child) == ["enter", "leave"],
+              "a container and its child each hear one enter and one leave", "\(events(parent)) \(events(child))")
+    default:
+        check(false, "unknown check \(name)")
+    }
+    print("RESULT: \(failures.isEmpty ? "PASS" : "FAIL") \(passes) passed, \(failures.count) failed \(failures)")
+    fflush(stdout)
+    exit(failures.isEmpty ? 0 : 1)
+}
+
+// MARK: - Owners whose references Core Foundation or libdispatch counts
+
+/// A new object of the type `name`. Retaining one of these while it is disposed of ends the process.
+func makeCountedOwner(_ name: String) -> NSObject? {
+    switch name {
+    case "Timer": return Timer(timeInterval: 100, repeats: false) { _ in /* never scheduled */ }
+    case "NSURL": return NSURL(string: "https://example.com/a")
+    case "InputStream": return InputStream(data: Data([1, 2, 3]))
+    case "NSMutableString": return NSMutableString(string: "abc def ghi jkl mno pqr")
+    case "NSNumber": return NSNumber(value: 1_234_567_890_123_456.5)
+    case "CGImage":
+        let context = CGContext(data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 16,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        return context?.makeImage().map { unsafeBitCast($0, to: NSObject.self) }
+    case "DispatchQueue": return DispatchQueue(label: "cyl.test.counted")
+    default: return nil
+    }
+}
+
+/// Every way the library keeps something for an owner; no block uses its owner. A crash leaves no RESULT line.
+func runCountedOwnerCheck(_ name: String) {
+    var runs = 0
+    let partner = NSObject()
+    partner.cylAddLifecycleCallback(for: .didReceiveMemoryWarning) { _, _, _ in /* only a forward target */ }
+    func scenario(_ title: String, _ expectedRuns: Int, _ prepare: (NSObject) -> Void) {
+        print("INFO \(name): \(title)")
+        fflush(stdout)
+        runs = 0
+        var made = false
+        autoreleasepool {
+            guard let owner = makeCountedOwner(name) else { return }
+            made = true
+            prepare(owner)
+        }
+        check(made && runs == expectedRuns, "\(name): \(title)", "made \(made), runs \(runs)")
+    }
+    scenario("a dealloc block runs once", 1) { $0.cylWillDealloc(callback: { _, _, _ in runs += 1 }) }
+    scenario("only a weak key", 0) { $0.cylSetWeakObject(partner, forKey: "partner") }
+    scenario("a lifecycle block", 0) { $0.cylAddLifecycleCallback(for: .didReceiveMemoryWarning) { _, _, _ in runs += 1 } }
+    scenario("a custom event block", 0) { $0.cylAddLifecycleCallback(forCustomEvent: "test.counted.happened") { _, _, _ in runs += 1 } }
+    scenario("a forward", 0) { $0.cylForwardLifecycleEvents([.didReceiveMemoryWarning], to: partner) }
+    scenario("a cancelled dealloc block", 0) { owner in
+        let identifier = owner.cylWillDealloc(callback: { _, _, _ in runs += 1 })
+        _ = owner.cylCancelDeallocCallback(identifier: identifier)
+    }
+    scenario("what a dealloc block captured is released", 2) { owner in
+        let token = OnDeinit { runs += 1 }
+        owner.cylWillDealloc(callback: { _, _, _ in runs += 1; _ = token })
+    }
+    scenario("the Objective-C selectors with an unretained parameter", 2) { owner in
+        CYLAddCountedOwnerObjCBlocks(owner) { runs += 1 }
+    }
+    var heard: [String] = []
+    var alive = ""
+    CYLLifecycleLog.isEnabled = true
+    CYLLifecycleCenter.addDeallocObserver { description, _ in heard.append(description) }
+    scenario("a dealloc observer and the debug log", 1) { owner in
+        alive = CYLLifecycleLog.describe(owner)
+        owner.cylWillDealloc(callback: { _, _, _ in runs += 1 })
+    }
+    CYLLifecycleLog.isEnabled = false
+    check(heard == [alive], "\(name): the observer hears class name and address", "\(heard), alive \(alive)")
+    CYLLifecycleCenter.reset()
+    let holder = NSObject()
+    scenario("as the value of a weak key", 0) { holder.cylSetWeakObject($0, forKey: "value") }
+    check(holder.cylWeakObject(forKey: "value") == nil, "\(name): the weak key is empty after its value is gone")
+    print("RESULT: \(failures.isEmpty ? "PASS" : "FAIL") \(passes) passed, \(failures.count) failed \(failures)")
+    fflush(stdout)
+    exit(failures.isEmpty ? 0 : 1)
+}
+
 /// iOS 27 requires the scene life cycle.
 @objc(CYLTestSceneDelegate)
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
@@ -2417,7 +3194,14 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             UIViewController.cylTestInstallExchange()
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            runTests(window: window)
+            let arguments = CommandLine.arguments
+            if let flag = arguments.firstIndex(of: "-beforeHooks"), flag + 1 < arguments.count {
+                runHookInstallCheck(arguments[flag + 1], window: window)
+            } else if let flag = arguments.firstIndex(of: "-countedOwner"), flag + 1 < arguments.count {
+                runCountedOwnerCheck(arguments[flag + 1])
+            } else {
+                runTests(window: window)
+            }
         }
     }
 }

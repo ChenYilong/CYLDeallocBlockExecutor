@@ -18,6 +18,7 @@ import ObjectiveC
 enum CYLLifecycleHooks {
 
     private static let installation: Void = install()
+    private(set) static var isInstalled = false
 
     static func installIfNeeded() {
         _ = installation
@@ -45,6 +46,15 @@ enum CYLLifecycleHooks {
      */
     private static func dispatch(_ viewController: UIViewController, _ event: CYLLifecycleEvent, _ info: CYLLifecycleInfo,
                                  callOriginal: () -> Void) {
+        // Design v5: on a view controller the screen events follow the appearance events, and the scroll view is observed once
+        // the controller is on screen. Also for a controller nothing else is dispatched for: a global observer may wait.
+        defer {
+            if event == .viewDidAppear {
+                CYLLifecycleSources.viewControllerDidAppear(viewController)
+            } else if event == .viewDidDisappear {
+                CYLLifecycleSources.viewControllerDidDisappear(viewController)
+            }
+        }
         // A view controller without blocks is still dispatched when a global observer (`CYLLifecycleCenter`) waits for the event.
         let model = viewController.cylCallbackModel(create: false)
         let observed = CYLLifecycleCenter.hasObservers(for: event)
@@ -67,16 +77,10 @@ enum CYLLifecycleHooks {
         if dispatches(.end), !classOverrides(viewController, event: event) {
             viewController.cylFireLifecycle(event, timing: .end, info: info)
         }
-        // Design v5: on a view controller the screen events follow the appearance events, and the scroll view is observed once
-        // the controller is on screen.
-        if event == .viewDidAppear {
-            CYLLifecycleSources.viewControllerDidAppear(viewController)
-        } else if event == .viewDidDisappear {
-            CYLLifecycleSources.viewControllerDidDisappear(viewController)
-        }
     }
 
     private static func install() {
+        isInstalled = true
         for event in [CYLLifecycleEvent.viewDidLoad, .viewWillLayoutSubviews, .viewDidLayoutSubviews, .viewSafeAreaInsetsDidChange,
                       .viewLayoutMarginsDidChange, .didReceiveMemoryWarning] {
             hookNoArgument(event)
