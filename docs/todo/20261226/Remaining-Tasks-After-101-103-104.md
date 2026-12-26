@@ -18,7 +18,7 @@ Simulator runtimes on this Mac: iOS 17.5, 26.1 to 26.5, 27.0 to 27.2. iOS 15.0 i
 - [ ] **[Mac, owner]** B6. Question: a view moved to another scroll view within one window hears neither [PR 101]
 - [ ] **[Mac, owner]** B7. Question: a view that returns during a drag hears the end without the beginning [PR 101]
 - [ ] **[Mac, owner]** B8. Question: a view controller keeps its subscription to an earlier content scroll view [PR 101]
-- [ ] **[Mac, push]** B9. Older, not fixed: an owner whose `-class` reads a gone weak variable can end the process when a dealloc observer exists or the log is on [PR 101]
+- [x] **[Mac, push]** B9. Older, not fixed: an owner whose `-class` reads a gone weak variable can end the process when a dealloc observer exists or the log is on [PR 101] Done 2026-12-26: the teardown does not run `-class` any more (check seen failing first; iOS 27.2 simulator). The crash itself was not reproduced.
 - [x] **[Mac, push]** B10. Older, not fixed: forwards have no cycle guard (documented only) [PR 101] Done 2026-12-26 on iOS: a delivery ends at an object already on its chain (checks seen killing the process first; iOS 27.2 simulator). The other ports were not looked at.
 - [ ] **[Mac (test), no change planned]** B11. Untested case from a resolved Gitar thread: an owner changed to a root class without `-class` after a block was added. `setWeakObject` also has no `tornDown` check; no public call reaches it [PR 101 threads]
 - [ ] **[Mac, push]** B12. 7 SonarCloud issues reported on PR 101 (empty closures and class in the test program, one URI, one deprecated type). The gate passes [PR 101 SonarCloud comment]

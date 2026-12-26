@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- iOS: the teardown no longer runs the owner's `-class` to name it for dealloc observers and the log, so an override that reads a destroyed weak variable no longer ends the process. A subclass that something other than KVO made at run time is now named by itself.
 - iOS: a cycle of forwards (also an object that forwards to itself) no longer ends the process with a stack overflow; one delivery passes through an object once on each chain.
 - iOS: scroll subscribers are told apart by identity, so two equal objects both hear the scroll view, also when the `hash` of one changes.
 - iOS, **behaviour change**: a view controller now delivers its view controller events (`viewDidAppear` and the others) to its forward targets after `super`, also when it has no block of its own for them or only one at another timing. Manual dispatch of `.afterSuper` switches it off.

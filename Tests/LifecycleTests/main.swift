@@ -1073,6 +1073,32 @@ func runReclassedOwnerCheck() {
           "an owner whose -class answers nil during the teardown is released without a crash", "\(observed)")
 }
 
+/// The teardown names the owner without running its `-class`: an override can read what is already destroyed (a weak instance
+/// variable), which ends the process. A recorded call stands for that read.
+func runDyingClassMessageCheck() {
+    final class AskedOwner: NSObject {}
+    let asked: AnyClass = objc_allocateClassPair(AskedOwner.self, "CYLTestAskedOwner", 0)!
+    var dying = false
+    var calledWhileDying = false
+    let message: @convention(block) (AnyObject) -> AnyClass = { _ in
+        if dying { calledWhileDying = true }
+        return AskedOwner.self
+    }
+    class_addMethod(asked, NSSelectorFromString("class"), imp_implementationWithBlock(message), "#@:")
+    objc_registerClassPair(asked)
+    var observed: [String] = []
+    let token = CYLLifecycleCenter.addDeallocObserver { description, _ in observed.append(description) }
+    autoreleasepool {
+        let owner = AskedOwner()
+        object_setClass(owner, asked)
+        owner.cylWillDealloc { _, _ in /* the block makes the teardown */ }
+        dying = true
+    }
+    CYLLifecycleCenter.cancelDeallocObserver(identifier: token)
+    check(!calledWhileDying && observed.contains { $0.contains("AskedOwner@") },
+          "the teardown does not run the owner's -class", "\(calledWhileDying) \(observed)")
+}
+
 func runWeakObjectTests() {
     var target: WeakTarget? = WeakTarget()
     let box = CYLWeakObjectContainer(target!)
@@ -2946,6 +2972,7 @@ func runObservableTests(window: UIWindow) {
     runForwardCycleChecks()
     runChangingSubscriberChecks(window)
     runReclassedOwnerCheck()
+    runDyingClassMessageCheck()
 
     // appDidBecomeActiveOnScreen: the app became active again; only owners on screen at that moment hear it, once per activation.
     log = []
