@@ -103,4 +103,9 @@ has "$work/help.log" "--reset-lock" "free-ram --help lists the options"
 if grep -qE '^(set -u|HERE=|DRY_RUN=)' "$work/help.log"; then bad "free-ram --help prints code lines"
 else ok "free-ram --help prints no code lines"; fi
 
+# docs/Lifecycle-Callbacks.md: every relative link points at a file.
+broken="$(grep -o '](\([^)#: ]*\)[^) ]*)' "$ROOT/docs/Lifecycle-Callbacks.md" | sed 's/^](//; s/)$//; s/#.*//' | grep -v -e '://' -e '^$' -e '^mailto:' \
+  | while read -r link; do [[ -e "$ROOT/docs/$link" ]] || echo "$link"; done)"
+if [[ -z "$broken" ]]; then ok "the task log has no broken relative link"; else bad "broken links in the task log: $broken"; fi
+
 exit "$failed"
