@@ -1924,6 +1924,8 @@ func runWebPageConnectionLossTests() async {
     guard let server = CutOffServer() else { return check(false, "connection lost: a loopback server starts") }
     defer { server.stop() }
     await webPageWait { server.port != 0 }
+    // Without a port every check below fails with an unrelated message.
+    guard server.port != 0 else { return check(false, "connection lost: the loopback server has a port within the wait") }
     let address = URL(string: "http://127.0.0.1:\(server.port)/page")!
     for reset in [false, true] {
         let how = reset ? "reset" : "closed"

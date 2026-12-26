@@ -10,10 +10,10 @@ Simulator runtimes on this Mac: iOS 17.5, 26.1 to 26.5, 27.0 to 27.2. iOS 15.0 i
 
 ## Code and test tasks
 
-- [ ] **[Mac, push]** B1. `runWebPageConnectionLossTests` waits with the same 20 s limit (`webPageWait { server.port != 0 }`, `Tests/LifecycleTests/main.swift`) and takes the first `await`, the situation that failed on a hosted runner. Check it, and whether it relates to the unexplained "connection closed after the commit" failures [PR 103 comment]
-- [ ] **[Mac, push]** B2. The test script summary drops the first launch's failed check when the second launch crashes [PR 103 comment]
-- [ ] **[Mac, push]** B3. `free-ram-macos.sh --help` prints code lines (`set -u`, `HERE=`, `DRY_RUN=1`) [PR 103 body]
-- [ ] **[Mac, push]** B4. Three relative links in `docs/Lifecycle-Callbacks.md` are broken on `master` [PR 103 body]
+- [x] **[Mac, push]** B1. `runWebPageConnectionLossTests` waits with the same 20 s limit (`webPageWait { server.port != 0 }`, `Tests/LifecycleTests/main.swift`) and takes the first `await`, the situation that failed on a hosted runner. Check it, and whether it relates to the unexplained "connection closed after the commit" failures [PR 103 comment] Done 2026-12-26: a missing port is now its own failed check (seen failing with the listener not started). On an iOS 27.2 simulator, load average about 300, the port took 5.8 and 6.2 s of the 20 s. A missing port would fail both the "closed" and the "reset" checks, so it does not explain the recorded failures of one of them; their cause is still unknown. Not run on 17.5 by itself.
+- [x] **[Mac, push]** B2. The test script summary drops the first launch's failed check when the second launch crashes [PR 103 comment] Done 2026-12-26: a launch that dies no longer hides the failed checks of the others (`Tests/test-local-ci-scripts.sh`, red first).
+- [x] **[Mac, push]** B3. `free-ram-macos.sh --help` prints code lines (`set -u`, `HERE=`, `DRY_RUN=1`) [PR 103 body] Done 2026-12-26: `--help` prints the header comment only (same test script, red first).
+- [x] **[Mac, push]** B4. Three relative links in `docs/Lifecycle-Callbacks.md` are broken on `master` [PR 103 body] Done 2026-12-26: the three links are fixed, and the script tests check the links of the task log.
 - [ ] **[Mac, owner]** B5. Decide, then fix and document: a `didEnterScreen` block added while the view is on screen runs at once only if the view was not tracked before. Related behaviour change against 1.6.x for global screen observers [PR 101 body]
 - [ ] **[Mac, owner]** B6. Question: a view moved to another scroll view within one window hears neither [PR 101]
 - [ ] **[Mac, owner]** B7. Question: a view that returns during a drag hears the end without the beginning [PR 101]
