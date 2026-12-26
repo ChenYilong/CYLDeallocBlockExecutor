@@ -1,0 +1,147 @@
+{
+  "//": "The quality profile and the gate (lint/README.md). One rule set per language; change a severity here. error: the gate fails. warning: reported only. off: not run. A list [severity, options...] sets an ESLint rule setting. Every rule that is not off needs lint/tests/<section>/<rule>.bad.sample and .good.sample.",
+  "gate": { "fail_on": ["error"] },
+  "languages": {
+    "ast-grep": {
+      "tool": "ast-grep",
+      "rules": {
+        "swift-release-under-lock": "error",
+        "swift-take-unretained-value": "error",
+        "kotlin-weakhashmap-any-key": "error"
+      }
+    },
+    "swift": {
+      "tool": "swiftlint",
+      "rules": {
+        "discarded_notification_center_observer": "error",
+        "duplicated_key_in_dictionary_literal": "error",
+        "force_cast": "error",
+        "force_try": "error",
+        "force_unwrapping": "warning",
+        "unused_setter_value": "error",
+        "weak_delegate": "error"
+      }
+    },
+    "objective-c": {
+      "tool": "clang-tidy",
+      "rules": {
+        "clang-analyzer-core.DivideZero": "error",
+        "clang-analyzer-core.NullDereference": "error",
+        "clang-analyzer-deadcode.DeadStores": "warning",
+        "objc-avoid-nserror-init": "error",
+        "objc-dealloc-in-category": "error",
+        "objc-missing-hash": "error",
+        "objc-super-self": "error"
+      }
+    },
+    "kotlin": {
+      "tool": "detekt",
+      "rules": {
+        "empty-blocks/EmptyCatchBlock": "error",
+        "exceptions/PrintStackTrace": "error",
+        "exceptions/SwallowedException": "warning",
+        "potential-bugs/EqualsAlwaysReturnsTrueOrFalse": "error",
+        "potential-bugs/EqualsWithHashCodeExist": "error",
+        "potential-bugs/ExplicitGarbageCollectionCall": "error",
+        "potential-bugs/WrongEqualsTypeParameter": "error"
+      }
+    },
+    "dart": {
+      "tool": "dart analyze",
+      "settings": { "flutterRevision": "c197ca5199e9ee5661e865596c9c07294dfab51c", "flutterVersion": "3.47.9" },
+      "rules": {
+        "avoid_dynamic_calls": "warning",
+        "avoid_print": "warning",
+        "cancel_subscriptions": "error",
+        "empty_catches": "error",
+        "hash_and_equals": "error",
+        "unawaited_futures": "warning",
+        "use_build_context_synchronously": "error"
+      }
+    },
+    "typescript": {
+      "tool": "eslint",
+      "files": ["**/*.ts", "**/*.tsx"],
+      "extension": "ts",
+      "rules": {
+        "@typescript-eslint/no-explicit-any": "warning",
+        "@typescript-eslint/no-non-null-assertion": "warning",
+        "@typescript-eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
+        "eqeqeq": ["error", "always", { "null": "ignore" }],
+        "no-debugger": "error",
+        "no-empty": "error",
+        "no-eval": "error",
+        "no-self-compare": "error",
+        "no-var": "error",
+        "prefer-const": "error",
+        "use-isnan": "error"
+      }
+    },
+    "javascript": {
+      "tool": "eslint",
+      "files": ["**/*.js", "**/*.mjs", "**/*.cjs", "**/*.jsx"],
+      "extension": "js",
+      "rules": {
+        "eqeqeq": ["error", "always", { "null": "ignore" }],
+        "no-debugger": "error",
+        "no-dupe-keys": "error",
+        "no-empty": "error",
+        "no-eval": "error",
+        "no-self-compare": "error",
+        "no-unreachable": "error",
+        "no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
+        "no-var": "error",
+        "use-isnan": "error"
+      }
+    },
+    "arkts": {
+      "tool": "eslint",
+      "files": ["**/*.ets"],
+      "ignore": { "HarmonyOS/entry/src/main/ets/pages/Index.ets": "ArkUI struct syntax, which the TypeScript parser cannot read" },
+      "extension": "ets",
+      "rules": {
+        "@typescript-eslint/no-explicit-any": "error",
+        "eqeqeq": ["error", "always", { "null": "ignore" }],
+        "no-debugger": "error",
+        "no-eval": "error",
+        "no-var": "error"
+      }
+    },
+    "shell": {
+      "tool": "shellcheck",
+      "settings": { "severity": "style" },
+      "rules": { "shellcheck": "error" }
+    },
+    "powershell": {
+      "tool": "psscriptanalyzer",
+      "rules": {
+        "PSAvoidUsingCmdletAliases": "error",
+        "PSAvoidUsingEmptyCatchBlock": "error",
+        "PSAvoidUsingInvokeExpression": "error",
+        "PSAvoidUsingPlainTextForPassword": "error",
+        "PSPossibleIncorrectComparisonWithNull": "error",
+        "PSUseDeclaredVarsMoreThanAssignments": "warning"
+      }
+    },
+    "yaml": {
+      "tool": "yamllint",
+      "rules": {
+        "anchors": "error",
+        "indentation": "warning",
+        "key-duplicates": "error",
+        "new-line-at-end-of-file": "error",
+        "trailing-spaces": "error"
+      }
+    },
+    "github-actions": {
+      "tool": "actionlint",
+      "rules": {
+        "events": "error",
+        "expression": "error",
+        "job-needs": "error",
+        "shellcheck": "error",
+        "syntax-check": "error"
+      }
+    }
+  }
+}

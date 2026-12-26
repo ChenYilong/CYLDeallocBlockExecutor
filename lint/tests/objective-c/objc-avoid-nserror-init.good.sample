@@ -1,0 +1,2 @@
+@import Foundation;
+NSError *makeError(void) { return [NSError errorWithDomain:@"cyl" code:1 userInfo:nil]; }

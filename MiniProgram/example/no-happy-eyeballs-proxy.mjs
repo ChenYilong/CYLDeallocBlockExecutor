@@ -20,7 +20,7 @@ const log = (s) => console.log(new Date().toISOString().slice(11, 23), String(s)
 // Plain http requests with an absolute URI.
 const server = http.createServer((req, res) => {
   let url
-  try { url = new URL(req.url) } catch (e) { res.writeHead(400).end(); return }
+  try { url = new URL(req.url) } catch { res.writeHead(400).end(); return }
   log('HTTP ' + url.host) // NOSONAR: log() replaces control characters
   const options = { host: url.hostname, port: url.port || 80, method: req.method, path: url.pathname + url.search, headers: req.headers } // NOSONAR: forwarding to the requested host is what a proxy does; it listens on 127.0.0.1 only, for DevTools
   const up = http.request(options, (r) => { // NOSONAR: forwarding to the requested host is what a proxy does; it listens on 127.0.0.1 only, for DevTools

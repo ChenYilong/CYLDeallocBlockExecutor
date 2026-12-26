@@ -1,0 +1,8 @@
+@import Foundation;
+@interface NSObject (CYLSample)
+- (void)cylClose;
+@end
+@implementation NSObject (CYLSample)
+- (void)cylClose {
+}
+@end

@@ -1,0 +1,6 @@
+@import Foundation;
+@interface CYLSample : NSObject
+@end
+@implementation CYLSample
+- (BOOL)isEqual:(id)other { return self == other; }
+@end

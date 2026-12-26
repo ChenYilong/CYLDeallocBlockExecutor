@@ -1,0 +1,4 @@
+int divide(void) {
+  int zero = 0;
+  return 10 / zero;
+}

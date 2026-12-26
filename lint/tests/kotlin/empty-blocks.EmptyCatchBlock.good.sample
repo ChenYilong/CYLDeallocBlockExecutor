@@ -1,0 +1,7 @@
+fun start(block: () -> Unit) {
+    try {
+        block()
+    } catch (e: IllegalStateException) {
+        println(e)
+    }
+}

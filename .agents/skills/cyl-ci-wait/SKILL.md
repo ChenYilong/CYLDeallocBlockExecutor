@@ -29,7 +29,9 @@ The rule is the `ci-cd` tag of `AGENTS.md` (section "While you wait"). When they
 
 | CI job | Local job in `Tests/run-local-ci.sh` |
 | :-- | :-- |
-| shellcheck (lint rules, shellcheck and the guards) | `shellcheck` (`Tests/check-lint.sh`), `guards` |
+| shellcheck (lint profile `core` and the guards) | `shellcheck` (`Tests/check-lint.sh core`), `guards` |
+| SPM + Example build (Swift and Objective-C lint step) | `lint-apple` |
+| Flutter (Dart lint step) | `lint-dart` |
 | SPM + Example build | `consumers`, `spm`, `example` |
 | SPM remote consumer | `remote` |
 | SwiftPM package (release check) | `spm-release` |

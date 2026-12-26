@@ -1,0 +1,8 @@
+name: s
+on: pushh
+jobs:
+  a:
+    runs-on: ubuntu-latest
+
+    steps:
+      - run: echo ok

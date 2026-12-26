@@ -1,0 +1,4 @@
+class Key {
+    override fun equals(other: Any?): Boolean = true
+    override fun hashCode(): Int = 1
+}

@@ -1,0 +1,7 @@
+fun log(block: () -> Unit) {
+    try {
+        block()
+    } catch (e: IllegalStateException) {
+        e.printStackTrace()
+    }
+}
