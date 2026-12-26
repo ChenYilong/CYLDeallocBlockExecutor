@@ -97,4 +97,32 @@ rc=$?
 if [[ $rc -ne 0 ]] && ! grep -qx pack "$work/npm.log"; then ok "publish dry run stops when the README cannot be copied"
 else bad "publish dry run packs without the README (exit $rc)"; fi
 
+# free-ram-macos.sh --help prints its header comment and no code.
+bash "$ROOT/scripts/Free-RAM.sh" --help > "$work/help.log" 2>&1
+has "$work/help.log" "--reset-lock" "free-ram --help lists the options"
+if grep -qE '^(set -u|HERE=|DRY_RUN=)' "$work/help.log"; then bad "free-ram --help prints code lines"
+else ok "free-ram --help prints no code lines"; fi
+
+# docs/Lifecycle-Callbacks.md: every relative link points at a file.
+broken="$(grep -o '](\([^)#: ]*\)[^) ]*)' "$ROOT/docs/Lifecycle-Callbacks.md" | sed 's/^](//; s/)$//; s/#.*//' | grep -v -e '://' -e '^$' -e '^mailto:' \
+  | while read -r link; do [[ -e "$ROOT/docs/$link" ]] || echo "$link"; done)"
+if [[ -z "$broken" ]]; then ok "the task log has no broken relative link"; else bad "broken links in the task log: $broken"; fi
+
+# run-lifecycle-tests.sh: a launch that dies must not hide the failed checks of the other launches.
+mkdir -p "$work/bin"
+stub xcrun 'case "$*" in
+  *--show-sdk-path*) echo /nowhere ;;
+  *simctl\ launch*-exchangeFirst*) echo "launch died" ;;
+  *simctl\ launch*-beforeHooks*|*simctl\ launch*-countedOwner*) echo "RESULT: PASS 1 passed" ;;
+  *simctl\ launch*) echo "FAIL the check of launch one"; echo "RESULT: FAIL 0 passed, 1 failed" ;;
+esac'
+stub codesign ':'
+if HOME="$work" TMPDIR="$work" PATH="$work/bin:$PATH" bash "$ROOT/Tests/run-lifecycle-tests.sh" stub > "$work/lifecycle.log" 2>&1
+then bad "the lifecycle script passes although a launch died"; else ok "the lifecycle script fails when a launch died"; fi
+has "$work/lifecycle.log" "run 2 (-exchangeFirst) printed no RESULT line" "the dead launch is named"
+has "$work/lifecycle.log" "ERROR: run 1 failed:" "the failed checks of the other launch are still named"
+if grep -qF "ERROR: run 2 (-exchangeFirst) failed:" "$work/lifecycle.log"; then bad "the dead launch is reported twice"
+else ok "the dead launch is reported once"; fi
+rm -f "$work/bin/xcrun" "$work/bin/codesign"
+
 exit "$failed"

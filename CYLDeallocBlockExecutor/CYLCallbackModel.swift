@@ -30,7 +30,6 @@ struct CYLDyingOwner {
     private typealias Get = @convention(c) (UnsafeRawPointer, UnsafeRawPointer) -> Unmanaged<AnyObject>?
     private typealias Set = @convention(c) (UnsafeRawPointer, UnsafeRawPointer, UnsafeRawPointer?, objc_AssociationPolicy) -> Void
     private typealias ClassOfObject = @convention(c) (UnsafeRawPointer) -> AnyClass
-    private typealias ClassMessage = @convention(c) (UnsafeRawPointer, Selector) -> AnyClass?
 
     private static let get: Get = {
         let function: @convention(c) (Any, UnsafeRawPointer) -> Any? = objc_getAssociatedObject
@@ -55,14 +54,15 @@ struct CYLDyingOwner {
         Self.set(pointer, key, nil, policy)
     }
 
-    /// The text of `CYLLifecycleLog.describe` for this owner: its `-class` (which KVO keeps as the original one) and the hash of
-    /// its `ObjectIdentifier`, which is the address and nothing else, so it can be made from the pointer. A `-class` that reads
-    /// what the teardown already removed answers nil; the runtime class is named then. For an instance of a Swift class that
-    /// something else moved to a runtime-made subclass, the class name can be that subclass.
+    /// The text of `CYLLifecycleLog.describe` for this owner: its class and the hash of its `ObjectIdentifier`, which is the
+    /// address and nothing else, so it can be made from the pointer. The owner's `-class` is not run: an app's override can read
+    /// what is already destroyed. So the class is the runtime one, with the subclass that KVO makes left out; a subclass that
+    /// something else made at run time is named as it is.
     var description: String {
-        let message = NSSelectorFromString("class")
-        let implementation = class_getMethodImplementation(Self.classOfObject(pointer), message)
-        let name: AnyClass = implementation.flatMap { unsafeBitCast($0, to: ClassMessage.self)(pointer, message) } ?? Self.classOfObject(pointer)
+        var name: AnyClass = Self.classOfObject(pointer)
+        while String(cString: class_getName(name)).hasPrefix("NSKVONotifying_"), let parent = class_getSuperclass(name) {
+            name = parent
+        }
         let identifier = unsafeBitCast(pointer, to: ObjectIdentifier.self)
         return "\(name)@\(String(UInt(bitPattern: identifier.hashValue), radix: 16))"
     }

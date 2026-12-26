@@ -386,7 +386,7 @@ Status: DONE (2026-12-07). Rows 4, 5, 6 (Debug and Release, 105 / 105), 7, 10 an
 
 **Prompt (verbatim).** GIT PULL THEN follow docs/learn-codebase/readme to finish setup, and continue to do  learn-codebase
 
-**Result.** Added this repository as a claude-mem watch root on the Mac. Read the 133 source files in full. New notes: [learn-codebase-2026-11-29-mac/](learn-codebase/learn-codebase-2026-11-29-mac/README.md). Tests on an export of `f935876`: iOS 89 / 89 (Debug and Release, both launches), Android core 41 / 41 and binding 12 / 12, Flutter 43 / 43 with a clean analyze, React Native 56 / 56, HarmonyOS 47 / 47, Mini Program 65 / 65. New findings, reproduced: two Flutter appear-order bugs (widget tests, no device) and the Android helper script's Gradle version. Also reproduced on iOS: F8 and the same-key replacement across block kinds. No library code changed. The notes are not reviewed.
+**Result.** Added this repository as a claude-mem watch root on the Mac. Read the 133 source files in full. New notes: learn-codebase-2026-11-29-mac/ (`docs/learn-codebase/learn-codebase-2026-11-29-mac/README.md`, no longer in the repository). Tests on an export of `f935876`: iOS 89 / 89 (Debug and Release, both launches), Android core 41 / 41 and binding 12 / 12, Flutter 43 / 43 with a clean analyze, React Native 56 / 56, HarmonyOS 47 / 47, Mini Program 65 / 65. New findings, reproduced: two Flutter appear-order bugs (widget tests, no device) and the Android helper script's Gradle version. Also reproduced on iOS: F8 and the same-key replacement across block kinds. No library code changed. The notes are not reviewed.
 
 ### DONE: `didTouchOutside` (2026-11-26, branch `feat/screen-focus-events`, on top of `appDidBecomeActiveOnScreen` of PR #30)
 
@@ -883,7 +883,7 @@ Status: DONE (2026-11-30), no code to commit.
 
 English: "Read the recently updated documents, extract the TODOs in them, and continue fixing the TODOs."
 
-Sources read: this log (also its newer copies on `feat/example-taglist`, `feat/screen-focus-events` and `ci/keep-macos-jobs`), [Test-Handoff.md](Test-Handoff.md), `docs/todo/20261104/` on `feat/example-taglist`, and [the findings](learn-codebase/learn-codebase-2026-11-29/09-findings.md).
+Sources read: this log (also its newer copies on `feat/example-taglist`, `feat/screen-focus-events` and `ci/keep-macos-jobs`), [Test-Handoff.md](Test-Handoff.md), `docs/todo/20261104/` on `feat/example-taglist`, and the findings (`docs/learn-codebase/learn-codebase-2026-11-29/09-findings.md`, no longer in the repository).
 
 Plan for this Windows machine (non-iOS), a failing test before each code fix: F2, F11, F4 to F6, F3, then the documentation findings F16, F15, F13, F12 and F7. Not in this task: iOS items (F8, F14, F17 and the handoff's iOS rows; for a Mac session), F9 and F10 (need HarmonyOS device evidence first), and owner steps (merging pull requests, the 1.4.0 release, branch deletion).
 
@@ -2701,7 +2701,7 @@ Status: **DONE** in documents; the sister projects were read, not run.
 
 Prompt (verbatim, owner): "学习 本项目如何应用在CYLTabBar cvcm cylplaceholder cylsearchviewController 生成人供第三方使用的skills 文件，生成新的skills文件到docs文件夹，并更新readme告知集成方如何使用该skills来集成本仓库。" and, later: "advisor 继续 学习 本项目如何应用在CYLTabBar cvcm cylplaceholder cylsearchviewController 生成人供第三方使用的skills 文件，生成新的skills文件到docs文件夹，并更新readme告知集成方如何使用该skills来集成本仓库。 commit push 创建分支"
 
-Result: [docs/skills/cyl-dealloc-block-executor-integration/SKILL.md](skills/cyl-dealloc-block-executor-integration/SKILL.md) and the README section "Skill for integrators", on the branch `docs/integrator-skill` (from `master`, no pull request). Read, shallow and read only: CYLTabBarController `e11f6a0`, CollectionViewClassifyMenu `c8e913f`, CYLTableViewPlaceHolder `d153254`, CYLSearchViewController `1732df5`. CYLTabBarController and CYLSearchViewController call the library (keyed lifecycle blocks, screen events) and depend on the SwiftPM mirror; the other two reach it through CYLTabBarController-Swift. The URL rule in the skill is the one already on `master` (mirror when the graph holds CYLTabBarController or CYLSearchViewController).
+Result: [docs/skills/cyl-dealloc-block-executor-integration/SKILL.md](../.agents/skills/cyl-dealloc-block-executor-integration/SKILL.md) and the README section "Skill for integrators", on the branch `docs/integrator-skill` (from `master`, no pull request). Read, shallow and read only: CYLTabBarController `e11f6a0`, CollectionViewClassifyMenu `c8e913f`, CYLTableViewPlaceHolder `d153254`, CYLSearchViewController `1732df5`. CYLTabBarController and CYLSearchViewController call the library (keyed lifecycle blocks, screen events) and depend on the SwiftPM mirror; the other two reach it through CYLTabBarController-Swift. The URL rule in the skill is the one already on `master` (mirror when the graph holds CYLTabBarController or CYLSearchViewController).
 
 Follow-up (2026-12-12), prompt (verbatim, owner): "请确保skills文件已经生成 并加入readme，因为我花了5分钟，在readme中我没找到 用skills集成，将该章节尽可能往前放置，尽可能放在所有集成方式最前端。作为首选方式。尽可能2分钟内找到该章节。" Result: the README section moved from position 5 (after the per-platform use) to the first section, before the contents list and the differences table, with a one-line banner under the title, a two-line install command and the first entry in the contents list. The section reaches `master` only when the branch `docs/integrator-skill` is merged (owner).
 
@@ -3187,3 +3187,13 @@ Owner's task as the coordinating session passed it on: pull request 101 is merge
 - `Tests/run-lifecycle-tests.sh`: the launches of pull request 101 (one per check and per counted owner type) stay, and every launch that did not pass, theirs included, is named with its failed checks.
 - This file: both sides are kept, those of `master` first.
 - CI results are on the pull request.
+
+## Task log (2026-12-26): one branch for the tasks left after pull requests 101, 103 and 104
+
+Owner's order as the coordinating session passed it on, verbatim: "after the merges, one branch and one draft PR track the remaining tasks; the tasks also go into its comment; then work the to-dos." Branch `ChenYilong/remaining-tasks-after-101-103-104` from `master` `de89306`. To do the tasks tagged "Mac" one at a time, each with a test; push once per batch after a full local CI; never merge; the pull request stays a draft. Owner-only, device and Windows items are listed, not done.
+
+The list: [todo/20261226/Remaining-Tasks-After-101-103-104.md](todo/20261226/Remaining-Tasks-After-101-103-104.md).
+
+Results, batch 1 (head `6b112f9`): a missing test server port is its own failed check; a dead test launch no longer hides other failures; `free-ram --help` prints no code; three broken links fixed. Local CI 15 of 15.
+
+Results, batch 2: a cycle of forwards ends instead of overflowing the stack; the teardown does not run the owner's `-class`; the lock lint rule sees a plain unlock; SonarCloud notes on the test program answered; the Objective-C consumer app has a scene delegate; the crash check dies without its fix on iOS 17.5; 339 checks passed on iOS 26.1, 26.3, 26.4, 26.5 and 17.5. CI results are on pull request 105.

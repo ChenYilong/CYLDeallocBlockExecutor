@@ -852,7 +852,7 @@ func runLeftScrollViewChecks(_ window: UIWindow) {
         view.cylAddLifecycleCallback(for: .scrollDidEndScrolling) { _, _, _ in heard.append("end") }
         return view
     }
-    func scroll(_ scrollView: UIScrollView, during: () -> Void = {}) -> [String] {
+    func scroll(_ scrollView: UIScrollView, during: () -> Void = { /* nothing happens during the drag */ }) -> [String] {
         heard = []
         let observer = CYLLifecycleSources.existingScrollObserver(of: scrollView)
         observer?.dragBegan()
@@ -911,6 +911,28 @@ func runLeftScrollViewChecks(_ window: UIWindow) {
     second.removeFromSuperview()
 }
 
+/// A cycle of forwards ends: every object on it runs its blocks once per delivery. Without the guard the process dies.
+func runForwardCycleChecks() {
+    let first = NSObject(), second = NSObject(), itself = NSObject()
+    var heard: [String] = []
+    for (object, name) in [(first, "first"), (second, "second"), (itself, "itself")] {
+        object.cylAddLifecycleCallback(for: .didMoveToWindow) { _, _, _ in heard.append(name) }
+        object.cylAddLifecycleCallback(forCustomEvent: "test.cycle.didPost") { _, _, _ in heard.append(name) }
+    }
+    first.cylForwardLifecycleEvents(to: second)
+    second.cylForwardLifecycleEvents(to: first)
+    itself.cylForwardLifecycleEvents(to: itself)
+    first.cylInvokeLifecycleCallbacks(for: .didMoveToWindow, timing: .afterSuper)
+    check(heard == ["first", "second"], "a cycle of forwards delivers an event once to each object", "\(heard)")
+    heard = []
+    second.cylPostLifecycleEvent("test.cycle.didPost")
+    check(heard == ["second", "first"], "a cycle of forwards delivers a custom event once to each object", "\(heard)")
+    heard = []
+    itself.cylInvokeLifecycleCallbacks(for: .didMoveToWindow, timing: .afterSuper)
+    itself.cylPostLifecycleEvent("test.cycle.didPost")
+    check(heard == ["itself", "itself"], "an object that forwards to itself hears each delivery once", "\(heard)")
+}
+
 /// A forward of a view controller delivers once, whatever else the controller has, and manual dispatch switches it off.
 func runForwardingControllerChecks() {
     var heard: [String] = []
@@ -930,7 +952,7 @@ func runForwardingControllerChecks() {
 
     for timing in CYLLifecycleTiming.allCases {
         let blocked = pair()
-        blocked.0.cylAddLifecycleCallback(for: .viewDidAppear, timing: timing) { _, _, _ in }
+        blocked.0.cylAddLifecycleCallback(for: .viewDidAppear, timing: timing) { _, _, _ in /* never read */ }
         appearAndDisappear(blocked.0)
         let expected = CYLLifecycleTiming.allCases.filter { $0 == timing || $0 == .afterSuper }.map { "\($0)" }
         check(heard == expected, "a controller with a block and a forward runs each block of the target once", "\(timing) \(heard)")
@@ -962,7 +984,7 @@ func runForwardingControllerChecks() {
     }
     for timing in CYLLifecycleTiming.allCases {
         let blocked = oneBlock()
-        blocked.0.cylAddLifecycleCallback(for: .viewDidAppear, timing: timing) { _, _, _ in }
+        blocked.0.cylAddLifecycleCallback(for: .viewDidAppear, timing: timing) { _, _, _ in /* never read */ }
         appearAndDisappear(blocked.0)
         check(heard == ["appear"], "a controller with a block at another timing still delivers to its forward, once", "\(timing) \(heard)")
     }
@@ -996,7 +1018,7 @@ func runChangingSubscriberChecks(_ window: UIWindow) {
         view.cylAddLifecycleCallback(for: .scrollDidEndScrolling) { _, _, _ in heard.append("end \(name)") }
         return view
     }
-    func drag(during: () -> Void = {}) -> [String] {
+    func drag(during: () -> Void = { /* nothing happens during the drag */ }) -> [String] {
         heard = []
         let observer = CYLLifecycleSources.existingScrollObserver(of: scrollView)
         observer?.dragBegan()
@@ -1027,7 +1049,7 @@ func runChangingSubscriberChecks(_ window: UIWindow) {
 }
 
 /// An owner moved to a runtime-made class whose `-class` reads an association, which is gone when the owner is torn down.
-final class ReclassedOwner: NSObject {}
+final class ReclassedOwner: NSObject { /* only its name is needed */ }
 
 private var reclassedKey: UInt8 = 0
 
@@ -1049,6 +1071,32 @@ func runReclassedOwnerCheck() {
     // Without a `-class` answer the runtime class is named; iOS 17.5 prints it with its Swift superclass's name.
     check(ran && observed.contains { $0.contains("ReclassedOwner@") },
           "an owner whose -class answers nil during the teardown is released without a crash", "\(observed)")
+}
+
+/// The teardown names the owner without running its `-class`: an override can read what is already destroyed (a weak instance
+/// variable), which ends the process. A recorded call stands for that read.
+func runDyingClassMessageCheck() {
+    final class AskedOwner: NSObject {}
+    let asked: AnyClass = objc_allocateClassPair(AskedOwner.self, "CYLTestAskedOwner", 0)!
+    var dying = false
+    var calledWhileDying = false
+    let message: @convention(block) (AnyObject) -> AnyClass = { _ in
+        if dying { calledWhileDying = true }
+        return AskedOwner.self
+    }
+    class_addMethod(asked, NSSelectorFromString("class"), imp_implementationWithBlock(message), "#@:")
+    objc_registerClassPair(asked)
+    var observed: [String] = []
+    let token = CYLLifecycleCenter.addDeallocObserver { description, _ in observed.append(description) }
+    autoreleasepool {
+        let owner = AskedOwner()
+        object_setClass(owner, asked)
+        owner.cylWillDealloc { _, _ in /* the block makes the teardown */ }
+        dying = true
+    }
+    CYLLifecycleCenter.cancelDeallocObserver(identifier: token)
+    check(!calledWhileDying && observed.contains { $0.contains("AskedOwner@") },
+          "the teardown does not run the owner's -class", "\(calledWhileDying) \(observed)")
 }
 
 func runWeakObjectTests() {
@@ -1924,6 +1972,8 @@ func runWebPageConnectionLossTests() async {
     guard let server = CutOffServer() else { return check(false, "connection lost: a loopback server starts") }
     defer { server.stop() }
     await webPageWait { server.port != 0 }
+    // Without a port every check below fails with an unrelated message.
+    guard server.port != 0 else { return check(false, "connection lost: the loopback server has a port within the wait") }
     let address = URL(string: "http://127.0.0.1:\(server.port)/page")!
     for reset in [false, true] {
         let how = reset ? "reset" : "closed"
@@ -2919,8 +2969,10 @@ func runObservableTests(window: UIWindow) {
     runViewWithoutLifecycleInterestChecks(window)
     runLeftScrollViewChecks(window)
     runForwardingControllerChecks()
+    runForwardCycleChecks()
     runChangingSubscriberChecks(window)
     runReclassedOwnerCheck()
+    runDyingClassMessageCheck()
 
     // appDidBecomeActiveOnScreen: the app became active again; only owners on screen at that moment hear it, once per activation.
     log = []
@@ -3115,7 +3167,7 @@ func runHookInstallCheck(_ name: String, window: UIWindow) {
 func makeCountedOwner(_ name: String) -> NSObject? {
     switch name {
     case "Timer": return Timer(timeInterval: 100, repeats: false) { _ in /* never scheduled */ }
-    case "NSURL": return NSURL(string: "https://example.com/a")
+    case "NSURL": return NSURL(string: "https://example.com/a") // NOSONAR: never loaded, any URL makes the object
     case "InputStream": return InputStream(data: Data([1, 2, 3]))
     case "NSMutableString": return NSMutableString(string: "abc def ghi jkl mno pqr")
     case "NSNumber": return NSNumber(value: 1_234_567_890_123_456.5)

@@ -232,7 +232,7 @@ public enum CYLLifecycleCenter {
         lock.lock()
         let observers = deallocObservers
         lock.unlock()
-        // The text sends `-class` to an object that is half destroyed: only when someone reads it.
+        // The text is made only when someone reads it.
         guard !observers.isEmpty else { return }
         let description = makeDescription()
         for observer in observers {
