@@ -21,8 +21,8 @@ Simulator runtimes on this Mac: iOS 17.5, 26.1 to 26.5, 27.0 to 27.2. iOS 15.0 i
 - [x] **[Mac, push]** B9. Older, not fixed: an owner whose `-class` reads a gone weak variable can end the process when a dealloc observer exists or the log is on [PR 101] Done 2026-12-26: the teardown does not run `-class` any more (check seen failing first; iOS 27.2 simulator). The crash itself was not reproduced.
 - [x] **[Mac, push]** B10. Older, not fixed: forwards have no cycle guard (documented only) [PR 101] Done 2026-12-26 on iOS: a delivery ends at an object already on its chain (checks seen killing the process first; iOS 27.2 simulator). The other ports were not looked at.
 - [ ] **[Mac (test), no change planned]** B11. Untested case from a resolved Gitar thread: an owner changed to a root class without `-class` after a block was added. `setWeakObject` also has no `tornDown` check; no public call reaches it [PR 101 threads]
-- [ ] **[Mac, push]** B12. 7 SonarCloud issues reported on PR 101 (empty closures and class in the test program, one URI, one deprecated type). The gate passes [PR 101 SonarCloud comment]
-- [ ] **[Mac, push]** B13. Lint limit: the lock rule reads only `defer { lock.unlock() }` and listed collection names [PR 104 body]
+- [x] **[Mac, push]** B12. 7 SonarCloud issues reported on PR 101 (empty closures and class in the test program, one URI, one deprecated type). The gate passes [PR 101 SonarCloud comment] Done 2026-12-26: six of the seven are fixed or marked in the test program; the deprecated type (`CYLWeakObjectContainer.swift`) stays on purpose. SonarCloud has not analysed the change yet; `master` has 92 open issues in all.
+- [x] **[Mac, push]** B13. Lint limit: the lock rule reads only `defer { lock.unlock() }` and listed collection names [PR 104 body] Done 2026-12-26 in part: the plain `unlock()` form is covered (sample seen missed by the old rule; the reports on `232b2f5` and `9c5dc7e` stay 16 and 9). The collection names are still a list.
 
 Not a task: three `takeUnretainedValue` lint suppressions remain (one associated value, two shared application).
 

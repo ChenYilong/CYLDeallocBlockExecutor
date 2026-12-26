@@ -852,7 +852,7 @@ func runLeftScrollViewChecks(_ window: UIWindow) {
         view.cylAddLifecycleCallback(for: .scrollDidEndScrolling) { _, _, _ in heard.append("end") }
         return view
     }
-    func scroll(_ scrollView: UIScrollView, during: () -> Void = {}) -> [String] {
+    func scroll(_ scrollView: UIScrollView, during: () -> Void = { /* nothing happens during the drag */ }) -> [String] {
         heard = []
         let observer = CYLLifecycleSources.existingScrollObserver(of: scrollView)
         observer?.dragBegan()
@@ -952,7 +952,7 @@ func runForwardingControllerChecks() {
 
     for timing in CYLLifecycleTiming.allCases {
         let blocked = pair()
-        blocked.0.cylAddLifecycleCallback(for: .viewDidAppear, timing: timing) { _, _, _ in }
+        blocked.0.cylAddLifecycleCallback(for: .viewDidAppear, timing: timing) { _, _, _ in /* never read */ }
         appearAndDisappear(blocked.0)
         let expected = CYLLifecycleTiming.allCases.filter { $0 == timing || $0 == .afterSuper }.map { "\($0)" }
         check(heard == expected, "a controller with a block and a forward runs each block of the target once", "\(timing) \(heard)")
@@ -984,7 +984,7 @@ func runForwardingControllerChecks() {
     }
     for timing in CYLLifecycleTiming.allCases {
         let blocked = oneBlock()
-        blocked.0.cylAddLifecycleCallback(for: .viewDidAppear, timing: timing) { _, _, _ in }
+        blocked.0.cylAddLifecycleCallback(for: .viewDidAppear, timing: timing) { _, _, _ in /* never read */ }
         appearAndDisappear(blocked.0)
         check(heard == ["appear"], "a controller with a block at another timing still delivers to its forward, once", "\(timing) \(heard)")
     }
@@ -1018,7 +1018,7 @@ func runChangingSubscriberChecks(_ window: UIWindow) {
         view.cylAddLifecycleCallback(for: .scrollDidEndScrolling) { _, _, _ in heard.append("end \(name)") }
         return view
     }
-    func drag(during: () -> Void = {}) -> [String] {
+    func drag(during: () -> Void = { /* nothing happens during the drag */ }) -> [String] {
         heard = []
         let observer = CYLLifecycleSources.existingScrollObserver(of: scrollView)
         observer?.dragBegan()
@@ -1049,7 +1049,7 @@ func runChangingSubscriberChecks(_ window: UIWindow) {
 }
 
 /// An owner moved to a runtime-made class whose `-class` reads an association, which is gone when the owner is torn down.
-final class ReclassedOwner: NSObject {}
+final class ReclassedOwner: NSObject { /* only its name is needed */ }
 
 private var reclassedKey: UInt8 = 0
 
@@ -3167,7 +3167,7 @@ func runHookInstallCheck(_ name: String, window: UIWindow) {
 func makeCountedOwner(_ name: String) -> NSObject? {
     switch name {
     case "Timer": return Timer(timeInterval: 100, repeats: false) { _ in /* never scheduled */ }
-    case "NSURL": return NSURL(string: "https://example.com/a")
+    case "NSURL": return NSURL(string: "https://example.com/a") // NOSONAR: never loaded, any URL makes the object
     case "InputStream": return InputStream(data: Data([1, 2, 3]))
     case "NSMutableString": return NSMutableString(string: "abc def ghi jkl mno pqr")
     case "NSNumber": return NSNumber(value: 1_234_567_890_123_456.5)
