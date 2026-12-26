@@ -112,6 +112,7 @@ case "$tool" in
     fi
     echo "$cache/bin/$tool"
     exit 0 ;;
+  *) ;; # every other tool is a downloaded file: below
 esac
 
 cache="$root/$tool-$version-$platform"

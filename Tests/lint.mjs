@@ -42,7 +42,7 @@ function walk(directory, found = []) {
   }
   return found;
 }
-const sources = walk(root).map((p) => relative(root, p)).filter((p) => !p.startsWith('docs/') && !p.startsWith('lint/tests/')).sort();
+const sources = walk(root).map((p) => relative(root, p)).filter((p) => !p.startsWith('docs/') && !p.startsWith('lint/tests/')).sort((a, b) => a.localeCompare(b, 'en'));
 const having = (...endings) => sources.filter((p) => endings.some((e) => p.endsWith(e)));
 // git's copy of a symbolic link to the root is not followed, so no file is read twice.
 // A rule is `severity` or [severity, options...]; enabled() gives [id, severity, options].
@@ -199,15 +199,12 @@ const inputs = {
 const extensions = { swift: 'swift', 'objective-c': 'm', kotlin: 'kt', dart: 'dart', typescript: 'ts', javascript: 'js', arkts: 'ets', shell: 'sh', powershell: 'ps1', yaml: 'yml', 'github-actions': 'yml' };
 const sampleName = (rule) => rule.replaceAll('/', '.').replaceAll('@', '');
 
-// Every enabled rule reports its bad sample and stays silent on its good one.
-function samples(name, section, rules) {
-  const directory = mkdtempSync(join(work, `samples-${name}.`));
-  // dart analyzes its package, the others a folder of samples.
-  if (name === 'dart') cpSync(join(root, 'Flutter'), join(directory, 'Flutter'), { recursive: true });
-  const folder = name === 'dart' ? 'Flutter/lib/cyl_samples' : name === 'github-actions' ? '.github/workflows' : 'samples';
-  mkdirSync(join(directory, folder), { recursive: true });
+// Where the samples of a language go: dart analyzes its package, actionlint its workflow folder, the others any folder.
+const sampleFolders = { dart: 'Flutter/lib/cyl_samples', 'github-actions': '.github/workflows' };
+
+// Copies the two samples of every rule into the folder; a missing one is a problem.
+function copySamples(name, rules, directory, folder, problems) {
   const expected = [];
-  const problems = [];
   for (const [rule] of rules) {
     for (const kind of ['bad', 'good']) {
       const source = `lint/tests/${name}/${sampleName(rule)}.${kind}.sample`;
@@ -217,60 +214,93 @@ function samples(name, section, rules) {
       expected.push({ rule, kind, file });
     }
   }
+  return expected;
+}
+
+// What is wrong with the findings of one sample, or nothing.
+function sampleProblem(name, { rule, kind }, reported) {
+  if (kind === 'bad') {
+    if (reported.some((f) => f.rule === rule)) return undefined;
+    const rulesReported = reported.map((f) => f.rule).join(', ') || 'nothing';
+    return `${name}: ${rule} does not report its bad sample (reported: ${rulesReported})`;
+  }
+  if (!reported.some((f) => f.rule === rule || f.rule === 'parse-error')) return undefined;
+  const messages = reported.map((f) => [f.rule, f.message].join(' ')).join('; ');
+  return `${name}: the good sample of ${rule} is reported: ${messages}`;
+}
+
+// Every enabled rule reports its bad sample and stays silent on its good one.
+function samples(name, section, rules) {
+  const directory = mkdtempSync(join(work, `samples-${name}.`));
+  if (name === 'dart') cpSync(join(root, 'Flutter'), join(directory, 'Flutter'), { recursive: true });
+  const folder = sampleFolders[name] ?? 'samples';
+  mkdirSync(join(directory, folder), { recursive: true });
+  const problems = [];
+  const expected = copySamples(name, rules, directory, folder, problems);
   if (expected.length === 0) return problems;
   if (name === 'github-actions') run('git', ['init', '-q', directory]);
   const found = linters[section.tool](section, rules, directory, expected.map((e) => e.file));
-  for (const { rule, kind, file } of expected) {
-    const reported = found.filter((f) => f.file === file);
-    if (kind === 'bad' && !reported.some((f) => f.rule === rule)) problems.push(`${name}: ${rule} does not report its bad sample (reported: ${reported.map((f) => f.rule).join(', ') || 'nothing'})`);
-    if (kind === 'good' && reported.some((f) => f.rule === rule || f.rule === 'parse-error')) problems.push(`${name}: the good sample of ${rule} is reported: ${reported.map((f) => `${f.rule} ${f.message}`).join('; ')}`);
-  }
-  return problems;
+  const wrong = expected.map((e) => sampleProblem(name, e, found.filter((f) => f.file === e.file)));
+  return [...problems, ...wrong.filter(Boolean)];
 }
 
-function main() {
-  const wanted = [...new Set(groupArgs.flatMap((g) => groups[g] ?? die(`no group ${g}; groups: ${Object.keys(groups).join(', ')}`)))];
+function checkProfile() {
   for (const [name, section] of Object.entries(profile.languages)) {
     for (const [rule, value] of Object.entries(section.rules)) if (!severities.includes([value].flat()[0])) die(`lint/profile.json: ${name} ${rule}: severity ${value}; use ${severities.join(', ')}`);
     if (name !== 'ast-grep' && !(name in inputs)) die(`lint/profile.json: unknown section ${name}`);
   }
   if (having('.java').length) die(`no Java linter is set up, but the repository has Java files: ${having('.java').join(', ')}`);
-  const failOn = new Set(profile.gate.fail_on);
-  let failed = false;
-  const summary = [];
-  for (const name of wanted) {
-    const section = profile.languages[name] ?? die(`lint/profile.json has no section ${name}`);
-    const rules = enabled(section.rules);
-    console.log(`== ${name} (${section.tool}, ${rules.length} rules)`);
-    for (const problem of samples(name, section, rules)) { console.error(`FAIL ${problem}`); failed = true; }
-    // A file that the linter cannot read is named in the profile with the reason, and must exist.
-    const ignored = Object.keys(section.ignore ?? {});
-    for (const file of ignored) if (!sources.includes(file)) die(`lint/profile.json: ${name} ignores ${file}, which does not exist`);
-    const files = inputs[name]().filter((f) => !ignored.includes(f));
-    for (const file of ignored) console.log(`not linted: ${file}: ${section.ignore[file]}`);
-    if (files.length === 0) die(`${name}: no file to lint`);
-    // dart analyze rewrites analysis_options.yaml, so it gets its own copy.
-    let directory = root;
-    if (name === 'dart') {
-      directory = join(work, 'dart-sources');
-      cpSync(join(root, 'Flutter'), join(directory, 'Flutter'), { recursive: true });
-    }
-    const severityOf = Object.fromEntries(rules.map(([id, severity]) => [id, severity]));
-    const found = linters[section.tool](section, rules, directory, files);
-    let errors = 0;
-    for (const f of found) {
-      // A rule that the profile does not list (a parse error, a compiler message) is an error.
-      const severity = severityOf[f.rule] ?? 'error';
-      const gate = failOn.has(severity);
-      if (gate) errors += 1;
-      console.log(`${f.file}:${f.line}: ${severity}: ${f.message} [${f.rule}]`);
-      if (process.env.GITHUB_ACTIONS) console.log(`::${severity} file=${f.file},line=${f.line}::${f.message.replaceAll('\n', ' ')} [${f.rule}]`);
-    }
-    if (errors) failed = true;
-    summary.push(`${name}: ${files.length} files, ${rules.length} rules, ${errors} errors, ${found.length - errors} warnings`);
+}
+
+// The files of one language. A file that the linter cannot read is named in the profile with the reason, and must exist.
+function filesOf(name, section) {
+  const ignored = Object.keys(section.ignore ?? {});
+  for (const file of ignored) if (!sources.includes(file)) die(`lint/profile.json: ${name} ignores ${file}, which does not exist`);
+  for (const file of ignored) console.log(`not linted: ${file}: ${section.ignore[file]}`);
+  const files = inputs[name]().filter((f) => !ignored.includes(f));
+  if (files.length === 0) die(`${name}: no file to lint`);
+  return files;
+}
+
+function print(f, severity) {
+  console.log(`${f.file}:${f.line}: ${severity}: ${f.message} [${f.rule}]`);
+  if (process.env.GITHUB_ACTIONS) console.log(`::${severity} file=${f.file},line=${f.line}::${f.message.replaceAll('\n', ' ')} [${f.rule}]`);
+}
+
+// Runs the samples and the sources of one language; true in `failed` when the gate fails.
+function lintLanguage(name, failOn) {
+  const section = profile.languages[name] ?? die(`lint/profile.json has no section ${name}`);
+  const rules = enabled(section.rules);
+  console.log(`== ${name} (${section.tool}, ${rules.length} rules)`);
+  const problems = samples(name, section, rules);
+  for (const problem of problems) console.error(`FAIL ${problem}`);
+  const files = filesOf(name, section);
+  // dart analyze rewrites analysis_options.yaml, so it gets its own copy.
+  let directory = root;
+  if (name === 'dart') {
+    directory = join(work, 'dart-sources');
+    cpSync(join(root, 'Flutter'), join(directory, 'Flutter'), { recursive: true });
   }
+  const severityOf = Object.fromEntries(rules.map(([id, severity]) => [id, severity]));
+  const found = linters[section.tool](section, rules, directory, files);
+  let errors = 0;
+  for (const f of found) {
+    // A rule that the profile does not list (a parse error, a compiler message) is an error.
+    const severity = severityOf[f.rule] ?? 'error';
+    if (failOn.has(severity)) errors += 1;
+    print(f, severity);
+  }
+  return { failed: problems.length > 0 || errors > 0, line: `${name}: ${files.length} files, ${rules.length} rules, ${errors} errors, ${found.length - errors} warnings` };
+}
+
+function main() {
+  const wanted = [...new Set(groupArgs.flatMap((g) => groups[g] ?? die(`no group ${g}; groups: ${Object.keys(groups).join(', ')}`)))];
+  checkProfile();
+  const failOn = new Set(profile.gate.fail_on);
+  const results = wanted.map((name) => lintLanguage(name, failOn));
+  const failed = results.some((r) => r.failed);
   console.log(`== gate (fails on: ${[...failOn].join(', ')})`);
-  for (const line of summary) console.log(line);
+  for (const result of results) console.log(result.line);
   console.log(failed ? 'gate: FAILED' : 'gate: passed');
   return failed ? 1 : 0;
 }

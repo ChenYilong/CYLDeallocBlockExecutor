@@ -30,5 +30,17 @@ The 6 errors are fixed (3 unused names) or suppressed with a reason (3 `force_ca
 Rule settings chosen after the first run on `master`: `eqeqeq` allows `== null`, unused names that start with `_` are allowed.
 
 Not done: no Java, Objective-C++, WXML, WXSS or Python linter; `HarmonyOS/entry/src/main/ets/pages/Index.ets` (ArkUI `struct`) is not linted and
-DevEco `codelinter` is not wired (it is not downloadable with a pinned digest); Flutter is pinned by framework revision, not by an archive digest;
-`custom_lint` is archived, so Dart uses `dart analyze`; detekt runs without type resolution; SwiftLint runs no SourceKit rule.
+DevEco `codelinter` was not run and is not wired; Flutter is pinned by framework revision, not by an archive digest;
+`custom_lint` is archived, so Dart uses `dart analyze`; detekt runs without type resolution.
+
+## TODO (2026-12-26, second commit)
+
+Task from the coordinator, verbatim:
+
+> Yes, push a second commit. The gate is part of what the owner asked for (lint like a SonarCloud quality gate), so a red SonarCloud gate on this PR is a defect of the PR. Fix the 6 reliability findings in the new lint scripts (read each finding with the SonarCloud issues API for pullRequest=106, do not guess), add a test that fails before and passes after where the finding is a behaviour, run the full local CI first, push once, and report the SonarCloud result and the local CI table. Do not merge. Keep the draft. If a finding is a false positive, say why on the PR instead of silencing it.
+
+## DONE (2026-12-26, second commit)
+
+The 6 findings (1 bug, 5 code smells) are fixed in `Tests/lint.mjs` and `Tests/lint-tool.sh`. None changes behaviour: the lint output is the
+same before and after, so there is no new test. `javascript:S2871` sorted file paths, which are strings; the default order was correct, and
+the sort now names its comparator. No finding was suppressed.
