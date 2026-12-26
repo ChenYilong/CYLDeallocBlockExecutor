@@ -1,0 +1,6 @@
+import 'dart:async';
+
+void watch(Stream<int> stream) {
+  final StreamSubscription<int> subscription = stream.listen((_) {});
+  subscription.cancel();
+}

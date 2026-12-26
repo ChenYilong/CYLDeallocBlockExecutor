@@ -1,6 +1,47 @@
-# Lint rules
+# Lint: quality profile and gate
 
-Each rule comes from a bug this repository had. `bash Tests/check-lint.sh` runs them, in CI (job `shellcheck`) and in `Tests/run-local-ci.sh`. It downloads pinned versions of ast-grep and shellcheck (`Tests/lint-tool.sh`) and needs no other setup.
+`bash Tests/check-lint.sh` runs every linter; `core`, `dart` or `apple` runs one group. CI and `Tests/run-local-ci.sh` run all three.
+Exit 0: clean. Exit 1: a finding the gate fails on, or a failed sample. Exit 2: a tool could not run.
+
+## Profile and gate
+
+[`profile.json`](profile.json) holds one rule set per language. It is the only place to change a severity:
+
+| Severity | Effect |
+| :-- | :-- |
+| `error` | The gate fails |
+| `warning` | Reported (annotation in CI), the gate passes |
+| `off` | Not run |
+
+The gate is `gate.fail_on`. `master` has no error finding and there is no baseline file, so every error finding is a new one.
+Only the listed rules run; no linter's default set is enabled. A message that belongs to no listed rule (a parse error, a compiler error) is an error.
+
+| Language | Tool and version | Runs in |
+| :-- | :-- | :-- |
+| this repository's bug patterns (`rules/`) | ast-grep 0.51.4 | `core` |
+| Swift | SwiftLint 0.65.1 | `apple` (macOS) |
+| Kotlin | detekt 1.23.8 (no type resolution) | `core` |
+| TypeScript and TSX, JavaScript, ArkTS | ESLint 10.17.0, typescript-eslint 8.77.0 | `core` |
+| shell | ShellCheck 0.12.0, severity `style` and up | `core` |
+| PowerShell | PowerShell 7.5.4, PSScriptAnalyzer 1.25.0 | `core` |
+| YAML | yamllint 1.38.0 | `core` |
+| GitHub workflows | actionlint 1.7.12 | `core` |
+| Dart | `dart analyze` of Flutter 3.47.9 (`custom_lint` is archived) | `dart` |
+| Objective-C | clang-tidy 23.1.8 | `apple` (macOS with Xcode) |
+
+[`../Tests/lint-tool.sh`](../Tests/lint-tool.sh) downloads and checks the binaries; npm and pip check `eslint/package-lock.json` and `requirements/*.txt`.
+Flutter is not downloaded: its framework revision must equal `dart.settings.flutterRevision`.
+
+Not linted: Java (no file; the run stops if one appears), Objective-C++ (no file), `HarmonyOS/entry/src/main/ets/pages/Index.ets`
+(ArkUI `struct`), WXML, WXSS, Python, `docs/`.
+
+## Samples
+
+Every rule that is not off has `tests/<language>/<rule>.bad.sample` and `.good.sample` (`/` in a rule id is `.`, `@` is dropped).
+A run first checks that the bad one is reported and the good one is not. The `.sample` ending keeps them out of real scans, SonarCloud included.
+The ast-grep rules use `tests/<id>-test.yml`.
+
+## Repository rules (ast-grep)
 
 | Rule | Where | Bug |
 | :-- | :-- | :-- |
@@ -8,25 +49,25 @@ Each rule comes from a bug this repository had. `bash Tests/check-lint.sh` runs 
 | `swift-take-unretained-value` | `CYLDeallocBlockExecutor/` | retaining an owner that is being deallocated crashed (fixed in pull request 101) |
 | `kotlin-weakhashmap-any-key` | `Android/` | equal owners shared one `WeakHashMap` entry |
 | `Tests/check-install-versions.sh` | Markdown files | a release left old versions in install instructions |
-| shellcheck 0.12.0 | every `.sh` file | `grep -q` behind a pipe under `pipefail` (`338c88b`) |
+| ShellCheck (in `profile.json`, not ast-grep) | every `.sh` file | `grep -q` behind a pipe under `pipefail` (`338c88b`) |
 
 What the lock rule does not see: a function that unlocks with a plain `lock.unlock()` instead of `defer`, a collection whose name does not end in `callbacks`, `entries`, `observers`, `handlers`, `blocks` or `forwards`, and a function that already uses `withExtendedLifetime` for one collection but not for another. A test stays the first defence.
 
 ## Add a rule for a new bug
 
 1. Write the test that fails, and fix the bug.
-2. If the mistake has a fixed shape in the source, add `lint/rules/<id>.yml` ([ast-grep rules](https://ast-grep.github.io/guide/rule-config.html)). Limit it with `files:` to the folder where the shape is wrong.
-   Give it `severity: error`, and give it one `files:` line, a one-line list: `check-lint.sh` fails for another severity and for a pattern that matches no file.
-3. Add `lint/tests/<id>-test.yml`, with at least one `valid` and one `invalid` sample. `check-lint.sh` fails without it.
+2. If a platform linter already has a rule for it, add it to `profile.json` with its two samples.
+3. If not and the mistake has a fixed shape in the source, add `lint/rules/<id>.yml` ([ast-grep rules](https://ast-grep.github.io/guide/rule-config.html)) with one `files:` line, a one-line list, its severity in `profile.json`, and `lint/tests/<id>-test.yml` with at least one `valid` and one `invalid` sample.
 4. Run `bash Tests/check-lint.sh`, and run the rule on the commit before the fix: it must report there and stay silent on the fix.
 5. If the mistake is two files that disagree, write a check script (as `Tests/check-install-versions.sh`) with a good and a bad sample under `lint/tests/`.
 
 ## Suppress one finding
 
-On the line, with the rule and the reason:
+On the line or the line above, with the rule and the reason:
 
 ```swift
 use(owner.takeUnretainedValue()) // ast-grep-ignore: swift-take-unretained-value -- the owner is alive here: ...
+// swiftlint:disable:next force_cast -- reason
 ```
 
-Keep the ` -- ` before the reason. For shellcheck: `# shellcheck disable=SC2034  # reason`.
+Keep the ` -- ` before the reason. Others: `# shellcheck disable=SC2034  # reason`, `// eslint-disable-next-line <rule> -- reason`, `// ignore: <rule>` (Dart).

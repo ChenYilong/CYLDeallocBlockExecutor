@@ -1,0 +1,5 @@
+int count(int start) {
+  int value = start;
+  value += 2;
+  return value;
+}

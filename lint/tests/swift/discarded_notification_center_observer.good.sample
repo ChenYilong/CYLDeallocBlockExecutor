@@ -1,0 +1,2 @@
+import Foundation
+func watch() -> NSObjectProtocol { return NotificationCenter.default.addObserver(forName: nil, object: nil, queue: nil) { _ in } }

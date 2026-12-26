@@ -1,0 +1,10 @@
+{
+  "name": "cyl-lint-eslint",
+  "private": true,
+  "description": "ESLint and its TypeScript parser for Tests/lint.mjs only; no port depends on them.",
+  "devDependencies": {
+    "eslint": "10.17.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0"
+  }
+}

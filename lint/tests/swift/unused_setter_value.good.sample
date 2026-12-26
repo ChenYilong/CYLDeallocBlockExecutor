@@ -1,0 +1,7 @@
+struct Box {
+    var stored = 0
+    var value: Int {
+        get { return stored }
+        set { stored = newValue }
+    }
+}

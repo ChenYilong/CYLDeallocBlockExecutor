@@ -1,0 +1,4 @@
+protocol ListDelegate: AnyObject {}
+class List {
+    weak var delegate: ListDelegate?
+}

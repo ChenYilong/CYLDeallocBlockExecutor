@@ -1,0 +1,2 @@
+let value: Any = 1
+let number = value as! Int

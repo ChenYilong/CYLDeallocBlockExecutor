@@ -1,0 +1,3 @@
+class Key {
+    override fun equals(other: Any?): Boolean = this === other
+}

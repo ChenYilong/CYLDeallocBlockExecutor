@@ -1,0 +1,6 @@
+import 'package:flutter/widgets.dart';
+
+Future<void> close(BuildContext context) async {
+  await Future<void>.value();
+  Navigator.of(context).pop();
+}

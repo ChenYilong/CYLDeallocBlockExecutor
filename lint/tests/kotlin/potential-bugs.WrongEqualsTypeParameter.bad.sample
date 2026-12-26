@@ -1,0 +1,3 @@
+class Key {
+    fun equals(other: Key): Boolean = this === other
+}

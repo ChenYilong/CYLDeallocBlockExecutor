@@ -1,0 +1,1 @@
+export const f = (a: number | null) => a === 1 || a == null;
