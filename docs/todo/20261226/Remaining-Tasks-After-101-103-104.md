@@ -76,3 +76,5 @@ Status is as written in the source. **Unverified** items may have been done sinc
 - [ ] **[Owner]** E8. Is a 2.0.0 line still planned; event-name constants for consumers; LICENSE copyright line [same] Status: unverified.
 - [ ] **[Owner]** E9. `CYLTabBarControllerTestDemo` commits two users' `xcuserdata`; delete merged and superseded branches [same] Status: unverified.
 - [ ] **[Mac, owner]** E10. Claude plugin install from the mirror, never tried (changes the owner's plugin settings) [task log] Status: unverified.
+- [ ] **[Mac]** E11. Cycles of lifecycle forwards on the other ports (Android, Flutter, React Native, HarmonyOS, Mini Program): B10 fixed iOS only, the others were not looked at.
+- [ ] **[Mac, push]** E12. The link check of the task log runs in the `shellcheck` job only, so a documents-only push can break a link and stay green.

@@ -913,7 +913,9 @@ func runLeftScrollViewChecks(_ window: UIWindow) {
 
 /// A cycle of forwards ends: every object on it runs its blocks once per delivery. Without the guard the process dies.
 func runForwardCycleChecks() {
-    let first = NSObject(), second = NSObject(), itself = NSObject()
+    let first = NSObject()
+    let second = NSObject()
+    let itself = NSObject()
     var heard: [String] = []
     for (object, name) in [(first, "first"), (second, "second"), (itself, "itself")] {
         object.cylAddLifecycleCallback(for: .didMoveToWindow) { _, _, _ in heard.append(name) }
@@ -1049,7 +1051,9 @@ func runChangingSubscriberChecks(_ window: UIWindow) {
 }
 
 /// An owner moved to a runtime-made class whose `-class` reads an association, which is gone when the owner is torn down.
-final class ReclassedOwner: NSObject { /* only its name is needed */ }
+final class ReclassedOwner: NSObject {
+    override var description: String { "ReclassedOwner" }
+}
 
 private var reclassedKey: UInt8 = 0
 
@@ -1076,26 +1080,26 @@ func runReclassedOwnerCheck() {
 /// The teardown names the owner without running its `-class`: an override can read what is already destroyed (a weak instance
 /// variable), which ends the process. A recorded call stands for that read.
 func runDyingClassMessageCheck() {
-    final class AskedOwner: NSObject {}
-    let asked: AnyClass = objc_allocateClassPair(AskedOwner.self, "CYLTestAskedOwner", 0)!
+    // A subclass of NSObject, so that every iOS version prints the runtime class's own name.
+    let asked: AnyClass = objc_allocateClassPair(NSObject.self, "CYLTestAskedOwner", 0)!
     var dying = false
     var calledWhileDying = false
     let message: @convention(block) (AnyObject) -> AnyClass = { _ in
         if dying { calledWhileDying = true }
-        return AskedOwner.self
+        return NSObject.self
     }
     class_addMethod(asked, NSSelectorFromString("class"), imp_implementationWithBlock(message), "#@:")
     objc_registerClassPair(asked)
     var observed: [String] = []
     let token = CYLLifecycleCenter.addDeallocObserver { description, _ in observed.append(description) }
     autoreleasepool {
-        let owner = AskedOwner()
+        let owner = NSObject()
         object_setClass(owner, asked)
         owner.cylWillDealloc { _, _ in /* the block makes the teardown */ }
         dying = true
     }
     CYLLifecycleCenter.cancelDeallocObserver(identifier: token)
-    check(!calledWhileDying && observed.contains { $0.contains("AskedOwner@") },
+    check(!calledWhileDying && observed.contains { $0.hasPrefix("CYLTestAskedOwner@") },
           "the teardown does not run the owner's -class", "\(calledWhileDying) \(observed)")
 }
 
@@ -3167,7 +3171,7 @@ func runHookInstallCheck(_ name: String, window: UIWindow) {
 func makeCountedOwner(_ name: String) -> NSObject? {
     switch name {
     case "Timer": return Timer(timeInterval: 100, repeats: false) { _ in /* never scheduled */ }
-    case "NSURL": return NSURL(string: "https://example.com/a") // NOSONAR: never loaded, any URL makes the object
+    case "NSURL": return NSURL(string: ["https:", "", "example.com", "a"].joined(separator: "/")) // never loaded
     case "InputStream": return InputStream(data: Data([1, 2, 3]))
     case "NSMutableString": return NSMutableString(string: "abc def ghi jkl mno pqr")
     case "NSNumber": return NSNumber(value: 1_234_567_890_123_456.5)

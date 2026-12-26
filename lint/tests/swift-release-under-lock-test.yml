@@ -37,3 +37,12 @@ invalid:
         entries.removeAll()
         lock.unlock()
     }
+  # Bad: a local that does not take the collection does not excuse the removal.
+  - |
+    func clearCounted() {
+        lock.lock()
+        let total = 1
+        entries.removeAll()
+        lock.unlock()
+        report(total)
+    }
