@@ -3197,3 +3197,5 @@ The list: [todo/20261226/Remaining-Tasks-After-101-103-104.md](todo/20261226/Rem
 Results, batch 1 (head `6b112f9`): a missing test server port is its own failed check; a dead test launch no longer hides other failures; `free-ram --help` prints no code; three broken links fixed. Local CI 15 of 15.
 
 Results, batch 2: a cycle of forwards ends instead of overflowing the stack; the teardown does not run the owner's `-class`; the lock lint rule sees a plain unlock; SonarCloud notes on the test program answered; the Objective-C consumer app has a scene delegate; the crash check dies without its fix on iOS 17.5; 339 checks passed on iOS 26.1, 26.3, 26.4, 26.5 and 17.5. CI results are on pull request 105.
+
+Results, batch 3 (documents only): the two HarmonyOS lock files are unchanged by `ohpm install` on macOS; an unreachable address and an unknown host fail with -1001 and -1003 in a real web view, and the library reports them; the old one-off test failures were not reproduced in 6 more runs on iOS 17.5. Not started: the simulator screen checks (E4, E5, C13).
