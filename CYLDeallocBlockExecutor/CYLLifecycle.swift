@@ -464,9 +464,16 @@ extension NSObject {
      * Forwards the lifecycle events fired on this object to `target` (all events, or `events`): a `UITabBarItem` is not a view, so
      * it receives the events of the button that shows it. The target is held weakly; forwarding to the same target again
      * replaces the earlier forward. Posted custom events are forwarded too.
+     * A view controller delivers its appearance, layout and other view controller events to its forwards after `super`
+     * (`.afterSuper`), with or without blocks of its own, unless that point is manual. A target that is itself a view controller
+     * hears its own events and the forwarded ones.
+     * Forwards must not form a cycle, and an object must not forward to itself: the delivery would never end.
      */
     public func cylForwardLifecycleEvents(_ events: Set<CYLLifecycleEvent>? = nil, to target: NSObject) {
         guard cylCallbackModel(create: true)?.setForward(to: target, events: events) == true else { return }
+        if self is UIViewController, events?.contains(where: \.isViewControllerEvent) ?? true {
+            CYLLifecycleHooks.installIfNeeded()
+        }
         if let events {
             events.forEach { CYLLifecycleSources.eventAdded(owner: self, event: $0) }
         } else {
@@ -484,7 +491,7 @@ extension UIView {
      * the selection should call it).
      */
     public func cylRefreshScreenState() {
-        guard cylCallbackModel(create: false) != nil || CYLLifecycleCenter.observesViewEvents else { return }
+        guard CYLLifecycleSources.isInterested(self) else { return }
         CYLVisibilityState.of(self).update()
     }
 }

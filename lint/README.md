@@ -5,7 +5,7 @@ Each rule comes from a bug this repository had. `bash Tests/check-lint.sh` runs 
 | Rule | Where | Bug |
 | :-- | :-- | :-- |
 | `swift-release-under-lock` | `CYLDeallocBlockExecutor/` | a removed block released under the lock hung the main thread (`9c5dc7e`, `7585579`) |
-| `swift-take-unretained-value` | `CYLDeallocBlockExecutor/` | retaining an owner that is being deallocated crashed (fix pending in pull request 101) |
+| `swift-take-unretained-value` | `CYLDeallocBlockExecutor/` | retaining an owner that is being deallocated crashed (fixed in pull request 101) |
 | `kotlin-weakhashmap-any-key` | `Android/` | equal owners shared one `WeakHashMap` entry |
 | `Tests/check-install-versions.sh` | Markdown files | a release left old versions in install instructions |
 | shellcheck 0.12.0 | every `.sh` file | `grep -q` behind a pipe under `pipefail` (`338c88b`) |

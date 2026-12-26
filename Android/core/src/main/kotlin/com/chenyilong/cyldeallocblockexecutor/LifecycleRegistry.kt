@@ -1,5 +1,6 @@
 package com.chenyilong.cyldeallocblockexecutor
 
+import java.lang.ref.ReferenceQueue
 import java.lang.ref.WeakReference
 
 private class Entry(
@@ -14,6 +15,9 @@ private class Entry(
     var fired = false
     var cancelled = false
 }
+
+/** The owner of one registry. It keeps the identity hash, so that the registry is found after the owner is gone. */
+internal class OwnerReference(owner: Any, val hash: Int, queue: ReferenceQueue<Any>) : WeakReference<Any>(owner, queue)
 
 private enum class Kind { LIFECYCLE, CUSTOM, DEALLOC }
 
@@ -36,22 +40,44 @@ class LifecycleRegistry(owner: Any) {
         // Owners are keyed by identity, not equals / hashCode: two equal data-class owners must not share a registry.
         private val registries = HashMap<Int, MutableList<LifecycleRegistry>>()
 
+        /** The owners that are gone and whose registries are still in the table. */
+        private val deadOwners = ReferenceQueue<Any>()
+
+        /** For tests: two owners with the same identity hash. */
+        internal var identityHash: (Any) -> Int = System::identityHashCode
+
         /** The registry of [owner], created on first use. */
         @JvmStatic
         fun of(owner: Any): LifecycleRegistry = synchronized(registries) {
-            registries.values.forEach { list -> list.removeAll { it.owner.get() == null } }
-            registries.values.removeAll { it.isEmpty() }
-            val bucket = registries.getOrPut(System.identityHashCode(owner)) { mutableListOf() }
+            removeDeadOwners()
+            val hash = identityHash(owner)
+            val bucket = registries.getOrPut(hash) { mutableListOf() }
             bucket.firstOrNull { it.owner.get() === owner } ?: LifecycleRegistry(owner).also { bucket.add(it) }
+        }
+
+        /** Removes the registries of the owners that are gone, without a look at the others. Call it under the table's lock. */
+        private fun removeDeadOwners() {
+            while (true) {
+                val dead = deadOwners.poll() as OwnerReference? ?: return
+                val bucket = registries[dead.hash] ?: continue
+                bucket.removeAll { it.owner === dead }
+                if (bucket.isEmpty()) registries.remove(dead.hash)
+            }
+        }
+
+        /** For tests: true while [registry] is still in the table. */
+        internal fun isHeld(registry: LifecycleRegistry): Boolean = synchronized(registries) {
+            registries.values.any { registry in it }
         }
 
         /** True when [owner] has a registry whose teardown blocks ran. Makes no registry. */
         internal fun isTornDown(owner: Any): Boolean = synchronized(registries) {
-            registries[System.identityHashCode(owner)]?.firstOrNull { it.owner.get() === owner }?.isTornDown ?: false
+            removeDeadOwners()
+            registries[identityHash(owner)]?.firstOrNull { it.owner.get() === owner }?.isTornDown ?: false
         }
     }
 
-    private val owner: WeakReference<Any> = WeakReference(owner)
+    internal val owner = OwnerReference(owner, identityHash(owner), deadOwners)
     private val lock = Any()
     private var entries = mutableListOf<Entry>()
     private var nextIdentifier = 1

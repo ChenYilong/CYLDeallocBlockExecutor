@@ -17,6 +17,72 @@ let cylDeallocCallbackLock = NSRecursiveLock()
 private var cylCallbackModelKey: UInt8 = 0
 private var cylGlobalIdentifierKey: UInt8 = 0
 
+// MARK: - An owner that is going away
+
+/**
+ * The owner while it is being deallocated, only ever as a raw pointer. Swift retains what it handles as an object, and Core
+ * Foundation and libdispatch end the process when one of their objects (a `Timer`, `NSURL`, `CGImage`, `DispatchQueue`) is
+ * retained while it is disposed of. The functions are the public ones of the runtime, typed to take the pointer.
+ */
+struct CYLDyingOwner {
+    let pointer: UnsafeRawPointer
+
+    private typealias Get = @convention(c) (UnsafeRawPointer, UnsafeRawPointer) -> Unmanaged<AnyObject>?
+    private typealias Set = @convention(c) (UnsafeRawPointer, UnsafeRawPointer, UnsafeRawPointer?, objc_AssociationPolicy) -> Void
+    private typealias ClassOfObject = @convention(c) (UnsafeRawPointer) -> AnyClass
+    private typealias ClassMessage = @convention(c) (UnsafeRawPointer, Selector) -> AnyClass?
+
+    private static let get: Get = {
+        let function: @convention(c) (Any, UnsafeRawPointer) -> Any? = objc_getAssociatedObject
+        return unsafeBitCast(function, to: Get.self)
+    }()
+    private static let set: Set = {
+        let function: @convention(c) (Any, UnsafeRawPointer, Any?, objc_AssociationPolicy) -> Void = objc_setAssociatedObject
+        return unsafeBitCast(function, to: Set.self)
+    }()
+    private static let classOfObject: ClassOfObject = {
+        let function: @convention(c) (Any?) -> AnyClass? = object_getClass
+        return unsafeBitCast(function, to: ClassOfObject.self)
+    }()
+
+    init(_ owner: Unmanaged<AnyObject>) { pointer = UnsafeRawPointer(owner.toOpaque()) }
+
+    func associatedObject(_ key: UnsafeRawPointer) -> AnyObject? {
+        Self.get(pointer, key)?.takeUnretainedValue() // ast-grep-ignore: swift-take-unretained-value -- the associated value, not the dying owner
+    }
+
+    func removeAssociatedObject(_ key: UnsafeRawPointer, _ policy: objc_AssociationPolicy) {
+        Self.set(pointer, key, nil, policy)
+    }
+
+    /// The text of `CYLLifecycleLog.describe` for this owner: its `-class` (which KVO keeps as the original one) and the hash of
+    /// its `ObjectIdentifier`, which is the address and nothing else, so it can be made from the pointer. A `-class` that reads
+    /// what the teardown already removed answers nil; the runtime class is named then. For an instance of a Swift class that
+    /// something else moved to a runtime-made subclass, the class name can be that subclass.
+    var description: String {
+        let message = NSSelectorFromString("class")
+        let implementation = class_getMethodImplementation(Self.classOfObject(pointer), message)
+        let name: AnyClass = implementation.flatMap { unsafeBitCast($0, to: ClassMessage.self)(pointer, message) } ?? Self.classOfObject(pointer)
+        let identifier = unsafeBitCast(pointer, to: ObjectIdentifier.self)
+        return "\(name)@\(String(UInt(bitPattern: identifier.hashValue), radix: 16))"
+    }
+
+    /// The owner's associations are already being removed when its blocks run, so what one of them adds to the owner is
+    /// stored anew and nothing would ever remove it: an object allocated at this address later would find it. Such blocks
+    /// never run; they and the identifier sequence are dropped here.
+    fileprivate func discardAdditionsOfTeardown() {
+        // Releasing what was added can add again (a captured object's `deinit`), so look until nothing is left.
+        while true {
+            let anchor = associatedObject(&cylCallbackModelKey) as? CYLCallbackAnchor
+            let hasExecutors = discardDeallocExecutors()
+            guard anchor != nil || hasExecutors else { break }
+            anchor?.discard()
+            removeAssociatedObject(&cylCallbackModelKey, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        }
+        removeAssociatedObject(&cylGlobalIdentifierKey, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+    }
+}
+
 /**
  * A lifecycle block with its owner type erased; the typed wrapper casts the owner back.
  */
@@ -53,6 +119,7 @@ final class CYLCallbackModel {
     private var manualPoints: Set<DispatchPoint> = []
     private var performingCounts: [CYLLifecycleEvent: Int] = [:]
     private var tornDown = false
+    private var weakObjects: [String: CYLWeakObjectContainer<AnyObject>] = [:]
     private var forwards: [(target: Weak, events: Set<CYLLifecycleEvent>?)] = []
 
     private final class Weak {
@@ -79,11 +146,13 @@ final class CYLCallbackModel {
         defer { withExtendedLifetime(unused) {} }
         // Run in the order the callbacks were added.
         let info = CYLLifecycleInfo.dealloc
-        CYLLifecycleLog.log("teardown \(CYLLifecycleLog.describe(owner.takeUnretainedValue())): \(pending.count) block(s)") // ast-grep-ignore: swift-take-unretained-value -- crash risk during teardown; the fix is pending in pull request 101
+        let dying = CYLDyingOwner(owner)
+        CYLLifecycleLog.log("teardown \(dying.description): \(pending.count) block(s)")
         for key in pending.keys.sorted() {
             pending[key]?(owner, key, info)
         }
-        CYLLifecycleCenter.dispatchDealloc(owner: owner.takeUnretainedValue()) // ast-grep-ignore: swift-take-unretained-value -- crash risk during teardown; the fix is pending in pull request 101
+        CYLLifecycleCenter.dispatchDealloc(description: dying.description)
+        removeAllWeakObjects()
     }
 
     /// True from the owner's teardown on.
@@ -92,11 +161,52 @@ final class CYLCallbackModel {
         return tornDown
     }
 
-    /// The owner's associations are already being removed when its blocks run, so what one of them adds to the owner is
-    /// stored anew and nothing would ever remove it: an object allocated at this address later would find it. Such blocks
-    /// never run; they and the identifier sequence are dropped here.
+    /// Called after `tearDown`: see `CYLDyingOwner.discardAdditionsOfTeardown`.
     fileprivate func discardAdditionsOfTeardown() {
-        (owner.takeUnretainedValue() as? NSObject)?.cylDiscardAdditionsOfTeardown() // ast-grep-ignore: swift-take-unretained-value -- crash risk during teardown; the fix is pending in pull request 101
+        CYLDyingOwner(owner).discardAdditionsOfTeardown()
+    }
+
+    /// True while something waits for lifecycle events: a lifecycle or custom event block, or a forward. A dealloc block
+    /// or a weak key alone does not.
+    var hasLifecycleInterest: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return !lifecycleEntries.isEmpty || !forwards.isEmpty
+    }
+
+    // MARK: - Weak objects
+
+    /// Stores the box under `key`; nil removes the key. The box was built before the lock, and the one it replaces is
+    /// released after it.
+    func setWeakObject(_ box: CYLWeakObjectContainer<AnyObject>?, key: String) {
+        var dropped: [Any] = []
+        defer { withExtendedLifetime(dropped) { /* held until after the unlock */ } }
+        lock.lock(); defer { lock.unlock() }
+        dropped.append(weakObjects[key] as Any)
+        weakObjects[key] = box
+    }
+
+    /// The object under `key`. It is loaded after the lock is released: a strong reference to it must never be let go of
+    /// under the lock. A box whose object is gone is removed.
+    func weakObject(key: String) -> AnyObject? {
+        lock.lock()
+        let box = weakObjects[key]
+        lock.unlock()
+        guard let box else { return nil }
+        // The box must not be let go of under the lock below either.
+        defer { withExtendedLifetime(box) { /* held until after the unlock */ } }
+        if let target = box.target { return target }
+        lock.lock(); defer { lock.unlock() }
+        if weakObjects[key] === box { weakObjects[key] = nil }
+        return nil
+    }
+
+    private func removeAllWeakObjects() {
+        lock.lock()
+        let dropped = weakObjects
+        weakObjects = [:]
+        lock.unlock()
+        withExtendedLifetime(dropped) { /* released here, outside the lock */ }
     }
 
     // MARK: - Dealloc
@@ -167,6 +277,7 @@ final class CYLCallbackModel {
         for key in pending.keys.sorted() {
             pending[key]?(owner, key, info)
         }
+        removeAllWeakObjects()
     }
 
     // MARK: - Lifecycle blocks
@@ -370,7 +481,7 @@ final class CYLCallbackModel {
     }
 
     /**
-     * Whether the automatic hook dispatches `event` at `timing`: some block waits for it and the owner did not declare that
+     * Whether the automatic hook dispatches `event` at `timing`: some block or forward waits for it and the owner did not declare that
      * point manual; `.end` also waits while the owner runs `cylPerformLifecycle` for the event.
      */
     func dispatchesAutomatically(_ event: CYLLifecycleEvent, timing: CYLLifecycleTiming) -> Bool {
@@ -378,6 +489,8 @@ final class CYLCallbackModel {
         guard !manualPoints.contains(DispatchPoint(event: event, timing: timing)) else { return false }
         // While an override runs cylPerformLifecycle, it fires .end itself at its outermost level.
         guard timing != .end || performingCounts[event] == nil else { return false }
+        // A forward that takes the event hears it after `super`, whatever blocks the owner has at other timings.
+        if timing == .afterSuper && forwards.contains(where: { $0.events?.contains(event) ?? true }) { return true }
         return lifecycleEntries.values.contains { $0.event == event && $0.timing == timing }
     }
 
@@ -426,18 +539,6 @@ extension NSObject {
         guard create else { return nil }
         cylDeallocCallbackLock.lock(); defer { cylDeallocCallbackLock.unlock() }
         return cylCallbackModelLocked(create: true)
-    }
-
-    fileprivate func cylDiscardAdditionsOfTeardown() {
-        // Releasing what was added can add again (a captured object's `deinit`), so look until nothing is left.
-        while true {
-            let anchor = objc_getAssociatedObject(self, &cylCallbackModelKey) as? CYLCallbackAnchor
-            let hasExecutors = cylDiscardDeallocExecutors()
-            guard anchor != nil || hasExecutors else { break }
-            anchor?.discard()
-            objc_setAssociatedObject(self, &cylCallbackModelKey, nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
-        }
-        objc_setAssociatedObject(self, &cylGlobalIdentifierKey, nil, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     }
 
     private func cylCallbackModelLocked(create: Bool) -> CYLCallbackModel? {

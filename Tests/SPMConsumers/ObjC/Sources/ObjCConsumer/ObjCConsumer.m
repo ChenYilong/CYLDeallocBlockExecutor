@@ -9,4 +9,9 @@
     }
     return ran;
 }
++ (BOOL)weakObjectApiCompiles:(NSObject *)owner {
+    CYLWeakObjectContainer *box = [[CYLWeakObjectContainer alloc] initWithTarget:owner];
+    [owner cyl_setWeakObject:owner forKey:@"self"];
+    return box.isAlive && [box refersToObject:[owner cyl_weakObjectForKey:@"self"]] && box.target == owner;
+}
 @end

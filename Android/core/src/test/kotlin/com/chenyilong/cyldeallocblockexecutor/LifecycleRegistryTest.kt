@@ -11,6 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -40,6 +41,36 @@ class LifecycleRegistryTest {
         val b = Key(1)
         assertEquals(a, b)
         assertTrue(LifecycleRegistry.of(a) !== LifecycleRegistry.of(b), "equals / hashCode must not merge two owners")
+    }
+
+    // The owner reference is cleared and enqueued by hand, so these tests wait for no garbage collection.
+    @Test fun aCallVisitsOnlyItsOwnOwnerAndRemovesDeadOwnersFromTheQueue() {
+        val other = Any()
+        val otherRegistry = LifecycleRegistry.of(other)
+        otherRegistry.owner.clear()
+        LifecycleRegistry.of(Any())
+        assertTrue(LifecycleRegistry.isHeld(otherRegistry), "a call for another owner visited this one")
+        otherRegistry.owner.enqueue()
+        LifecycleRegistry.of(Any())
+        assertFalse(LifecycleRegistry.isHeld(otherRegistry), "the dead owner was not removed")
+    }
+
+    @Test fun ownersWithTheSameIdentityHashStaySeparate() {
+        val real = LifecycleRegistry.identityHash
+        LifecycleRegistry.identityHash = { 42 }
+        try {
+            val first = Any()
+            val second = Any()
+            val firstRegistry = LifecycleRegistry.of(first)
+            val secondRegistry = LifecycleRegistry.of(second)
+            assertNotSame(firstRegistry, secondRegistry)
+            firstRegistry.owner.clear()
+            firstRegistry.owner.enqueue()
+            assertSame(secondRegistry, LifecycleRegistry.of(second))
+            assertFalse(LifecycleRegistry.isHeld(firstRegistry))
+        } finally {
+            LifecycleRegistry.identityHash = real
+        }
     }
 
     @Test fun orderByIdentifierOwnerAndIdentifierInEveryBlockTypedOwner() {

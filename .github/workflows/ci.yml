@@ -304,6 +304,13 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
       - run: cd Android && ./gradlew :core:test :binding:testDebugUnitTest --console=plain
+      # On Linux with JAVA_HOME unset the script has to find a JDK itself; the output names the JVM it used.
+      - name: gradle.sh without JAVA_HOME
+        run: |
+          set -o pipefail
+          env -u JAVA_HOME bash -x Android/scripts/gradle.sh --version 2>&1 | tee "$RUNNER_TEMP/gradle-sh.log"
+          # A Java is on PATH too, so only the script's own export shows that its lookup found a JDK.
+          grep "export JAVA_HOME=/usr/lib/jvm/" "$RUNNER_TEMP/gradle-sh.log"
 
   flutter:
     name: Flutter (analyze and test)

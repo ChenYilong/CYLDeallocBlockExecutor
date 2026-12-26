@@ -54,6 +54,10 @@ public enum CYLLifecycleCenter {
      * Observes `event` on every object (or only on instances of `ownerType`), at `timing` (the 15 view controller events have all
      * three timings; the derived events only `.afterSuper`).
      *
+     * Limit: a `didEnterScreen` or `didLeaveScreen` observer added while a view without screen blocks or forwards is already in
+     * a window does not hear that view until its next window move; `cylRefreshScreenState()`, called on the view after the
+     * observer was added, also starts following it.
+     *
      * - Returns: The identifier, for `cancelCallback(identifier:)`.
      */
     @discardableResult
@@ -189,8 +193,9 @@ public enum CYLLifecycleCenter {
     private static var deallocObservers: [DeallocObserver] = []
 
     /**
-     * Observes the teardown of every object that has blocks, to know when any control (or any object) goes away. The callback gets
-     * a description (class name and address), never the owner: it is being destroyed. For logging and bookkeeping, not cleanup.
+     * Observes the teardown of every object that the library keeps something for (blocks, forwards, weak objects; not the blocks of the deprecated
+     * `cyl_executeAtDealloc`), to know when any control (or any object) goes away. The callback gets
+     * a description (class name and a number made from its address, different in each launch), never the owner: it is being destroyed. For logging and bookkeeping, not cleanup.
      */
     @discardableResult
     public static func addDeallocObserver(key: String? = nil,
@@ -220,14 +225,16 @@ public enum CYLLifecycleCenter {
     }
 
     /**
-     * Called by an object's model while the object is being destroyed (`owner` is only described, never handed out).
+     * Called by an object's model while the object is being destroyed (observers get its description, never the object).
      */
-    static func dispatchDealloc(owner: AnyObject) {
-        let description = CYLLifecycleLog.describe(owner)
-        CYLLifecycleLog.log("dealloc \(description)")
+    static func dispatchDealloc(description makeDescription: @autoclosure () -> String) {
+        CYLLifecycleLog.log("dealloc \(makeDescription())")
         lock.lock()
         let observers = deallocObservers
         lock.unlock()
+        // The text sends `-class` to an object that is half destroyed: only when someone reads it.
+        guard !observers.isEmpty else { return }
+        let description = makeDescription()
         for observer in observers {
             observer.callback(description, CYLLifecycleInfo.dealloc)
         }

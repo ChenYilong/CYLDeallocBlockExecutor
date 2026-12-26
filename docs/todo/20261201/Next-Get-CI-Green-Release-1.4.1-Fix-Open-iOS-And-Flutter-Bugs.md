@@ -92,8 +92,8 @@ All other remote branches have no commit that `master` lacks [V]: 100%. Delete t
 
 - [x] F8, teardown mid-scroll, F14, F17 (section 5). **Done 2026-12-05.**
 - [ ] TODO Rive Engine API page with Loop ON; badge pause while scrolling.
-- [ ] TODO React Native iOS memory warning (Simulator.app or a device).
-- [ ] TODO Trackpad or pointer scroll for `didTouchOutside` on iPad.
+- [x] Done 2026-12-25 on an iOS 27.2 simulator (private call from lldb, no device): React Native iOS memory warning.
+- [x] Done 2026-12-25 with a simulated pointer scroll on an iPad simulator: it does not fire `didTouchOutside`; no real trackpad.
 - [ ] TODO Test iOS 15, 16, 18 and the landscape Example UI. Checked 2026-12-09: the Example (clean build of `5a4e1f9`) launches on an own iOS 17.5 simulator (iPhone 15 Pro) with the three sections and the tab bar. Blocked: the iOS 15.0 runtime is "not supported on hosts after macOS 14.99" (this Mac has macOS 27.3); iOS 16 and 18 runtimes are not installed (downloads need the owner's OK). Landscape not checked.
 - [ ] TODO Look at the system launch screen; build the Flutter and React Native iOS launch screens.
 - [x] TODO Check Objective-C consumers through CocoaPods. Done 2026-12-09: an Objective-C app (`Tests/SPMConsumers/.ObjCApp` with the package reference removed) with `pod 'CYLDeallocBlockExecutor', :git => …, :tag => '1.5.2'`, `use_frameworks!`, CocoaPods 1.17.0: `pod install`, simulator build, launch on an own iOS 27.2 simulator (ran on an own iOS 17.5 simulator: the screen turned green, so the dealloc block ran; on iOS 27.2 the test app does not start ("UIScene life cycle is required"), a defect of the test app, not of the library).
@@ -138,7 +138,7 @@ No GitHub issue is open. "Source" below means seen in the source code, not repro
 | iOS Example F17: reads an ivar through the unretained owner in dealloc; `didReceiveMemoryWarning` omits `super` [source] | **Fixed 2026-12-05 (PR #59).** Before: Left to macOS | macOS | Capture the value first; call `super` | same |
 | React Native host forwards memory trim from `RUNNING_LOW`; the Android binding needs `RUNNING_CRITICAL` [source] | Earlier `RUNNING_LOW` report unexplained | Reproduce | Compare on a fresh process, then align the level | same |
 | HarmonyOS U1: the demo may attach the window too late (demo only) | Not seen in the recorded run | Check | Order the window load and attach | [unverified](../../learn-codebase/learn-codebase-2026-11-29-mac/03-unverified.md) |
-| Android U2: `LifecycleRegistry.of` scans every registry | Cost not measured | Measure first | Index by owner if it matters | same |
+| Android U2: `LifecycleRegistry.of` scans every registry | Changed 2026-12-25: measured first, now looks only at its own owner; measured after the change on JVM 17 and on an emulator (ART) ([Test-Handoff.md, "Windows results, 2026-12-25"](../../Test-Handoff.md#windows-results-2026-12-25-1493bd54244611c5be875559d6e9343da373a588)) | Measured again; the emulator lacks the first call after a mass collection and the creation of a registry | - | same |
 | Documents: score text says 41 rows / 205 cells, tables may have 42 rows | **Fixed 2026-12-09:** recounted 43 rows, 215 cells (19 `N/A`, no `TODO`); text and progress row 12 updated. Before: None documented | Recount | Fix the text | [Cross-Platform-API.md](../../Cross-Platform-API.md) |
 | Objective-C: old headers and `CYLDeallocSelfCallback`, `CYLDeallocExecutorBlock` unavailable; cancel returns YES only if removed | Accepted change in the Swift port. **Documented 2026-12-09** in [Usage-iOS.md](../../Usage-iOS.md) (headers and types were there; the cancel return value is added, compared with tag 1.3.0) | None | Document for upgraders | [Usage-iOS.md](../../Usage-iOS.md) |
 
