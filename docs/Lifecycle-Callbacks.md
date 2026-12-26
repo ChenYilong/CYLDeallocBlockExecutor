@@ -3187,3 +3187,9 @@ Owner's task as the coordinating session passed it on: pull request 101 is merge
 - `Tests/run-lifecycle-tests.sh`: the launches of pull request 101 (one per check and per counted owner type) stay, and every launch that did not pass, theirs included, is named with its failed checks.
 - This file: both sides are kept, those of `master` first.
 - CI results are on the pull request.
+
+## Task log (2026-12-26): one branch for the tasks left after pull requests 101, 103 and 104
+
+Owner's order as the coordinating session passed it on, verbatim: "after the merges, one branch and one draft PR track the remaining tasks; the tasks also go into its comment; then work the to-dos." Branch `ChenYilong/remaining-tasks-after-101-103-104` from `master` `de89306`. To do the tasks tagged "Mac" one at a time, each with a test; push once per batch after a full local CI; never merge; the pull request stays a draft. Owner-only, device and Windows items are listed, not done.
+
+The list: [todo/20261226/Remaining-Tasks-After-101-103-104.md](todo/20261226/Remaining-Tasks-After-101-103-104.md).
