@@ -30,8 +30,8 @@ Not a task: three `takeUnretainedValue` lint suppressions remain (one associated
 
 - [ ] **[Mac (watch CI)]** C1. The background release check passed on a hosted runner with `destroy 0.05 s`, so PR 103's fix has not yet run there under the first-navigation stall it was written for [PR 103 comment on `4af2f9f`]
 - [ ] **[Mac]** C3. Unexplained one-off failures, no `master` baseline: "real loads and goBack are navigations" (17.5 Debug); two 17.5 Debug runs on `2468dc9`; "connection reset after the commit" once on 27.2 Release [PR 101 comments, task log]
-- [ ] **[Mac]** C4. The crash check was seen to fail without the fix only on 27.2 Release, not on 17.5; the lazy-description half of one fix has no failing check [review of PR 101]
-- [ ] **[Mac]** C5. Run the lifecycle and web view tests on the installed iOS 26.x runtimes
+- [x] **[Mac]** C4. The crash check was seen to fail without the fix only on 27.2 Release, not on 17.5; the lazy-description half of one fix has no failing check [review of PR 101] Done 2026-12-26: the current test program against the library of `2468dc9` on iOS 17.5 dies in all seven counted-owner launches, Debug and Release. The lazy half no longer has a crash to show: the teardown does not run `-class` any more (B9).
+- [x] **[Mac]** C5. Run the lifecycle and web view tests on the installed iOS 26.x runtimes Done 2026-12-26: 339 checks passed, both launches, Debug and Release, on iOS 26.1, 26.3, 26.4, 26.5 and 17.5 simulators (load average 370 to 990).
 - [ ] **[Mac, owner]** C6. iOS 16 (and 18) run: the runtime download needs the owner's approval
 - [ ] **[Device]** C7. iOS 15 run: the runtime is unavailable on this macOS
 - [ ] **[Device (an unreachable-address probe: Mac)]** C8. iOS `WKWebView` error -1009 (offline) and a network change during a load; no probe of an unreachable address was run. This Mac's network must not be switched off
