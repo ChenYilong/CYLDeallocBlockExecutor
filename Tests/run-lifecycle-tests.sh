@@ -88,7 +88,17 @@ for type in Timer NSURL InputStream NSMutableString NSNumber CGImage DispatchQue
   report_missing_result "$OUT/log-$type.txt" "owner $type" || missing=1
 done
 [[ "$missing" -eq 0 ]] || exit 1
-grep -q "RESULT: PASS" "$OUT/log1.txt"
-grep -q "RESULT: PASS" "$OUT/log2.txt"
-for log in "$OUT"/log-*.txt; do grep -q "RESULT: PASS" "$log"; done
+# A launch that did not pass is named with its failed checks: the end of the output shows only the last launch.
+report_failed_checks() {
+  local log="$1" name="$2"
+  grep -q "RESULT: PASS" "$log" && return 0
+  echo "ERROR: $name failed:" >&2
+  grep -a -E "^(FAIL |RESULT:)" "$log" >&2 || true
+  return 1
+}
+failed=0
+report_failed_checks "$OUT/log1.txt" "run 1" || failed=1
+report_failed_checks "$OUT/log2.txt" "run 2 (-exchangeFirst)" || failed=1
+for log in "$OUT"/log-*.txt; do report_failed_checks "$log" "$(basename "$log" .txt)" || failed=1; done
+[[ "$failed" -eq 0 ]] || exit 1
 echo "ALL RUNS PASSED"

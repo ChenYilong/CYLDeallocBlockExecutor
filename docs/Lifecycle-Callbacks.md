@@ -1639,7 +1639,7 @@ Prompt (verbatim):
 
 English: handle the task in English. Find or create the free-RAM document in `docs`, with separate Windows and macOS sections; if the section for this machine has content, follow it, otherwise write the scripts into the root scripts folder and document how a developer runs them by hand, with relative links. Test the scripts, above all that a busy emulator can still be forced to restart. The recorded task is in [Free-RAM.md](Free-RAM.md).
 
-Status: DONE. The entry point is [`Free-RAM.ps1`](../Free-RAM.ps1) with three scripts in [`scripts/free-ram/`](../scripts/free-ram/); the macOS section already existed and is unchanged. A busy, a hung and a stale-locked Android emulator and a busy HarmonyOS emulator were each force-restarted. The cleanup run found a log-file bug that made its Android restart fail; after the fix, two Android restarts passed, the second with `adb shell` attached. Details: [test record](Free-RAM.md#test-record-2026-11-30-windows-11).
+Status: DONE. The entry point is [`Free-RAM.ps1`](../scripts/Free-RAM.ps1) with three scripts in [`scripts/free-ram/`](../scripts/free-ram/); the macOS section already existed and is unchanged. A busy, a hung and a stale-locked Android emulator and a busy HarmonyOS emulator were each force-restarted. The cleanup run found a log-file bug that made its Android restart fail; after the fix, two Android restarts passed, the second with `adb shell` attached. Details: [test record](Free-RAM.md#test-record-2026-11-30-windows-11).
 
 ## TODO → DONE (fix awaiting CI): find the cause of two intermittent Lifecycle tests (2026-12-02)
 
@@ -3112,3 +3112,78 @@ Open questions, nothing changed for them:
 
 **Review of the four commits (2026-12-25).** Fixed test-first: a Swift owner whose `-class` answers nil during the teardown ended a Release process (introduced by the crash fix); scroll subscribers were found by `hash` and `isEqual`, so an owner whose hash changed heard nothing. Not fixed, older than this pull request: an owner whose `-class` reads a weak instance variable that is already gone can still end the process when a dealloc observer exists or the log is on; forwards have no cycle guard (now said in the comment).
 One run of the lifecycle tests on an iOS 27.2 simulator, Release (load average 709 before, 775 after), failed the three "connection reset after the commit" checks and passed when run again on the same code. The cause is not proven.
+
+## DONE (2026-12-25): move the Free-RAM entry points into scripts
+
+Owner's order of 25 December 2026, verbatim: "Place the the 'Free-RAM' file at the root level into the 'scripts' folder. Also create a 'docs' folder."
+
+`Free-RAM.sh` and `Free-RAM.ps1` move to `scripts/`, with no wrapper or link left in the root. The `docs` folder exists already.
+
+Done: both files moved with their names, the `.sh` still `100755`; the paths inside them, the header and usage lines and [Free-RAM.md](Free-RAM.md) are updated. No program in `Tests/`, `.github/`, `.claude/`, `scripts/` or a package file calls the old path. On macOS: `shellcheck` clean, `--help` exit 0, dry runs from the root, `scripts/`, `scripts/free-ram/` and a path with a space; `--yes` was not run. The `.ps1` is still plain ASCII and was not run here (no PowerShell); the Windows dry run and the CI results are on the pull request.
+
+Also in this pull request (2026-12-25): the research report [Lint-Rules-Research.md](Lint-Rules-Research.md) (in Chinese), added unchanged.
+
+## DONE (2026-12-25): re-research the lint report, in English
+
+Owner's order of 25 December 2026, verbatim: "Re-research, entirely in English; the report has been saved in the docs/ directory: docs/Lint-Rules-Research.md (branch ChenYilong/free-ram-into-scripts). I have also added further details on how to customise lint, in conjunction with https://sonarcloud.io/ https://app.gitar.ai/"
+
+No further details by the owner were found in the branch, the comments of pull requests 103 and 104 or the local checkouts, so the order itself sets the added weight: how to customise lint.
+
+Done: [Lint-Rules-Research.md](Lint-Rules-Research.md) is rewritten in English (version 3) from documentation read on 2026-12-25, with a main section on writing a rule. PR 104 (open) is described at `4c0ff81`; neither it nor any SonarCloud or Gitar setting was changed.
+
+## DONE (2026-12-25): per-platform linters against one rule set
+
+Owner's order of 25 December 2026, verbatim: "This research report has been updated; ast-grep now includes further details, such as how to integrate mcp: https://ast-grep.github.io/advanced/prompting. Furthermore, based on the different project platforms, create custom lint rules—for example, Swift lint for the iOS platform and lint for Android. We should reassess the feasibility of a unified lint rule for all platforms, as indicated in the original research report. I suspect that creating a dedicated lint rule for each platform may be a more viable approach."
+
+No edit of the report by the owner was found since version 3.
+
+Result: version 4 of docs/Lint-Rules-Research.md. Recommendation: a mix, one engine (ast-grep) for the repository's own pattern rules and each platform's linter for its built-in and type-aware checks. SwiftLint and detekt prototypes of the three rules of pull request 104 gave the same findings, with more work or run time. Android Lint, ktlint, Dart, ESLint, codelinter, PSScriptAnalyzer and the MCP server were not run. Pull request 104 and all SonarCloud and Gitar settings are unchanged.
+
+## DONE (2026-12-25): can open source replace SonarCloud's paid features
+
+Owner's order, verbatim: "Please update your research document, create a table to compare the existing solutions with the paid options listed below, assess whether our open-source solution can fully replace them, and provide recommendations on whether it is necessary to pay for the features listed below."
+
+The listed features: assigning custom quality profiles and custom quality gates in SonarCloud, with the gate "Sonar way" and its conditions on new code.
+
+Result: version 5 of docs/Lint-Rules-Research.md. Recommendation: do not pay. The OSS plan includes custom profiles and gates (moving this organization to it is not documented), and the coverage condition is not evaluated under Automatic Analysis on any plan. No SonarCloud, Gitar or GitHub setting was changed and nothing was bought.
+
+## DONE (2026-12-25): custom quality profile editing and organization pages
+
+Owner's order, verbatim: "read and add https://docs.sonarsource.com/sonarqube-cloud/standards/managing-quality-profiles/editing-a-custom-quality-profile https://docs.sonarsource.com/sonarqube-cloud/getting-started/viewing-organizations"
+
+The owner then repeated the request: "read and add more detail to your doc".
+
+Result: version 6 of docs/Lint-Rules-Research.md with the steps for viewing the organization and editing quality profiles. The organization is not on a paid plan. The recommendation stays: do not pay. No setting was changed.
+
+## DONE (2026-12-26): re-verify the SonarCloud conclusion on own rules
+
+Owner's order, verbatim: "update docs description:" followed by the quotation of conclusion 3: "SonarCloud has no documented way to hold your own rules. It returns no rule templates for this organization. You can tune its built-in rules (Team plan; OSS where the plans page is right, see the conflict below) or import another tool's findings (CI-based analysis only, not the Automatic Analysis used today)."
+
+Added by the owner while the task ran, verbatim: "i see Team plan support Custom quality profile and quality gate https://sonarcloud.io/organizations/chenyilong/billing/compare-plans"
+
+Result: version 7 of docs/Lint-Rules-Research.md. The old sentence was too broad: there are narrow documented routes (architecture rules, security engine configuration), but none adds a Swift or Kotlin pattern rule. The recommendation stays: do not pay. No setting was changed.
+
+## Task log (2026-12-26): merge master into pull request 103
+
+Owner's task as the coordinating session passed it on: pull request 104 is merged (`master` at `c618a77`) and pull request 103 reports a conflict; merge `origin/master` into the branch, keep both sides, update the lint report where it says pull request 104 is not merged, address the two minor Gitar wording notes, run the local CI, push once, do not merge.
+
+The one conflict was in this file: both task logs are kept. [Lint-Rules-Research.md](Lint-Rules-Research.md) is version 10. CI results are on the pull request.
+
+## Task log (2026-12-26): release lifecycle job failed on a hosted runner (pull request 103)
+
+Owner, as the coordinating session passed it on: fix the CI error of job 160262280961, `Lifecycle tests (release)` of run 51838069568.
+
+- **First report (no commit then).** Launch 1 of the test app failed one check, `an owner released in the background destroys on the main thread`; launch 2 passed, so the end of the log showed only a pass. `Lifecycle tests (debug)` got no hosted runner. The library, tests and workflow were identical to `master`, so only those two jobs were run again.
+- **Cause.** The check released its owner on a global queue and then waited at most 20 s. Measured in an instrumented scratch copy: the global queue held that block about 2.2 s, then the library destroyed the binding within 45 ms. The hold coincided with WebKit loading Safe Browsing on the main thread during the first navigation of the process (one backtrace). With the block held longer than the limit, the wait's own timer is queued before the library's destroy, and the check fails. An earlier guess (main queue work from the 20,000-round release race) was wrong: that race runs after this check.
+- **Fix.** A new thread releases the owner while the main thread waits, so the library's destroy is on the main queue before the wait starts: queue order decides, not the clock. The check prints the release and destroy times and, when it fails, which condition failed. `Tests/run-lifecycle-tests.sh` names each launch that failed and its failed checks.
+- **Shown to fail** (scratch copy): without the library's dispatch to main, `destroyed false` after 20 s; with the block run on the releasing thread, `on main false`. With a 25 s block queued on main ahead of the destroy, the check passes.
+- **For pull request 101.** Corrected at the merge below: the conflicts are in this file and in `Tests/run-lifecycle-tests.sh`, not in this file only (the first check ran before the fix was committed). `Tests/LifecycleTests/main.swift` merges without one. Not changed here: there `runWebPageConnectionLossTests` takes the first `await`, and its `webPageWait { server.port != 0 }` has the same 20 s limit.
+- Also: the open Gitar note on [Lint-Rules-Research.md](Lint-Rules-Research.md) (one count now names its commit).
+
+## Task log (2026-12-26): merge master into pull request 103 after pull request 101
+
+Owner's task as the coordinating session passed it on: pull request 101 is merged (`master` at `3c43271`), so pull request 103 conflicts; merge `origin/master` into the branch, keep both task logs and both behaviours of `Tests/run-lifecycle-tests.sh`, correct the entry above that named only this file, run the full local CI, push once, do not merge.
+
+- `Tests/run-lifecycle-tests.sh`: the launches of pull request 101 (one per check and per counted owner type) stay, and every launch that did not pass, theirs included, is named with its failed checks.
+- This file: both sides are kept, those of `master` first.
+- CI results are on the pull request.
