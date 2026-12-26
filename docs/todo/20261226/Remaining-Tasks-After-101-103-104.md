@@ -20,7 +20,7 @@ Simulator runtimes on this Mac: iOS 17.5, 26.1 to 26.5, 27.0 to 27.2. iOS 15.0 i
 - [ ] **[Mac, owner]** B8. Question: a view controller keeps its subscription to an earlier content scroll view [PR 101]
 - [x] **[Mac, push]** B9. Older, not fixed: an owner whose `-class` reads a gone weak variable can end the process when a dealloc observer exists or the log is on [PR 101] Done 2026-12-26: the teardown does not run `-class` any more (check seen failing first; iOS 27.2 simulator). The crash itself was not reproduced.
 - [x] **[Mac, push]** B10. Older, not fixed: forwards have no cycle guard (documented only) [PR 101] Done 2026-12-26 on iOS: a delivery ends at an object already on its chain (checks seen killing the process first; iOS 27.2 simulator). The other ports were not looked at.
-- [ ] **[Mac (test), no change planned]** B11. Untested case from a resolved Gitar thread: an owner changed to a root class without `-class` after a block was added. `setWeakObject` also has no `tornDown` check; no public call reaches it [PR 101 threads]
+- [x] **[Mac (test), no change planned]** B11. Untested case from a resolved Gitar thread: an owner changed to a root class without `-class` after a block was added. `setWeakObject` also has no `tornDown` check; no public call reaches it [PR 101 threads] Closed 2026-12-26 without a test: the teardown does not call `-class` any more (B9), and `setWeakObject` still has no public path.
 - [x] **[Mac, push]** B12. 7 SonarCloud issues reported on PR 101 (empty closures and class in the test program, one URI, one deprecated type). The gate passes [PR 101 SonarCloud comment] Done 2026-12-26: six of the seven are fixed or marked in the test program; the deprecated type (`CYLWeakObjectContainer.swift`) stays on purpose. SonarCloud has not analysed the change yet; `master` has 92 open issues in all.
 - [x] **[Mac, push]** B13. Lint limit: the lock rule reads only `defer { lock.unlock() }` and listed collection names [PR 104 body] Done 2026-12-26 in part: the plain `unlock()` form is covered (sample seen missed by the old rule; the reports on `232b2f5` and `9c5dc7e` stay 16 and 9). The collection names are still a list.
 
@@ -34,7 +34,7 @@ Not a task: three `takeUnretainedValue` lint suppressions remain (one associated
 - [x] **[Mac]** C5. Run the lifecycle and web view tests on the installed iOS 26.x runtimes Done 2026-12-26: 339 checks passed, both launches, Debug and Release, on iOS 26.1, 26.3, 26.4, 26.5 and 17.5 simulators (load average 370 to 990).
 - [ ] **[Mac, owner]** C6. iOS 16 (and 18) run: the runtime download needs the owner's approval
 - [ ] **[Device]** C7. iOS 15 run: the runtime is unavailable on this macOS
-- [ ] **[Device (an unreachable-address probe: Mac)]** C8. iOS `WKWebView` error -1009 (offline) and a network change during a load; no probe of an unreachable address was run. This Mac's network must not be switched off
+- [ ] **[Device (an unreachable-address probe: Mac)]** C8. iOS `WKWebView` error -1009 (offline) and a network change during a load; no probe of an unreachable address was run. This Mac's network must not be switched off Probe done 2026-12-26 (iOS 17.5 simulator, real `WKWebView`): `192.0.2.1` fails with -1001 and an unknown host with -1003, and the library reports `webPageDidFail` with that code. -1009 and a network change still need a device.
 - [ ] **[Mac, owner; Win]** C9. `--yes` / `-Yes` of the Free-RAM scripts never run after the move; it closes applications
 - [ ] **[Win]** C10. The Windows dry run of `Free-RAM.ps1` skipped the DevTools, watchman, Gradle and emulator steps because of a lock [PR 103 body]
 - [ ] **[Win]** C11. Android web view: a failure before its start was never produced [PR 101]
@@ -71,7 +71,7 @@ Status is as written in the source. **Unverified** items may have been done sinc
 - [x] **[Mac, push]** E3. `Tests/SPMConsumers/.ObjCApp` has no scene life cycle and exits at launch on iOS 27 [`docs/todo/20261201`] Done 2026-12-26: the app has a scene delegate; on an iOS 27.2 simulator it exited at launch before and stays running with its dealloc block run after. CI only builds it.
 - [ ] **[Mac]** E4. Landscape Example UI; system launch screen; Flutter and React Native iOS launch screens [same] Status: unverified.
 - [ ] **[Mac]** E5. React Native example's first page with Metro running; plus-button animation and a tab selected while paused [same] Status: unverified.
-- [ ] **[Mac]** E6. Verify the two HarmonyOS lock files on macOS [same] Status: unverified.
+- [x] **[Mac]** E6. Verify the two HarmonyOS lock files on macOS [same] Done 2026-12-26: `ohpm install --all` (6.0.1, DevEco Studio) in a copy left both lock files unchanged.
 - [ ] **[Win]** E7. Android launch layout below Android 12 [same] Status: unverified.
 - [ ] **[Owner]** E8. Is a 2.0.0 line still planned; event-name constants for consumers; LICENSE copyright line [same] Status: unverified.
 - [ ] **[Owner]** E9. `CYLTabBarControllerTestDemo` commits two users' `xcuserdata`; delete merged and superseded branches [same] Status: unverified.
