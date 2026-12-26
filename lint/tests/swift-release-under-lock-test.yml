@@ -9,6 +9,15 @@ valid:
         dropped = entries
         entries.removeAll { $0.key == key }
     }
+  # Good: a plain unlock, and a local keeps the old values until after it.
+  - |
+    func runNow() {
+        lock.lock()
+        let pending = deallocCallbacks
+        deallocCallbacks = [:]
+        lock.unlock()
+        pending.forEach { $0() }
+    }
 invalid:
   # Bad: the removed block is released while the lock is held.
   - |
@@ -20,4 +29,11 @@ invalid:
     func replace(previous: UInt) {
         lock.lock(); defer { lock.unlock() }
         deallocCallbacks.removeValue(forKey: previous)
+    }
+  # Bad: the same with a plain unlock.
+  - |
+    func clear() {
+        lock.lock()
+        entries.removeAll()
+        lock.unlock()
     }

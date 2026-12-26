@@ -18,7 +18,13 @@ rule:
     kind: function_declaration
     all:
       - has: { pattern: $LOCK.lock(), stopBy: end }
-      - has: { pattern: "defer { $LOCK.unlock() }", stopBy: end }
+      - any:
+          - has: { pattern: "defer { $LOCK.unlock() }", stopBy: end }
+          # A plain unlock: a local that took the old collection keeps its values until after it.
+          - all:
+              - has: { pattern: $LOCK.unlock(), stopBy: end }
+              - not: { has: { pattern: "defer { $LOCK.unlock() }", stopBy: end } }
+              - not: { has: { pattern: "let $OLD = $LIST", stopBy: end } }
       - not: { has: { pattern: withExtendedLifetime, stopBy: end } }
 constraints:
   # Names of the collections that hold blocks, or objects whose last reference can end with the removal.
