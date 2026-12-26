@@ -68,7 +68,7 @@ Status is as written in the source. **Unverified** items may have been done sinc
 
 - [ ] **[Mac, owner (workflow change)]** E1. No CI job checks that Lottie is linked [task log, 2026-12-06] Status: checked today: `ci.yml` has no mention of Lottie.
 - [ ] **[Owner]** E2. The Release workflow run of tag 1.5.3 was cancelled, so 1.5.3 has no GitHub Release [task log] Status: checked today: no 1.5.3 release is listed. 1.6.0 and 1.6.1 are released.
-- [ ] **[Mac, push]** E3. `Tests/SPMConsumers/.ObjCApp` has no scene life cycle and exits at launch on iOS 27 [`docs/todo/20261201`] Status: unverified.
+- [x] **[Mac, push]** E3. `Tests/SPMConsumers/.ObjCApp` has no scene life cycle and exits at launch on iOS 27 [`docs/todo/20261201`] Done 2026-12-26: the app has a scene delegate; on an iOS 27.2 simulator it exited at launch before and stays running with its dealloc block run after. CI only builds it.
 - [ ] **[Mac]** E4. Landscape Example UI; system launch screen; Flutter and React Native iOS launch screens [same] Status: unverified.
 - [ ] **[Mac]** E5. React Native example's first page with Metro running; plus-button animation and a tab selected while paused [same] Status: unverified.
 - [ ] **[Mac]** E6. Verify the two HarmonyOS lock files on macOS [same] Status: unverified.

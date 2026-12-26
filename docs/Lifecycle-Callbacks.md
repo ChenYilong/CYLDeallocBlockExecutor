@@ -3193,3 +3193,7 @@ Owner's task as the coordinating session passed it on: pull request 101 is merge
 Owner's order as the coordinating session passed it on, verbatim: "after the merges, one branch and one draft PR track the remaining tasks; the tasks also go into its comment; then work the to-dos." Branch `ChenYilong/remaining-tasks-after-101-103-104` from `master` `de89306`. To do the tasks tagged "Mac" one at a time, each with a test; push once per batch after a full local CI; never merge; the pull request stays a draft. Owner-only, device and Windows items are listed, not done.
 
 The list: [todo/20261226/Remaining-Tasks-After-101-103-104.md](todo/20261226/Remaining-Tasks-After-101-103-104.md).
+
+Results, batch 1 (head `6b112f9`): a missing test server port is its own failed check; a dead test launch no longer hides other failures; `free-ram --help` prints no code; three broken links fixed. Local CI 15 of 15.
+
+Results, batch 2: a cycle of forwards ends instead of overflowing the stack; the teardown does not run the owner's `-class`; the lock lint rule sees a plain unlock; SonarCloud notes on the test program answered; the Objective-C consumer app has a scene delegate; the crash check dies without its fix on iOS 17.5; 339 checks passed on iOS 26.1, 26.3, 26.4, 26.5 and 17.5. CI results are on pull request 105.
