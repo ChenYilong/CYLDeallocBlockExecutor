@@ -237,7 +237,7 @@ Version 4 matches ast-grep, but only after four versions on the very code used f
 
 | Rule | ast-grep | Native | Result |
 | :-- | :-- | :-- | :-- |
-| `takeUnretainedValue()` | 6 findings on `master` | SwiftLint regex: 6 | The same. With the suppressions of pull request 104, SwiftLint still reports 6 because the suppressions there are written for ast-grep: a migration step, not a false positive |
+| `takeUnretainedValue()` | 6 findings on `5d00991` (before the merge) | SwiftLint regex: 6 | The same. With the suppressions of pull request 104, SwiftLint still reports 6 because the suppressions there are written for ast-grep: a migration step, not a false positive |
 | `WeakHashMap` keyed by `Any` | 3 on `master`, 0 on the fix | detekt custom rule: 3 and 0 | The same on every revision tried |
 | Same, with detekt's built-in `ForbiddenImport` (no code) | | Flags 2 files on `master` | **Too coarse**: it flags the same 2 files on the fixed code, because it sees the import, not the key type |
 

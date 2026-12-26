@@ -3104,3 +3104,15 @@ Result: version 7 of docs/Lint-Rules-Research.md. The old sentence was too broad
 Owner's task as the coordinating session passed it on: pull request 104 is merged (`master` at `c618a77`) and pull request 103 reports a conflict; merge `origin/master` into the branch, keep both sides, update the lint report where it says pull request 104 is not merged, address the two minor Gitar wording notes, run the local CI, push once, do not merge.
 
 The one conflict was in this file: both task logs are kept. [Lint-Rules-Research.md](Lint-Rules-Research.md) is version 10. CI results are on the pull request.
+
+## Task log (2026-12-26): release lifecycle job failed on a hosted runner (pull request 103)
+
+Owner, as the coordinating session passed it on: fix the CI error of job 160262280961, `Lifecycle tests (release)` of run 51838069568.
+
+- **First report (no commit then).** Launch 1 of the test app failed one check, `an owner released in the background destroys on the main thread`; launch 2 passed, so the end of the log showed only a pass. `Lifecycle tests (debug)` got no hosted runner. The library, tests and workflow were identical to `master`, so only those two jobs were run again.
+- **Cause.** The check released its owner on a global queue and then waited at most 20 s. Measured in an instrumented scratch copy: the global queue held that block about 2.2 s, then the library destroyed the binding within 45 ms. The hold coincided with WebKit loading Safe Browsing on the main thread during the first navigation of the process (one backtrace). With the block held longer than the limit, the wait's own timer is queued before the library's destroy, and the check fails. An earlier guess (main queue work from the 20,000-round release race) was wrong: that race runs after this check.
+- **Fix.** A new thread releases the owner while the main thread waits, so the library's destroy is on the main queue before the wait starts: queue order decides, not the clock. The check prints the release and destroy times and, when it fails, which condition failed. `Tests/run-lifecycle-tests.sh` names each launch that failed and its failed checks.
+- **Shown to fail** (scratch copy): without the library's dispatch to main, `destroyed false` after 20 s; with the block run on the releasing thread, `on main false`. With a 25 s block queued on main ahead of the destroy, the check passes.
+- **For pull request 101.** `git merge-tree` reports one conflict, in this file. `Tests/LifecycleTests/main.swift` and the script merge without one. Not changed here: there `runWebPageConnectionLossTests` takes the first `await`, and its `webPageWait { server.port != 0 }` has the same 20 s limit.
+- Also: the open Gitar note on [Lint-Rules-Research.md](Lint-Rules-Research.md) (one count now names its commit).
+

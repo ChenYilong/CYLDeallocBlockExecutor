@@ -1377,9 +1377,21 @@ func runWebPageAsyncTests() async {
     background.currentPage.document.addCleanup { onMain = Thread.isMainThread }
     let box = WebPageOwnerBox(carried)
     carried = nil
-    DispatchQueue.global().async { box.release() }
+    // Main waits for the release, so the destroy the library queues on main is ahead of the wait below: order on the main
+    // queue decides, not the clock. A new thread, because a global queue held this block for seconds on a busy process.
+    func releaseOnNewThread() -> Bool {
+        let done = DispatchSemaphore(value: 0)
+        Thread.detachNewThread { box.release(); done.signal() }
+        return done.wait(timeout: .now() + 60) == .success
+    }
+    let releaseStart = Date()
+    let released = releaseOnNewThread()
+    let destroyStart = Date()
     await webPageWait { background.isDestroyed }
-    check(background.isDestroyed && onMain, "an owner released in the background destroys on the main thread")
+    let timing = String(format: "release %.2f s, destroy %.2f s", destroyStart.timeIntervalSince(releaseStart), -destroyStart.timeIntervalSinceNow)
+    print("INFO background owner release: \(timing)")
+    check(released && background.isDestroyed && onMain, "an owner released in the background destroys on the main thread",
+          "released \(released), destroyed \(background.isDestroyed), on main \(onMain), \(timing)")
 
     // The real closures: the history entry follows the web view, and the end of a load settles a pending address.
     let real = appBoundWebView()

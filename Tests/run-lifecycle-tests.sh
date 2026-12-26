@@ -76,6 +76,16 @@ missing=0
 report_missing_result "$OUT/log1.txt" "run 1" || missing=1
 report_missing_result "$OUT/log2.txt" "run 2 (-exchangeFirst)" || missing=1
 [[ "$missing" -eq 0 ]] || exit 1
-grep -q "RESULT: PASS" "$OUT/log1.txt"
-grep -q "RESULT: PASS" "$OUT/log2.txt"
+# A launch that did not pass is named with its failed checks: the end of the output shows only the second launch.
+report_failed_checks() {
+  local log="$1" name="$2"
+  grep -q "RESULT: PASS" "$log" && return 0
+  echo "ERROR: $name failed:" >&2
+  grep -a -E "^(FAIL |RESULT:)" "$log" >&2 || true
+  return 1
+}
+failed=0
+report_failed_checks "$OUT/log1.txt" "run 1" || failed=1
+report_failed_checks "$OUT/log2.txt" "run 2 (-exchangeFirst)" || failed=1
+[[ "$failed" -eq 0 ]] || exit 1
 echo "ALL RUNS PASSED"
