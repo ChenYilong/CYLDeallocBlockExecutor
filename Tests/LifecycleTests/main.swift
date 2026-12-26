@@ -911,6 +911,28 @@ func runLeftScrollViewChecks(_ window: UIWindow) {
     second.removeFromSuperview()
 }
 
+/// A cycle of forwards ends: every object on it runs its blocks once per delivery. Without the guard the process dies.
+func runForwardCycleChecks() {
+    let first = NSObject(), second = NSObject(), itself = NSObject()
+    var heard: [String] = []
+    for (object, name) in [(first, "first"), (second, "second"), (itself, "itself")] {
+        object.cylAddLifecycleCallback(for: .didMoveToWindow) { _, _, _ in heard.append(name) }
+        object.cylAddLifecycleCallback(forCustomEvent: "test.cycle.didPost") { _, _, _ in heard.append(name) }
+    }
+    first.cylForwardLifecycleEvents(to: second)
+    second.cylForwardLifecycleEvents(to: first)
+    itself.cylForwardLifecycleEvents(to: itself)
+    first.cylInvokeLifecycleCallbacks(for: .didMoveToWindow, timing: .afterSuper)
+    check(heard == ["first", "second"], "a cycle of forwards delivers an event once to each object", "\(heard)")
+    heard = []
+    second.cylPostLifecycleEvent("test.cycle.didPost")
+    check(heard == ["second", "first"], "a cycle of forwards delivers a custom event once to each object", "\(heard)")
+    heard = []
+    itself.cylInvokeLifecycleCallbacks(for: .didMoveToWindow, timing: .afterSuper)
+    itself.cylPostLifecycleEvent("test.cycle.didPost")
+    check(heard == ["itself", "itself"], "an object that forwards to itself hears each delivery once", "\(heard)")
+}
+
 /// A forward of a view controller delivers once, whatever else the controller has, and manual dispatch switches it off.
 func runForwardingControllerChecks() {
     var heard: [String] = []
@@ -2921,6 +2943,7 @@ func runObservableTests(window: UIWindow) {
     runViewWithoutLifecycleInterestChecks(window)
     runLeftScrollViewChecks(window)
     runForwardingControllerChecks()
+    runForwardCycleChecks()
     runChangingSubscriberChecks(window)
     runReclassedOwnerCheck()
 
