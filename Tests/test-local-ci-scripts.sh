@@ -97,4 +97,10 @@ rc=$?
 if [[ $rc -ne 0 ]] && ! grep -qx pack "$work/npm.log"; then ok "publish dry run stops when the README cannot be copied"
 else bad "publish dry run packs without the README (exit $rc)"; fi
 
+# free-ram-macos.sh --help prints its header comment and no code.
+bash "$ROOT/scripts/Free-RAM.sh" --help > "$work/help.log" 2>&1
+has "$work/help.log" "--reset-lock" "free-ram --help lists the options"
+if grep -qE '^(set -u|HERE=|DRY_RUN=)' "$work/help.log"; then bad "free-ram --help prints code lines"
+else ok "free-ram --help prints no code lines"; fi
+
 exit "$failed"

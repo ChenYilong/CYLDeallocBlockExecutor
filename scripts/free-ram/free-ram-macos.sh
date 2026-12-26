@@ -45,7 +45,7 @@ while [[ $# -gt 0 ]]; do
     --brightness) BRIGHTNESS=${2:?--brightness needs 0..1}; shift ;;
     --only) ONLY=${2:?--only needs step names}; shift ;;
     --skip) SKIP=${2:?--skip needs step names}; shift ;;
-    -h | --help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h | --help) awk 'NR > 1 && !/^#/ { exit } NR > 1' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $1 (see --help)" >&2; exit 2 ;;
   esac
   shift
