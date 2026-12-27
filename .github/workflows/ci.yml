@@ -5,7 +5,9 @@
 name: CI
 
 on:
+  # `ready_for_review` is not among the default types: without it, marking a draft ready would start no run.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [ master ]
   workflow_dispatch:
@@ -25,8 +27,12 @@ jobs:
   # skipped at job level (no runner, reported as passed). Tests/ci-changes.sh (docs/instructions/ci-cd.md) says `code=false` only when
   # some commit of the head's history (any parent) has a successful run of this workflow and the head differs from it in documents only
   # or not at all, so untested code is never skipped. Never use a skip marker in a commit message.
+  # A draft pull request runs no CI (docs/instructions/ci-cd.md, "Draft pull requests run no CI"): `changes` is skipped, and every
+  # other job `needs` it, so all are skipped. The condition must be on `changes` itself: a draft run that only ran `changes` would
+  # conclude `success`, and Tests/ci-changes.sh would take its head as tested.
   changes:
     name: changes (documents only?)
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
