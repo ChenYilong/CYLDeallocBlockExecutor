@@ -16,15 +16,18 @@ Platform: iOS. Audited commit: `de89306` (`master`).
 - [x] Part B: search for Podfiles, CocoaPods references and Objective-C in the Example projects.
 - [x] Build TestDemo through its workspace.
 - [x] Build TestDemo through its project.
-- [x] Local CI on `ce1d339`: 15 passed, 0 failed (pull request 109).
-- [x] The Example on an iOS 27.2 simulator: home tag list, fold, long-press popover, tag tap to the Log tab, flat and glass, light and dark.
+- [x] Delete the two tracked Xcode state files that still name `Pods/` paths.
+- [x] The Example on an iOS 27.2 simulator (built from `de89306`): home tag list, fold, long-press popover, tag tap to the Log tab, flat and glass, light and dark.
+
+Local and GitHub CI results: the comment on pull request 109.
 
 ## Result
 
-**Part B needed no change.** `master` already meets it:
+**Part B needed two file deletions.** `master` already met the rest:
 
 - `Example/` and `.examples/` hold no Podfile, no `Podfile.lock`, no `.xcconfig`, no Objective-C file and no bridging header. Their project files have no `Pods` reference.
 - Both Example projects take remote packages through SwiftPM.
+- Deleted here: the two `UserInterfaceState.xcuserstate` files under `TestDemo.xcworkspace/xcuserdata/`. They were tracked per-user Xcode state that still named files under `Pods/`.
 - `Podfile` and `Podfile.lock` were deleted in `f58efa5`, `CYLTabBarControllerTestDemo/Podfile` in `6c8db5f`. The projects moved to `.examples/` in `b29de16`.
 - `TestDemo.xcworkspace` stays: it builds with SwiftPM.
 
