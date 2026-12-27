@@ -10,7 +10,7 @@ Each rule comes from a bug this repository had. `bash Tests/check-lint.sh` runs 
 | `Tests/check-install-versions.sh` | Markdown files | a release left old versions in install instructions |
 | shellcheck 0.12.0 | every `.sh` file | `grep -q` behind a pipe under `pipefail` (`338c88b`) |
 
-What the lock rule does not see: a function with a plain `lock.unlock()` (not `defer`) that takes the same collection into a local anywhere in its body (also after the change, or without a later use), a collection whose name does not end in `callbacks`, `entries`, `observers`, `handlers`, `blocks` or `forwards`, and a function that already uses `withExtendedLifetime` for one collection but not for another. A test stays the first defence.
+What the lock rule does not see: a removal after `let old = collection` in the same block when `old` is used after a plain `lock.unlock()` (also a use that does not keep the values, such as one in another branch), a collection whose name does not end in `callbacks`, `entries`, `observers`, `handlers`, `blocks` or `forwards`, and a function that already uses `withExtendedLifetime` for one collection but not for another. A test stays the first defence.
 
 ## Add a rule for a new bug
 

@@ -5,27 +5,40 @@ message: A stored callback is removed while a lock is held, so it can be release
 note: Keep the old value in a variable declared before the lock and release it after the unlock, with `defer { withExtendedLifetime(dropped) {} }` (lint/README.md).
 files: ["CYLDeallocBlockExecutor/**/*.swift"]
 rule:
-  any:
-    - pattern: $LIST.removeAll { $$$ }
-    - pattern: $LIST.removeAll($$$)
-    - pattern: $LIST.removeValue($$$)
-    - pattern: $LIST = []
-    - pattern: "$LIST = [:]"
-    - pattern: $LIST = $LIST.filter { $$$ }
-    - pattern: $LIST[$KEY] = nil
-  inside:
-    stopBy: end
-    kind: function_declaration
-    all:
-      - has: { pattern: $LOCK.lock(), stopBy: end }
-      - any:
-          - has: { pattern: "defer { $LOCK.unlock() }", stopBy: end }
-          # A plain unlock: a local that took the old collection keeps its values until after it.
-          - all:
-              - has: { pattern: $LOCK.unlock(), stopBy: end }
-              - not: { has: { pattern: "defer { $LOCK.unlock() }", stopBy: end } }
-              - not: { has: { pattern: "let $OLD = $LIST", stopBy: end } }
-      - not: { has: { pattern: withExtendedLifetime, stopBy: end } }
+  all:
+    - any:
+        - pattern: $LIST.removeAll { $$$ }
+        - pattern: $LIST.removeAll($$$)
+        - pattern: $LIST.removeValue($$$)
+        - pattern: $LIST = []
+        - pattern: "$LIST = [:]"
+        - pattern: $LIST = $LIST.filter { $$$ }
+        - pattern: $LIST[$KEY] = nil
+    - inside:
+        stopBy: end
+        kind: function_declaration
+        all:
+          - has: { pattern: $LOCK.lock(), stopBy: end }
+          - has:
+              any:
+                - pattern: "defer { $LOCK.unlock() }"
+                - pattern: $LOCK.unlock()
+              stopBy: end
+          - not: { has: { pattern: withExtendedLifetime, stopBy: end } }
+    # A plain unlock is safe when a local takes the collection before the removal and is used after the unlock: it
+    # keeps the old values until then. A `defer` unlock gets no such excuse, the local goes before the lock does.
+    - not:
+        all:
+          - follows: { pattern: "let $OLD = $LIST", stopBy: end }
+          - inside:
+              stopBy: end
+              kind: function_declaration
+              all:
+                - not: { has: { pattern: "defer { $LOCK.unlock() }", stopBy: end } }
+                - has:
+                    stopBy: end
+                    follows: { pattern: $LOCK.unlock(), stopBy: end }
+                    has: { pattern: $OLD, stopBy: end }
 constraints:
   # Names of the collections that hold blocks, or objects whose last reference can end with the removal.
   LIST: { regex: "(Callbacks|callbacks|Entries|entries|Observers|observers|Handlers|handlers|Blocks|blocks|forwards)$" }
