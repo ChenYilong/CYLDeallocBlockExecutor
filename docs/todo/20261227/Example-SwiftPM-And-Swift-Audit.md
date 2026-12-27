@@ -15,7 +15,9 @@ Platform: iOS. Audited commit: `de89306` (`master`).
 - [x] Part A: line counts on `master` and on pull request 107.
 - [x] Part B: search for Podfiles, CocoaPods references and Objective-C in the Example projects.
 - [x] Build TestDemo through its workspace.
-- [ ] Local CI, and the Example on a simulator (results in the pull request comment).
+- [x] Build TestDemo through its project.
+- [x] Local CI on `ce1d339`: 15 passed, 0 failed (pull request 109).
+- [x] The Example on an iOS 27.2 simulator: home tag list, fold, long-press popover, tag tap to the Log tab, flat and glass, light and dark.
 
 ## Result
 
