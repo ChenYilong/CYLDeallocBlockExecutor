@@ -3187,3 +3187,14 @@ Owner's task as the coordinating session passed it on: pull request 101 is merge
 - `Tests/run-lifecycle-tests.sh`: the launches of pull request 101 (one per check and per counted owner type) stay, and every launch that did not pass, theirs included, is named with its failed checks.
 - This file: both sides are kept, those of `master` first.
 - CI results are on the pull request.
+
+## Task log (2026-12-27): CYLWebViewController web page in the iOS Example (item 120)
+
+Owner's request, verbatim, as the coordinating session passed it on: "integrate cylweb in example to test h5 version in current example"
+
+DONE (2026-12-27): the Example's Home list has a section "Web page"; its row opens a bundled page in CYLWebViewController (`CYLDemoWebViewController`, `Example/CYLDemoWeb.html`).
+
+- **Dependency.** `from: "1.101.2"` of `CYLWebViewController-Swift` does not resolve: the tag depends on two packages by revision. A trimmed copy without dependencies is in `.example-packages/CYLWebViewController/` (its `VENDORED.md` lists what differs). The library target and its manifests are unchanged.
+- **Simulator** (iOS 27.2, not a device): three push and pop cycles, each block ran once per cycle: the controller's five lifecycle events, the web page's start, commit, finish and leave, and the dealloc blocks of the controller and the web view. The page showed the reply of a `CYLJSBridge` call.
+- **Leak found.** The module register keeps its `context` strongly. With `withContext: self`, as the integration skill of CYLWebViewController writes it, and the controller holding the engine, no dealloc block ran after the pop. The Example passes no context. Follow-up in CYLWebViewController, not changed from here.
+- **Not verified:** the Ajax hook (left off), a real device, iOS 15 and 17 at run time.

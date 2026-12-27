@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CYLDeallocBlockExecutor Web</title>
+<style>
+  /* The background is the native gradient behind the clear web view; only the text follows the appearance here. */
+  :root { color-scheme: light dark; --text: #1C1C1E; --card: rgba(255, 255, 255, 0.6); }
+  @media (prefers-color-scheme: dark) { :root { --text: #FFFFFF; --card: rgba(0, 0, 0, 0.35); } }
+  body { margin: 0; padding: 16px; font: -apple-system-body; color: var(--text); background: transparent; }
+  section { background: var(--card); border-radius: 16px; padding: 12px 16px; margin-bottom: 12px; }
+  h1 { font: -apple-system-headline; margin: 0 0 8px; }
+  ol { margin: 0; padding-left: 24px; }
+  li { padding: 2px 0; }
+</style>
+</head>
+<body>
+<section>
+  <h1>Bridge: page calls native</h1>
+  <div id="reply">waiting for the reply</div>
+</section>
+<section>
+  <h1>Blocks: native tells the page</h1>
+  <ol id="lines"></ol>
+</section>
+<script>
+  // CYLWebViewController injects window.CYLJSBridge before this script runs.
+  if (window.CYLJSBridge) {
+    window.CYLJSBridge.on('nativeLifecycle', function (data) {
+      var list = document.getElementById('lines');
+      list.textContent = '';
+      data.lines.forEach(function (line) {
+        var item = document.createElement('li');
+        item.textContent = line;
+        list.appendChild(item);
+      });
+    });
+    window.CYLJSBridge.call('demo', 'greet', { from: 'the web page' }, function (result) {
+      document.getElementById('reply').textContent = result.message;
+    });
+  } else {
+    document.getElementById('reply').textContent = 'CYLJSBridge is missing';
+  }
+</script>
+</body>
+</html>

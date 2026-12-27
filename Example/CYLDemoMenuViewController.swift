@@ -45,6 +45,9 @@ final class CYLDemoMenuViewController: UIViewController {
         CYLDemoMenuSection(title: "Theme", symbol: "paintpalette", items: [
             CYLDemoMenuItem(title: "Random background", subtitle: "Tapping toggles between the setter and the notification that apply a random color to the title capsule of the Log screen.", symbol: "dice"),
             CYLDemoMenuItem(title: "Observer removed on dealloc", subtitle: "The theme observer is removed by a keyed dealloc block, so it never leaks.", symbol: "link.badge.plus")
+        ]),
+        CYLDemoMenuSection(title: "Web page", symbol: "globe", items: [
+            CYLDemoMenuItem(title: "Web page in CYLWebViewController", subtitle: "A bundled page in CYLWebView: web page, lifecycle and dealloc blocks, shown in the page.", symbol: "safari")
         ])
     ]
 
@@ -170,6 +173,11 @@ final class CYLDemoMenuViewController: UIViewController {
         tabBarController?.selectedIndex = CYLDemoTabs.logIndex
     }
 
+    /// The row of the "Web page" section pushes the web screen.
+    private func showWebPage() {
+        navigationController?.pushViewController(CYLDemoWebViewController(), animated: true)
+    }
+
     /// A long press shows the subtitle in a small popover with an arrow pointing at the tag.
     private func showSubtitle(at indexPath: IndexPath) {
         guard popover == nil, presentedViewController == nil,
@@ -230,8 +238,12 @@ extension CYLDemoMenuViewController: CYLMenuDataSource {
 
 extension CYLDemoMenuViewController: CYLMenuDelegate {
 
-    func menu(_: Any, didSelectItemAt _: IndexPath) {
-        tapItem()
+    func menu(_: Any, didSelectItemAt indexPath: IndexPath) {
+        if CYLDemoMenuViewController.sections[indexPath.section].title == "Web page" {
+            showWebPage()
+        } else {
+            tapItem()
+        }
     }
 
     func menu(_: Any, didLongPressItemAt indexPath: IndexPath) {
