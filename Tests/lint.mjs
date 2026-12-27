@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
+import { findingLines, printable } from './lint-annotation.mjs';
 
 const [rootArg, ...groupArgs] = process.argv.slice(2);
 // Real paths: the linters report them, and macOS keeps TMPDIR behind a symbolic link.
@@ -263,8 +264,7 @@ function filesOf(name, section) {
 }
 
 function print(f, severity) {
-  console.log(`${f.file}:${f.line}: ${severity}: ${f.message} [${f.rule}]`);
-  if (process.env.GITHUB_ACTIONS) console.log(`::${severity} file=${f.file},line=${f.line}::${f.message.replaceAll('\n', ' ')} [${f.rule}]`);
+  for (const line of findingLines(f, severity, Boolean(process.env.GITHUB_ACTIONS))) console.log(line);
 }
 
 // Runs the samples and the sources of one language; true in `failed` when the gate fails.
@@ -273,7 +273,7 @@ function lintLanguage(name, failOn) {
   const rules = enabled(section.rules);
   console.log(`== ${name} (${section.tool}, ${rules.length} rules)`);
   const problems = samples(name, section, rules);
-  for (const problem of problems) console.error(`FAIL ${problem}`);
+  for (const problem of problems) console.error(printable(`FAIL ${problem}`));
   const files = filesOf(name, section);
   // dart analyze rewrites analysis_options.yaml, so it gets its own copy.
   let directory = root;
@@ -308,6 +308,6 @@ function main() {
 try {
   process.exitCode = main();
 } catch (error) {
-  console.error(`error: ${error instanceof ToolError ? error.message : error.stack}`);
+  console.error(printable(`error: ${error instanceof ToolError ? error.message : error.stack}`));
   process.exitCode = 2;
 }

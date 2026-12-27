@@ -44,3 +44,17 @@ Task from the coordinator, verbatim:
 The 6 findings (1 bug, 5 code smells) are fixed in `Tests/lint.mjs` and `Tests/lint-tool.sh`. None changes behaviour: the lint output is the
 same before and after, so there is no new test. `javascript:S2871` sorted file paths, which are strings; the default order was correct, and
 the sort now names its comparator. No finding was suppressed.
+
+## TODO (2026-12-27, annotation escaping)
+
+Task from the coordinator, verbatim:
+
+> Owner order: merge all open PRs after CI is green. Before any merge: the unresolved review thread on Tests/lint.mjs (Gitar, workflow-command injection through unescaped lint output: f.file, f.message and f.rule in print(), and only newline is escaped) is a claim to verify. Reproduce it first with a failing test that uses a crafted file name or message containing %, CR, LF, :: and comma; then fix it (escape %, CR, LF, :: and comma in annotation fields), or reply on the thread with evidence it is not reachable. Run the full local CI, push once. Then report: the PR body gaps and any master findings you baselined or suppressed, and the count of checks that need a macOS runner. Do not merge. Keep the draft.
+
+## DONE (2026-12-27, annotation escaping)
+
+The Gitar finding is real: a file name with CR or LF put workflow commands on the runner's input, through both the annotation and the
+plain log line of `Tests/lint.mjs`, and through the error text when a linter cannot read a file. The lines are now built in
+`Tests/lint-annotation.mjs`; `Tests/test-lint-annotations.mjs` (run by `Tests/check-lint.sh core`) fails against the old code. An annotation
+message escapes `%`, CR and LF; `:` and `,` are escaped in properties only, because the runner does not decode them in a message.
+CI results are on the pull request.
