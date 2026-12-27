@@ -21,6 +21,8 @@ struct CYLDemoMenuSection {
     let title: String
     let symbol: String
     let items: [CYLDemoMenuItem]
+    /// A tap on a row pushes the web screen; the other sections toggle the theme.
+    var opensWebPage = false
 }
 
 final class CYLDemoMenuViewController: UIViewController {
@@ -48,7 +50,7 @@ final class CYLDemoMenuViewController: UIViewController {
         ]),
         CYLDemoMenuSection(title: "Web page", symbol: "globe", items: [
             CYLDemoMenuItem(title: "Web page in CYLWebViewController", subtitle: "A bundled page in CYLWebView: web page, lifecycle and dealloc blocks, shown in the page.", symbol: "safari")
-        ])
+        ], opensWebPage: true)
     ]
 
     private let tagList = CYLTagListView(frame: .zero)
@@ -173,7 +175,7 @@ final class CYLDemoMenuViewController: UIViewController {
         tabBarController?.selectedIndex = CYLDemoTabs.logIndex
     }
 
-    /// The row of the "Web page" section pushes the web screen.
+    /// The row of the web section pushes the web screen.
     private func showWebPage() {
         navigationController?.pushViewController(CYLDemoWebViewController(), animated: true)
     }
@@ -239,7 +241,7 @@ extension CYLDemoMenuViewController: CYLMenuDataSource {
 extension CYLDemoMenuViewController: CYLMenuDelegate {
 
     func menu(_: Any, didSelectItemAt indexPath: IndexPath) {
-        if CYLDemoMenuViewController.sections[indexPath.section].title == "Web page" {
+        if CYLDemoMenuViewController.sections[indexPath.section].opensWebPage {
             showWebPage()
         } else {
             tapItem()
