@@ -216,7 +216,7 @@ curl -s -G http://127.0.0.1:<port>/api/search --data-urlencode "query=lifecycle 
 What the watcher does *(code reading, apart from the import and revisions we observed)*:
 
 - Reads `.md` files only. `.tsv` lists, scripts and text output are not imported.
-- Skips files larger than **64 KB**. The largest note so far, `api-index.md`, is about 55 KB. Split a note before it reaches the limit.
+- Skips files larger than **64 KB**. The largest note so far, `notes-api-index-1.md`, is about 54 KB. Split a note before it reaches the limit.
 - Stops at 500 files per root and a folder depth of 8.
 - Skips symbolic links and names that start with a dot.
 - Stores **each changed version as a new record**. Old versions stay.
