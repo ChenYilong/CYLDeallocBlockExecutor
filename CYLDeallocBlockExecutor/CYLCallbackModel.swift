@@ -271,7 +271,7 @@ final class CYLCallbackModel {
         lock.lock()
         let pending = deallocCallbacks
         deallocCallbacks = [:]
-        deallocKeys = [:]
+        deallocKeys = [:] // ast-grep-ignore: swift-release-under-lock -- names and numbers, nothing with a deinit
         lock.unlock()
         let info = CYLLifecycleInfo.dealloc
         for key in pending.keys.sorted() {

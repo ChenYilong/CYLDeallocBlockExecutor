@@ -39,6 +39,3 @@ rule:
                     stopBy: end
                     follows: { pattern: $LOCK.unlock(), stopBy: end }
                     has: { pattern: $OLD, stopBy: end }
-constraints:
-  # Names of the collections that hold blocks, or objects whose last reference can end with the removal.
-  LIST: { regex: "(Callbacks|callbacks|Entries|entries|Observers|observers|Handlers|handlers|Blocks|blocks|forwards)$" }
