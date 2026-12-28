@@ -1,0 +1,8 @@
+name: s
+on: push
+jobs:
+  a:
+    runs-on: ubuntu-latest
+
+    steps:
+      - run: echo ${{ github.sha }}

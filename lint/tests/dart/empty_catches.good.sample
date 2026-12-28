@@ -1,0 +1,7 @@
+void start(void Function() block) {
+  try {
+    block();
+  } catch (e) {
+    rethrow;
+  }
+}

@@ -1,0 +1,8 @@
+name: s
+on: push
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    stepz: 1
+    steps:
+      - run: echo ok
