@@ -51,7 +51,7 @@ The ast-grep rules use `tests/<id>-test.yml`.
 | `Tests/check-install-versions.sh` | Markdown files | a release left old versions in install instructions |
 | ShellCheck (in `profile.json`, not ast-grep) | every `.sh` file | `grep -q` behind a pipe under `pipefail` (`338c88b`) |
 
-What the lock rule does not see: a function that unlocks with a plain `lock.unlock()` instead of `defer`, a collection whose name does not end in `callbacks`, `entries`, `observers`, `handlers`, `blocks` or `forwards`, and a function that already uses `withExtendedLifetime` for one collection but not for another. A test stays the first defence.
+What the lock rule does not see: a removal after `let old = collection` in the same block when `old` is used after a plain `lock.unlock()` (also a use that does not keep the values, such as one in another branch), a collection whose name does not end in `callbacks`, `entries`, `observers`, `handlers`, `blocks` or `forwards`, and a function that already uses `withExtendedLifetime` for one collection but not for another. A test stays the first defence.
 
 ## Add a rule for a new bug
 

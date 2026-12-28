@@ -373,7 +373,9 @@ extension NSObject {
     /**
      * Runs the blocks waiting for `event` at `timing`, outside every lock, skipping blocks cancelled meanwhile.
      */
-    func cylFireLifecycle(_ event: CYLLifecycleEvent, timing: CYLLifecycleTiming, info: CYLLifecycleInfo, forwarded: Bool = false) {
+    /// `path` holds the objects this delivery already passed through, so that a cycle of forwards ends.
+    func cylFireLifecycle(_ event: CYLLifecycleEvent, timing: CYLLifecycleTiming, info: CYLLifecycleInfo, forwarded: Bool = false,
+                          path: [NSObject] = []) {
         var info = info
         info.event = event
         info.timing = timing
@@ -384,8 +386,9 @@ extension NSObject {
             for (identifier, callback) in blocks where model.containsLifecycleCallback(identifier: identifier) {
                 callback(self, identifier, info)
             }
-            for target in model.forwardTargets(for: event) {
-                target.cylFireLifecycle(event, timing: timing, info: info, forwarded: true)
+            let passed = path + [self]
+            for target in model.forwardTargets(for: event) where !passed.contains(where: { $0 === target }) {
+                target.cylFireLifecycle(event, timing: timing, info: info, forwarded: true, path: passed)
             }
         }
         // A forwarded fire runs the target's own blocks only: the source already told the global observers once.
@@ -441,7 +444,7 @@ extension NSObject {
      * A forwarded post runs the target's own blocks only: the source already told the global observers once, so an observer never
      * hears the same moment twice (once from the source, once from each target).
      */
-    func cylPostLifecycleEvent(_ name: String, userInfo: [String: Any]?, forwarded: Bool) {
+    func cylPostLifecycleEvent(_ name: String, userInfo: [String: Any]?, forwarded: Bool, path: [NSObject] = []) {
         var info = CYLLifecycleInfo()
         info.customEvent = name
         info.userInfo = userInfo
@@ -451,8 +454,9 @@ extension NSObject {
             for (identifier, callback) in blocks where model.containsLifecycleCallback(identifier: identifier) {
                 callback(self, identifier, info)
             }
-            for target in model.forwardTargets(for: nil) {
-                target.cylPostLifecycleEvent(name, userInfo: userInfo, forwarded: true)
+            let passed = path + [self]
+            for target in model.forwardTargets(for: nil) where !passed.contains(where: { $0 === target }) {
+                target.cylPostLifecycleEvent(name, userInfo: userInfo, forwarded: true, path: passed)
             }
         }
         if !forwarded {
@@ -467,7 +471,7 @@ extension NSObject {
      * A view controller delivers its appearance, layout and other view controller events to its forwards after `super`
      * (`.afterSuper`), with or without blocks of its own, unless that point is manual. A target that is itself a view controller
      * hears its own events and the forwarded ones.
-     * Forwards must not form a cycle, and an object must not forward to itself: the delivery would never end.
+     * A cycle of forwards ends: one delivery passes through an object once on each chain.
      */
     public func cylForwardLifecycleEvents(_ events: Set<CYLLifecycleEvent>? = nil, to target: NSObject) {
         guard cylCallbackModel(create: true)?.setForward(to: target, events: events) == true else { return }
