@@ -1,8 +1,8 @@
-# Remaining tasks after pull requests 101, 103 and 104
+# Remaining tasks after pull requests 101, 103, 104 and 106
 
-This is the one list for the remaining tasks. It is tracked on the branch `ChenYilong/remaining-tasks-after-101-103-104` and its draft pull request.
+This is the one list for the remaining tasks. It is tracked on the branch `ChenYilong/remaining-tasks-after-105` and its draft pull request.
 
-Merged: pull request 104 as `c618a77`, 101 as `3c43271`, 103 as `de89306`. The tree of `de89306` had a green run: 51877433489 on `4af2f9f`, `Lifecycle tests (release)` and `(debug)` included.
+Merged: pull request 104 as `c618a77`, 101 as `3c43271`, 103 as `de89306`, 106 as `381fda6`, 105 as `b2c23d8`. The tree of `de89306` had a green run: 51877433489 on `4af2f9f`, `Lifecycle tests (release)` and `(debug)` included.
 
 **Where:** **Mac** = can be done on this Mac. **Mac, push** = needs a push. **Mac, owner** = can run on this Mac after an owner decision or approval. **Win** = a Windows session. **Device** = a real device or hardware. **Owner** = only the owner.
 
@@ -24,6 +24,8 @@ Simulator runtimes on this Mac: iOS 17.5, 26.1 to 26.5, 27.0 to 27.2. iOS 15.0 i
 - [x] **[Mac, push]** B12. 7 SonarCloud issues reported on PR 101 (empty closures and class in the test program, one URI, one deprecated type). The gate passes [PR 101 SonarCloud comment] Done 2026-12-26: six of the seven are fixed or marked in the test program; the deprecated type (`CYLWeakObjectContainer.swift`) stays on purpose. SonarCloud has not analysed the change yet; `master` has 92 open issues in all.
 - [x] **[Mac, push]** B13. Lint limit: the lock rule reads only `defer { lock.unlock() }` and listed collection names [PR 104 body] Done 2026-12-26 in part: the plain `unlock()` form is covered (sample seen missed by the old rule; the reports on `232b2f5` and `9c5dc7e` stay 16 and 9). The collection names are still a list.
 
+- [ ] **[Mac]** B13 (rest). The lock lint rule still works from a list of collection names; the plain `unlock()` part is done [PR 104 body]
+
 Not a task: three `takeUnretainedValue` lint suppressions remain (one associated value, two shared application).
 
 ## Test and verification gaps
@@ -44,6 +46,15 @@ Not a task: three `takeUnretainedValue` lint suppressions remain (one associated
 - [ ] **[Win or Device]** C15. HarmonyOS adaptation assessment (stretch run), memory level through DevEco Profiler, arm64 emulator [PR 101]
 - [ ] **[Device]** C16. Real devices: iOS, Android, HarmonyOS [PR 101; `docs/todo/20261201`]
 - [ ] **[Mac, owner]** C17. Re-read the six learn-codebase notes; needs the claude-mem worker setup [PR 101]
+
+## Lint follow-ups (pull request 106)
+
+- [ ] **[Mac]** F1. No linter for Java or Objective-C++ (no such file yet; the run stops if a Java file appears), nor for the WXML, WXSS and Python files [PR 106 body]
+- [ ] **[Mac]** F2. `HarmonyOS/entry/src/main/ets/pages/Index.ets` (ArkUI `struct`) is not linted; DevEco `codelinter` was not run and is not wired [PR 106 body]
+- [ ] **[Mac]** F3. Flutter is pinned by framework revision, not by an archive digest [PR 106 body]
+- [ ] **[Mac]** F4. detekt runs without type resolution; Dart uses `dart analyze` because `custom_lint` is archived [PR 106 body]
+- [ ] **[Mac]** F5. Warnings are reported, not gated: the description counted 21 in SwiftLint and 103 in ESLint (TypeScript) [PR 106 body]
+- [ ] **[Mac]** F6. SonarCloud lists 2 open issues in `Tests/test-lint-annotations.mjs` (`javascript:S7758` line 15, `javascript:S8786` line 18); the gate passes [PR 106 SonarCloud analysis, read 2026-12-29]
 
 ## Owner decisions and owner-only actions
 
