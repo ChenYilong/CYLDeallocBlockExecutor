@@ -161,7 +161,7 @@ class LifecycleRegistry {
    * A forwarded post runs the target's own blocks only: the source already told the global observers once, so an observer
    * never hears the same moment twice (once from the source, once from each target).
    */
-          post(name        , userInfo                                     , forwarded         )       {
+          post(name        , userInfo                                     , forwarded         , path = [])       {
     const owner = this.owner.deref();
     if (owner === undefined) return;
     const info                = { event: null, timing: 'afterSuper', customEvent: name, userInfo };
@@ -174,7 +174,8 @@ class LifecycleRegistry {
       if (e.invokeOnce) e.fired = true;
       e.callback(owner, e.identifier, { ...info });
     }
-    for (const f of this.liveForwards(undefined)) f.post(name, userInfo, true);
+    const passed = [...path, this];
+    for (const f of this.liveForwards(undefined)) if (!passed.includes(f)) f.post(name, userInfo, true, passed);
     if (!forwarded) LifecycleCenter.dispatch(owner, null, name, 'afterSuper', info);
   }
 
@@ -374,7 +375,7 @@ class LifecycleRegistry {
     }
   }
 
-          fire(event                , timing                 , info                        , forwarded = false)       {
+          fire(event                , timing                 , info                        , forwarded = false, path = [])       {
     const owner = this.owner.deref();
     if (owner === undefined) return;
     const snapshot = this.entries
@@ -387,7 +388,8 @@ class LifecycleRegistry {
       e.callback(owner, e.identifier, { ...info, event, timing });
     }
     const full                = { ...info, event, timing };
-    for (const t of this.liveForwards(event)) t.fire(event, timing, info, true);
+    const passed = [...path, this];
+    for (const t of this.liveForwards(event)) if (!passed.includes(t)) t.fire(event, timing, info, true, passed);
     if (!forwarded) LifecycleCenter.dispatch(owner, event, undefined, timing, full);
   }
 }

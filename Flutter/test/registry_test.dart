@@ -213,4 +213,20 @@ void main() {
         const LifecycleInfo(event: LifecycleEvent.didEnterScreen, timing: LifecycleTiming.afterSuper));
     expect(log, ['event']);
   });
+
+  test('a cycle of forwards ends, one delivery passes through a registry once', () {
+    final first = Object(), second = Object();
+    final a = LifecycleRegistry.of(first), b = LifecycleRegistry.of(second);
+    final log = <String>[];
+    a.addLifecycleCallback<Object>(LifecycleEvent.didEnterScreen, (o, id, i) => log.add('a'));
+    b.addLifecycleCallback<Object>(LifecycleEvent.didEnterScreen, (o, id, i) => log.add('b'));
+    a.addCustomCallback<Object>('x', (o, id, i) => log.add('a x'));
+    b.addCustomCallback<Object>('x', (o, id, i) => log.add('b x'));
+    a.forwardLifecycleEvents(b);
+    b.forwardLifecycleEvents(a);
+    a.fireAutomatic(LifecycleEvent.didEnterScreen, LifecycleTiming.afterSuper,
+        const LifecycleInfo(event: LifecycleEvent.didEnterScreen, timing: LifecycleTiming.afterSuper));
+    a.postLifecycleEvent('x');
+    expect(log, ['a', 'b', 'a x', 'b x']);
+  });
 }

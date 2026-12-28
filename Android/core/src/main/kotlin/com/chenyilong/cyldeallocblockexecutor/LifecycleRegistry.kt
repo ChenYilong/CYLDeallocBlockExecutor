@@ -183,7 +183,8 @@ class LifecycleRegistry(owner: Any) {
      * A forwarded post runs the target's own blocks only: the source already told the global observers once, so an observer never
      * hears the same moment twice (once from the source, once from each target).
      */
-    private fun post(name: String, userInfo: Map<String, Any?>?, forwarded: Boolean) {
+    // `path`: the registries this delivery already passed through, so that a cycle of forwards ends.
+    private fun post(name: String, userInfo: Map<String, Any?>?, forwarded: Boolean, path: List<LifecycleRegistry> = emptyList()) {
         val target = owner.get() ?: return
         val info = LifecycleInfo(timing = LifecycleTiming.afterSuper, customEvent = name, userInfo = userInfo)
         val snapshot = synchronized(lock) {
@@ -196,7 +197,8 @@ class LifecycleRegistry(owner: Any) {
             }
             if (run) e.callback(target, e.identifier, info)
         }
-        for (t in liveForwards(null)) t.post(name, userInfo, forwarded = true)
+        val passed = path + this
+        for (t in liveForwards(null)) if (t !in passed) t.post(name, userInfo, forwarded = true, path = passed)
         if (!forwarded) LifecycleCenter.dispatch(target, null, name, LifecycleTiming.afterSuper, info)
     }
 
@@ -360,7 +362,10 @@ class LifecycleRegistry(owner: Any) {
         }
     }
 
-    private fun fire(event: LifecycleEvent, timing: LifecycleTiming, info: LifecycleInfo, forwarded: Boolean = false) {
+    private fun fire(
+        event: LifecycleEvent, timing: LifecycleTiming, info: LifecycleInfo, forwarded: Boolean = false,
+        path: List<LifecycleRegistry> = emptyList(),
+    ) {
         val target = owner.get() ?: return
         val snapshot = synchronized(lock) {
             entries.filter { it.event == event && it.timing == timing && !(it.invokeOnce && it.fired) }
@@ -373,7 +378,8 @@ class LifecycleRegistry(owner: Any) {
             }
             if (run) e.callback(target, e.identifier, info.copy(event = event, timing = timing))
         }
-        for (t in liveForwards(event)) t.fire(event, timing, info, forwarded = true)
+        val passed = path + this
+        for (t in liveForwards(event)) if (t !in passed) t.fire(event, timing, info, forwarded = true, path = passed)
         if (!forwarded) LifecycleCenter.dispatch(target, event, null, timing, info.copy(event = event, timing = timing))
     }
 }

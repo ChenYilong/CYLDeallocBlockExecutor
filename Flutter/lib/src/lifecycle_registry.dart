@@ -178,7 +178,10 @@ class LifecycleRegistry {
   /// told the global observers once, so an observer never hears the same moment
   /// twice (once from the source, once from each target).
   void _post(String name, Map<String, Object?>? userInfo,
-      {required bool forwarded}) {
+      {required bool forwarded,
+      // The registries this delivery already passed through, so that a cycle
+      // of forwards ends.
+      List<LifecycleRegistry> path = const []}) {
     final owner = _owner.target;
     if (owner == null) return;
     final info = LifecycleInfo(
@@ -198,8 +201,11 @@ class LifecycleRegistry {
       if (e.invokeOnce) e.fired = true;
       e.callback(owner, e.identifier, info);
     }
+    final passed = [...path, this];
     for (final t in _liveForwards(null)) {
-      t._post(name, userInfo, forwarded: true);
+      if (!passed.contains(t)) {
+        t._post(name, userInfo, forwarded: true, path: passed);
+      }
     }
     if (!forwarded) {
       LifecycleCenter.dispatch(owner, null, name, LifecycleTiming.afterSuper, info);
@@ -422,7 +428,7 @@ class LifecycleRegistry {
   }
 
   void _fire(LifecycleEvent event, LifecycleTiming timing, LifecycleInfo info,
-      {bool forwarded = false}) {
+      {bool forwarded = false, List<LifecycleRegistry> path = const []}) {
     final owner = _owner.target;
     if (owner == null) return;
     final snapshot = _entries
@@ -442,8 +448,11 @@ class LifecycleRegistry {
       e.callback(owner, e.identifier,
           info.copyWith(event: event, timing: timing));
     }
+    final passed = [...path, this];
     for (final t in _liveForwards(event)) {
-      t._fire(event, timing, info, forwarded: true);
+      if (!passed.contains(t)) {
+        t._fire(event, timing, info, forwarded: true, path: passed);
+      }
     }
     if (!forwarded) {
       LifecycleCenter.dispatch(

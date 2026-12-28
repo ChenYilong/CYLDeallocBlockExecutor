@@ -194,7 +194,9 @@ export class LifecycleRegistry {
    * A forwarded post runs the target's own blocks only: the source already told the global observers once, so an observer
    * never hears the same moment twice (once from the source, once from each target).
    */
-  private post(name: string, userInfo: Record<string, unknown> | undefined, forwarded: boolean): void {
+  // `path`: the registries this delivery already passed through, so that a cycle of forwards ends.
+  private post(name: string, userInfo: Record<string, unknown> | undefined, forwarded: boolean,
+    path: readonly LifecycleRegistry[] = []): void {
     const owner = this.owner.deref();
     if (owner === undefined) return;
     const info: LifecycleInfo = { event: null, timing: 'afterSuper', customEvent: name, userInfo };
@@ -207,7 +209,8 @@ export class LifecycleRegistry {
       if (e.invokeOnce) e.fired = true;
       e.callback(owner, e.identifier, { ...info });
     }
-    for (const f of this.liveForwards(undefined)) f.post(name, userInfo, true);
+    const passed = [...path, this];
+    for (const f of this.liveForwards(undefined)) if (!passed.includes(f)) f.post(name, userInfo, true, passed);
     if (!forwarded) LifecycleCenter.dispatch(owner, null, name, 'afterSuper', info);
   }
 
@@ -399,7 +402,8 @@ export class LifecycleRegistry {
     }
   }
 
-  private fire(event: LifecycleEvent, timing: LifecycleTiming, info: Partial<LifecycleInfo>, forwarded = false): void {
+  private fire(event: LifecycleEvent, timing: LifecycleTiming, info: Partial<LifecycleInfo>, forwarded = false,
+    path: readonly LifecycleRegistry[] = []): void {
     const owner = this.owner.deref();
     if (owner === undefined) return;
     const snapshot = this.entries
@@ -412,7 +416,8 @@ export class LifecycleRegistry {
       e.callback(owner, e.identifier, { ...info, event, timing });
     }
     const full: LifecycleInfo = { ...info, event, timing };
-    for (const t of this.liveForwards(event)) t.fire(event, timing, info, true);
+    const passed = [...path, this];
+    for (const t of this.liveForwards(event)) if (!passed.includes(t)) t.fire(event, timing, info, true, passed);
     if (!forwarded) LifecycleCenter.dispatch(owner, event, undefined, timing, full);
   }
 }
