@@ -1,0 +1,2 @@
+param($a)
+if ($a -eq $null) { Write-Output 1 }
