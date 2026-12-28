@@ -93,6 +93,15 @@ A pull request in draft (not ready for review) gets no CI run.
 - `on.pull_request.types` lists `ready_for_review`, so marking the pull request ready starts the CI. Pushes to `master` and manual runs are unchanged; converting a pull request back to draft cancels nothing.
 - Skipped checks are not green checks: on a draft, nothing was tested. Report them as "skipped (draft)". The local dry run (below) still runs on every pushed head.
 
+## Stop the run after the first failed job (owner, 2026-12-28)
+
+Every job of `ci.yml` ends with a step `if: failure()` that runs `gh run cancel` on its own run (permission `actions: write`). The run cannot succeed any more, so the other jobs stop early. It never touches another run or branch; this is the one cancel of a head run that the rules below allow.
+
+- A new job gets the same last step, after any `if: always()` step, so that uploads finish first.
+- The cancelled jobs have no result. After the fix (or for a flaky failure), use "Re-run failed jobs", which also re-runs the cancelled ones.
+- Not covered: a job that hits `timeout-minutes` is cancelled, not failed, and a pull request from a fork has a read-only token.
+- `release.yml` and `publish-platforms.yml` have no such step: a cancel there could leave a release half published.
+
 ## Documents-only changes skip the CI jobs (owner, 2026-12-02)
 
 Copied and adapted from CollectionViewClassifyMenu (`docs/prompts/ci-documents-only.md` on its branch `feat/harmony`, its pull request #32).

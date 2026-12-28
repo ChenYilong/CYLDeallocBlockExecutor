@@ -12,8 +12,10 @@ on:
     branches: [ master ]
   workflow_dispatch:
 
+# `actions: write` is for the last step of each job, which cancels this run after a failure.
 permissions:
   contents: read
+  actions: write
 
 # No workflow-level `concurrency` (owner, 2026-12-02, docs/instructions/ci-cd.md): a workflow-level group keeps a whole new
 # run, its `changes` job included, pending behind an older run that waits hours for a `macos-26` runner, so a documents-only
@@ -22,6 +24,8 @@ permissions:
 # keeps one pending job per group and replaces it with the newest push's. A job that `changes` skips gets a group of its own
 # run, so it never waits behind another run.
 
+# A failed job cancels this run (only this one), so the other jobs stop early (docs/instructions/ci-cd.md, "Stop the run after
+# the first failed job"). The step stays the last of its job.
 jobs:
   # A push or pull request that changed only documents (any Markdown file, docs/, LICENSE) needs no new CI run: the other jobs are
   # skipped at job level (no runner, reported as passed). Tests/ci-changes.sh (docs/instructions/ci-cd.md) says `code=false` only when
@@ -37,7 +41,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      actions: read
+      actions: write
     outputs:
       code: ${{ steps.decide.outputs.code }}
     steps:
@@ -63,6 +67,11 @@ jobs:
       - name: Package.swift and the podspec agree (documents only)
         if: steps.decide.outputs.code == 'false'
         run: bash Tests/check-spm-podspec-parity.sh
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   shellcheck:
     name: shellcheck
@@ -85,6 +94,11 @@ jobs:
         run: bash Tests/test-release-bump.sh
       - name: Guard, local CI and publish dry-run scripts
         run: bash Tests/test-local-ci-scripts.sh
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   build:
     name: SPM + Example build
@@ -132,6 +146,11 @@ jobs:
           cd Flutter/example
           flutter build ios --simulator --debug
           test ! -e ios/Podfile
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   # A cold consumer of this repository by URL and revision, as a project that adds the package. It runs for pull requests
   # (on the head commit of the pull request, which exists on GitHub) and for pushes, so no check is skipped.
@@ -153,6 +172,11 @@ jobs:
           UDID="$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')"
           echo "Simulator: $UDID, revision: $REVISION"
           bash Tests/check-spm-remote-consumer.sh "$REVISION" "$UDID"
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   carthage:
     name: Carthage
@@ -194,6 +218,11 @@ jobs:
             echo "::error::Carthage still resolved Swift packages"
             exit 1
           fi
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   # The package exactly as `scripts/release.sh publish` checks it.
   spm-package:
@@ -208,6 +237,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: sh scripts/release.sh spm HEAD
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   lifecycle-debug:
     name: Lifecycle tests (debug)
@@ -241,6 +275,11 @@ jobs:
         env:
           CYL_TEST_CONFIGURATION: debug
         run: bash Tests/run-lifecycle-tests.sh "${{ steps.sim.outputs.udid }}"
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   lifecycle-release:
     name: Lifecycle tests (release)
@@ -274,6 +313,11 @@ jobs:
         env:
           CYL_TEST_CONFIGURATION: release
         run: bash Tests/run-lifecycle-tests.sh "${{ steps.sim.outputs.udid }}"
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   # Written without a CI run: first run will show what needs adjusting.
   node-suites:
@@ -292,6 +336,11 @@ jobs:
       - run: cd ReactNative && node --test "test/*.test.ts"
       - run: cd HarmonyOS && node --import ./test/register.mjs --test "test/*.test.ts"
       - run: cd MiniProgram && node --test "test/*.test.js"
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   android:
     name: Android (core and binding)
@@ -317,6 +366,11 @@ jobs:
           env -u JAVA_HOME bash -x Android/scripts/gradle.sh --version 2>&1 | tee "$RUNNER_TEMP/gradle-sh.log"
           # A Java is on PATH too, so only the script's own export shows that its lookup found a JDK.
           grep "export JAVA_HOME=/usr/lib/jvm/" "$RUNNER_TEMP/gradle-sh.log"
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   flutter:
     name: Flutter (analyze and test)
@@ -332,3 +386,8 @@ jobs:
       - run: cd Flutter && flutter pub get
       - run: cd Flutter && flutter analyze
       - run: cd Flutter && flutter test
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
