@@ -12,10 +12,9 @@ on:
     branches: [ master ]
   workflow_dispatch:
 
-# `actions: write` is for the last step of each job, which cancels this run after a failure.
+# Read only here. Each job grants itself `actions: write`, for its last step, which cancels this run after a failure.
 permissions:
   contents: read
-  actions: write
 
 # No workflow-level `concurrency` (owner, 2026-12-02, docs/instructions/ci-cd.md): a workflow-level group keeps a whole new
 # run, its `changes` job included, pending behind an older run that waits hours for a `macos-26` runner, so a documents-only
@@ -77,6 +76,9 @@ jobs:
     name: shellcheck
     needs: changes
     if: needs.changes.outputs.code == 'true'
+    permissions:
+      contents: read
+      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -107,6 +109,9 @@ jobs:
     concurrency:
       group: ${{ needs.changes.outputs.code == 'true' && format('ci-{0}-build', github.ref) || format('ci-skip-{0}-build', github.run_id) }}
       cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
@@ -161,6 +166,9 @@ jobs:
     concurrency:
       group: ${{ needs.changes.outputs.code == 'true' && format('ci-{0}-spm-remote-consumer', github.ref) || format('ci-skip-{0}-spm-remote-consumer', github.run_id) }}
       cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
@@ -185,6 +193,9 @@ jobs:
     concurrency:
       group: ${{ needs.changes.outputs.code == 'true' && format('ci-{0}-carthage', github.ref) || format('ci-skip-{0}-carthage', github.run_id) }}
       cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
@@ -232,6 +243,9 @@ jobs:
     concurrency:
       group: ${{ needs.changes.outputs.code == 'true' && format('ci-{0}-spm-package', github.ref) || format('ci-skip-{0}-spm-package', github.run_id) }}
       cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write
     runs-on: macos-26
     timeout-minutes: 20
     steps:
@@ -250,6 +264,9 @@ jobs:
     concurrency:
       group: ${{ needs.changes.outputs.code == 'true' && format('ci-{0}-lifecycle-debug', github.ref) || format('ci-skip-{0}-lifecycle-debug', github.run_id) }}
       cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
@@ -288,6 +305,9 @@ jobs:
     concurrency:
       group: ${{ needs.changes.outputs.code == 'true' && format('ci-{0}-lifecycle-release', github.ref) || format('ci-skip-{0}-lifecycle-release', github.run_id) }}
       cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
@@ -324,6 +344,9 @@ jobs:
     name: Node suites (React Native, HarmonyOS, Mini Program)
     needs: changes
     if: needs.changes.outputs.code == 'true'
+    permissions:
+      contents: read
+      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -346,6 +369,9 @@ jobs:
     name: Android (core and binding)
     needs: changes
     if: needs.changes.outputs.code == 'true'
+    permissions:
+      contents: read
+      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -376,6 +402,9 @@ jobs:
     name: Flutter (analyze and test)
     needs: changes
     if: needs.changes.outputs.code == 'true'
+    permissions:
+      contents: read
+      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
