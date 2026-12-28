@@ -133,6 +133,7 @@ final class KVOObserverViewController: UIViewController {
         let observed = target
         observed.addObserver(self, forKeyPath: "value", options: .new, context: nil)
         cylWillDealloc(key: "kvo.value") { owner, _, _ in
+            // swiftlint:disable:next force_cast -- the owner of this test is always an NSObject; a wrong one must crash the test
             observed.removeObserver(owner.takeUnretainedValue() as! NSObject, forKeyPath: "value")
         }
     }
@@ -404,6 +405,7 @@ func runTests(window: UIWindow) {
         isolated.cylAddLifecycleCallback(for: .viewWillLayoutSubviews) { _, _, _ in log.append("app") }
         observed.addObserver(isolated, forKeyPath: "value", options: .new, context: nil)
         isolated.cylWillDealloc(key: "test.sample.kvo") { owner, _, _ in
+            // swiftlint:disable:next force_cast -- the owner of this test is always an NSObject; a wrong one must crash the test
             observed.removeObserver(owner.takeUnretainedValue() as! NSObject, forKeyPath: "value")
         }
         // The app's broad calls.
@@ -492,6 +494,7 @@ func runTests(window: UIWindow) {
             viewController.cylWillDealloc { [weak observer] owner, _ in
                 blockRan = true
                 guard let observer = observer else { return }
+                // swiftlint:disable:next force_cast -- the owner of this test is always an NSObject; a wrong one must crash the test
                 (owner.takeUnretainedValue() as! NSObject).removeObserver(observer, forKeyPath: "view")
                 observer.viewController = nil
             }

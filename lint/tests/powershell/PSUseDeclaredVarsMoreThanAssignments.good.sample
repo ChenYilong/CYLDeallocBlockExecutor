@@ -1,0 +1,2 @@
+$used = 1
+Write-Output $used

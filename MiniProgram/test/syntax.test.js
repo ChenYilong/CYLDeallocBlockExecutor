@@ -44,8 +44,7 @@ const forbidden = [
 function classFields(text) {
   const found = [];
   const re = /\bclass\s+[A-Za-z_$][\w$]*(?:\s+extends\s+[\w$.]+)?\s*\{/g;
-  let m;
-  while ((m = re.exec(text))) {
+  while (re.exec(text)) {
     let depth = 1;
     let i = re.lastIndex;
     let statementStart = i;
