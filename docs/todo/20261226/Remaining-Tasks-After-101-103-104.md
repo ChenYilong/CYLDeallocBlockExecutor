@@ -24,7 +24,7 @@ Simulator runtimes on this Mac: iOS 17.5, 26.1 to 26.5, 27.0 to 27.2. iOS 15.0 i
 - [x] **[Mac, push]** B12. 7 SonarCloud issues reported on PR 101 (empty closures and class in the test program, one URI, one deprecated type). The gate passes [PR 101 SonarCloud comment] Done 2026-12-26: six of the seven are fixed or marked in the test program; the deprecated type (`CYLWeakObjectContainer.swift`) stays on purpose. SonarCloud has not analysed the change yet; `master` has 92 open issues in all.
 - [x] **[Mac, push]** B13. Lint limit: the lock rule reads only `defer { lock.unlock() }` and listed collection names [PR 104 body] Done 2026-12-26 in part: the plain `unlock()` form is covered (sample seen missed by the old rule; the reports on `232b2f5` and `9c5dc7e` stay 16 and 9). The collection names are still a list.
 
-- [ ] **[Mac]** B13 (rest). The lock lint rule still works from a list of collection names; the plain `unlock()` part is done [PR 104 body]
+- [x] **[Mac]** B13 (rest). The lock lint rule still works from a list of collection names; the plain `unlock()` part is done [PR 104 body] Done 2026-12-29: the rule has no name list; one commented suppression (a map of names and numbers). The new sample was missed by the old rule.
 
 Not a task: three `takeUnretainedValue` lint suppressions remain (one associated value, two shared application).
 
@@ -54,7 +54,7 @@ Not a task: three `takeUnretainedValue` lint suppressions remain (one associated
 - [ ] **[Mac]** F3. Flutter is pinned by framework revision, not by an archive digest [PR 106 body]
 - [ ] **[Mac]** F4. detekt runs without type resolution; Dart uses `dart analyze` because `custom_lint` is archived [PR 106 body]
 - [ ] **[Mac]** F5. Warnings are reported, not gated: the description counted 21 in SwiftLint and 103 in ESLint (TypeScript) [PR 106 body]
-- [ ] **[Mac]** F6. SonarCloud lists 2 open issues in `Tests/test-lint-annotations.mjs` (`javascript:S7758` line 15, `javascript:S8786` line 18); the gate passes [PR 106 SonarCloud analysis, read 2026-12-29]
+- [x] **[Mac]** F6. SonarCloud lists 2 open issues in `Tests/test-lint-annotations.mjs` (`javascript:S7758` line 15, `javascript:S8786` line 18); the gate passes [PR 106 SonarCloud analysis, read 2026-12-29] Done 2026-12-29: both changed; SonarCloud has not analysed the change yet.
 
 ## Owner decisions and owner-only actions
 
@@ -87,5 +87,5 @@ Status is as written in the source. **Unverified** items may have been done sinc
 - [ ] **[Owner]** E8. Is a 2.0.0 line still planned; event-name constants for consumers; LICENSE copyright line [same] Status: unverified.
 - [ ] **[Owner]** E9. `CYLTabBarControllerTestDemo` commits two users' `xcuserdata`; delete merged and superseded branches [same] Status: unverified.
 - [ ] **[Mac, owner]** E10. Claude plugin install from the mirror, never tried (changes the owner's plugin settings) [task log] Status: unverified.
-- [ ] **[Mac]** E11. Cycles of lifecycle forwards on the other ports (Android, Flutter, React Native, HarmonyOS, Mini Program): B10 fixed iOS only, the others were not looked at.
+- [x] **[Mac]** E11. Cycles of lifecycle forwards on the other ports (Android, Flutter, React Native, HarmonyOS, Mini Program): B10 fixed iOS only, the others were not looked at. Done 2026-12-29: all five ports overflowed the stack; each now ends a delivery at a registry already on its chain, with a test seen failing first.
 - [ ] **[Mac, push]** E12. The link check of the task log runs in the `shellcheck` job only, so a documents-only push can break a link and stay green.
