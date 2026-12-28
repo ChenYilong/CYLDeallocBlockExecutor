@@ -80,6 +80,7 @@
     "javascript": {
       "tool": "eslint",
       "files": ["**/*.js", "**/*.mjs", "**/*.cjs", "**/*.jsx"],
+      "ignore": { ".example-packages/CYLWebViewController/Sources/CYLWebViewController/Resources/CYLJSBridgeAJAXHook.js": "vendored from CYLWebViewController, not linted here" },
       "extension": "js",
       "rules": {
         "eqeqeq": ["error", "always", { "null": "ignore" }],
