@@ -117,10 +117,11 @@ final class CYLDemoWebViewController: UIViewController, WKNavigationDelegate {
 
     // MARK: - WKNavigationDelegate
 
-    /// Only files load here, the bundled page: any other address is refused.
+    /// Only the bundled page loads here: any other address is refused.
     func webView(_: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void) {
-        decisionHandler(navigationAction.request.url?.isFileURL == true ? .allow : .cancel)
+        let page = Bundle.main.url(forResource: "CYLDemoWeb", withExtension: "html")
+        decisionHandler(navigationAction.request.url == page ? .allow : .cancel)
     }
 
     func webView(_: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
