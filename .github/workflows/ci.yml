@@ -47,6 +47,15 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+      # The first check (docs/instructions/ci-cd.md, "Merge-conflict gate"): a conflict fails `changes`, so no other job starts.
+      # The base is the branch as just fetched, not the event's base.sha: GitHub starts no run for a pull request that already
+      # conflicts, so this catches a base that moved after the event (a queued run, a re-run).
+      - name: Merges cleanly into the base branch
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash Tests/check-merge-conflicts.sh "origin/$BASE_REF" "$HEAD_SHA"
       - id: decide
         name: Documents only?
         env:
