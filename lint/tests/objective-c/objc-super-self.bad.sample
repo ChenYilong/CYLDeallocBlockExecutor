@@ -1,0 +1,9 @@
+@import Foundation;
+@interface CYLSample : NSObject
+@end
+@implementation CYLSample
+- (instancetype)init {
+  self = [super self];
+  return self;
+}
+@end

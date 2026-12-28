@@ -71,7 +71,8 @@ net_check() { # fail fast and say so when a host that a job needs cannot be reac
 export -f retry net_check # the jobs below run in child shells
 drop_sim() { local udid=$1; xcrun simctl shutdown "$udid" > /dev/null 2>&1; xcrun simctl delete "$udid" > /dev/null 2>&1; }
 
-job shellcheck bash -c 'set -e; for t in ast-grep shellcheck; do retry 4 bash Tests/lint-tool.sh "$t" > /dev/null; done; bash Tests/check-lint.sh'
+job shellcheck bash -c 'set -e; for t in ast-grep shellcheck actionlint detekt pwsh psscriptanalyzer eslint yamllint; do retry 4 bash Tests/lint-tool.sh "$t" > /dev/null; done; bash Tests/check-lint.sh core'
+job lint-apple bash -c 'set -e; for t in swiftlint clang-tidy; do retry 4 bash Tests/lint-tool.sh "$t" > /dev/null; done; bash Tests/check-lint.sh apple'
 job node bash -c 'set -e; node Tests/check-no-dependencies.mjs; (cd ReactNative && node --test "test/*.test.ts"); (cd HarmonyOS && node --import ./test/register.mjs --test "test/*.test.ts"); (cd MiniProgram && node --test "test/*.test.js")'
 job guards bash -c 'set -e; bash Tests/check-no-docs-images.sh; bash Tests/check-spm-podspec-parity.sh; bash Tests/test-release-bump.sh; bash Tests/test-local-ci-scripts.sh'
 job consumers bash Tests/check-spm-consumers.sh
@@ -105,6 +106,7 @@ if [[ -d "$HOME/Library/Android/sdk" ]]; then
   job android env JAVA_HOME="${CYL_JAVA_HOME:-$HOME/develop/jdk/jdk-17.0.21+9/Contents/Home}" ANDROID_HOME="$HOME/Library/Android/sdk" bash -c 'cd Android && ./gradlew :core:test :binding:testDebugUnitTest --console=plain && { out=$(env -u JAVA_HOME bash -x scripts/gradle.sh --version 2>&1); rc=$?; echo "$out"; [[ $rc -eq 0 ]] || exit $rc; echo "$out" | grep -E "export .?JAVA_HOME=" || { echo "error: gradle.sh found no JDK itself (on macOS it looks only in /Applications/Android Studio.app)" >&2; exit 1; }; }'
 else skip "no Android SDK at the default place" android; fi
 if [[ -x "$FLUTTER" ]]; then job flutter bash -c 'set -e; cd Flutter; net_check pub.dev; retry 4 "$0" pub get; "$0" analyze; "$0" test' "$FLUTTER"; else skip "flutter not found" flutter; fi
+if [[ -x "$FLUTTER" ]]; then job lint-dart env FLUTTER="$FLUTTER" bash Tests/check-lint.sh dart; else skip "flutter not found" lint-dart; fi
 echo "own simulators left: $(xcrun simctl list devices | grep -c cyl-cdbe-)"
 echo "total: $passed passed, $(echo "$failed" | wc -w | tr -d ' ') failed, $(echo "$not_started" | wc -w | tr -d ' ') not started"
 [[ -z "$failed" ]] || echo "failed:$failed"

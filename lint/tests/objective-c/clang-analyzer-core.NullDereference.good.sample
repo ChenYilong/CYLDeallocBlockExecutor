@@ -1,0 +1,5 @@
+int read(void) {
+  int value = 1;
+  int *pointer = &value;
+  return *pointer;
+}

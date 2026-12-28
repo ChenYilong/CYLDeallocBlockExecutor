@@ -56,7 +56,7 @@ function make(platform = 'ios', events: LifecycleEvent[] = [], navigation: 'stac
   const c = new LifecycleController(owner, f.sources(platform), { navigation });
   for (const ev of events) {
     for (const t of ['beforeSuper', 'afterSuper'] as const) {
-      c.registry.addLifecycleCallback(ev, (_o, _id, i) => log.push(`${ev}/${t}`), { timing: t });
+      c.registry.addLifecycleCallback(ev, (_o, _id) => log.push(`${ev}/${t}`), { timing: t });
     }
   }
   return c;
