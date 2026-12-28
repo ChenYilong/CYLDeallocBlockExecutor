@@ -12,13 +12,14 @@ const values = {
 // The runner splits its input on CR and LF. A line is a command when it starts with `::`, or holds `##[`.
 const runnerLines = (lines) => lines.join('\n').split(/\r\n|\r|\n/);
 const commands = (lines) => runnerLines(lines).filter((l) => l.trimStart().startsWith('::') || l.includes('##['));
-const decode = (text) => text.replace(/%(25|0D|0A|3A|2C)/g, (_, code) => String.fromCharCode(Number.parseInt(code, 16)));
+const decode = (text) => text.replace(/%(25|0D|0A|3A|2C)/g, (_, code) => String.fromCodePoint(Number.parseInt(code, 16)));
 
 function parse(command) {
-  const match = /^::(\w+) (.*?)::(.*)$/.exec(command);
-  assert.ok(match, `not an annotation: ${command}`);
-  const properties = Object.fromEntries(match[2].split(',').map((p) => [p.slice(0, p.indexOf('=')), decode(p.slice(p.indexOf('=') + 1))]));
-  return { name: match[1], properties, data: decode(match[3]) };
+  const match = /^::(\w+) (.*)$/.exec(command);
+  const end = match ? match[2].indexOf('::') : -1;
+  assert.ok(end >= 0, `not an annotation: ${command}`);
+  const properties = Object.fromEntries(match[2].slice(0, end).split(',').map((p) => [p.slice(0, p.indexOf('=')), decode(p.slice(p.indexOf('=') + 1))]));
+  return { name: match[1], properties, data: decode(match[2].slice(end + 2)) };
 }
 
 for (const field of ['file', 'message', 'rule']) {
