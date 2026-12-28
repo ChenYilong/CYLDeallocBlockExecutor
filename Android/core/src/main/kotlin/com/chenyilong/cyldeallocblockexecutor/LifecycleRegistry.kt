@@ -198,7 +198,7 @@ class LifecycleRegistry(owner: Any) {
             if (run) e.callback(target, e.identifier, info)
         }
         val passed = path + this
-        for (t in liveForwards(null)) if (t !in passed) t.post(name, userInfo, forwarded = true, path = passed)
+        liveForwards(null).filterNot { it in passed }.forEach { it.post(name, userInfo, forwarded = true, path = passed) }
         if (!forwarded) LifecycleCenter.dispatch(target, null, name, LifecycleTiming.afterSuper, info)
     }
 
@@ -379,7 +379,7 @@ class LifecycleRegistry(owner: Any) {
             if (run) e.callback(target, e.identifier, info.copy(event = event, timing = timing))
         }
         val passed = path + this
-        for (t in liveForwards(event)) if (t !in passed) t.fire(event, timing, info, forwarded = true, path = passed)
+        liveForwards(event).filterNot { it in passed }.forEach { it.fire(event, timing, info, forwarded = true, path = passed) }
         if (!forwarded) LifecycleCenter.dispatch(target, event, null, timing, info.copy(event = event, timing = timing))
     }
 }

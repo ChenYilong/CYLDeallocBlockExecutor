@@ -118,6 +118,7 @@ class ObservableMomentsTest {
         other.addCustomCallback<Any>("x") { _, _, _ -> log.add("b x") }
         registry.forwardLifecycleEvents(other)
         other.forwardLifecycleEvents(registry)
+        registry.forwardLifecycleEvents(registry) // and to itself
         registry.fireAutomatic(LifecycleEvent.didEnterScreen, LifecycleTiming.afterSuper)
         registry.postLifecycleEvent("x")
         assertEquals(listOf("a", "b", "a x", "b x"), log)

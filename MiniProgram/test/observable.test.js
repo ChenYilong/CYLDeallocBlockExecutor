@@ -252,6 +252,7 @@ test('forwarding: a cycle of forwards ends, one delivery passes through a regist
   other.addCustomCallback('x', () => log.push('b x'));
   r.forwardLifecycleEvents(other);
   other.forwardLifecycleEvents(r);
+  r.forwardLifecycleEvents(r); // and to itself
   r.fireAutomatic('didEnterScreen', 'afterSuper');
   r.postLifecycleEvent('x');
   assert.deepEqual(log, ['a', 'b', 'a x', 'b x']);

@@ -224,6 +224,7 @@ void main() {
     b.addCustomCallback<Object>('x', (o, id, i) => log.add('b x'));
     a.forwardLifecycleEvents(b);
     b.forwardLifecycleEvents(a);
+    a.forwardLifecycleEvents(a); // and to itself
     a.fireAutomatic(LifecycleEvent.didEnterScreen, LifecycleTiming.afterSuper,
         const LifecycleInfo(event: LifecycleEvent.didEnterScreen, timing: LifecycleTiming.afterSuper));
     a.postLifecycleEvent('x');

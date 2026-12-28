@@ -30,7 +30,7 @@ Not a task: three `takeUnretainedValue` lint suppressions remain (one associated
 
 ## Test and verification gaps
 
-- [ ] **[Mac (watch CI)]** C1. The background release check passed on a hosted runner with `destroy 0.05 s`, so PR 103's fix has not yet run there under the first-navigation stall it was written for [PR 103 comment on `4af2f9f`]
+- [ ] **[Mac (watch CI)]** C1. The background release check passed on a hosted runner with `destroy 0.05 s`, so PR 103's fix has not yet run there under the first-navigation stall it was written for [PR 103 comment on `4af2f9f`] Checked 2026-12-29: run 52240921568 attempt 2 passed with `destroy 0.05 s` in all four background release checks, so the stall still has not occurred there.
 - [ ] **[Mac]** C3. Unexplained one-off failures, no `master` baseline: "real loads and goBack are navigations" (17.5 Debug); two 17.5 Debug runs on `2468dc9`; "connection reset after the commit" once on 27.2 Release [PR 101 comments, task log] Run again 2026-12-26: not reproduced. 6 more Debug runs on iOS 17.5 passed 339 of 339 in both launches (load average 400 to 810), as did the 26.x and 17.5 runs of C5. The cause stays unknown.
 - [x] **[Mac]** C4. The crash check was seen to fail without the fix only on 27.2 Release, not on 17.5; the lazy-description half of one fix has no failing check [review of PR 101] Done 2026-12-26: the current test program against the library of `2468dc9` on iOS 17.5 dies in all seven counted-owner launches, Debug and Release. The lazy half no longer has a crash to show: the teardown does not run `-class` any more (B9).
 - [x] **[Mac]** C5. Run the lifecycle and web view tests on the installed iOS 26.x runtimes Done 2026-12-26: 339 checks passed, both launches, Debug and Release, on iOS 26.1, 26.3, 26.4, 26.5 and 17.5 simulators (load average 370 to 990).
@@ -54,7 +54,7 @@ Not a task: three `takeUnretainedValue` lint suppressions remain (one associated
 - [ ] **[Mac]** F3. Flutter is pinned by framework revision, not by an archive digest [PR 106 body]
 - [ ] **[Mac]** F4. detekt runs without type resolution; Dart uses `dart analyze` because `custom_lint` is archived [PR 106 body]
 - [ ] **[Mac]** F5. Warnings are reported, not gated: the description counted 21 in SwiftLint and 103 in ESLint (TypeScript) [PR 106 body]
-- [x] **[Mac]** F6. SonarCloud lists 2 open issues in `Tests/test-lint-annotations.mjs` (`javascript:S7758` line 15, `javascript:S8786` line 18); the gate passes [PR 106 SonarCloud analysis, read 2026-12-29] Done 2026-12-29: both changed; SonarCloud has not analysed the change yet.
+- [x] **[Mac]** F6. SonarCloud lists 2 open issues in `Tests/test-lint-annotations.mjs` (`javascript:S7758` line 15, `javascript:S8786` line 18); the gate passes [PR 106 SonarCloud analysis, read 2026-12-29] Done 2026-12-29: both changed; SonarCloud analysed `0697a70` and lists neither.
 
 ## Owner decisions and owner-only actions
 
