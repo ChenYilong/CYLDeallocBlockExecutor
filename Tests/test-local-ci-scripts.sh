@@ -57,15 +57,16 @@ if [[ "$got" == "74 4 90" ]]; then ok "retry repeats a network exit"; else bad "
 read -r rc tries slept <<< "$(probe net_check unreachable.invalid)"
 if [[ "$rc" == 75 && "$tries" -ge 2 && "$slept" -le 15 ]]; then ok "net_check fails fast ($tries tries, ${slept} s)"; else bad "net_check: exit $rc, $tries tries, ${slept} s of pauses"; fi
 
-# run-local-ci.sh with tools that fail: every job prints an exit= line and the script fails.
+# run-local-ci.sh with tools that fail: every job prints an exit= line and the script fails. CYL_BASE_REF names no branch, so the
+# merge-conflict check cannot run, whatever `origin` is here (in local CI it is another clone, whose master can be old).
 mkdir -p "$work/bin" "$work/home" "$work/tmp"
-for tool in shellcheck carthage xcodebuild swift; do stub "$tool" 'exit 1'; done
+for tool in shellcheck carthage xcodebuild swift python3; do stub "$tool" 'exit 1'; done
 for tool in sw_vers node curl sleep; do stub "$tool" 'exit 0'; done
 stub xcrun 'case "$2" in create) exit 1 ;; *) exit 0 ;; esac'
-HOME="$work/home" TMPDIR="$work/tmp" FLUTTER='' CYL_RESOLVE_TIMEOUT=5 PATH="$work/bin:$PATH" bash "$ROOT/Tests/run-local-ci.sh" > "$work/ci.log" 2>&1
+HOME="$work/home" TMPDIR="$work/tmp" FLUTTER='' CYL_RESOLVE_TIMEOUT=5 CYL_BASE_REF=no-such-branch PATH="$work/bin:$PATH" bash "$ROOT/Tests/run-local-ci.sh" > "$work/ci.log" 2>&1
 rc=$?
 if [[ $rc -ne 0 ]]; then ok "run-local-ci exits non-zero when jobs fail"; else bad "run-local-ci exits 0 when jobs fail"; fi
-for name in remote lifecycle-debug lifecycle-release android flutter flutter-ios; do
+for name in merge-conflicts remote lifecycle-debug lifecycle-release android flutter flutter-ios lint-dart; do
   has "$work/ci.log" "$name exit=127" "a job that did not start prints exit=127: $name"
 done
 if grep -qw spm < <(grep -E '^failed:' "$work/ci.log" | grep -w shellcheck); then ok "run-local-ci names the failed jobs"; else bad "run-local-ci does not name shellcheck and spm as failed"; fi
@@ -96,5 +97,33 @@ CYL_NPM_LOG="$work/npm.log" TMPDIR="$work/tmp" PATH="$work/bin:$PATH" bash "$wor
 rc=$?
 if [[ $rc -ne 0 ]] && ! grep -qx pack "$work/npm.log"; then ok "publish dry run stops when the README cannot be copied"
 else bad "publish dry run packs without the README (exit $rc)"; fi
+
+# free-ram-macos.sh --help prints its header comment and no code.
+bash "$ROOT/scripts/Free-RAM.sh" --help > "$work/help.log" 2>&1
+has "$work/help.log" "--reset-lock" "free-ram --help lists the options"
+if grep -qE '^(set -u|HERE=|DRY_RUN=)' "$work/help.log"; then bad "free-ram --help prints code lines"
+else ok "free-ram --help prints no code lines"; fi
+
+# docs/Lifecycle-Callbacks.md: every relative link points at a file.
+broken="$(grep -o '](\([^)#: ]*\)[^) ]*)' "$ROOT/docs/Lifecycle-Callbacks.md" | sed 's/^](//; s/)$//; s/#.*//' | grep -v -e '://' -e '^$' -e '^mailto:' \
+  | while read -r link; do [[ -e "$ROOT/docs/$link" ]] || echo "$link"; done)"
+if [[ -z "$broken" ]]; then ok "the task log has no broken relative link"; else bad "broken links in the task log: $broken"; fi
+
+# run-lifecycle-tests.sh: a launch that dies must not hide the failed checks of the other launches.
+mkdir -p "$work/bin"
+stub xcrun 'case "$*" in
+  *--show-sdk-path*) echo /nowhere ;;
+  *simctl\ launch*-exchangeFirst*) echo "launch died" ;;
+  *simctl\ launch*-beforeHooks*|*simctl\ launch*-countedOwner*) echo "RESULT: PASS 1 passed" ;;
+  *simctl\ launch*) echo "FAIL the check of launch one"; echo "RESULT: FAIL 0 passed, 1 failed" ;;
+esac'
+stub codesign ':'
+if HOME="$work" TMPDIR="$work" PATH="$work/bin:$PATH" bash "$ROOT/Tests/run-lifecycle-tests.sh" stub > "$work/lifecycle.log" 2>&1
+then bad "the lifecycle script passes although a launch died"; else ok "the lifecycle script fails when a launch died"; fi
+has "$work/lifecycle.log" "run 2 (-exchangeFirst) printed no RESULT line" "the dead launch is named"
+has "$work/lifecycle.log" "ERROR: run 1 failed:" "the failed checks of the other launch are still named"
+if grep -qF "ERROR: run 2 (-exchangeFirst) failed:" "$work/lifecycle.log"; then bad "the dead launch is reported twice"
+else ok "the dead launch is reported once"; fi
+rm -f "$work/bin/xcrun" "$work/bin/codesign"
 
 exit "$failed"

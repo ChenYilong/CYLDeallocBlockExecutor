@@ -26,13 +26,13 @@ Before any CI operation, read this file in full (see the top of this file), then
    **Network fetches are retried (owner task, 2026-12-21).** On PR #91 the jobs `example`, `flutter-ios` and `flutter` failed once (exit 74 and 69: `Failed to connect to github.com port 443 after 75006 ms`, pub.dev socket error) and passed unchanged on a re-run: they are the jobs that fetch packages (SwiftPM clone, `pub get`) with no retry. `Tests/run-local-ci.sh` now runs `net_check <host>` (a short curl probe, up to 3 tries, 3 s apart; exit 75 and a message that says it is the network, not the code) and `retry 4` around `xcodebuild -resolvePackageDependencies` and `pub get` (exit 65, 126 and 127 are not retried: a build error or a missing tool), then builds. Run the dry run in a session whose sandbox allows github.com and pub.dev, or the probe fails fast.
 3. **Post the result on the pull request.** Post the dry run as a comment on the pull request, one comment per tested head: the commit SHA, macOS and Xcode versions, one line per job (`<job> exit=<code> <time>`, as the script prints it), the total (for example "15 / 15 passed in 8.5 min"), and what was fixed between runs. A push without a pull request records the same result in the task log.
 4. **Documents-only heads.** GitHub CI skips the build jobs for a documents-only head (section "Documents-only changes skip the CI jobs"); the local dry run still runs, so the comment shows the code of the head passes. That skip is expected and is not a difference between local and GitHub CI.
-5. **When GitHub CI fails, find why the local CI did not.** Compare the failed GitHub job with its local job (table in `.agents/skills/cyl-ci-wait/SKILL.md`): a job or step that is only in `ci.yml`, a different tool or runner version, an environment variable, a cache, the network. Write the cause in a pull request comment. When the two check different things, change `.github/workflows/ci.yml` and `Tests/run-local-ci.sh` in the same commit so that they run the same checks (a workflow file needs the `workflow`-scoped `gh` login; without it, leave a patch in `docs/todo/`). A failure that only the GitHub runner can show (runner not acquired, a hosted-service outage) needs no change; say so in the comment.
+5. **When GitHub CI fails, find why the local CI did not.** Compare the failed GitHub job with its local job (table in `docs/instructions/ci-wait.md`): a job or step that is only in `ci.yml`, a different tool or runner version, an environment variable, a cache, the network. Write the cause in a pull request comment. When the two check different things, change `.github/workflows/ci.yml` and `Tests/run-local-ci.sh` in the same commit so that they run the same checks (a workflow file needs the `workflow`-scoped `gh` login; without it, leave a patch in `docs/todo/`). A failure that only the GitHub runner can show (runner not acquired, a hosted-service outage) needs no change; say so in the comment.
 
 ## Simulator tool: mobai (owner, 2026-12-18)
 
 **Simulator tool: mobai (owner, 2026-12-18).** When you dry-run local CI (`Tests/run-local-ci.sh`), use mobai (the tap `mobai-app/tap`, tool `simslim`) first for the simulator: `simslim on <udid>` slims your own simulator (`Tests/run-local-ci.sh` does it in `new_sim`). It does not take screenshots or launch apps: install, launch, debugging and screenshots stay with `xcrun simctl`. If it is not installed on this machine, install it and use it: `brew install mobai-app/tap/simslim`. Homebrew refuses a formula from an untrusted tap (`brew trust mobai-app/tap` once; trusting a third-party tap is the owner's decision, so ask for it when brew says so). Your own simulators and the shutdown rules in `instructions.md` ("Simulator rules") still apply. Without mobai (not installed and not trusted), say so in the CI report and fall back to `xcrun simctl`.
 
-Every CI or CD operation starts with reading this whole file (see the top). The same order holds for the `example` tag: read `.agents/skills/cyl-example-demo/SKILL.md` in full before any example operation.
+Every CI or CD operation starts with reading this whole file (see the top). The same order holds for the `example` tag: read `docs/instructions/example-demo.md` in full before any example operation.
 
 ## Release setup on this machine (owner, 2026-12-07)
 
@@ -56,13 +56,13 @@ pub.dev accepts automated publishing only for a package that already exists. Do 
 
 Owner, 2026-12-01. **When a task needs CI results, use these in order. GitHub CI is the last choice.**
 
-1. **Build on this machine first.** Run the jobs of [`.github/workflows/ci.yml`](.github/workflows/ci.yml) step for step on the commit in question: a fresh clone on an APFS volume (not an exFAT one), clean derived data, and your own simulator by UDID (see "Simulator rules" in `instructions.md`). Record the macOS, Xcode and simulator runtime versions; CI runs on `macos-26`.
+1. **Build on this machine first.** Run the jobs of [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) step for step on the commit in question: a fresh clone on an APFS volume (not an exFAT one), clean derived data, and your own simulator by UDID (see "Simulator rules" in `instructions.md`). Record the macOS, Xcode and simulator runtime versions; CI runs on `macos-26`.
 2. **Then ask a related session.** If a job cannot be built here (for example a missing tool or runtime), send that job and the exact commit SHA to a related session and check that the message arrived. **iOS jobs go to a session whose name begins with `mac`; jobs of every other platform go to a session whose name begins with `win`** (ignore upper and lower case). If no such session exists or answers with a result, the step has failed. A peer's result is evidence, never an approval.
 3. **Wait for GitHub CI only when nothing above can run a job that replaces it.** A result GitHub already has for the same SHA counts and needs no waiting.
 
 **While you wait (owner, 2026-12-02).** Every time you wait for CI results, do not idle: run the local equivalent of the CI jobs, then debug and fix every failure you find.
 
-- Run `bash Tests/run-local-ci.sh <commit>`: it runs each job of `.github/workflows/ci.yml` on this machine, one line per job. The checklist is [`.agents/skills/cyl-ci-wait/SKILL.md`](.agents/skills/cyl-ci-wait/SKILL.md).
+- Run `bash Tests/run-local-ci.sh <commit>`: it runs each job of `.github/workflows/ci.yml` on this machine, one line per job. The checklist is [`ci-wait.md`](ci-wait.md).
 - When you add or change a job in `ci.yml`, add the same job to `Tests/run-local-ci.sh` in the same commit.
 - A failure found locally is fixed and pushed without waiting for GitHub to report the same failure.
 - **Watch for one hour and keep fixing (owner, 2026-12-02).** Every time you wait for CI, watch the GitHub run of the head commit for up to one hour (poll every 15 to 60 seconds in a background command). When a job fails, read its log (`gh run view <id> --log-failed`), fix the error, push, and watch the new run. Repeat until every job is green or the hour is over. If the hour ends first, report which jobs are still queued or running; do not stop watching only because a job is queued.
@@ -85,6 +85,33 @@ Limits added by agents:
 - This rule only says where results come from. Merging, tags, releases and publishing stay with the owner (see `ask-owner`). Never merge with `--admin`.
 
 
+## Draft pull requests run no CI (owner, 2026-12-27)
+
+A pull request in draft (not ready for review) gets no CI run.
+
+- `ci.yml` puts `if: github.event_name != 'pull_request' || github.event.pull_request.draft == false` on the job `changes`. Every other job `needs: changes`, so it is skipped too. **A new job must also need `changes`**, or it runs on drafts.
+- `on.pull_request.types` lists `ready_for_review`, so marking the pull request ready starts the CI. Pushes to `master` and manual runs are unchanged; converting a pull request back to draft cancels nothing.
+- Skipped checks are not green checks: on a draft, nothing was tested. Report them as "skipped (draft)". The local dry run (below) still runs on every pushed head.
+
+## Stop the run after the first failed job (owner, 2026-12-28)
+
+Every job of `ci.yml` ends with a step `if: failure()` that runs `gh run cancel` on its own run (permission `actions: write`). The run cannot succeed any more, so the other jobs stop early. It never touches another run or branch; this is the one cancel of a head run that the rules below allow.
+
+- A new job gets the same last step, after any `if: always()` step, so that uploads finish first.
+- The cancelled jobs have no result. After the fix (or for a flaky failure), use "Re-run failed jobs", which also re-runs the cancelled ones.
+- Not covered: a job that hits `timeout-minutes` is cancelled, not failed, and a pull request from a fork has a read-only token.
+- `release.yml` and `publish-platforms.yml` have no such step: a cancel there could leave a release half published.
+
+## Merge-conflict gate (owner, 2026-12-28)
+
+Before any CI step, a pull request is checked for merge conflicts with its base branch.
+
+- The first step of the job `changes` after the checkout runs `bash Tests/check-merge-conflicts.sh origin/<base> <head SHA>` (pull requests only; a push to `master` has none). It runs `git merge-tree --write-tree` (git 2.38 or later), which changes no file or commit, and prints the conflicting paths.
+- A conflict, or a check that cannot run, fails `changes`: every other job `needs` it, so none runs its steps, and the cancel step stops the run.
+- GitHub's `mergeable` flag is not used: it can be `null` while GitHub computes it.
+- GitHub starts no `pull_request` run while a pull request conflicts ([events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)). Such a pull request shows no checks at all, which is not green. The step covers a base that moved after the event (a queued run, a re-run).
+- `Tests/run-local-ci.sh` does the same first, against `master` of `origin` (another base: `CYL_BASE_REF`). A conflict stops it before the jobs; if it cannot check, it reports `merge-conflicts exit=127` and fails at the end.
+
 ## Documents-only changes skip the CI jobs (owner, 2026-12-02)
 
 Copied and adapted from CollectionViewClassifyMenu (`docs/prompts/ci-documents-only.md` on its branch `feat/harmony`, its pull request #32).
@@ -92,7 +119,7 @@ Copied and adapted from CollectionViewClassifyMenu (`docs/prompts/ci-documents-o
 Goal: a push or pull request that changes only documents does not run the full CI, never stays pending, and leaves the pull request mergeable. Code changes still run the full CI. A documents commit never makes a red, cancelled or unfinished state look green.
 
 1. **Documents** are any Markdown file, everything under `docs/`, and `LICENSE`. Workflows, scripts, sources, resources, build files and lock files are code.
-2. **The job `changes`** (`ubuntu-latest`, permissions `contents: read` and `actions: read`, `actions/checkout` with `fetch-depth: 0`) starts the workflow. Its first step after the checkout is the decision (`id: decide`): `bash Tests/ci-changes.sh ci.yml >> "$GITHUB_OUTPUT"` with `GH_TOKEN` and `HEAD_SHA`. The no-images guard comes after it, because a documents-only change that adds `docs/assets/x.png` would otherwise skip the guard with the other jobs. For the same reason `Tests/test-release-bump.sh` and `Tests/check-spm-podspec-parity.sh`, which read `README.md`, `docs/`, the skills and `LICENSE`, also run there, only when `code == 'false'`; a code change runs them in the shellcheck job, so that their failure does not skip the builds.
+2. **The job `changes`** (`ubuntu-latest`, permissions `contents: read` and `actions: write`, `actions/checkout` with `fetch-depth: 0`) starts the workflow. Its first step after the checkout is the merge-conflict gate (pull requests only, section above), then the decision (`id: decide`): `bash Tests/ci-changes.sh ci.yml >> "$GITHUB_OUTPUT"` with `GH_TOKEN` and `HEAD_SHA`. The no-images guard comes after it, because a documents-only change that adds `docs/assets/x.png` would otherwise skip the guard with the other jobs. For the same reason `Tests/test-release-bump.sh` and `Tests/check-spm-podspec-parity.sh`, which read `README.md`, `docs/`, the skills and `LICENSE`, also run there, only when `code == 'false'`; a code change runs them in the shellcheck job, so that their failure does not skip the builds.
 3. **`Tests/ci-changes.sh`** (owner, 2026-12-04) prints `code=false` only when some commit within the last 50 of the head's history (every parent, the head itself included) has a successful completed run of this workflow and the head differs from it in documents only, or not at all. Every such green commit is tried, not only the nearest. Code that no green run tested is never skipped. No green commit, or `workflow_dispatch`, means `code=true`. Known limitation: when a pull request's base received code after the pull request went green, a documents-only push to that pull request is still skipped; the run of the base branch after the merge tests the combination. Also: a green pull-request run tests the merge of the head into the base, so the head's own tree counts as green although it was not tested alone.
 4. **`Tests/ci-docs-only.sh <reference> <head>`** uses `git diff --no-renames --name-only`, so moving code into `docs/` or renaming it to `.md` still counts as code. An empty, all-zero or unknown reference, or no change, gives `docs_only=false`; the identical-files case is decided in `ci-changes.sh`.
 5. **Every other job** has `needs: changes` and `if: needs.changes.outputs.code == 'true'` on the job, never only on its steps. A job skipped by its job-level `if` needs no runner and reports success, so required checks pass; a job whose steps are skipped still waits for a macOS runner.

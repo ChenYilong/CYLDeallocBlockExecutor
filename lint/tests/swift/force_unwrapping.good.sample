@@ -1,0 +1,1 @@
+func read(_ value: Int?) -> Int { return value ?? 0 }

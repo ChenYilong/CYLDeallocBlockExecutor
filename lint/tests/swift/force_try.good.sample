@@ -1,0 +1,2 @@
+func load() throws {}
+func start() { try? load() }
