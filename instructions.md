@@ -2,23 +2,23 @@
 
 Read this file before reading or writing files in this repository. It inherits the vault's root `instructions.md`.
 
-> **Before you run a simulator, you must read the "Simulator rules" section below or `.agents/skills/cyl-simulator-run/SKILL.md`.**
+> **Before you run a simulator, you must read the "Simulator rules" section below or `docs/instructions/simulator-run.md`.**
 
 ## Where the rules are
 
 - This file: the repository rules.
 - `AGENTS.md`: tagged agent rules. Its `memory` tag applies before running claude-mem's learn-codebase.
-- `.agents/skills/cyl-naming/SKILL.md`: how to name new code (the rules below, as a skill).
-- `.agents/skills/cyl-example-demo/SKILL.md`: how a demo example shows sectioned lists (the "Example demo" rule below, as a skill).
-- `.agents/skills/cyl-simulator-run/SKILL.md`: the checklist of the "Simulator rules" below.
-- `.agents/skills/cyl-resources/SKILL.md`: how resource images stay identical on every platform (the `resources` tag of `AGENTS.md`).
+- `docs/instructions/naming.md`: how to name new code (the rules below, as a skill).
+- `docs/instructions/example-demo.md`: how a demo example shows sectioned lists (the "Example demo" rule below, as a skill).
+- `docs/instructions/simulator-run.md`: the checklist of the "Simulator rules" below.
+- `docs/instructions/resources.md`: how resource images stay identical on every platform (the `resources` tag of `AGENTS.md`).
 - `docs/instructions/ci-cd.md`: the full `ci-cd` rule, including the documents-only rule.
-- `.agents/skills/cyl-ci-wait/SKILL.md`: what to do while you wait for CI: run `Tests/run-local-ci.sh`, fix failures (the `ci-cd` tag of `AGENTS.md`).
-- `.agents/skills/cyl-git/SKILL.md`: read in full before any git operation; git pulls over HTTP/1.1 (the `git` tag of `AGENTS.md`).
-- `docs/learn-codebase/README.md`: how to run learn-codebase (one stable notes set, skills updated while reading, mirror and plugin).
+- `docs/instructions/ci-wait.md`: what to do while you wait for CI: run `Tests/run-local-ci.sh`, fix failures (the `ci-cd` tag of `AGENTS.md`).
+- `docs/instructions/git.md`: read in full before any git operation; git pulls over HTTP/1.1 (the `git` tag of `AGENTS.md`).
+- `docs/instructions/learn-codebase.md`: how to run learn-codebase (one stable notes set, skills updated while reading, mirror and plugin).
 - `.agents/skills/cyl-dealloc-block-executor-integration/SKILL.md`: the integrator skill the Claude plugin (`.claude-plugin/`) exposes; every other skill in `.agents/skills/` is for maintainers.
 - `docs/Lifecycle-Callbacks.md`: the task log, the API design and the score.
-- `docs/instructions/memory.md`: the full `memory` rule (owner, 2026-12-09): read the memory tag files in full before any claude-mem operation, the default check `scripts/check-claude-mem.py`, and the fix record of the non-ASCII device name. Checklist: `.agents/skills/cyl-memory/SKILL.md`.
+- `docs/instructions/memory.md`: the full `memory` rule (owner, 2026-12-09): read the memory tag files in full before any claude-mem operation, the default check `scripts/check-claude-mem.py`, and the fix record of the non-ASCII device name. Checklist: `docs/instructions/memory-checklist.md`.
 
 ## Working rules
 
@@ -62,7 +62,7 @@ Added 2026-11-30: when the Swift signature has no Objective-C form (for example 
 
 ## Example demo: sectioned lists use the ClassifyMenu tag list (2026-11-25)
 
-Category: example demos (every example layer of this repository). This file has far fewer than 200 lines, so the rule lives here; the skill `.agents/skills/cyl-example-demo/SKILL.md` repeats it as a checklist. When they disagree, this file wins; fix the skill.
+Category: example demos (every example layer of this repository). This file has far fewer than 200 lines, so the rule lives here; the skill `docs/instructions/example-demo.md` repeats it as a checklist. When they disagree, this file wins; fix the skill.
 
 - **When:** a demo screen needs a table-view style with sections (grouped rows). Do not build a grouped table; use the tag list of CollectionViewClassifyMenu (`CYLTagListView`), one tag per row, the row's main title and icon as the tag's title and image.
 - **Sections:** use the tag list's section style. Every section header has a title; an empty title is a bug.

@@ -71,6 +71,20 @@ net_check() { # fail fast and say so when a host that a job needs cannot be reac
 export -f retry net_check # the jobs below run in child shells
 drop_sim() { local udid=$1; xcrun simctl shutdown "$udid" > /dev/null 2>&1; xcrun simctl delete "$udid" > /dev/null 2>&1; }
 
+# The first check, as in the job `changes`: merge conflicts with the base branch stop the run before any job. The base is fetched
+# from the origin of SRC (the clone's own origin is SRC, whose base branch can be old).
+base_ref="${CYL_BASE_REF:-master}"
+rc=2
+if git -c http.version=HTTP/1.1 fetch -q "$(git -C "$SRC" remote get-url origin)" "$base_ref"; then
+  bash "$SRC/Tests/check-merge-conflicts.sh" FETCH_HEAD "$SHA"
+  rc=$?
+fi
+case $rc in
+  0) ;;
+  1) echo "stopped before the jobs: merge conflicts with $base_ref"; exit 1 ;;
+  *) skip "could not check for merge conflicts with $base_ref" merge-conflicts ;;
+esac
+
 job shellcheck bash -c 'set -e; for t in ast-grep shellcheck actionlint detekt pwsh psscriptanalyzer eslint yamllint; do retry 4 bash Tests/lint-tool.sh "$t" > /dev/null; done; bash Tests/check-lint.sh core'
 job lint-apple bash -c 'set -e; for t in swiftlint clang-tidy; do retry 4 bash Tests/lint-tool.sh "$t" > /dev/null; done; bash Tests/check-lint.sh apple'
 job node bash -c 'set -e; node Tests/check-no-dependencies.mjs; (cd ReactNative && node --test "test/*.test.ts"); (cd HarmonyOS && node --import ./test/register.mjs --test "test/*.test.ts"); (cd MiniProgram && node --test "test/*.test.js")'

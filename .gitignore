@@ -20,3 +20,6 @@ Pods/
 # Local-only handoff memory (never push)
 docs/todo/**/memory/
 .build/
+
+# CodeGraph index folders, at any depth (local, rebuilt by scripts/codegraph-rebuild.sh)
+.codegraph/
