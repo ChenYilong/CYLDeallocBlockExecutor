@@ -22,9 +22,9 @@ copy_repo() { # destination: a git repository with the tracked files as they are
   (cd "$1" && git init -q && git add -A && git -c user.name=t -c user.email=t@example.invalid commit -qm t)
 }
 
-# ci.yml: a documents-only head skips the shellcheck job, so `changes` runs the two guards that read documents.
+# ci.yml: a documents-only head skips the shellcheck job, so `changes` runs the guards that read documents.
 changes_job="$(awk '/^  changes:/{f=1;next} /^  [a-z]/{f=0} f' "$ROOT/.github/workflows/ci.yml")"
-for guard in test-release-bump check-spm-podspec-parity; do
+for guard in test-release-bump check-spm-podspec-parity check-doc-links; do
   step="$(printf '%s\n' "$changes_job" | grep -B3 -F "run: bash Tests/$guard.sh" || true)"
   if [[ "$step" == *"if: steps.decide.outputs.code == 'false'"* ]]; then ok "changes job runs $guard when code is skipped"
   else bad "changes job does not run $guard when code is skipped"; fi
@@ -104,10 +104,14 @@ has "$work/help.log" "--reset-lock" "free-ram --help lists the options"
 if grep -qE '^(set -u|HERE=|DRY_RUN=)' "$work/help.log"; then bad "free-ram --help prints code lines"
 else ok "free-ram --help prints no code lines"; fi
 
-# docs/Lifecycle-Callbacks.md: every relative link points at a file.
-broken="$(grep -o '](\([^)#: ]*\)[^) ]*)' "$ROOT/docs/Lifecycle-Callbacks.md" | sed 's/^](//; s/)$//; s/#.*//' | grep -v -e '://' -e '^$' -e '^mailto:' \
-  | while read -r link; do [[ -e "$ROOT/docs/$link" ]] || echo "$link"; done)"
-if [[ -z "$broken" ]]; then ok "the task log has no broken relative link"; else bad "broken links in the task log: $broken"; fi
+# check-doc-links.sh: the task log has no broken relative link, and a broken one is reported by name.
+if bash "$ROOT/Tests/check-doc-links.sh"; then ok "the task log has no broken relative link"; else bad "the task log has a broken link"; fi
+printf '[a](here.md) [b](here.md#part) [c](https://example.invalid/x)\n' > "$work/links.md"
+: > "$work/here.md"
+if bash "$ROOT/Tests/check-doc-links.sh" "$work/links.md"; then ok "good links pass"; else bad "good links are reported"; fi
+printf '[d](gone.md)\n' >> "$work/links.md"
+if bash "$ROOT/Tests/check-doc-links.sh" "$work/links.md" 2> "$work/links.log"; then bad "a broken link passes"
+else has "$work/links.log" "gone.md" "a broken link is named"; fi
 
 # run-lifecycle-tests.sh: a launch that dies must not hide the failed checks of the other launches.
 mkdir -p "$work/bin"

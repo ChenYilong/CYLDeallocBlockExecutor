@@ -67,7 +67,7 @@ jobs:
       # would otherwise skip it with the other jobs.
       - name: No images under docs/
         run: bash Tests/check-no-docs-images.sh
-      # These two guards read documents (README.md, docs/, the skills, LICENSE), so a documents-only head can break them. When
+      # These three guards read documents (README.md, docs/, the skills, LICENSE), so a documents-only head can break them. When
       # the decision skips the shellcheck job they run here; a code change runs them there, so a failure never skips the builds.
       - name: release.sh bump moves every version pin (documents only)
         if: steps.decide.outputs.code == 'false'
@@ -75,6 +75,9 @@ jobs:
       - name: Package.swift and the podspec agree (documents only)
         if: steps.decide.outputs.code == 'false'
         run: bash Tests/check-spm-podspec-parity.sh
+      - name: The task log has no broken link (documents only)
+        if: steps.decide.outputs.code == 'false'
+        run: bash Tests/check-doc-links.sh
       - name: Cancel the run after a failure
         if: failure()
         env:
