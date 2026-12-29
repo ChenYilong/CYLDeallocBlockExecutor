@@ -1,0 +1,5 @@
+{
+  "files": ["**/*.ets"],
+  "ruleSet": ["plugin:@performance/recommended", "plugin:@typescript-eslint/recommended"],
+  "rules": { "eqeqeq": "error", "prefer-const": "error" }
+}

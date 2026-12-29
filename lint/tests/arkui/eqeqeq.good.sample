@@ -1,0 +1,11 @@
+@Entry
+@Component
+struct Sample {
+  private count: number = 1
+
+  build() {
+    Column() {
+      Text(String(this.count === 1))
+    }
+  }
+}

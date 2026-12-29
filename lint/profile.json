@@ -103,7 +103,7 @@
     "arkts": {
       "tool": "eslint",
       "files": ["**/*.ets"],
-      "ignore": { "HarmonyOS/entry/src/main/ets/pages/Index.ets": "ArkUI struct syntax, which the TypeScript parser cannot read" },
+      "ignore": { "HarmonyOS/entry/src/main/ets/pages/Index.ets": "ArkUI struct syntax, which the TypeScript parser cannot read; Tests/lint-arkui.mjs checks it on a Mac with DevEco Studio" },
       "extension": "ets",
       "rules": {
         "@typescript-eslint/no-explicit-any": "error",

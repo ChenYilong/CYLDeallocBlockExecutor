@@ -87,6 +87,9 @@ esac
 
 job shellcheck bash -c 'set -e; for t in ast-grep shellcheck actionlint detekt pwsh psscriptanalyzer eslint yamllint ruff; do retry 4 bash Tests/lint-tool.sh "$t" > /dev/null; done; bash Tests/check-lint.sh core'
 job lint-apple bash -c 'set -e; for t in swiftlint clang-tidy; do retry 4 bash Tests/lint-tool.sh "$t" > /dev/null; done; bash Tests/check-lint.sh apple'
+# ArkUI `struct` files: only DevEco Studio's codelinter reads them, so GitHub runs no such job and a Mac without it runs none.
+if [[ -d "${DEVECO:-/Applications/DevEco-Studio.app/Contents}/plugins/codelinter" ]]; then job lint-arkui node Tests/lint-arkui.mjs
+else echo "lint-arkui: not run, no DevEco Studio"; fi
 job node bash -c 'set -e; node Tests/check-no-dependencies.mjs; (cd ReactNative && node --test "test/*.test.ts"); (cd HarmonyOS && node --import ./test/register.mjs --test "test/*.test.ts"); (cd MiniProgram && node --test "test/*.test.js")'
 job guards bash -c 'set -e; bash Tests/check-no-docs-images.sh; bash Tests/check-spm-podspec-parity.sh; bash Tests/test-release-bump.sh; bash Tests/test-local-ci-scripts.sh'
 job consumers bash Tests/check-spm-consumers.sh
