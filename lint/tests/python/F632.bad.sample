@@ -1,0 +1,2 @@
+def is_empty(name):
+    return name is ""

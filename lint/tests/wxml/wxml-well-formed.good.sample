@@ -1,0 +1,5 @@
+<!-- <view> -->
+<view wx:if="{{a > 1}}">
+  <image src="/a.png" />
+  <text>{{a < b}}</text>
+</view>

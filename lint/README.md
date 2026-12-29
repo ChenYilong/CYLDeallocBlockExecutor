@@ -26,14 +26,16 @@ Only the listed rules run; no linter's default set is enabled. A message that be
 | PowerShell | PowerShell 7.5.4, PSScriptAnalyzer 1.25.0 | `core` |
 | YAML | yamllint 1.38.0 | `core` |
 | GitHub workflows | actionlint 1.7.12 | `core` |
+| Python | ruff 0.17.8, `--isolated`, bug rules only | `core` |
+| WXML, WXSS | `Tests/lint-markup.mjs`: tags, quotes, braces and `property: value` only | `core` |
 | Dart | `dart analyze` of Flutter 3.47.9 (`custom_lint` is archived); CI installs it by the digest of its archive, in the jobs `flutter` and `build` (`Tests/install-flutter.sh`) | `dart` |
 | Objective-C | clang-tidy 23.1.8 | `apple` (macOS with Xcode) |
 
 [`../Tests/lint-tool.sh`](../Tests/lint-tool.sh) downloads and checks the binaries; npm and pip check `eslint/package-lock.json` and `requirements/*.txt`.
 Flutter is not downloaded: its framework revision must equal `dart.settings.flutterRevision`.
 
-Not linted: Java (no file; the run stops if one appears), Objective-C++ (no file), `HarmonyOS/entry/src/main/ets/pages/Index.ets`
-(ArkUI `struct`), WXML, WXSS, Python, `docs/`.
+Not linted: Java and Objective-C++ (no file; the run stops if one appears), `HarmonyOS/entry/src/main/ets/pages/Index.ets`
+(ArkUI `struct`), `docs/`.
 
 ## Samples
 

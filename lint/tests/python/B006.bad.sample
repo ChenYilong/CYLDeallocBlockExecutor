@@ -1,0 +1,3 @@
+def add(x, seen=[]):
+    seen.append(x)
+    return seen

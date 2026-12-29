@@ -112,6 +112,20 @@
       "settings": { "severity": "style" },
       "rules": { "shellcheck": "error" }
     },
+    "python": {
+      "tool": "ruff",
+      "rules": { "B006": "error", "B015": "error", "F401": "error", "F632": "error", "F811": "error", "F821": "error", "F841": "error" }
+    },
+    "wxml": {
+      "tool": "markup",
+      "settings": { "language": "wxml" },
+      "rules": { "wxml-well-formed": "error" }
+    },
+    "wxss": {
+      "tool": "markup",
+      "settings": { "language": "wxss" },
+      "rules": { "wxss-well-formed": "error" }
+    },
     "powershell": {
       "tool": "psscriptanalyzer",
       "rules": {
