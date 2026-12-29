@@ -3199,3 +3199,58 @@ Results, batch 1 (head `6b112f9`): a missing test server port is its own failed 
 Results, batch 2: a cycle of forwards ends instead of overflowing the stack; the teardown does not run the owner's `-class`; the lock lint rule sees a plain unlock; SonarCloud notes on the test program answered; the Objective-C consumer app has a scene delegate; the crash check dies without its fix on iOS 17.5; 339 checks passed on iOS 26.1, 26.3, 26.4, 26.5 and 17.5. CI results are on pull request 105.
 
 Results, batch 3 (documents only): the two HarmonyOS lock files are unchanged by `ohpm install` on macOS; an unreachable address and an unknown host fail with -1001 and -1003 in a real web view, and the library reports them; the old one-off test failures were not reproduced in 6 more runs on iOS 17.5. Not started: the simulator screen checks (E4, E5, C13).
+
+## DONE (2026-12-27 to 2026-12-29): organize the agent instruction files, check the iOS example (Windows session)
+
+Source branch: `master`. **Prompt (verbatim, as the coordinating session passed it on):**
+
+~~~text
+Task: organize the agent instruction files of CYLDeallocBlockExecutor, add learn-codebase docs, and convert the root iOS example to SPM. Owner request relayed from the group CYLDeallocBlockExecutor(Windows&macOS).
+
+Work in a NEW worktree from master (default base). Do not edit the existing checkout on branch 9011d0b.
+
+Step 1, locate and categorize.
+- Find the files related to the project instructions. These include the instructions file in the "agent Claude" directory under the repo root, and any other Claude or agent instruction files (CLAUDE.md, AGENTS.md, skills files, learn-codebase files).
+- Confirm and list the category of each file: agent instruction, skills, learn-codebase, git-tag reference, or example-tag reference.
+- Count lines per file. Any "agent Claude" file over 200 lines must be moved or split so no file exceeds 200 lines.
+
+Step 2, place the files.
+- Create docs/instructions/ and move into it the over-limit instruction files, the skills files, and the learn-codebase files. Use git mv so history is kept.
+- If docs/learn-codebase/README.md does not exist, create it in English, and make sure it is saved on disk.
+- Write all new or edited documents in English.
+- Record every move in the report.
+
+Step 3, git and example tag rules (run before any Git or example operation).
+- Before any Git operation, read the corresponding Git tag file in the repo, and follow it.
+- Before any example operation, read the corresponding example tag file, and follow it.
+- Include platform information (iOS, Android, etc.) wherever it is possible to match it from this task. If a match cannot be made, do not include it.
+
+Step 4, iOS example.
+- Delete all Podfiles and their associated files (Podfile.lock and similar).
+- Remove all Objective-C code in the iOS example and convert it to Swift.
+- The example in the root directory must use SPM integration. All Xcode project files, including the Xcode workspace, must use SPM. If SPM cannot be used for a file, consider removing the Xcode workspace file, and say so in the report.
+- Do not touch the other platform examples (Android, Flutter, HarmonyOS, MiniProgram, ReactNative).
+
+Limits.
+- Do not commit, push, open a PR, merge, or change branches on the existing checkout.
+- Leave the changes uncommitted in the new worktree.
+- Do not delete anything not named above.
+- Do not use the shared heavy lock unless you need an emulator or a full build.
+- An iOS build may not be possible on Windows. If it cannot run, say "not run" and say why. Do not claim it passed.
+
+Report.
+- The categorization table (file, category, line count, where it was moved).
+- The list of moved, created and deleted files.
+- The result of each step, including anything you could not do.
+- The worktree path and branch name, so the owner can review the diff.
+~~~
+
+**Outcome:**
+
+- The first pass on `de89306` was not committed. Before it was, pull request 107 (in `master` at `66df2d7`) moved the same instruction text into `docs/instructions/*.md` and left pointer stubs in `.agents/skills/`. The owner then asked to commit the split anyway and to keep `master` where it has the same content; this entry is what remained.
+- Dropped, because `master` has it: the seven skill moves and the matching path edits in `AGENTS.md`, `instructions.md`, `ci-cd.md`, `memory.md`, two `docs/todo` files and `scripts/sync-swift-mirror.sh`.
+- Dropped, because pull request 111 (merged, `master` at `d20d0d3`) splits the learn-codebase guide: our `setup-and-ingestion.md`, `notes-and-privacy.md`, `routine-skills-and-plugin.md` and the index in `docs/learn-codebase/README.md`.
+- Line limit: every agent instruction file is 200 lines or fewer since pull request 111. `.claude/hooks/file_scope.py` (208) is hook code and unchanged.
+- iOS example: no change needed. `Example/` and `.examples/` had no Podfile and no Objective-C, and both example projects use remote SwiftPM packages. The React Native Podfile is another platform and was not touched.
+- Not run: iOS build (Windows, no Xcode).
+- Local CI on Windows (`Tests/run-local-ci.sh`, commit `196baad`, which differs from the pushed one only by this line): 3 jobs passed (`node`, `flutter`, and `carthage-no-packages`, which checks nothing without Xcode), 10 failed and 4 not started for lack of Xcode, simulators, pinned lint tools for Windows, an Android SDK, or because of Windows path and file-mode limits. `Tests/test-local-ci-scripts.sh` alone: 27 ok, 2 failed, the same two as on clean `master` (`d20d0d3`). Nothing on iOS was verified.
