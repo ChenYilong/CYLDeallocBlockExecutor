@@ -51,8 +51,8 @@ Not a task: three `takeUnretainedValue` lint suppressions remain (one associated
 
 - [ ] **[Mac]** F1. No linter for Java or Objective-C++ (no such file yet; the run stops if a Java file appears), nor for the WXML, WXSS and Python files [PR 106 body]
 - [ ] **[Mac]** F2. `HarmonyOS/entry/src/main/ets/pages/Index.ets` (ArkUI `struct`) is not linted; DevEco `codelinter` was not run and is not wired [PR 106 body]
-- [ ] **[Mac]** F3. Flutter is pinned by framework revision, not by an archive digest [PR 106 body]
-- [ ] **[Mac]** F4. detekt runs without type resolution; Dart uses `dart analyze` because `custom_lint` is archived [PR 106 body]
+- [x] **[Mac]** F3. Flutter is pinned by framework revision, not by an archive digest [PR 106 body] Done 2026-12-29 for the job `flutter` of `ci.yml`, which runs the Dart lint: `Tests/install-flutter.sh` checks the archive against `flutterLinuxSha256` of `lint/profile.json`. The Flutter step of the job `build` (channel `stable`) and of `publish-platforms.yml` still use the action.
+- [ ] **[Mac]** F4. detekt runs without type resolution; Dart uses `dart analyze` because `custom_lint` is archived [PR 106 body] Checked 2026-12-29: none of the enabled detekt rules needs type resolution, so adding a classpath to `ci.yml` would change no finding.
 - [ ] **[Mac]** F5. Warnings are reported, not gated: the description counted 21 in SwiftLint and 103 in ESLint (TypeScript) [PR 106 body]
 - [x] **[Mac]** F6. SonarCloud lists 2 open issues in `Tests/test-lint-annotations.mjs` (`javascript:S7758` line 15, `javascript:S8786` line 18); the gate passes [PR 106 SonarCloud analysis, read 2026-12-29] Done 2026-12-29: both changed; SonarCloud analysed `0697a70` and lists neither.
 
@@ -88,4 +88,4 @@ Status is as written in the source. **Unverified** items may have been done sinc
 - [ ] **[Owner]** E9. `CYLTabBarControllerTestDemo` commits two users' `xcuserdata`; delete merged and superseded branches [same] Status: unverified.
 - [ ] **[Mac, owner]** E10. Claude plugin install from the mirror, never tried (changes the owner's plugin settings) [task log] Status: unverified.
 - [x] **[Mac]** E11. Cycles of lifecycle forwards on the other ports (Android, Flutter, React Native, HarmonyOS, Mini Program): B10 fixed iOS only, the others were not looked at. Done 2026-12-29: all five ports overflowed the stack; each now ends a delivery at a registry already on its chain, with a test seen failing first.
-- [ ] **[Mac, push]** E12. The link check of the task log runs in the `shellcheck` job only, so a documents-only push can break a link and stay green.
+- [x] **[Mac, push]** E12. The link check of the task log runs in the `shellcheck` job only, so a documents-only push can break a link and stay green. Done 2026-12-29: the check is `Tests/check-doc-links.sh`, which the job `changes` also runs for a documents-only head.
