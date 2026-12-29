@@ -40,6 +40,7 @@ run_core() {
 ast_grep=$(bash Tests/lint-tool.sh ast-grep) || exit 2
 echo "== lint output"
 node --test Tests/test-lint-annotations.mjs || fail "lint output can hold a workflow command"
+node --test Tests/test-lint-markup.mjs || fail "the WXML and WXSS checks"
 echo "== rule samples"
 (cd "$work/repo" && "$ast_grep" test -c lint/sgconfig.yml --skip-snapshot-tests) || fail "ast-grep rule samples"
 # The severities of the ast-grep rules come from the profile: `id severity` per line.

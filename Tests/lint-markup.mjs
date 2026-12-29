@@ -10,93 +10,117 @@ const past = (text, end, from) => {
   return at < 0 ? -1 : at + end.length;
 };
 
-export function wxmlProblems(text) {
-  const problems = [];
-  const open = [];
-  const fail = (index, message) => problems.push({ line: lineAt(text, index), message });
-  const tag = /<([A-Za-z][\w:.-]*)/y;
-  const attribute = /\s*([^\s"'<>/=]+)(\s*=\s*("[^"]*"|'[^']*'))?/y;
-  const end = /\s*(\/?)>/y;
-  const closing = /<\/([A-Za-z][\w:.-]*)\s*>/y;
-  let i = 0;
-  const match = (pattern) => {
-    pattern.lastIndex = i;
-    const m = pattern.exec(text);
-    if (m) i = pattern.lastIndex;
-    return m;
-  };
-  const skip = (start, stop) => {
-    if (!text.startsWith(start, i)) return false;
-    const next = past(text, stop, i + start.length);
-    if (next < 0) fail(i, `${start} has no ${stop}`);
-    i = next < 0 ? text.length : next;
-    return true;
-  };
-  while (i < text.length) {
-    const at = i;
-    if (skip('<!--', '-->') || skip('{{', '}}')) continue;
-    if (text.startsWith('</', i)) {
-      const m = match(closing);
-      if (!m) { fail(at, 'broken closing tag'); i += 2; continue; }
-      const last = open.pop();
-      if (!last) fail(at, `</${m[1]}> closes no tag`);
-      else if (last.name !== m[1]) fail(at, `</${m[1]}> closes <${last.name}> of line ${lineAt(text, last.at)}`);
-      continue;
-    }
-    const m = match(tag);
-    if (!m) { i += 1; continue; }
-    while (match(attribute));
-    const close = match(end);
-    if (!close) { fail(at, `<${m[1]}> is not closed by > (an unfinished attribute?)`); continue; }
-    if (close[1]) continue;
-    // The content of <wxs> is JavaScript.
-    if (m[1] === 'wxs') {
-      const next = past(text, '</wxs>', i);
-      if (next < 0) fail(at, '<wxs> has no </wxs>');
-      i = next < 0 ? text.length : next;
-      continue;
-    }
-    open.push({ name: m[1], at });
+// A scan of one file: the position `i`, what is still open, and what was found.
+const scanOf = (text) => ({ text, i: 0, open: [], problems: [] });
+const fail = (scan, index, message) => scan.problems.push({ line: lineAt(scan.text, index), message });
+
+const tagStart = /<([A-Za-z][\w:.-]*)/y;
+const attribute = /\s*([^\s"'<>/=]+)(\s*=\s*("[^"]*"|'[^']*'))?/y;
+const tagEnd = /\s*(\/?)>/y;
+const closingTag = /<\/([A-Za-z][\w:.-]*)\s*>/y;
+
+// Matches a sticky pattern at the position and moves past it.
+function match(scan, pattern) {
+  pattern.lastIndex = scan.i;
+  const m = pattern.exec(scan.text);
+  if (m) scan.i = pattern.lastIndex;
+  return m;
+}
+
+// Moves past `start ... stop` (a comment, braces); false when the position does not begin with `start`.
+function skip(scan, start, stop) {
+  if (!scan.text.startsWith(start, scan.i)) return false;
+  const next = past(scan.text, stop, scan.i + start.length);
+  if (next < 0) fail(scan, scan.i, `${start} has no ${stop}`);
+  scan.i = next < 0 ? scan.text.length : next;
+  return true;
+}
+
+function closeTag(scan) {
+  const at = scan.i;
+  const m = match(scan, closingTag);
+  if (!m) {
+    fail(scan, at, 'broken closing tag');
+    scan.i += 2;
+    return;
   }
-  for (const last of open) fail(last.at, `<${last.name}> has no </${last.name}>`);
-  return problems;
+  const last = scan.open.pop();
+  if (!last) fail(scan, at, `</${m[1]}> closes no tag`);
+  else if (last.name !== m[1]) fail(scan, at, `</${m[1]}> closes <${last.name}> of line ${lineAt(scan.text, last.at)}`);
+}
+
+// The content of <wxs> is JavaScript.
+function skipScript(scan, at) {
+  const next = past(scan.text, '</wxs>', scan.i);
+  if (next < 0) fail(scan, at, '<wxs> has no </wxs>');
+  scan.i = next < 0 ? scan.text.length : next;
+}
+
+function openTag(scan) {
+  const at = scan.i;
+  const m = match(scan, tagStart);
+  if (!m) {
+    scan.i += 1;
+    return;
+  }
+  while (match(scan, attribute));
+  const close = match(scan, tagEnd);
+  if (!close) fail(scan, at, `<${m[1]}> is not closed by > (an unfinished attribute?)`);
+  else if (close[1]) return;
+  else if (m[1] === 'wxs') skipScript(scan, at);
+  else scan.open.push({ name: m[1], at });
+}
+
+export function wxmlProblems(text) {
+  const scan = scanOf(text);
+  while (scan.i < text.length) {
+    if (skip(scan, '<!--', '-->') || skip(scan, '{{', '}}')) continue;
+    if (text.startsWith('</', scan.i)) closeTag(scan);
+    else openTag(scan);
+  }
+  for (const last of scan.open) fail(scan, last.at, `<${last.name}> has no </${last.name}>`);
+  return scan.problems;
+}
+
+// The text of a WXSS block since the last `{`, `}` or `;` is one declaration.
+function endDeclaration(scan) {
+  const value = scan.segment.trim();
+  if (scan.open.length && value && !value.includes(':')) fail(scan, scan.segmentAt, `declaration without ':': ${value}`);
+  scan.segment = '';
+}
+
+// A comment or a string from the position on; an unclosed one ends the scan. A string is part of the declaration.
+function skipQuoted(scan, start, stop, message) {
+  const next = past(scan.text, stop, scan.i + start.length);
+  if (next < 0) fail(scan, scan.i, message);
+  else if (start !== '/*') scan.segment += scan.text.slice(scan.i, next);
+  scan.i = next < 0 ? scan.text.length : next;
+}
+
+function punctuation(scan, c) {
+  if (c === '{') {
+    scan.open.push(scan.i);
+    scan.segment = '';
+  } else if (c === '}') {
+    endDeclaration(scan);
+    if (scan.open.pop() === undefined) fail(scan, scan.i, '} closes no {');
+  } else if (c === ';') {
+    endDeclaration(scan);
+  } else {
+    if (!scan.segment.trim()) scan.segmentAt = scan.i;
+    scan.segment += c;
+  }
+  scan.i += 1;
 }
 
 export function wxssProblems(text) {
-  const problems = [];
-  const open = [];
-  const fail = (index, message) => problems.push({ line: lineAt(text, index), message });
-  let segment = '';
-  let segmentAt = 0;
-  const declaration = () => {
-    const value = segment.trim();
-    if (open.length && value && !value.includes(':')) fail(segmentAt, `declaration without ':': ${value}`);
-    segment = '';
-  };
-  for (let i = 0; i < text.length; i += 1) {
-    const c = text[i];
-    if (text.startsWith('/*', i)) {
-      const next = past(text, '*/', i + 2);
-      if (next < 0) { fail(i, '/* has no */'); break; }
-      i = next - 1;
-    } else if (c === '"' || c === "'") {
-      const next = past(text, c, i + 1);
-      if (next < 0) { fail(i, `${c} has no closing quote`); break; }
-      segment += text.slice(i, next);
-      i = next - 1;
-    } else if (c === '{') {
-      open.push(i);
-      segment = '';
-    } else if (c === '}') {
-      declaration();
-      if (open.pop() === undefined) fail(i, '} closes no {');
-    } else if (c === ';') {
-      declaration();
-    } else {
-      if (!segment.trim()) segmentAt = i;
-      segment += c;
-    }
+  const scan = { ...scanOf(text), segment: '', segmentAt: 0 };
+  while (scan.i < text.length) {
+    const c = text[scan.i];
+    if (text.startsWith('/*', scan.i)) skipQuoted(scan, '/*', '*/', '/* has no */');
+    else if (c === '"' || c === "'") skipQuoted(scan, c, c, `${c} has no closing quote`);
+    else punctuation(scan, c);
   }
-  for (const at of open) fail(at, '{ has no }');
-  return problems;
+  for (const at of scan.open) fail(scan, at, '{ has no }');
+  return scan.problems;
 }
