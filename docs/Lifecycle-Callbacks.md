@@ -3199,3 +3199,14 @@ Results, batch 1 (head `6b112f9`): a missing test server port is its own failed 
 Results, batch 2: a cycle of forwards ends instead of overflowing the stack; the teardown does not run the owner's `-class`; the lock lint rule sees a plain unlock; SonarCloud notes on the test program answered; the Objective-C consumer app has a scene delegate; the crash check dies without its fix on iOS 17.5; 339 checks passed on iOS 26.1, 26.3, 26.4, 26.5 and 17.5. CI results are on pull request 105.
 
 Results, batch 3 (documents only): the two HarmonyOS lock files are unchanged by `ohpm install` on macOS; an unreachable address and an unknown host fail with -1001 and -1003 in a real web view, and the library reports them; the old one-off test failures were not reproduced in 6 more runs on iOS 17.5. Not started: the simulator screen checks (E4, E5, C13).
+
+## Task log (2026-12-27): CYLWebViewController web page in the iOS Example (item 120)
+
+Owner's request, verbatim, as the coordinating session passed it on: "integrate cylweb in example to test h5 version in current example"
+
+DONE (2026-12-27): the Example's Home list has a section "Web page"; its row opens a bundled page in CYLWebViewController (`CYLDemoWebViewController`, `Example/CYLDemoWeb.html`).
+
+- **Dependency.** `from: "1.101.2"` of `CYLWebViewController-Swift` does not resolve: the tag depends on two packages by revision. A trimmed copy without dependencies is in `.example-packages/CYLWebViewController/` (its `VENDORED.md` lists what differs). The library target and its manifests are unchanged.
+- **Simulator** (iOS 27.2, not a device): three push and pop cycles, each block ran once per cycle: the controller's five lifecycle events, the web page's start, commit, finish and leave, and the dealloc blocks of the controller and the web view. The page showed the reply of a `CYLJSBridge` call.
+- **Leak found.** The module register keeps its `context` strongly. With `withContext: self`, as the integration skill of CYLWebViewController writes it, and the controller holding the engine, no dealloc block ran after the pop. The Example passes no context. Follow-up in CYLWebViewController, not changed from here.
+- **Not verified:** the Ajax hook (left off), a real device, iOS 15 and 17 at run time.
