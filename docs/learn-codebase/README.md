@@ -1,6 +1,6 @@
 # learn-codebase
 
-Before you run `/claude-mem:learn-codebase` in this repository, read the full guide: [`docs/instructions/learn-codebase.md`](../instructions/learn-codebase.md). The rules of the tag `memory` are in [`AGENTS.md`](../../AGENTS.md) and [`docs/instructions/memory.md`](../instructions/memory.md).
+Before you run `/claude-mem:learn-codebase` in this repository, read the full guide: [`docs/instructions/learn-codebase.md`](../instructions/learn-codebase.md), with its two other parts, [`learn-codebase-run.md`](../instructions/learn-codebase-run.md) (sections 3 to 5) and [`learn-codebase-publish.md`](../instructions/learn-codebase-publish.md) (sections 6 to 9). The rules of the tag `memory` are in [`AGENTS.md`](../../AGENTS.md) and [`docs/instructions/memory.md`](../instructions/memory.md).
 
 This folder holds the output of the runs: the notes in [`notes/`](notes/report.md) and the log [`notes/CHANGES.md`](notes/CHANGES.md). It is the claude-mem watch root of this repository. The repository is **public**: treat everything here as published once committed.
 
