@@ -26,7 +26,7 @@ Only the listed rules run; no linter's default set is enabled. A message that be
 | PowerShell | PowerShell 7.5.4, PSScriptAnalyzer 1.25.0 | `core` |
 | YAML | yamllint 1.38.0 | `core` |
 | GitHub workflows | actionlint 1.7.12 | `core` |
-| Dart | `dart analyze` of Flutter 3.47.9 (`custom_lint` is archived) | `dart` |
+| Dart | `dart analyze` of Flutter 3.47.9 (`custom_lint` is archived); CI installs it by the digest of its archive (`Tests/install-flutter.sh`) | `dart` |
 | Objective-C | clang-tidy 23.1.8 | `apple` (macOS with Xcode) |
 
 [`../Tests/lint-tool.sh`](../Tests/lint-tool.sh) downloads and checks the binaries; npm and pip check `eslint/package-lock.json` and `requirements/*.txt`.

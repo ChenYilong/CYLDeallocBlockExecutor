@@ -113,6 +113,26 @@ printf '[d](gone.md)\n' >> "$work/links.md"
 if bash "$ROOT/Tests/check-doc-links.sh" "$work/links.md" 2> "$work/links.log"; then bad "a broken link passes"
 else has "$work/links.log" "gone.md" "a broken link is named"; fi
 
+# install-flutter.sh: an archive with another digest is rejected before it is unpacked; the right one is unpacked and on PATH.
+mkdir -p "$work/bin" "$work/sdk/flutter/bin"
+printf '#!/bin/sh\n' > "$work/sdk/flutter/bin/flutter"
+chmod +x "$work/sdk/flutter/bin/flutter"
+COPYFILE_DISABLE=1 tar -cJf "$work/flutter.tar.xz" -C "$work/sdk" flutter
+rm -f "$work/bin/node"   # the script reads lint/profile.json with the real node
+stub curl 'while [ "$1" != -o ]; do shift; done; cp "$CYL_ARCHIVE" "$2"'
+copy_repo "$work/flutter-repo"
+if CYL_ARCHIVE="$work/flutter.tar.xz" PATH="$work/bin:$PATH" bash "$work/flutter-repo/Tests/install-flutter.sh" "$work/wrong" > "$work/flutter.log" 2>&1
+then bad "a wrong Flutter digest is accepted"; else has "$work/flutter.log" "expected" "a wrong Flutter digest is rejected"; fi
+if [[ ! -e "$work/wrong/flutter" ]]; then ok "nothing is unpacked from a rejected archive"; else bad "a rejected archive is unpacked"; fi
+digest=$(shasum -a 256 "$work/flutter.tar.xz" | cut -d ' ' -f 1)
+sed "s/\"flutterLinuxSha256\": \"[0-9a-f]*\"/\"flutterLinuxSha256\": \"$digest\"/" "$work/flutter-repo/lint/profile.json" > "$work/profile.json"
+cp "$work/profile.json" "$work/flutter-repo/lint/profile.json"
+: > "$work/github_path"
+if CYL_ARCHIVE="$work/flutter.tar.xz" GITHUB_PATH="$work/github_path" PATH="$work/bin:$PATH" bash "$work/flutter-repo/Tests/install-flutter.sh" "$work/right" > "$work/flutter.log" 2>&1
+then ok "the pinned Flutter archive is installed"; else bad "the pinned Flutter archive is not installed: $(cat "$work/flutter.log")"; fi
+has "$work/github_path" "right/flutter/bin" "Flutter is added to GITHUB_PATH"
+rm "$work/bin/curl"
+
 # run-lifecycle-tests.sh: a launch that dies must not hide the failed checks of the other launches.
 mkdir -p "$work/bin"
 stub xcrun 'case "$*" in

@@ -428,11 +428,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          channel: stable
-          # Pinned: the lint step below checks the framework revision of lint/profile.json.
-          flutter-version: 3.47.9
+      # The Flutter of lint/profile.json, by the digest of its archive; the lint step below checks its framework revision.
+      - name: Install Flutter (pinned by digest)
+        run: bash Tests/install-flutter.sh "$RUNNER_TEMP/flutter-sdk"
       - run: cd Flutter && flutter pub get
       - run: cd Flutter && flutter analyze
       - run: cd Flutter && flutter test
