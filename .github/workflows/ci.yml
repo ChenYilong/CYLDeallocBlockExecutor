@@ -5,11 +5,14 @@
 name: CI
 
 on:
+  # `ready_for_review` is not among the default types: without it, marking a draft ready would start no run.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [ master ]
   workflow_dispatch:
 
+# Read only here. Each job grants itself `actions: write`, for its last step, which cancels this run after a failure.
 permissions:
   contents: read
 
@@ -20,24 +23,39 @@ permissions:
 # keeps one pending job per group and replaces it with the newest push's. A job that `changes` skips gets a group of its own
 # run, so it never waits behind another run.
 
+# A failed job cancels this run (only this one), so the other jobs stop early (docs/instructions/ci-cd.md, "Stop the run after
+# the first failed job"). The step stays the last of its job.
 jobs:
   # A push or pull request that changed only documents (any Markdown file, docs/, LICENSE) needs no new CI run: the other jobs are
   # skipped at job level (no runner, reported as passed). Tests/ci-changes.sh (docs/instructions/ci-cd.md) says `code=false` only when
   # some commit of the head's history (any parent) has a successful run of this workflow and the head differs from it in documents only
   # or not at all, so untested code is never skipped. Never use a skip marker in a commit message.
+  # A draft pull request runs no CI (docs/instructions/ci-cd.md, "Draft pull requests run no CI"): `changes` is skipped, and every
+  # other job `needs` it, so all are skipped. The condition must be on `changes` itself: a draft run that only ran `changes` would
+  # conclude `success`, and Tests/ci-changes.sh would take its head as tested.
   changes:
     name: changes (documents only?)
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
-      actions: read
+      actions: write
     outputs:
       code: ${{ steps.decide.outputs.code }}
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+      # The first check (docs/instructions/ci-cd.md, "Merge-conflict gate"): a conflict fails `changes`, so no other job starts.
+      # The base is the branch as just fetched, not the event's base.sha: GitHub starts no run for a pull request that already
+      # conflicts, so this catches a base that moved after the event (a queued run, a re-run).
+      - name: Merges cleanly into the base branch
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash Tests/check-merge-conflicts.sh "origin/$BASE_REF" "$HEAD_SHA"
       - id: decide
         name: Documents only?
         env:
@@ -57,11 +75,19 @@ jobs:
       - name: Package.swift and the podspec agree (documents only)
         if: steps.decide.outputs.code == 'false'
         run: bash Tests/check-spm-podspec-parity.sh
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   shellcheck:
     name: shellcheck
     needs: changes
     if: needs.changes.outputs.code == 'true'
+    permissions:
+      contents: read
+      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -83,6 +109,11 @@ jobs:
         run: bash Tests/test-release-bump.sh
       - name: Guard, local CI and publish dry-run scripts
         run: bash Tests/test-local-ci-scripts.sh
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   build:
     name: SPM + Example build
@@ -91,6 +122,9 @@ jobs:
     concurrency:
       group: ${{ needs.changes.outputs.code == 'true' && format('ci-{0}-build', github.ref) || format('ci-skip-{0}-build', github.run_id) }}
       cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
@@ -133,6 +167,11 @@ jobs:
       # Last, so that a lint tool failure does not hide the builds above.
       - name: Lint Swift and Objective-C (profile and gate)
         run: bash Tests/check-lint.sh apple
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   # A cold consumer of this repository by URL and revision, as a project that adds the package. It runs for pull requests
   # (on the head commit of the pull request, which exists on GitHub) and for pushes, so no check is skipped.
@@ -143,6 +182,9 @@ jobs:
     concurrency:
       group: ${{ needs.changes.outputs.code == 'true' && format('ci-{0}-spm-remote-consumer', github.ref) || format('ci-skip-{0}-spm-remote-consumer', github.run_id) }}
       cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
@@ -154,6 +196,11 @@ jobs:
           UDID="$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')"
           echo "Simulator: $UDID, revision: $REVISION"
           bash Tests/check-spm-remote-consumer.sh "$REVISION" "$UDID"
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   carthage:
     name: Carthage
@@ -162,6 +209,9 @@ jobs:
     concurrency:
       group: ${{ needs.changes.outputs.code == 'true' && format('ci-{0}-carthage', github.ref) || format('ci-skip-{0}-carthage', github.run_id) }}
       cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
@@ -195,6 +245,11 @@ jobs:
             echo "::error::Carthage still resolved Swift packages"
             exit 1
           fi
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   # The package exactly as `scripts/release.sh publish` checks it.
   spm-package:
@@ -204,11 +259,19 @@ jobs:
     concurrency:
       group: ${{ needs.changes.outputs.code == 'true' && format('ci-{0}-spm-package', github.ref) || format('ci-skip-{0}-spm-package', github.run_id) }}
       cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write
     runs-on: macos-26
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - run: sh scripts/release.sh spm HEAD
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   lifecycle-debug:
     name: Lifecycle tests (debug)
@@ -217,6 +280,9 @@ jobs:
     concurrency:
       group: ${{ needs.changes.outputs.code == 'true' && format('ci-{0}-lifecycle-debug', github.ref) || format('ci-skip-{0}-lifecycle-debug', github.run_id) }}
       cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
@@ -242,6 +308,11 @@ jobs:
         env:
           CYL_TEST_CONFIGURATION: debug
         run: bash Tests/run-lifecycle-tests.sh "${{ steps.sim.outputs.udid }}"
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   lifecycle-release:
     name: Lifecycle tests (release)
@@ -250,6 +321,9 @@ jobs:
     concurrency:
       group: ${{ needs.changes.outputs.code == 'true' && format('ci-{0}-lifecycle-release', github.ref) || format('ci-skip-{0}-lifecycle-release', github.run_id) }}
       cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
@@ -275,12 +349,20 @@ jobs:
         env:
           CYL_TEST_CONFIGURATION: release
         run: bash Tests/run-lifecycle-tests.sh "${{ steps.sim.outputs.udid }}"
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   # Written without a CI run: first run will show what needs adjusting.
   node-suites:
     name: Node suites (React Native, HarmonyOS, Mini Program)
     needs: changes
     if: needs.changes.outputs.code == 'true'
+    permissions:
+      contents: read
+      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -293,11 +375,19 @@ jobs:
       - run: cd ReactNative && node --test "test/*.test.ts"
       - run: cd HarmonyOS && node --import ./test/register.mjs --test "test/*.test.ts"
       - run: cd MiniProgram && node --test "test/*.test.js"
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   android:
     name: Android (core and binding)
     needs: changes
     if: needs.changes.outputs.code == 'true'
+    permissions:
+      contents: read
+      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -318,11 +408,19 @@ jobs:
           env -u JAVA_HOME bash -x Android/scripts/gradle.sh --version 2>&1 | tee "$RUNNER_TEMP/gradle-sh.log"
           # A Java is on PATH too, so only the script's own export shows that its lookup found a JDK.
           grep "export JAVA_HOME=/usr/lib/jvm/" "$RUNNER_TEMP/gradle-sh.log"
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 
   flutter:
     name: Flutter (analyze and test)
     needs: changes
     if: needs.changes.outputs.code == 'true'
+    permissions:
+      contents: read
+      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -338,3 +436,8 @@ jobs:
       # Last, so that a lint tool failure does not hide the analyze and test steps.
       - name: Lint Dart (profile and gate)
         run: bash Tests/check-lint.sh dart
+      - name: Cancel the run after a failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"

@@ -57,15 +57,16 @@ if [[ "$got" == "74 4 90" ]]; then ok "retry repeats a network exit"; else bad "
 read -r rc tries slept <<< "$(probe net_check unreachable.invalid)"
 if [[ "$rc" == 75 && "$tries" -ge 2 && "$slept" -le 15 ]]; then ok "net_check fails fast ($tries tries, ${slept} s)"; else bad "net_check: exit $rc, $tries tries, ${slept} s of pauses"; fi
 
-# run-local-ci.sh with tools that fail: every job prints an exit= line and the script fails.
+# run-local-ci.sh with tools that fail: every job prints an exit= line and the script fails. CYL_BASE_REF names no branch, so the
+# merge-conflict check cannot run, whatever `origin` is here (in local CI it is another clone, whose master can be old).
 mkdir -p "$work/bin" "$work/home" "$work/tmp"
 for tool in shellcheck carthage xcodebuild swift python3; do stub "$tool" 'exit 1'; done
 for tool in sw_vers node curl sleep; do stub "$tool" 'exit 0'; done
 stub xcrun 'case "$2" in create) exit 1 ;; *) exit 0 ;; esac'
-HOME="$work/home" TMPDIR="$work/tmp" FLUTTER='' CYL_RESOLVE_TIMEOUT=5 PATH="$work/bin:$PATH" bash "$ROOT/Tests/run-local-ci.sh" > "$work/ci.log" 2>&1
+HOME="$work/home" TMPDIR="$work/tmp" FLUTTER='' CYL_RESOLVE_TIMEOUT=5 CYL_BASE_REF=no-such-branch PATH="$work/bin:$PATH" bash "$ROOT/Tests/run-local-ci.sh" > "$work/ci.log" 2>&1
 rc=$?
 if [[ $rc -ne 0 ]]; then ok "run-local-ci exits non-zero when jobs fail"; else bad "run-local-ci exits 0 when jobs fail"; fi
-for name in remote lifecycle-debug lifecycle-release android flutter flutter-ios lint-dart; do
+for name in merge-conflicts remote lifecycle-debug lifecycle-release android flutter flutter-ios lint-dart; do
   has "$work/ci.log" "$name exit=127" "a job that did not start prints exit=127: $name"
 done
 if grep -qw spm < <(grep -E '^failed:' "$work/ci.log" | grep -w shellcheck); then ok "run-local-ci names the failed jobs"; else bad "run-local-ci does not name shellcheck and spm as failed"; fi
