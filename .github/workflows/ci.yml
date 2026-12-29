@@ -158,9 +158,9 @@ jobs:
             -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO \
             -derivedDataPath "$RUNNER_TEMP/dd-example"
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          channel: stable
+      # The Flutter of lint/profile.json, by the digest of its archive, as in the job flutter.
+      - name: Install Flutter (pinned by digest)
+        run: bash Tests/install-flutter.sh "$RUNNER_TEMP/flutter-sdk"
       # Flutter's iOS side takes native dependencies through SwiftPM: the build must not create a Podfile.
       - name: Flutter example (iOS, SwiftPM)
         run: |
