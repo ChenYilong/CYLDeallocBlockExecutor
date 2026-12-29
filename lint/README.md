@@ -29,7 +29,7 @@ Only the listed rules run; no linter's default set is enabled. A message that be
 | Python | ruff 0.17.8, `--isolated`, bug rules only | `core` |
 | ArkUI (`struct`) | DevEco Studio `codelinter` (`Tests/lint-arkui.mjs`, rules in `arkui-code-linter.json5`) | local CI on a Mac with DevEco Studio; not on GitHub runners |
 | WXML, WXSS | `Tests/lint-markup.mjs`: tags, quotes, braces and `property: value` only | `core` |
-| Dart | `dart analyze` of Flutter 3.47.9 (`custom_lint` is archived); CI installs it by the digest of its archive, in the jobs `flutter` and `build` (`Tests/install-flutter.sh`) | `dart` |
+| Dart | `dart analyze` of Flutter 3.47.9 (`custom_lint` is archived); CI installs it by the digest of its archive, in the jobs `flutter` and `build`, as the publish job `pub-dev` does (`Tests/install-flutter.sh`) | `dart` |
 | Objective-C | clang-tidy 23.1.8 | `apple` (macOS with Xcode) |
 
 [`../Tests/lint-tool.sh`](../Tests/lint-tool.sh) downloads and checks the binaries; npm and pip check `eslint/package-lock.json` and `requirements/*.txt`.

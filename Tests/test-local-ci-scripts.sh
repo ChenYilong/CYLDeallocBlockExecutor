@@ -147,6 +147,13 @@ if CYL_PLATFORM=Darwin-x86_64 PATH="$work/bin:$PATH" bash "$work/flutter-Darwin-
 then bad "an unpinned platform is accepted"; else has "$work/flutter.log" "no pinned Flutter" "an unpinned platform is rejected"; fi
 rm "$work/bin/curl" "$work/bin/uname"
 
+# Every workflow takes Flutter by digest: an action would install whatever its channel holds.
+if grep -rq 'flutter-action' "$ROOT/.github/workflows"; then bad "a workflow installs Flutter with an action"
+else ok "no workflow installs Flutter with an action"; fi
+pub_dev="$(awk '/^  pub-dev:/{f=1;next} /^  [a-z]/{f=0} f' "$ROOT/.github/workflows/publish-platforms.yml")"
+if [[ "$pub_dev" == *"setup-dart@"*"bash Tests/install-flutter.sh"*"publish-platforms.sh flutter"* ]]
+then ok "pub-dev installs the pinned Flutter between setup-dart and the publish"; else bad "pub-dev does not install the pinned Flutter in order"; fi
+
 # run-lifecycle-tests.sh: a launch that dies must not hide the failed checks of the other launches.
 mkdir -p "$work/bin"
 stub xcrun 'case "$*" in
