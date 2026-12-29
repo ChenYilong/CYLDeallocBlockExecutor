@@ -264,6 +264,9 @@ function checkProfile() {
     for (const [rule, value] of Object.entries(section.rules)) if (!severities.includes([value].flat()[0])) die(`lint/profile.json: ${name} ${rule}: severity ${value}; use ${severities.join(', ')}`);
     if (name !== 'ast-grep' && !(name in inputs)) die(`lint/profile.json: unknown section ${name}`);
   }
+  for (const [name, limits] of Object.entries(profile.gate.max_warnings ?? {})) {
+    for (const rule of Object.keys(limits)) if (!(rule in (profile.languages[name]?.rules ?? {}))) die(`lint/profile.json: max_warnings names ${name} ${rule}, which is no rule`);
+  }
   for (const [ending, language] of [['.java', 'Java'], ['.mm', 'Objective-C++']]) {
     if (having(ending).length) die(`no ${language} linter is set up, but the repository has ${language} files: ${having(ending).join(', ')}`);
   }
@@ -283,6 +286,22 @@ function print(f, severity) {
   for (const line of findingLines(f, severity, Boolean(process.env.GITHUB_ACTIONS))) console.log(line);
 }
 
+// The warnings of a rule may not grow past gate.max_warnings (0 where the profile gives no number).
+function overLimit(name, warnings) {
+  const limits = profile.gate.max_warnings?.[name] ?? {};
+  let over = false;
+  for (const rule of new Set([...Object.keys(limits), ...Object.keys(warnings)])) {
+    const [count, limit] = [warnings[rule] ?? 0, limits[rule] ?? 0];
+    if (count > limit) {
+      console.error(printable(`FAIL ${name}: ${rule} has ${count} warnings, the limit is ${limit}: fix the new one`));
+      over = true;
+    } else if (count < limit) {
+      console.log(`${name}: ${rule} has ${count} warnings, lower its limit of ${limit} in lint/profile.json`);
+    }
+  }
+  return over;
+}
+
 // Runs the samples and the sources of one language; true in `failed` when the gate fails.
 function lintLanguage(name, failOn) {
   const section = profile.languages[name] ?? die(`lint/profile.json has no section ${name}`);
@@ -300,13 +319,16 @@ function lintLanguage(name, failOn) {
   const severityOf = Object.fromEntries(rules.map(([id, severity]) => [id, severity]));
   const found = linters[section.tool](section, rules, directory, files);
   let errors = 0;
+  const warnings = {};
   for (const f of found) {
     // A rule that the profile does not list (a parse error, a compiler message) is an error.
     const severity = severityOf[f.rule] ?? 'error';
     if (failOn.has(severity)) errors += 1;
+    else warnings[f.rule] = (warnings[f.rule] ?? 0) + 1;
     print(f, severity);
   }
-  return { failed: problems.length > 0 || errors > 0, line: `${name}: ${files.length} files, ${rules.length} rules, ${errors} errors, ${found.length - errors} warnings` };
+  const over = overLimit(name, warnings);
+  return { failed: problems.length > 0 || errors > 0 || over, line: `${name}: ${files.length} files, ${rules.length} rules, ${errors} errors, ${found.length - errors} warnings` };
 }
 
 function main() {

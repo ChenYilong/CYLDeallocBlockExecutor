@@ -10,10 +10,10 @@ Exit 0: clean. Exit 1: a finding the gate fails on, or a failed sample. Exit 2: 
 | Severity | Effect |
 | :-- | :-- |
 | `error` | The gate fails |
-| `warning` | Reported (annotation in CI), the gate passes |
+| `warning` | Reported (annotation in CI); the gate fails only when a rule has more of them than `gate.max_warnings` allows |
 | `off` | Not run |
 
-The gate is `gate.fail_on`. `master` has no error finding and there is no baseline file, so every error finding is a new one.
+The gate is `gate.fail_on` and `gate.max_warnings`: a limit per rule, 0 where none is given. A new warning fails the run; after fixing one, lower its limit (the run says so). `master` has no error finding and there is no baseline file, so every error finding is a new one.
 Only the listed rules run; no linter's default set is enabled. A message that belongs to no listed rule (a parse error, a compiler error) is an error.
 
 | Language | Tool and version | Runs in |

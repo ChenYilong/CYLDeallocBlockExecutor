@@ -1,6 +1,12 @@
 {
   "//": "The quality profile and the gate (lint/README.md). One rule set per language; change a severity here. error: the gate fails. warning: reported only. off: not run. A list [severity, options...] sets an ESLint rule setting. Every rule that is not off needs lint/tests/<section>/<rule>.bad.sample and .good.sample.",
-  "gate": { "fail_on": ["error"] },
+  "gate": {
+    "fail_on": ["error"],
+    "max_warnings": {
+      "typescript": { "@typescript-eslint/no-explicit-any": 32, "@typescript-eslint/no-non-null-assertion": 71 },
+      "swift": { "force_unwrapping": 22 }
+    }
+  },
   "languages": {
     "ast-grep": {
       "tool": "ast-grep",
