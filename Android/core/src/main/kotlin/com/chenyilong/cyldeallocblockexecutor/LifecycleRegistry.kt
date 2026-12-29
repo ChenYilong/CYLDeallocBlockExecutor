@@ -192,14 +192,16 @@ class LifecycleRegistry(owner: Any) {
         }
         LifecycleLog.log { "${LifecycleLog.describe(target)} posts $name: ${snapshot.size} block(s)" }
         for (e in snapshot) {
-            val run = synchronized(lock) {
-                if (e.cancelled || (e.invokeOnce && e.fired)) false else { if (e.invokeOnce) e.fired = true; true }
-            }
-            if (run) e.callback(target, e.identifier, info)
+            if (claimRun(e)) e.callback(target, e.identifier, info)
         }
         val passed = path + this
         liveForwards(null).filterNot { it in passed }.forEach { it.post(name, userInfo, forwarded = true, path = passed) }
         if (!forwarded) LifecycleCenter.dispatch(target, null, name, LifecycleTiming.afterSuper, info)
+    }
+
+    // False for a block cancelled since the delivery took its snapshot, or one that runs once and has run; else it is marked run.
+    private fun claimRun(e: Entry): Boolean = synchronized(lock) {
+        if (e.cancelled || (e.invokeOnce && e.fired)) false else { if (e.invokeOnce) e.fired = true; true }
     }
 
     // forwarding
@@ -373,10 +375,7 @@ class LifecycleRegistry(owner: Any) {
         }
         LifecycleLog.log { "${LifecycleLog.describe(target)} $event/$timing: ${snapshot.size} block(s)" }
         for (e in snapshot) {
-            val run = synchronized(lock) {
-                if (e.cancelled || (e.invokeOnce && e.fired)) false else { if (e.invokeOnce) e.fired = true; true }
-            }
-            if (run) e.callback(target, e.identifier, info.copy(event = event, timing = timing))
+            if (claimRun(e)) e.callback(target, e.identifier, info.copy(event = event, timing = timing))
         }
         val passed = path + this
         liveForwards(event).filterNot { it in passed }.forEach { it.fire(event, timing, info, forwarded = true, path = passed) }

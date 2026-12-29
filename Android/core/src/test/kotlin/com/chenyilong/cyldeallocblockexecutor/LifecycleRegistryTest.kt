@@ -133,6 +133,18 @@ class LifecycleRegistryTest {
         assertEquals("core", log.last())
     }
 
+    // The block that fires its own moment again is claimed already, on both delivery paths.
+    @Test fun invokeOnceBlockThatReentersRunsOnce() {
+        r.addLifecycleCallback<Any>(e, end, invokeOnce = true) { _, _, _ -> log += "event"; fire() }
+        r.addCustomCallback<Any>("test.sample.didHappen", invokeOnce = true) { _, _, _ ->
+            log += "custom"
+            r.postLifecycleEvent("test.sample.didHappen")
+        }
+        fire()
+        r.postLifecycleEvent("test.sample.didHappen")
+        assertEquals(listOf("event", "custom"), log)
+    }
+
     @Test fun addAndCancelFromInsideABlock() {
         var second = 0
         r.addLifecycleCallback<Any>(e, end) { _, _, _ ->
