@@ -259,14 +259,19 @@ function samples(name, section, rules) {
   return [...problems, ...wrong.filter(Boolean)];
 }
 
+// A limit for a rule that does not exist would never be checked.
+function checkLimits() {
+  for (const [name, limits] of Object.entries(profile.gate.max_warnings ?? {})) {
+    for (const rule of Object.keys(limits)) if (!(rule in (profile.languages[name]?.rules ?? {}))) die(`lint/profile.json: max_warnings names ${name} ${rule}, which is no rule`);
+  }
+}
+
 function checkProfile() {
   for (const [name, section] of Object.entries(profile.languages)) {
     for (const [rule, value] of Object.entries(section.rules)) if (!severities.includes([value].flat()[0])) die(`lint/profile.json: ${name} ${rule}: severity ${value}; use ${severities.join(', ')}`);
     if (name !== 'ast-grep' && !(name in inputs)) die(`lint/profile.json: unknown section ${name}`);
   }
-  for (const [name, limits] of Object.entries(profile.gate.max_warnings ?? {})) {
-    for (const rule of Object.keys(limits)) if (!(rule in (profile.languages[name]?.rules ?? {}))) die(`lint/profile.json: max_warnings names ${name} ${rule}, which is no rule`);
-  }
+  checkLimits();
   for (const [ending, language] of [['.java', 'Java'], ['.mm', 'Objective-C++']]) {
     if (having(ending).length) die(`no ${language} linter is set up, but the repository has ${language} files: ${having(ending).join(', ')}`);
   }

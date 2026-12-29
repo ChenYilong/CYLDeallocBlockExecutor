@@ -127,8 +127,9 @@ for case in Linux-x86_64:flutter.tar.xz:flutterLinuxSha256 Darwin-arm64:flutter.
   IFS=: read -r platform file key <<< "$case"
   copy_repo "$work/flutter-$platform"
   install() { # target folder, log
+    local target=$1 log=$2
     CYL_PLATFORM="$platform" CYL_ARCHIVE="$work/$file" GITHUB_PATH="$work/github_path" PATH="$work/bin:$PATH" \
-      bash "$work/flutter-$platform/Tests/install-flutter.sh" "$1" > "$2" 2>&1
+      bash "$work/flutter-$platform/Tests/install-flutter.sh" "$target" > "$log" 2>&1
   }
   if install "$work/wrong-$platform" "$work/flutter.log"; then bad "a wrong Flutter digest is accepted ($platform)"
   else has "$work/flutter.log" "expected" "a wrong Flutter digest is rejected ($platform)"; fi

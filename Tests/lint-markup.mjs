@@ -15,7 +15,7 @@ export function wxmlProblems(text) {
   const open = [];
   const fail = (index, message) => problems.push({ line: lineAt(text, index), message });
   const tag = /<([A-Za-z][\w:.-]*)/y;
-  const attribute = /\s*([^\s"'<>\/=]+)(\s*=\s*("[^"]*"|'[^']*'))?/y;
+  const attribute = /\s*([^\s"'<>/=]+)(\s*=\s*("[^"]*"|'[^']*'))?/y;
   const end = /\s*(\/?)>/y;
   const closing = /<\/([A-Za-z][\w:.-]*)\s*>/y;
   let i = 0;

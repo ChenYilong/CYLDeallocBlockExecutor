@@ -22,7 +22,8 @@ const sdk = JSON.parse(readFileSync(join(deveco, 'sdk/default/sdk-pkg.json'), 'u
 // The tool gets a copy of the files git knows: it may write into the project it checks.
 const work = realpathSync(mkdtempSync(join(tmpdir(), 'cyl-arkui.')));
 process.on('exit', () => rmSync(work, { recursive: true, force: true }));
-const listed = spawnSync('git', ['ls-files', '-z', '--', 'HarmonyOS'], { cwd: root, encoding: 'utf8' });
+// A fixed path, not a PATH lookup: this runs on a Mac only, where git is here.
+const listed = spawnSync('/usr/bin/git', ['ls-files', '-z', '--', 'HarmonyOS'], { cwd: root, encoding: 'utf8' });
 if (listed.status !== 0) fail(`git ls-files: ${listed.stderr}`, 2);
 const files = listed.stdout.split('\0').filter((f) => f && existsSync(join(root, f)));
 for (const file of files) {
