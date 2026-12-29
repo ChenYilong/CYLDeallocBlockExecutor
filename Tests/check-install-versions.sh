@@ -23,7 +23,7 @@ patterns=(
 files=()
 while IFS= read -r file; do
   case "$file" in
-    CHANGELOG.md | docs/Lifecycle-Callbacks.md | docs/todo/* | docs/learn-codebase/* | lint/* | */._* | ._*) ;;
+    CHANGELOG.md | docs/Lifecycle-Callbacks.md | docs/todo/* | docs/instructions/learn-codebase/* | lint/* | */._* | ._*) ;;
     *) [[ -f "$file" ]] && files+=("$file") ;;
   esac
 done < <({ git ls-files -co --exclude-standard -- '*.md' 2>/dev/null || find . -name '*.md' | sed 's|^\./||'; } | sort)

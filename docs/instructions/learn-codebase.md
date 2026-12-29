@@ -4,7 +4,7 @@ Read this before running `/claude-mem:learn-codebase` in this repository. Rules 
 
 It records what we learned on 2026-11-29 with **claude-mem 17.0.2** on Windows, and the layout decided on 2026-12-16. Plugin behavior can change between versions, so recheck it on a newer one. Statements marked *(code reading)* come from reading the plugin's bundled code and were not tested.
 
-This repository is **public**. Treat everything in `docs/learn-codebase/` as published once committed.
+This repository is **public**. Treat everything in `docs/instructions/learn-codebase/` as published once committed.
 
 ## Parts of this guide
 
@@ -18,7 +18,7 @@ The guide is three files, so that each stays under 200 lines. **Read all three i
 
 ## What a run produces
 
-1. **Notes:** one stable set in `OUTPUT_DIR` (default `docs/learn-codebase/notes/`), updated in place (section 1).
+1. **Notes:** one stable set in `OUTPUT_DIR` (default `docs/instructions/learn-codebase/notes/`), updated in place (section 1).
 2. **Skills:** edited in `SKILLS_DIR` (default `.agents/skills/`) while the agents read (section 6).
 3. **The mirror:** the skills reach the Swift source mirror with each release tag, first with 1.5.3 (2026-12-17, section 7); its front page shows how to integrate with them.
 4. **The plugin:** integrators install the skills with `claude plugin` (section 8).
@@ -41,7 +41,7 @@ import json, os, subprocess, sys
 
 PROJECT = "CYLDeallocBlockExecutor"
 repo = subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip()
-output_dir = os.path.realpath(os.path.join(repo, sys.argv[1] if len(sys.argv) > 1 else "docs/learn-codebase/notes"))
+output_dir = os.path.realpath(os.path.join(repo, sys.argv[1] if len(sys.argv) > 1 else "docs/instructions/learn-codebase/notes"))
 try:
     with open(os.path.expanduser("~/.claude-mem/settings.json"), encoding="utf-8") as f:
         roots = json.loads(json.load(f).get("CLAUDE_MEM_MEMORY_WATCH_ROOTS") or "[]")
@@ -117,7 +117,7 @@ This setting makes claude-mem import Markdown files from a folder as memory reco
 **Format.** The value is a JSON array **stored as a string**, so it is escaped twice. Before escaping, it looks like this:
 
 ```json
-[{"path": "<repo path>/docs/learn-codebase", "project": "CYLDeallocBlockExecutor"}]
+[{"path": "<repo path>/docs/instructions/learn-codebase", "project": "CYLDeallocBlockExecutor"}]
 ```
 
 | Rule | Detail |
@@ -125,7 +125,7 @@ This setting makes claude-mem import Markdown files from a folder as memory reco
 | Entries | At most 8 *(code reading)*. Several repositories can share the list, so **add to it; do not overwrite it** |
 | `path` | Absolute, or starting with `~/`, which is expanded to the home directory *(code reading)* |
 | `project` | The name the records are stored and searched under. Use `CYLDeallocBlockExecutor` |
-| Scope | Point at `docs/learn-codebase`, not the whole `docs/` folder |
+| Scope | Point at `docs/instructions/learn-codebase`, not the whole `docs/` folder |
 
 **Use a script instead of escaping by hand.** Save this outside the repository as `add_watch_root.py`:
 
@@ -182,6 +182,6 @@ curl -s http://127.0.0.1:<port>/api/health                  # after a few second
 
 | File | What it is | Commit described |
 |---|---|---|
-| [`notes/report.md`](../learn-codebase/notes/report.md) | Entry page of the set, then `notes-findings-1.md` | `505d187` (Windows run of 2026-11-29) |
-| [`notes/notes-macos-run-1.md`](../learn-codebase/notes/notes-macos-run-1.md) | macOS run: test runs, new findings, re-check (adds to the row above) | `f935876` |
-| [`notes/CHANGES.md`](../learn-codebase/notes/CHANGES.md) | Log of runs | |
+| [`notes/report.md`](learn-codebase/notes/report.md) | Entry page of the set, then `notes-findings-1.md` | `505d187` (Windows run of 2026-11-29) |
+| [`notes/notes-macos-run-1.md`](learn-codebase/notes/notes-macos-run-1.md) | macOS run: test runs, new findings, re-check (adds to the row above) | `f935876` |
+| [`notes/CHANGES.md`](learn-codebase/notes/CHANGES.md) | Log of runs | |

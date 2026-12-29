@@ -1,4 +1,4 @@
-// The ArkUI bridge with a fake window (F9 and F10 of docs/learn-codebase). UNVERIFIED on a device by this test:
+// The ArkUI bridge with a fake window (F9 and F10 of docs/instructions/learn-codebase). UNVERIFIED on a device by this test:
 // it checks the order of the calls the bridge makes, not what ArkUI calls.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

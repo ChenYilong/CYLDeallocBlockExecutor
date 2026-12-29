@@ -380,7 +380,7 @@ Status: DONE (2026-12-07). Rows 4, 5, 6 (Debug and Release, 105 / 105), 7, 10 an
 
 ### DONE: learn-codebase on macOS (2026-11-29, branch `docs/learn-codebase-notes`)
 
-**Context.** The notes in [learn-codebase/](learn-codebase/README.md) describe `505d187` and were produced on Windows. This computer had no claude-mem watch root for this repository.
+**Context.** The notes in [learn-codebase/](instructions/learn-codebase/README.md) describe `505d187` and were produced on Windows. This computer had no claude-mem watch root for this repository.
 
 **Requirements (English translation of the prompt).** Pull, follow `docs/learn-codebase/README.md` to finish the setup, then continue with learn-codebase.
 
@@ -847,7 +847,7 @@ Status: DONE (2026-11-29). Removed before the first commit: the local paths quot
 
 English: "In `docs/learn-codebase` under the repository root, create a README. It must record how, on a new computer, to choose the deliverables path when running claude-mem's learn-codebase command again, how to reconfigure `CLAUDE_MEM_MEMORY_WATCH_ROOTS`, and how to remove private information from the deliverables before committing them to git, summarizing the experience from this work. In the agents file, add a tag called `memory` saying that the new document must be read before running learn-codebase, and give the document's relative path. Carry out all of this in English and write the documents entirely in English."
 
-Status: DONE (2026-11-29; committed with the next entry). Added [`docs/learn-codebase/README.md`](learn-codebase/README.md) and a new root `AGENTS.md` (the repository had none) with the `memory` tag, and listed `AGENTS.md` in `instructions.md`. Tested: the settings script on a made-up settings file (not the real one), the record-count command against the local database (19 distinct files), and the relative links. The scan with the local values filled in found no local path or user name in the guide or in `AGENTS.md`. The worker restart commands were not run again.
+Status: DONE (2026-11-29; committed with the next entry). Added [`docs/learn-codebase/README.md`](instructions/learn-codebase/README.md) and a new root `AGENTS.md` (the repository had none) with the `memory` tag, and listed `AGENTS.md` in `instructions.md`. Tested: the settings script on a made-up settings file (not the real one), the record-count command against the local database (19 distinct files), and the relative links. The scan with the local values filled in found no local path or user name in the guide or in `AGENTS.md`. The worker restart commands were not run again.
 
 ## DONE: load `AGENTS.md` through a root `CLAUDE.md`, then commit and push (2026-11-29, branch `docs/learn-codebase-notes`)
 
