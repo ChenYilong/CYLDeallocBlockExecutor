@@ -133,7 +133,7 @@ This setting makes claude-mem import Markdown files from a folder as memory reco
 import json, os, shutil, sys, time
 
 settings_path, repo_path, project = sys.argv[1:4]
-notes = os.path.join(os.path.abspath(repo_path), "docs", "learn-codebase")
+notes = os.path.join(os.path.abspath(repo_path), "docs", "instructions", "learn-codebase")
 if not os.path.isdir(notes):
     sys.exit("Folder not found: " + notes)
 
