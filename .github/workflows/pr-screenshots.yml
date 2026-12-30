@@ -1,0 +1,76 @@
+# Screenshots of the iOS Example for a pull request that needs them, linked from one comment (docs/PR-Screenshots.md).
+# Images are a run artifact only: screenshots are not committed to this repository (the `assets` tag of AGENTS.md).
+name: PR screenshots
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  # Drafts run no CI (docs/instructions/ci-cd.md). Of the labels, only `needs-screenshots` starts a run.
+  decide:
+    name: Needs screenshots?
+    if: >-
+      github.event.pull_request.draft == false &&
+      (github.event.action != 'labeled' || github.event.label.name == 'needs-screenshots')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      needed: ${{ steps.decide.outputs.needed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: decide
+        env:
+          HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'needs-screenshots') }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/pr-screenshots-needed.sh "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+
+  capture:
+    name: Capture the Example
+    needs: decide
+    if: needs.decide.outputs.needed == 'true'
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    concurrency:
+      group: pr-screenshots-${{ github.ref }}
+      cancel-in-progress: false
+    timeout-minutes: 30
+    outputs:
+      artifact-url: ${{ steps.upload.outputs.artifact-url }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build and screenshot
+        run: bash scripts/ci-screenshots.sh build/screenshots
+      - id: upload
+        name: Upload screenshots
+        uses: actions/upload-artifact@v7
+        with:
+          name: example-screenshot-home
+          path: build/screenshots/*.png
+          if-no-files-found: error
+
+  # The only job that can write: it runs no build and no package code.
+  comment:
+    name: Screenshot comment
+    needs: [ decide, capture ]
+    if: ${{ !cancelled() && needs.decide.outputs.needed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Create or update the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          ARTIFACT_URL: ${{ needs.capture.outputs.artifact-url }}
+        run: bash scripts/pr-screenshots-comment.sh
