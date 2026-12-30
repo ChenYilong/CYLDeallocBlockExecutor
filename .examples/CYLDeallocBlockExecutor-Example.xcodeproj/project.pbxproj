@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AA00000000000000000000C1 /* CYLDemoWebViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000000C2 /* CYLDemoWebViewController.swift */; };
+		AA00000000000000000000C3 /* CYLDemoWeb.html in Resources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000000C4 /* CYLDemoWeb.html */; };
+		AA00000000000000000000C5 /* CYLWebViewController in Frameworks */ = {isa = PBXBuildFile; productRef = AA00000000000000000000C6 /* CYLWebViewController */; };
 		0237469B91BF18F11035A5CD /* CYLDemoMenuViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2FDC1173A69C2A037DD07BD /* CYLDemoMenuViewController.swift */; };
 		0626B1ECBCDCEAF342B42704 /* CYLLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC0FFEE1C3064BD00000002 /* CYLLifecycle.swift */; };
 		6D26A590498BE2C9828D3F7D /* CYLCallbackModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AC0FFEE1C3064BD00000001 /* CYLCallbackModel.swift */; };
@@ -30,6 +33,9 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		AA00000000000000000000C2 /* CYLDemoWebViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CYLDemoWebViewController.swift; sourceTree = "<group>"; };
+		AA00000000000000000000C4 /* CYLDemoWeb.html */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.html; path = CYLDemoWeb.html; sourceTree = "<group>"; };
+		AA00000000000000000000C7 /* CYLWebViewController */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = CYLWebViewController; path = ".example-packages/CYLWebViewController"; sourceTree = "<group>"; };
 		1D6707B62C0689C0ED36287D /* SceneDelegate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		3A27A5239C304AE727E78D25 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		7F9CCDA5224D3E383E095CFC /* CYLDemoTabBarFactory.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CYLDemoTabBarFactory.swift; sourceTree = "<group>"; };
@@ -69,6 +75,7 @@
 				70227759AB9DAF0ACA057838 /* CYLDeallocBlockExecutor in Frameworks */,
 				98F7414BB53642B4FEB36C49 /* CYLTabBarController in Frameworks */,
 				E56F2DCA93D8A0E5037DFC5C /* CollectionViewClassifyMenu in Frameworks */,
+				AA00000000000000000000C5 /* CYLWebViewController in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -79,6 +86,7 @@
 			isa = PBXGroup;
 			children = (
 				AA00000000000000000000B1 /* CYLDeallocBlockExecutor-Swift */,
+				AA00000000000000000000C7 /* CYLWebViewController */,
 				9AE3DD371C3064BD003184AD /* CYLDeallocBlockExecutor */,
 				9ACCE54B1C30371B00D98916 /* Example */,
 				9ACCE5301C3034A900D98916 /* Products */,
@@ -106,6 +114,8 @@
 				1D6707B62C0689C0ED36287D /* SceneDelegate.swift */,
 				B2FDC1173A69C2A037DD07BD /* CYLDemoMenuViewController.swift */,
 				7F9CCDA5224D3E383E095CFC /* CYLDemoTabBarFactory.swift */,
+				AA00000000000000000000C2 /* CYLDemoWebViewController.swift */,
+				AA00000000000000000000C4 /* CYLDemoWeb.html */,
 			);
 			path = Example;
 			sourceTree = "<group>";
@@ -171,6 +181,7 @@
 				1A727BA61B77B67E188BD9AC /* CYLDeallocBlockExecutor */,
 				972540531D65D53368400263 /* CYLTabBarController */,
 				38E162070505789B760C1502 /* CollectionViewClassifyMenu */,
+				AA00000000000000000000C6 /* CYLWebViewController */,
 			);
 			productName = CYLDeallocExecutor;
 			productReference = 9ACCE52F1C3034A900D98916 /* CYLDeallocBlockExecutor.app */;
@@ -227,6 +238,7 @@
 			files = (
 				9ACCE55A1C30371B00D98916 /* LaunchScreen.storyboard in Resources */,
 				9ACCE5591C30371B00D98916 /* Assets.xcassets in Resources */,
+				AA00000000000000000000C3 /* CYLDemoWeb.html in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -243,6 +255,7 @@
 				D90D2070028EDE69F8932A74 /* SceneDelegate.swift in Sources */,
 				0237469B91BF18F11035A5CD /* CYLDemoMenuViewController.swift in Sources */,
 				9311ABBCB76F33D6AAE13EC9 /* CYLDemoTabBarFactory.swift in Sources */,
+				AA00000000000000000000C1 /* CYLDemoWebViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -501,6 +514,10 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		AA00000000000000000000C6 /* CYLWebViewController */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CYLWebViewController;
+		};
 		1A727BA61B77B67E188BD9AC /* CYLDeallocBlockExecutor */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = CYLDeallocBlockExecutor;
