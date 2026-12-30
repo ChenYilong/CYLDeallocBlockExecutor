@@ -19,7 +19,7 @@ BODY="$MARKER"$'\n'"### Example screenshots"$'\n\n'
 if [[ -n "${ARTIFACT_URL:-}" ]]; then
   check_url "$ARTIFACT_URL" "${RUN_PATTERN%\$}/artifacts/[0-9]+\$"
   [[ "$ARTIFACT_URL" == "$RUN_URL"/artifacts/* ]] || { echo "error: the artifact link is not of this run" >&2; exit 1; }
-  BODY+="[Download the screenshots]($ARTIFACT_URL) (\`Home-light.png\`, \`Home-dark.png\`)."$'\n\n'
+  BODY+="[Download the screenshots]($ARTIFACT_URL) (Home and Log tabs, light and dark)."$'\n\n'
   BODY+="From [run $GITHUB_RUN_ID]($RUN_URL), commit ${HEAD_SHA:0:7}. The link stops working when the artifact expires."$'\n'
 else
   BODY+="No screenshot was produced for commit ${HEAD_SHA:0:7}; see [run $GITHUB_RUN_ID]($RUN_URL)."$'\n'
