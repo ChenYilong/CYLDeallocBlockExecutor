@@ -12,7 +12,7 @@ A **memory operation** is any of these: starting, restarting or diagnosing the c
 
 1. the `memory` section of `AGENTS.md`,
 2. this file,
-3. [`docs/instructions/learn-codebase.md`](learn-codebase.md).
+3. [`docs/instructions/learn-codebase.md`](learn-codebase.md), with the two other parts it lists.
 
 Then start the operation.
 

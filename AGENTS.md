@@ -6,10 +6,10 @@ Every rule below has a tag. The final table lists the reference document of each
 
 ## Memory (tag: `memory`)
 
-- **Before running `/claude-mem:learn-codebase` (or any request to learn or re-read this codebase), read [`docs/instructions/learn-codebase.md`](docs/instructions/learn-codebase.md) in full.**
+- **Before running `/claude-mem:learn-codebase` (or any request to learn or re-read this codebase), read [`docs/instructions/learn-codebase.md`](docs/instructions/learn-codebase.md) and the two other parts it lists, in full.**
 - It explains where to write the notes, how to configure `CLAUDE_MEM_MEMORY_WATCH_ROOTS` on a new computer, and how to remove private information before committing the notes.
 - This repository is public: never write local paths, user names, e-mail addresses or credentials into the notes.
-- **Read first (owner, 2026-12-09):** before any memory operation (claude-mem worker, settings, cloud sync, watch roots, learn-codebase, memory records or notes), read in full this section, [`docs/instructions/memory.md`](docs/instructions/memory.md) and [`docs/instructions/learn-codebase.md`](docs/instructions/learn-codebase.md). Then do the memory operation.
+- **Read first (owner, 2026-12-09):** before any memory operation (claude-mem worker, settings, cloud sync, watch roots, learn-codebase, memory records or notes), read in full this section, [`docs/instructions/memory.md`](docs/instructions/memory.md) and [`docs/instructions/learn-codebase.md`](docs/instructions/learn-codebase.md) (with its two other parts). Then do the memory operation.
 - **Default check:** run `python3 -I scripts/check-claude-mem.py` at the start of every memory operation and after a claude-mem update (worker, sync, ASCII device name, device ID, host name, Bun). The fix record of 2026-12-09 (sync failed on a non-ASCII device name) is in `memory.md`, section 4; the checklist in [`docs/instructions/memory-checklist.md`](docs/instructions/memory-checklist.md).
 
 ## Reply greeting (tag: `reply-greeting`)
@@ -87,7 +87,7 @@ The full rule is [`docs/instructions/ci-cd.md`](docs/instructions/ci-cd.md). **R
 Owner, 2026-12-02. **Before any git operation, read [`docs/instructions/git.md`](docs/instructions/git.md) in full, then run git.**
 
 - **Git pulls over HTTP/1.1, which has priority over HTTP/2:** `git -c http.version=HTTP/1.1 fetch|clone|pull|push|ls-remote …`, or `git config http.version HTTP/1.1` in the repository. It avoids the cancelled HTTP/2 stream (`curl 92 … CANCEL`, `early EOF`) when a large repository such as the CYLTabBarController one is downloaded.
-- Scripts and CI steps that run git, or tools that run it for you (CocoaPods, SwiftPM), use the same option (see the skill).
+- Scripts and CI steps that run git, or tools that run it for you (CocoaPods, SwiftPM), use the same option (see [`docs/instructions/git.md`](docs/instructions/git.md)).
 
 ## Resource images (tag: `resources`)
 
@@ -100,7 +100,7 @@ Owner, 2026-12-02. **Before any git operation, read [`docs/instructions/git.md`]
 
 **Read the `example` tag file in full before every example operation (owner, 2026-12-18):** [`docs/instructions/example-demo.md`](docs/instructions/example-demo.md), the whole file (also the example sections of `instructions.md`), then act. Adding, changing, building, running or verifying an example all count.
 
-**Dependencies (owner, 2026-12-04):** The iOS Example and CI take dependencies through Swift Package Manager with versions (`from:`), never CocoaPods, and the README shows no CocoaPods demo. Details: the skill `cyl-example-demo`, "Dependencies". Flutter's iOS example opts in to Flutter's Swift Package Manager support (`enable-swift-package-manager: true`); React Native stays as it is, on CocoaPods (no SwiftPM path yet). CocoaPods-to-SwiftPM migration, dependency problems (owner, 2026-12-04): ask the advisor; create a new repository that supports SwiftPM only if needed, that is, when no version of the dependency supports SwiftPM.
+**Dependencies (owner, 2026-12-04):** The iOS Example and CI take dependencies through Swift Package Manager with versions (`from:`), never CocoaPods, and the README shows no CocoaPods demo. Details: [`docs/instructions/example-demo.md`](docs/instructions/example-demo.md), "Dependencies". Flutter's iOS example opts in to Flutter's Swift Package Manager support (`enable-swift-package-manager: true`); React Native stays as it is, on CocoaPods (no SwiftPM path yet). CocoaPods-to-SwiftPM migration, dependency problems (owner, 2026-12-04): ask the advisor; create a new repository that supports SwiftPM only if needed, that is, when no version of the dependency supports SwiftPM.
 
 **Target names (2026-12-04):** no target of an example project has the name of a target in a Swift package it depends on (name the app target `<Name>-App`). Xcode 26.6 gave both one intermediates folder and failed with `Multiple commands produce`; Xcode 27.2 did not, so a green local build does not clear it. Check after adding or renaming a target or a package.
 
@@ -158,7 +158,7 @@ Owner, 2026-12-02. **Screenshots and other attachments are not committed to this
 
 | Tag | Reference | When to read it |
 | :-- | :-- | :-- |
-| `memory` | [`docs/instructions/learn-codebase.md`](docs/instructions/learn-codebase.md) | Required before running learn-codebase |
+| `memory` | [`docs/instructions/learn-codebase.md`](docs/instructions/learn-codebase.md) | Required before running learn-codebase (all three parts) |
 | `memory` | [`docs/instructions/memory.md`](docs/instructions/memory.md), [`docs/instructions/memory-checklist.md`](docs/instructions/memory-checklist.md) | In full, before any memory operation (with the section above and the learn-codebase guide) |
 | `reply-greeting` | The section above | Every reply |
 | `file-scope` | The section above | Before reading any file |
