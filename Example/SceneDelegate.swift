@@ -16,7 +16,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                options _: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: windowScene)
-        window.rootViewController = CYLDemoTabBarFactory.makeTabBarController()
+        let tabBarController = CYLDemoTabBarFactory.makeTabBarController()
+        // The CI screenshots open a tab by launch argument (`-cylDemoTab 1`); without it this is 0, the first tab.
+        tabBarController.selectedIndex = UserDefaults.standard.integer(forKey: "cylDemoTab")
+        window.rootViewController = tabBarController
         window.backgroundColor = .white
         window.makeKeyAndVisible()
         self.window = window
