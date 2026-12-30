@@ -2,14 +2,15 @@
 # Usage: scripts/ci-screenshots.sh <output folder>
 # Builds the iOS Example, launches it on a simulator of its own and saves Home-light.png and Home-dark.png
 # (docs/PR-Screenshots.md). The simulator is deleted at the end; no other simulator is touched.
-# Needs macOS with Xcode and jq. CYL_DERIVED_DATA: build folder, default build/dd-screenshots.
+# Needs macOS with Xcode and jq. CYL_DERIVED_DATA: build folder, default cyl-dd-screenshots in the temporary folder. Keep it
+# outside the checkout: the local package link .example-packages/ points to the repository root.
 set -euo pipefail
 mkdir -p "${1:?usage: $0 <output folder>}"
 OUT=$(cd "$1" && pwd)
 cd "$(dirname "$0")/.."
 PROJECT=.examples/CYLDeallocBlockExecutor-Example.xcodeproj
 SCHEME=CYLDeallocBlockExecutor-Example
-DERIVED=${CYL_DERIVED_DATA:-build/dd-screenshots}
+DERIVED=${CYL_DERIVED_DATA:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/cyl-dd-screenshots}
 # SwiftPM runs git itself; HTTP/1.1 first (docs/instructions/git.md).
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.version GIT_CONFIG_VALUE_0=HTTP/1.1
 
@@ -30,7 +31,7 @@ for attempt in 1 2 3 4; do
   [[ $attempt -lt 4 ]] || exit 1
   sleep $((attempt * 15))
 done
-xcodebuild build -project "$PROJECT" -scheme "$SCHEME" -configuration Debug -destination "id=$UDID" -derivedDataPath "$DERIVED"
+xcodebuild build -project "$PROJECT" -scheme "$SCHEME" -configuration Debug -destination "id=$UDID" -derivedDataPath "$DERIVED" CODE_SIGNING_ALLOWED=NO
 
 APP="$DERIVED/Build/Products/Debug-iphonesimulator/CYLDeallocBlockExecutor.app"
 BUNDLE_ID=$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")
