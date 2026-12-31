@@ -16,7 +16,7 @@ instructions.md (repository rules) -> AGENTS.md (tagged rules) -> docs/instructi
 ## AGENTS.md tags (AGENTS.md)
 | Tag | Rule in one line |
 |---|---|
-| memory | read docs/learn-codebase/README.md before learn-codebase; repository is public, no local paths, user names, e-mail or credentials in notes |
+| memory | read docs/instructions/learn-codebase/README.md before learn-codebase; repository is public, no local paths, user names, e-mail or credentials in notes |
 | reply-greeting | every reply starts "Hi, <OS>/<project>:" |
 | file-scope | read only inside the repository; one outside file per task is free, two or more need the advisor; hook `.claude/hooks/file_scope.py`; shell commands are authorized by default |
 | ask-owner | before ending a turn with a question, consult the advisor; merges, force pushes, deletions, tags, releases, permission changes, credentials stay with the owner |
