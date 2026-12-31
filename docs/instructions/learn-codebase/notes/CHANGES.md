@@ -13,7 +13,7 @@ Append-only. Never edit an old entry; add a new one at the end. Format and routi
 ## 2026-12-16: weekly run (incremental, areas read since f935876)
 
 - **Mode:** weekly, incremental. Commit read: `9dc7539` (branch of PR 82, on top of `master` `7f396e0`). Previous notes described `505d187` and `f935876`; 561 commits and about 300 files changed since `f935876` outside `docs/`.
-- **Request:** OUTPUT_DIR = `docs/instructions/learn-codebase/notes/`, SKILLS_DIR = `.agents/skills/`. Six agents, one per area, each wrote only its own notes; the skill was edited by one owner (the lead) from the agents' verified hand-off lines.
+- **Request:** OUTPUT_DIR = `docs/learn-codebase/notes/`, SKILLS_DIR = `.agents/skills/`. Six agents, one per area, each wrote only its own notes; the skill was edited by one owner (the lead) from the agents' verified hand-off lines.
 - **Preflight (section 0):** printed OK against the watch root of the main checkout. This run's notes were written in a separate worktree, whose path is not a watch root, so claude-mem imports them only after they are in the main checkout.
 - **Notes re-read and updated in place** (header: commit `9dc7539`, 2026-12-16, unverified): `notes-ios-1`, `notes-tests-1` (iOS section), `notes-examples-1` (iOS section), `notes-android-1`, `notes-flutter-1`, `notes-react-native-1`, `notes-harmonyos-1`, `notes-miniprogram-1`, `notes-build-ci-1`, `notes-repo-rules-1`, `notes-config-1`.
 - **Not re-read this run:** `report.md`, `notes-architecture-1`, `notes-cross-platform-1`, `notes-findings-1` and `-2`, `notes-recheck-1`, `notes-unverified-1`, `notes-api-index-1`, `notes-design-history-1`, `notes-evidence-1`, `notes-repo-rules` beyond skills, the Android, Flutter and HarmonyOS parts of `notes-examples-1` and `notes-tests-1`. They describe older commits.
@@ -22,3 +22,8 @@ Append-only. Never edit an old entry; add a new one at the end. Format and routi
 - **Moved:** the skill file from `docs/skills/` to `.agents/skills/` (one copy). **README.md** of the repository: section "Preferred way to integrate" rewritten with nine detailed steps for the plugin route and the file route. **Mirror front page template** (`scripts/swift-mirror-README.md`): the section "Integrate with the agent skills" now has install check, package add, requests, self-check, update, uninstall.
 - **Findings for the owner** (read only unless marked): (1) `scripts/publish-platforms.sh` omits `MiniProgram/weak.js` from the npm file list although `index.js` and `registry.js` require it; (2) `scripts/release.sh bump` edits only `README.md` and `docs/*.md`, so the `from:` pins in the skill go stale at each release; (3) `instructions.md` says the mirror holds sources only, but the sync also ships the skills; (4) CI shellcheck does not cover `sync-swift-mirror.sh` and `publish-platforms.sh` (clean today, reproduced); (5) Android `observeTouchOutside` marks the window wrapped before checking the callback (`AndroidBinding.kt:135-136`); (6) React Native: a screen without `onTouchStart` hears `didTouchOutside` for every root touch; (7) the Flutter and Android `appDidBecomeActiveOnScreen` / `didTouchOutside` are unverified on devices.
 - **Mirror commit:** none (the first sync needs the owner's next release tag).
+
+## 2026-12-31: folder move (no new reading)
+
+- **Mode:** none (a move). Commit read: none.
+- **Done:** the notes moved from `docs/learn-codebase/` to `docs/instructions/learn-codebase/` in PR 114 (merge commit `1a22b1dcc661304153be0bbcf98f97e5db708d9a`). Older entries keep the paths of their time.
