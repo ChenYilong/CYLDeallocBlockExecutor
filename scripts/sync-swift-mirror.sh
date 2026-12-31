@@ -38,7 +38,7 @@ fi
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/cyl-swift-mirror.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 mkdir "$WORK/archive" "$WORK/mirror"
-# The agent skills and their Claude Code plugin manifests travel with the mirror (docs/learn-codebase/README.md, sections 7 and 8). The
+# The agent skills and their Claude Code plugin manifests travel with the mirror (docs/instructions/learn-codebase-publish.md, sections 7 and 8). The
 # script replaces everything in the mirror, so a file pushed there by hand would be deleted by the next sync. A tag that predates them has neither.
 PATHS=(Package.swift CYLDeallocBlockExecutor LICENSE)
 for extra in .agents/skills .claude-plugin; do

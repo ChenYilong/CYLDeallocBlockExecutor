@@ -6,11 +6,11 @@
 <title>CYLDeallocBlockExecutor Web</title>
 <style>
   /* The background is the native gradient behind the clear web view; only the text follows the appearance here. */
-  :root { color-scheme: light dark; --text: #1C1C1E; --card: rgba(255, 255, 255, 0.6); }
+  :root { color-scheme: light dark; --text: #1C1C1E; --card: rgba(255, 255, 255, 0.6); --body-font: -apple-system-body; --headline-font: -apple-system-headline; }
   @media (prefers-color-scheme: dark) { :root { --text: #FFFFFF; --card: rgba(0, 0, 0, 0.35); } }
-  body { margin: 0; padding: 16px; font: -apple-system-body; font-family: -apple-system, sans-serif; color: var(--text); background: transparent; }
+  body { margin: 0; padding: 16px; font: var(--body-font, 17px -apple-system, sans-serif); font-family: -apple-system, sans-serif; color: var(--text); background: transparent; }
   section { background: var(--card); border-radius: 16px; padding: 12px 16px; margin-bottom: 12px; }
-  h1 { font: -apple-system-headline; font-family: -apple-system, sans-serif; margin: 0 0 8px; }
+  h1 { font: var(--headline-font, 600 17px -apple-system, sans-serif); font-family: -apple-system, sans-serif; margin: 0 0 8px; }
   ol { margin: 0; padding-left: 24px; }
   li { padding: 2px 0; }
 </style>

@@ -1,0 +1,92 @@
+# Screenshots of the iOS Example for a pull request that needs them, shown in one comment (docs/PR-Screenshots.md).
+# The images go to a run artifact and to the image repository, never to this repository (the `assets` tag of AGENTS.md).
+name: PR screenshots
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  # Drafts run no CI (docs/instructions/ci-cd.md). Of the labels, only `needs-screenshots` starts a run.
+  decide:
+    name: Needs screenshots?
+    if: >-
+      github.event.pull_request.draft == false &&
+      (github.event.action != 'labeled' || github.event.label.name == 'needs-screenshots')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      needed: ${{ steps.decide.outputs.needed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: decide
+        env:
+          HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'needs-screenshots') }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/pr-screenshots-needed.sh "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+
+  capture:
+    name: Capture the Example
+    needs: decide
+    if: needs.decide.outputs.needed == 'true'
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    concurrency:
+      group: pr-screenshots-${{ github.ref }}
+      cancel-in-progress: false
+    timeout-minutes: 30
+    outputs:
+      artifact-url: ${{ steps.upload.outputs.artifact-url }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build and screenshot
+        run: bash scripts/ci-screenshots.sh build/screenshots
+      - id: upload
+        name: Upload screenshots
+        uses: actions/upload-artifact@v7
+        with:
+          name: example-screenshot-home
+          path: build/screenshots/*.png
+          if-no-files-found: error
+
+  # The only job that can write or sees the image repository token: it runs no build and no package code.
+  comment:
+    name: Screenshot comment
+    needs: [ decide, capture ]
+    if: ${{ !cancelled() && needs.decide.outputs.needed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v8
+        if: needs.capture.result == 'success'
+        with:
+          name: example-screenshot-home
+          path: build/screenshots
+      - id: images
+        name: Upload to the image repository
+        if: needs.capture.result == 'success'
+        env:
+          # Empty for a fork: the script then skips the upload. The job token cannot write to another repository.
+          GH_TOKEN: ${{ secrets.SWIFT_MIRROR_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: bash scripts/pr-screenshots-upload.sh build/screenshots >> "$GITHUB_OUTPUT"
+      # Also after a failed upload: the comment then links the artifact, and the job stays red.
+      - name: Create or update the comment
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGES_UPLOADED: ${{ steps.images.outputs.uploaded }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          ARTIFACT_URL: ${{ needs.capture.outputs.artifact-url }}
+        run: bash scripts/pr-screenshots-comment.sh

@@ -47,4 +47,4 @@ The skill in `.agents/skills/` of this tag tells your coding agent how to integr
 
 Uninstall: `claude plugin uninstall cyldeallocblockexecutor-skills@cyldeallocblockexecutor`. Other platforms (Android, Flutter, React Native, HarmonyOS, Mini Program): section 3 of the skill has install, host wiring and known pitfalls. The `from:` versions written in the skill can be older than the newest tag; check the tags of this repository first.
 
-The skill is guidance for an agent, written from reading the source (`docs/learn-codebase/` in the source repository); check what an agent does against the source repository's README.
+The skill is guidance for an agent, written from reading the source (`docs/instructions/learn-codebase/` in the source repository); check what an agent does against the source repository's README.
