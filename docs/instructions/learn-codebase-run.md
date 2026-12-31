@@ -10,7 +10,7 @@ Every request to learn the codebase carries these values. The learn-codebase ski
 
 | Value | Meaning | Default |
 |---|---|---|
-| `OUTPUT_DIR` | Where the notes are written | `docs/learn-codebase/notes/` |
+| `OUTPUT_DIR` | Where the notes are written | `docs/instructions/learn-codebase/notes/` |
 | `SKILLS_DIR` | Where the skills are edited | `.agents/skills/` |
 | Mode | `weekly` or `release <tag>` (section 5) | `weekly` |
 
@@ -20,7 +20,7 @@ Prompt to use:
 
 ```text
 /claude-mem:learn-codebase
-OUTPUT_DIR = docs/learn-codebase/notes/
+OUTPUT_DIR = docs/instructions/learn-codebase/notes/
 SKILLS_DIR = .agents/skills/
 Mode = weekly            (or: release <tag>)
 Read docs/instructions/learn-codebase.md first and follow sections 1, 5 and 6.
@@ -39,7 +39,7 @@ Count the imported records and distinct files. This uses only the Python standar
 python -I -c "import sqlite3,os,pathlib; u=pathlib.Path(os.path.expanduser('~/.claude-mem/claude-mem.db')).as_uri()+'?mode=ro'; print(sqlite3.connect(u,uri=True).execute(\"select count(*), count(distinct json_extract(metadata,'$.sourcePath')) from observations where project='CYLDeallocBlockExecutor' and json_valid(metadata) and json_extract(metadata,'$.source')='memory-file'\").fetchone())"
 ```
 
-The second number should equal the number of `.md` files under `docs/learn-codebase/`. The first is larger after edits.
+The second number should equal the number of `.md` files under `docs/instructions/learn-codebase/`. The first is larger after edits.
 
 Then search with the project name:
 
@@ -95,7 +95,7 @@ scratch[p]ad
 Also add any local worktree folders and lock-file paths you used.
 
 ```sh
-grep -rniE -f <pattern file> docs/learn-codebase
+grep -rniE -f <pattern file> docs/instructions/learn-codebase
 git diff docs/ | grep '^+' | grep -niE -f <pattern file>
 ```
 
@@ -111,7 +111,7 @@ Review every match. In our run:
 First, a keyword search. Read each matching line:
 
 ```sh
-grep -rniE "secret|token|passw|api[_-]?key|private[_ -]?key|credential|keystore|bearer|signing" docs/learn-codebase
+grep -rniE "secret|token|passw|api[_-]?key|private[_ -]?key|credential|keystore|bearer|signing" docs/instructions/learn-codebase
 ```
 
 These commands also match their own lines in this guide.
@@ -121,7 +121,7 @@ Most matches in code notes are identifiers. Ours were `signingConfigs`, `scrollT
 Second, a search for common credential formats. A clean result does not prove that there is no secret.
 
 ```sh
-grep -rnE "ghp_[A-Za-z0-9]{20}|github_pat_|sk-[A-Za-z0-9_-]{20}|AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY|eyJ[A-Za-z0-9_-]{20,}\." docs/learn-codebase
+grep -rnE "ghp_[A-Za-z0-9]{20}|github_pat_|sk-[A-Za-z0-9_-]{20}|AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY|eyJ[A-Za-z0-9_-]{20,}\." docs/instructions/learn-codebase
 ```
 
 ### 4.4 Mark what nobody has reviewed
@@ -136,7 +136,7 @@ In findings tables, spell out the evidence for each row, for example "read only,
 
 ### 4.5 Stage, check, commit and push
 
-1. Stage exact paths only, for example `git add docs/learn-codebase docs/Lifecycle-Callbacks.md`. Do not use `git add .`.
+1. Stage exact paths only, for example `git add docs/instructions/learn-codebase docs/Lifecycle-Callbacks.md`. Do not use `git add .`.
 2. Check the list with `git diff --cached --name-status`. It must not contain `._*` files, settings files or backups.
 3. Run the scans of 4.2 and 4.3 again on the staged additions: `git diff --cached | grep '^+' | grep -niE -f <pattern file>`.
 4. Run `git diff --cached --check`.
