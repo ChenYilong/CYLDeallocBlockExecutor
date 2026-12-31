@@ -69,8 +69,9 @@ APP_NAMES='wechatwebdevtools|wechatdevtools|微信开发者工具|deveco-studio|
 APP_KEYWORDS='baidu|copilot|coplit|jetbrains'
 # Never quit, whatever the lists above say.
 APP_PROTECTED='iterm|iterm2|terminal|claude.*|codex.*|orca.*|finder'
-# The same for command-line processes: an agent's arguments (a prompt) may mention hvigor or Metro.
-PROCESS_PROTECTED='claude|codex|[/ ]orca|Orca'
+# The same for node processes, matched against the script path only: an agent's arguments (a prompt) may mention hvigor
+# or Metro, and a worktree path may contain "orca".
+NODE_PROTECTED='/(claude-code|claude-mem|thedotmack|codex|@anthropic-ai|@openai|Orca[^/]*[.]app)/|(^|/)(claude|codex|orca)([.][cm]?js)?$'
 
 lower() { local text=$1; printf '%s' "$text" | tr '[:upper:]' '[:lower:]'; }
 
@@ -157,6 +158,11 @@ step_apps() {
 
 # --- Command-line tools and emulators ----------------------------------------------------------------------------
 
+# True when the node command line $1 runs an agent: only its first argument that is not an option is looked at.
+is_agent_node() {
+  printf '%s\n' "$1" | awk '{ for (i = 2; i <= NF; i++) if ($i !~ /^-/) { print $i; exit } }' | grep -Eq "$NODE_PROTECTED"
+}
+
 # "pid<TAB>label" for the developer tools to stop. Programs are chosen by executable name; arguments are read only for
 # the candidates themselves (java, node, llama), so a shell that merely mentions one of these words is never matched.
 tool_processes() {
@@ -182,7 +188,7 @@ tool_processes() {
         esac ;;
       node)
         args=$(ps -o args= -p "$pid")
-        printf '%s' "$args" | grep -Eq "$PROCESS_PROTECTED" && continue
+        is_agent_node "$args" && continue
         case $args in
           *hvigor* | *"react-native start"* | *"react-native/cli.js start"* | *"expo start"* | *"/metro/"* | *lmstudio/apps/bionic*)
             printf '%s\tdeveloper-tool node daemon\n' "$pid" ;;
