@@ -3210,3 +3210,46 @@ DONE (2026-12-27): the Example's Home list has a section "Web page"; its row ope
 - **Simulator** (iOS 27.2, not a device): three push and pop cycles, each block ran once per cycle: the controller's five lifecycle events, the web page's start, commit, finish and leave, and the dealloc blocks of the controller and the web view. The page showed the reply of a `CYLJSBridge` call.
 - **Leak found.** The module register keeps its `context` strongly. With `withContext: self`, as the integration skill of CYLWebViewController writes it, and the controller holding the engine, no dealloc block ran after the pop. The Example passes no context. Follow-up in CYLWebViewController, not changed from here.
 - **Not verified:** the Ajax hook (left off), a real device, iOS 15 and 17 at run time.
+
+## DONE (2027-01-01): Free RAM doc and script check, macOS (item 288)
+
+Owner's request, verbatim, as the coordinating session passed it on:
+
+```text
+Goal: a developer doc that says how to run, by hand, the scripts that free RAM and force-restart a simulator, with one section for Windows and one for macOS.
+
+1. Doc. Look in docs/ for an existing Free RAM doc (search for Free-RAM, Free RAM, RAM). If none, create docs/Free-RAM.md. It has two sections, "Windows" and "macOS".
+   - If a section already has content, read it and follow it. Do not rewrite it.
+   - If a section is missing or empty, write it.
+   - The doc is for a developer who runs the scripts by hand. For each script give the relative file link (for example ../Free-RAM.sh from docs/) and the exact command to run.
+   - Windows section content (owner pasted it; write it as is, in English):
+     - Close Obsidian, Android Studio, Chrome, Edge browser, restart File Explorer, close all File Explorer windows, close inactive emulators (inactive means no session is using the emulator for debugging), then restart the emulators this task needs.
+     - End the old NVIDIA Overlay process. The NVIDIA app may start the overlay again by itself.
+     - powershell -ExecutionPolicy Bypass -File ..\CYLDeallocBlockExecutor\Free-RAM.ps1 -FreeDisk -Yes   (models, LM Studio, Downloads, Chrome cache)
+     - powershell -ExecutionPolicy Bypass -File ..\CYLDeallocBlockExecutor\Free-RAM.ps1 -FreeDisk -OneDrive -Yes   (plus the OneDrive folders, except Documents\GitHub)
+     - Check whether Free-RAM.ps1 exists in the repo root. If it does not, say so in your report; do not create it (the Windows bot owns it).
+
+2. macOS script. Create Free-RAM.sh in the REPO ROOT. Bash, compatible with macOS bash 3.2. No zsh-only syntax. No new dependencies. If one script is not enough, put extra scripts in a scripts/ folder and link them from the doc with relative paths.
+   The script does these steps, in this order. It runs on this Mac. The owner has confirmed no simulator is in use for debugging.
+   a. Quit these apps gracefully with osascript "quit". Force-kill only if still running after about 10 seconds:
+      WeChat DevTools (WeChat mini program), DevEco / HarmonyOS emulator, Android Studio, Android emulator (qemu / emulator processes), Gradle daemons (java processes started by Gradle), Obsidian, Strata, Google Chrome, OneDrive, DeepL, Typeless, bionic, opencode, MiniMax Code, TextExpander, llama-server (kill it).
+      Also quit every running app whose name contains "baidu", "copilot" or "jetbrains" (case-insensitive).
+      Stop React Native watchman (watchman shutdown-server, then kill if still running).
+      Close all Finder windows (osascript: tell application "Finder" to close every window).
+   b. Force-restart simulators. The owner wants this to work even when a simulator is busy:
+      xcrun simctl shutdown all; if a simulator is still busy or booted after that, kill the Simulator app and its simulator processes, then shut it down again. Then boot the simulators this task needs (ask the doc or the report what is needed; if unknown, boot none and say so).
+   c. Brightness 10% on all displays. macOS has no built-in CLI. If the brightness tool is already installed, use it; do not install it. If not, skip this step and say so in the report.
+   d. Simulator lock reset: find what the owner means by a simulator lock (a lock file or a stuck CoreSimulator state). If it is not clear from the repo or the machine, skip it and say so in the report.
+   Never quit or kill: Orca, Terminal, iTerm2, the claude-mem worker, Claude or Codex processes, or this script's own shell. Check this before every kill.
+   Each step prints one line: what it did, or why it was skipped.
+
+3. Test. Run Free-RAM.sh yourself. First boot one simulator and keep it busy (for example keep an app running on it), then run the script and confirm the simulator is still force-restarted. Report what the test showed for each step: which apps quit, which were force-killed, whether the simulator restarted, and what was skipped and why.
+
+4. Git. Read the cyl-git skill in full before any git operation. Start from origin/master in your own worktree. Do not use the stale local master checkout. Use git -c http.version=HTTP/1.1 for remote git. Commit on a new branch, push, and open a PR titled "docs: add Free RAM doc and Free-RAM.sh (macOS)". Do not merge it. Do not use --admin, squash or rebase. Do not cancel or re-run any CI job.
+
+5. Report back (one message): PR link, head sha, the doc section status (Windows section: already there or written), script path, test result per step, and anything skipped.
+```
+
+Found before starting: the document and both entry scripts exist (`scripts/Free-RAM.sh`, `scripts/Free-RAM.ps1`, moved out of the root on 25 December 2026 by the owner's order), so both sections are followed, not rewritten, and no root script is added. `xcrun simctl shutdown all` is not used (simulator rules: the Mac is shared); the forced restart is by UDID.
+
+Done: `free-ram-macos.sh` now also protects Codex, Orca and, for `node` processes, any agent whose arguments mention a developer tool; the forced kill of a tool skips the script's own processes; a quit app is reported with how it quit. Results are in the test record of [Free-RAM.md](Free-RAM.md). The Windows section was already there and is unchanged.

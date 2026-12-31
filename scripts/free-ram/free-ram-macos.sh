@@ -17,7 +17,8 @@
 #   --brightness <0..1>    display brightness (default 0.01, nearly black)
 #   --reset-lock           also reset the shared heavy-job lock (only when no session is building or debugging)
 #
-# It never stops Claude Code, iTerm2, Terminal, git, or node / java processes that are not developer-tool daemons.
+# It never stops Claude Code, Codex, Orca, claude-mem, iTerm2, Terminal, git, or node / java processes that are not
+# developer-tool daemons.
 set -u
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -67,7 +68,9 @@ APP_NAMES='wechatwebdevtools|wechatdevtools|微信开发者工具|deveco-studio|
 # Keywords: an app is quit when its bundle name or bundle identifier contains one ("coplit" is a common misspelling).
 APP_KEYWORDS='baidu|copilot|coplit|jetbrains'
 # Never quit, whatever the lists above say.
-APP_PROTECTED='iterm|iterm2|terminal|claude|finder'
+APP_PROTECTED='iterm|iterm2|terminal|claude.*|codex.*|orca.*|finder'
+# The same for command-line processes: an agent's arguments (a prompt) may mention hvigor or Metro.
+PROCESS_PROTECTED='claude|codex|[/ ]orca|Orca'
 
 lower() { local text=$1; printf '%s' "$text" | tr '[:upper:]' '[:lower:]'; }
 
@@ -121,7 +124,7 @@ wait_gone() { # bundle seconds
 
 # Asks the app to quit (so it can save), then signals what is left.
 quit_bundle() {
-  local bundle=$1 id pid
+  local bundle=$1 id pid how="it quit when asked"
   id=$(bundle_id "$bundle")
   [[ -n "$(bundle_pids "$bundle")" ]] || return 0
   if [[ "$DRY_RUN" = 1 ]]; then
@@ -130,13 +133,15 @@ quit_bundle() {
   fi
   [[ -n "$id" ]] && run_timeout 15 osascript -e "tell application id \"$id\" to quit" >/dev/null 2>&1
   if ! wait_gone "$bundle" 8; then
+    how="signalled TERM, it did not quit when asked"
     for pid in $(bundle_pids "$bundle"); do kill -TERM "$pid" 2>/dev/null; done
     if ! wait_gone "$bundle" 6; then
+      how="force killed"
       for pid in $(bundle_pids "$bundle"); do kill -9 "$pid" 2>/dev/null; done
     fi
   fi
   if wait_gone "$bundle" 3; then
-    echo "  quit $(basename "$bundle" .app)"
+    echo "  quit $(basename "$bundle" .app) ($how)"
   else
     echo "  warning: $(basename "$bundle" .app) is still running"
   fi
@@ -177,6 +182,7 @@ tool_processes() {
         esac ;;
       node)
         args=$(ps -o args= -p "$pid")
+        printf '%s' "$args" | grep -Eq "$PROCESS_PROTECTED" && continue
         case $args in
           *hvigor* | *"react-native start"* | *"react-native/cli.js start"* | *"expo start"* | *"/metro/"* | *lmstudio/apps/bionic*)
             printf '%s\tdeveloper-tool node daemon\n' "$pid" ;;
@@ -216,6 +222,7 @@ step_tools() {
   [[ "$DRY_RUN" = 1 ]] && return
   sleep 5
   tool_processes | while IFS="$(printf '\t')" read -r pid label; do
+    case $mine in *" $pid "*) continue ;; esac
     kill -9 "$pid" 2>/dev/null && echo "  force killed $label (pid $pid)"
   done
   sleep 2
