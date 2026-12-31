@@ -22,3 +22,8 @@ Append-only. Never edit an old entry; add a new one at the end. Format and routi
 - **Moved:** the skill file from `docs/skills/` to `.agents/skills/` (one copy). **README.md** of the repository: section "Preferred way to integrate" rewritten with nine detailed steps for the plugin route and the file route. **Mirror front page template** (`scripts/swift-mirror-README.md`): the section "Integrate with the agent skills" now has install check, package add, requests, self-check, update, uninstall.
 - **Findings for the owner** (read only unless marked): (1) `scripts/publish-platforms.sh` omits `MiniProgram/weak.js` from the npm file list although `index.js` and `registry.js` require it; (2) `scripts/release.sh bump` edits only `README.md` and `docs/*.md`, so the `from:` pins in the skill go stale at each release; (3) `instructions.md` says the mirror holds sources only, but the sync also ships the skills; (4) CI shellcheck does not cover `sync-swift-mirror.sh` and `publish-platforms.sh` (clean today, reproduced); (5) Android `observeTouchOutside` marks the window wrapped before checking the callback (`AndroidBinding.kt:135-136`); (6) React Native: a screen without `onTouchStart` hears `didTouchOutside` for every root touch; (7) the Flutter and Android `appDidBecomeActiveOnScreen` / `didTouchOutside` are unverified on devices.
 - **Mirror commit:** none (the first sync needs the owner's next release tag).
+
+## 2026-12-31: folder move (no new reading)
+
+- **Mode:** none (a move). Commit read: none.
+- **Done:** the notes moved from `docs/learn-codebase/` to `docs/instructions/learn-codebase/` in PR 114 (merge commit `1a22b1dcc661304153be0bbcf98f97e5db708d9a`). Older entries keep the paths of their time.
