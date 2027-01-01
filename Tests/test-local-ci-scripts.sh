@@ -171,4 +171,115 @@ if grep -qF "ERROR: run 2 (-exchangeFirst) failed:" "$work/lifecycle.log"; then 
 else ok "the dead launch is reported once"; fi
 rm -f "$work/bin/xcrun" "$work/bin/codesign"
 
+# pr-screenshots (docs/PR-Screenshots.md): which pull requests need screenshots, the comment in CVCM's layout, the upload.
+pr="$work/pr"
+mkdir -p "$pr/bin" "$pr/upbin" "$pr/shots"
+for name in Home-light Home-dark Log-light Log-dark; do echo png > "$pr/shots/$name.png"; done
+
+# needed: an Example or screenshot-tool change, or the label, needs screenshots; documents and other code do not.
+needed="$work/needed"
+mkdir -p "$needed/docs" "$needed/Example" "$needed/scripts"
+(cd "$needed" && git init -q && echo a > docs/a.md && echo a > Example/A.swift && echo a > scripts/free-ram.sh \
+  && git add -A && git -c user.name=t -c user.email=t@example.invalid commit -qm base)
+base="$(git -C "$needed" rev-parse HEAD)"
+decide() { # path, label (true or false): the decision for a new file at the path on top of base
+  (cd "$needed" && git reset -q --hard "$base" && git clean -fdq && mkdir -p "$(dirname "$1")" && echo change > "$1" \
+    && git add -A && git -c user.name=t -c user.email=t@example.invalid commit -qm change \
+    && HAS_LABEL="$2" bash "$ROOT/scripts/pr-screenshots-needed.sh" "$base" "$(git rev-parse HEAD)" 2> /dev/null)
+}
+if [[ "$(decide docs/new.md false)" == needed=false ]]; then ok "a documents-only change needs no screenshots"; else bad "a documents-only change needs screenshots"; fi
+if [[ "$(decide Example/New.swift false)" == needed=true ]]; then ok "an Example change needs screenshots"; else bad "an Example change does not need screenshots"; fi
+if [[ "$(decide scripts/pr-screenshots-upload.sh false)" == needed=true ]]; then ok "a screenshot script change needs screenshots"; else bad "a screenshot script change does not need screenshots"; fi
+if [[ "$(decide scripts/free-ram.sh false)" == needed=false ]]; then ok "another script change needs no screenshots"; else bad "another script change needs screenshots"; fi
+if [[ "$(decide docs/new.md true)" == needed=true ]]; then ok "the label needs screenshots"; else bad "the label does not need screenshots"; fi
+
+# comment: a stand-in gh records the create (POST) and the update (PATCH) and the body it was given.
+cat > "$pr/bin/gh" <<'GH'
+#!/bin/sh
+case "$*" in
+  *--paginate*) printf '%s\n' "$FAKE_IDS" ;;
+  *pulls/7*) printf '%s\n' "$FAKE_PR_HEAD" ;;
+  *)
+    [ -z "${FAKE_CREATE_FAIL:-}" ] || { echo "stub: refused" >&2; exit 1; }
+    for a in "$@"; do case "$a" in body=*) printf '%s' "${a#body=}" > "$PR_LOG/body" ;; esac; done
+    if [ "${1:-}" = api ] && [ "${2:-}" = -X ]; then echo "PATCH $*" >> "$PR_LOG/calls"; else echo "POST $*" >> "$PR_LOG/calls"; fi
+    ;;
+esac
+GH
+chmod +x "$pr/bin/gh"
+run_comment() { # extra VAR=value arguments
+  rm -f "$pr/calls" "$pr/body" "$pr/err"
+  env GITHUB_REPOSITORY=ChenYilong/CYLDeallocBlockExecutor GITHUB_RUN_ID=5 GITHUB_SERVER_URL=https://github.com \
+    PR_NUMBER=7 HEAD_SHA=1111111111111111111111111111111111111111 HEAD_REPOSITORY=ChenYilong/CYLDeallocBlockExecutor \
+    ARTIFACT_URL=https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/5/artifacts/9 \
+    IMAGES_UPLOADED=true IMAGE_SHA=2222222222222222222222222222222222222222 GH_TOKEN=x GITHUB_STEP_SUMMARY=/dev/null \
+    FAKE_IDS="" FAKE_PR_HEAD=1111111111111111111111111111111111111111 PR_LOG="$pr" PATH="$pr/bin:$PATH" "$@" \
+    bash "$ROOT/scripts/pr-screenshots-comment.sh" > /dev/null 2> "$pr/err"
+}
+run_comment; status=$?
+if [[ $status == 0 && "$(grep -c '^POST ' "$pr/calls")" == 1 ]]; then ok "the first comment is created"; else bad "the first comment is not created ($status)"; fi
+if [[ "$(head -n 1 "$pr/body")" == "<!-- cyl-example-screenshots -->" ]]; then ok "the comment starts with the marker"; else bad "the comment has no marker"; fi
+has "$pr/body" "### Example screenshots" "the comment has CVCM's heading"
+has "$pr/body" "Commit 1111111111111111111111111111111111111111, [run 5](https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/5)." "the comment names the full commit and the run"
+has "$pr/body" "<table>" "the images are an HTML table"
+if [[ "$(grep -o '<td>' "$pr/body" | wc -l | tr -d ' ')" == 4 ]]; then ok "the table has four cells"; else bad "the table has no four cells"; fi
+has "$pr/body" '<td><img src="https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/ci-pr-7-Log-dark.png?v=2222222" width="180" alt="Log-dark"><br>Log-dark</td>' "each image is named per pull request, with the name under it"
+has "$pr/body" "?v=2222222" "the image links change with the image commit"
+has "$pr/body" "Images of this run: [2222222222222222222222222222222222222222](https://github.com/ChenYilong/ChenYilong/commit/2222222222222222222222222222222222222222)." "the footer links the image repository commit"
+if [[ -s "$pr/body" ]] && ! grep -q '^|' "$pr/body"; then ok "the comment has no Markdown table"; else bad "the comment has no body, or still has a Markdown table"; fi
+
+run_comment FAKE_IDS=$'11\n12'
+if [[ "$(grep -c '^PATCH ' "$pr/calls")" == 1 ]] && grep -qF 'comments/11' "$pr/calls"; then ok "an existing comment is updated in place"; else bad "the existing comment is not updated in place"; fi
+run_comment IMAGES_UPLOADED=false
+has "$pr/body" "were not uploaded to the image repository" "without images the comment says so"
+if [[ -s "$pr/body" ]] && ! grep -qF '<table>' "$pr/body"; then ok "without images the comment has no table"; else bad "without images the comment has no body, or still has a table"; fi
+run_comment ARTIFACT_URL=
+has "$pr/body" "No screenshot was produced for commit 1111111111111111111111111111111111111111" "no artifact: the comment says no screenshot was produced"
+run_comment "ARTIFACT_URL=https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/5/artifacts/9 extra"; status=$?
+if [[ $status != 0 && ! -s "$pr/calls" ]]; then ok "a link with extra text is refused"; else bad "a link with extra text is accepted"; fi
+run_comment IMAGE_SHA=short; status=$?
+if [[ $status != 0 && ! -s "$pr/calls" ]]; then ok "an image commit that is not a commit is refused"; else bad "an image commit that is not a commit is accepted"; fi
+run_comment HEAD_REPOSITORY=x/fork FAKE_CREATE_FAIL=1; status=$?
+if [[ $status == 0 ]]; then has "$pr/err" "could not comment" "a fork's refused comment is only a warning"; else bad "a fork's refused comment fails the job"; fi
+run_comment FAKE_CREATE_FAIL=1; status=$?
+if [[ $status != 0 ]]; then ok "a refused comment on the same repository fails the job"; else bad "a refused comment on the same repository passes"; fi
+
+run_comment FAKE_PR_HEAD=3333333333333333333333333333333333333333; status=$?
+if [[ $status == 0 && ! -s "$pr/calls" ]]; then ok "a run whose commit is no longer the head writes no comment"; else bad "a run whose commit is no longer the head still writes"; fi
+has "$pr/err" "a newer run writes the comment" "the run names the newer head it leaves to"
+
+# upload: a stand-in gh answers the Git Data calls; the tree must name the images per pull request, under the assets folder.
+cat > "$pr/upbin/gh" <<'GH'
+#!/bin/sh
+case "$*" in
+  *"-X PATCH"*) echo "PATCH $*" >> "$PR_LOG/calls" ;;
+  *git/blobs*) cat > /dev/null; echo 3333333333333333333333333333333333333333 ;;
+  *git/ref/heads*) echo 4444444444444444444444444444444444444444 ;;
+  *git/commits/*) echo 5555555555555555555555555555555555555555 ;;
+  *git/trees*)
+    cat > "$PR_LOG/tree.json"
+    if [ -n "${FAKE_SAME_TREE:-}" ]; then echo 5555555555555555555555555555555555555555; else echo 6666666666666666666666666666666666666666; fi ;;
+  *git/commits*) cat > /dev/null; echo "COMMIT" >> "$PR_LOG/calls"; echo 7777777777777777777777777777777777777777 ;;
+  *) echo "unexpected gh $*" >&2; exit 1 ;;
+esac
+GH
+chmod +x "$pr/upbin/gh"
+run_upload() { # extra VAR=value arguments
+  rm -f "$pr/calls" "$pr/tree.json" "$pr/out" "$pr/err"
+  env GH_TOKEN=x PR_NUMBER=7 GITHUB_RUN_ID=5 PR_LOG="$pr" PATH="$pr/upbin:$PATH" "$@" \
+    bash "$ROOT/scripts/pr-screenshots-upload.sh" "$pr/shots" > "$pr/out" 2> "$pr/err"
+}
+run_upload; status=$?
+if [[ $status == 0 && "$(cat "$pr/out")" == $'uploaded=true\nsha=7777777777777777777777777777777777777777' ]]; then
+  ok "the upload prints the image commit"; else bad "the upload output is not uploaded and sha ($status)"; fi
+for name in Home-light Home-dark Log-light Log-dark; do
+  has "$pr/tree.json" "CYLDeallocBlockExecutor/docs/assets/ci-pr-7-$name.png" "the upload names $name per pull request"
+done
+if [[ -s "$pr/tree.json" ]] && ! grep -qF 'docs/assets/pr-' "$pr/tree.json"; then ok "the upload uses no folder per pull request"; else bad "the upload still uses a folder per pull request, or sent no tree"; fi
+run_upload FAKE_SAME_TREE=1
+if [[ "$(cat "$pr/out")" == $'uploaded=true\nsha=4444444444444444444444444444444444444444' && ! -s "$pr/calls" ]]; then
+  ok "unchanged images make no commit and print the head"; else bad "unchanged images do not print the head, or make a commit"; fi
+run_upload GH_TOKEN=
+if [[ "$(cat "$pr/out")" == uploaded=false ]]; then ok "no token: nothing is uploaded"; else bad "no token: the upload output is wrong"; fi
+
 exit "$failed"

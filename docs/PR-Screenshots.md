@@ -12,7 +12,7 @@ The pull request is not a draft, and at least one of these is true:
 
 The library has no UI, so a change to its sources alone does not count. Drafts run nothing, as in the CI rule (`docs/instructions/ci-cd.md`); marking the pull request ready starts the run.
 
-The label must exist in the repository before anybody can add it (`gh label create needs-screenshots`).
+The label `needs-screenshots` exists in the repository (created on 2027-01-02). Before that it did not, so nobody could add it and the label trigger could not be used.
 
 ## What is captured, and where it goes
 
@@ -20,9 +20,9 @@ The label must exist in the repository before anybody can add it (`gh label crea
 - The simulator is the newest plain or Pro iPhone. The iPhone Duo is left out: it has two screens, and the screenshot command then fails.
 - Other screens need a tap, and the Example has no UI test, so they are not captured.
 - The images go to the run artifact `example-screenshot-home` (kept as long as the repository keeps artifacts) and to the image repository.
-- Image repository: <https://github.com/ChenYilong/ChenYilong>, branch `master`, `CYLDeallocBlockExecutor/docs/assets/pr-<number>/<name>.png`, one commit per run. A later run of the same pull request replaces the files. Nothing is committed to this repository (the `assets` rule of `AGENTS.md`).
+- Image repository: <https://github.com/ChenYilong/ChenYilong>, branch `master`, `CYLDeallocBlockExecutor/docs/assets/ci-pr-<number>-<name>.png` (the names of CollectionViewClassifyMenu's screenshots), one commit per run that changes a picture; an unchanged run makes no commit and links the current head. A later run of the same pull request replaces the files; the folders `pr-110/` and `pr-115/` of earlier runs stay. Nothing is committed to this repository (the `assets` rule of `AGENTS.md`).
 - The token for that repository is the Actions secret `SWIFT_MIRROR_TOKEN` of this repository (owner, 2026-12-30); it needs contents write on the image repository. Only the upload step of the `comment` job gets it.
-- The comment shows the four images from `raw.githubusercontent.com` and links the run and the artifact.
+- The comment has CollectionViewClassifyMenu's layout (its `scripts/ci-screenshot-comment.sh`): the heading `### Example screenshots`, the commit and the run, an HTML table of the four images with the name under each (four per row), and a footer with the artifact and the image repository commit. The images come from `raw.githubusercontent.com` with `?v=<first 7 characters of the image repository commit>`; CollectionViewClassifyMenu has no `?v=`, a deliberate difference: new pictures get new links, so GitHub's image cache does not keep the old ones. (The first version keyed `?v=` on the pull request head; a re-run of the same head with new pictures then kept the old links. Found by review on 2027-01-02.) A run writes the comment only while its commit is still the pull request head, and the comment job runs one at a time per pull request (its concurrency group), so a superseded run cannot overwrite a newer comment.
 
 | File | Job it serves |
 | :-- | :-- |
@@ -52,3 +52,21 @@ Checked on Windows: the workflow parses as YAML and passes `actionlint` 1.7.12; 
 Added 2026-12-30 on macOS: the Log tab, and a fixed device choice after the run at `ea26fa4` picked the iPhone Duo and failed. `ci-screenshots.sh` run on a Mac (Xcode 27.2): exit 0, four images. Not checked: a run on GitHub.
 
 Changed 2026-12-30: the owner asked to use `SWIFT_MIRROR_TOKEN` as the token of the image repository. This replaces the "artifacts only" decision above: the images are uploaded there and shown in the comment. Checked on Windows: YAML parse, `actionlint`, `shellcheck`, the upload and comment scripts with a stub `gh`. Not checked: a run on GitHub, so also not whether the token can write to the image repository.
+
+### TODO (2027-01-02)
+
+Owner's request, verbatim (Orca item 309): "CHECK WHY NOT our GIT-BOT APPEND SCREENSHOT format IN PR AS COMMENTS. Please see https://github.com/ChenYilong/CollectionViewClassifyMenu/pull/121#issuecomment-8271129003. Check this project, learn from CVCM, get the right script, post the screenshots related to this PR, then post on the PR as comments."
+
+Plan: find why PRs 117 and 118 got no comment and why the comment format differs from CVCM; align the comment (HTML table, name under each image, commit and run line) and the image names (`ci-pr-<number>-<name>.png`) with CVCM; test on the pull request that carries this change (it changes the screenshot scripts, so the pipeline runs on it).
+
+### DONE (2027-01-02)
+
+Why PRs 117 and 118 got no comment: the rule, not a fault. The job "Needs screenshots?" of PR 118's run 52982046478 printed `no label and no Example or screenshot tooling change`, so "Capture the Example" and "Screenshot comment" were skipped. PR 117 changes only learn-codebase notes under `docs/instructions/learn-codebase/notes/`; PR 118 changes `docs/Free-RAM.md`, `docs/Lifecycle-Callbacks.md` and `scripts/free-ram/free-ram-macos.sh`. None matches the rule above. The label route was unusable because `needs-screenshots` did not exist; it was created.
+
+Why the format differed from CollectionViewClassifyMenu: the comment was a Markdown table with the names above the images, and it had no full commit line; the images were `pr-<number>/<name>.png`. CollectionViewClassifyMenu uses an HTML table with the name under each image, `Commit <full sha>, [run]`, and a footer that links the image repository commit, with flat `ci-pr-<number>-<name>.png` files.
+
+Changed: `scripts/pr-screenshots-comment.sh` (layout), `scripts/pr-screenshots-upload.sh` (names, prints `sha=`), `.github/workflows/pr-screenshots.yml` (passes `IMAGE_SHA` to the comment step), `Tests/test-local-ci-scripts.sh` (a pr-screenshots section with a stub `gh`), this file. Unchanged: the trigger rule, the upload through the Git Data API (no clone), the fork and no-token fallbacks, the marker.
+
+Not changed, on purpose: the Example has two tabs (Home, Log) and one locale (`Example/Base.lproj`), so the comment shows four images; CollectionViewClassifyMenu shows about 40 screens in three locales. More screens need a screen launch argument in the Example, and a second locale needs localization. Images are not shrunk: a run is about 9.8 MB (`pr-110/`: 1.9 to 3.2 MB per file), against CollectionViewClassifyMenu's 98 MB to 8 MB. Not deleted: `pr-110/` and `pr-115/`.
+
+Checked on macOS: `bash Tests/test-local-ci-scripts.sh`, 74 checks, 0 FAIL, the pr-screenshots section included (needed decisions, comment create, update, and fallbacks, upload paths, unchanged images, no token); `shellcheck` and `actionlint` clean. Not checked locally: the capture on a simulator (the script is unchanged) and the GitHub run; the GitHub run of the pull request that carries this change is the end-to-end test.

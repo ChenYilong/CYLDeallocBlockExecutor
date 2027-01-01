@@ -1,8 +1,9 @@
 #!/bin/bash
 # Usage: scripts/pr-screenshots-upload.sh <folder with the four PNGs>
-# Commits the screenshots of one pull request to the image repository (the `assets` tag of AGENTS.md), in one commit, under
-# CYLDeallocBlockExecutor/docs/assets/pr-<number>/ (docs/PR-Screenshots.md). Nothing is written to this repository.
-# Prints `uploaded=true` or `uploaded=false`: stdout is read as a step output, so messages go to stderr.
+# Commits the screenshots of one pull request to the image repository (the `assets` tag of AGENTS.md), in one commit, as
+# CYLDeallocBlockExecutor/docs/assets/ci-pr-<number>-<name>.png, the layout of CollectionViewClassifyMenu (docs/PR-Screenshots.md).
+# Nothing is written to this repository. Prints `uploaded=true` and `sha=<image repository commit>`, or `uploaded=false`:
+# stdout is read as step outputs, so messages go to stderr.
 # Needs GH_TOKEN (contents write on the image repository; empty: skip), PR_NUMBER, GITHUB_RUN_ID, jq.
 set -euo pipefail
 SOURCE=${1:?usage: $0 <folder>}
@@ -15,7 +16,7 @@ if [[ -z "${GH_TOKEN:-}" ]]; then
   exit 0
 fi
 [[ "${PR_NUMBER:-}" =~ ^[0-9]+$ ]] || { echo "error: PR_NUMBER is not a number" >&2; exit 1; }
-FOLDER="CYLDeallocBlockExecutor/docs/assets/pr-$PR_NUMBER"
+FOLDER="CYLDeallocBlockExecutor/docs/assets"
 
 is_sha() { [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }
 
@@ -27,7 +28,7 @@ for name in Home-light Home-dark Log-light Log-dark; do
   blob=$(base64 < "$file" | tr -d '\r\n' | jq -Rs '{content: ., encoding: "base64"}' |
     gh api "repos/$REPO/git/blobs" --input - --jq .sha)
   is_sha "$blob" || { echo "error: no blob for $name.png" >&2; exit 1; }
-  entries=$(jq -c --arg path "$FOLDER/$name.png" --arg sha "$blob" \
+  entries=$(jq -c --arg path "$FOLDER/ci-pr-$PR_NUMBER-$name.png" --arg sha "$blob" \
     '. + [{path: $path, mode: "100644", type: "blob", sha: $sha}]' <<< "$entries")
 done
 
@@ -40,6 +41,7 @@ for attempt in 1 2 3 4; do
     if [[ "$tree" == "$base" ]]; then
       echo "The images are unchanged: no commit" >&2
       echo "uploaded=true"
+      echo "sha=$head"
       exit 0
     fi
     if commit=$(jq -n --arg message "chore: 📸 CYLDeallocBlockExecutor pull request $PR_NUMBER screenshots, run $GITHUB_RUN_ID" \
@@ -48,6 +50,7 @@ for attempt in 1 2 3 4; do
       gh api -X PATCH "repos/$REPO/git/refs/heads/$BRANCH" -f sha="$commit" -F force=false > /dev/null; then
       echo "Committed $commit to $REPO" >&2
       echo "uploaded=true"
+      echo "sha=$commit"
       exit 0
     fi
   fi
