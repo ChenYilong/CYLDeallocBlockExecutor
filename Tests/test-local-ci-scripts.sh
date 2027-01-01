@@ -225,13 +225,13 @@ if [[ "$(grep -o '<td>' "$pr/body" | wc -l | tr -d ' ')" == 4 ]]; then ok "the t
 has "$pr/body" '<td><img src="https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/ci-pr-7-Log-dark.png?v=2222222" width="180" alt="Log-dark"><br>Log-dark</td>' "each image is named per pull request, with the name under it"
 has "$pr/body" "?v=2222222" "the image links change with the image commit"
 has "$pr/body" "Images of this run: [2222222222222222222222222222222222222222](https://github.com/ChenYilong/ChenYilong/commit/2222222222222222222222222222222222222222)." "the footer links the image repository commit"
-if grep -q '^|' "$pr/body"; then bad "the comment still has a Markdown table"; else ok "the comment has no Markdown table"; fi
+if [[ -s "$pr/body" ]] && ! grep -q '^|' "$pr/body"; then ok "the comment has no Markdown table"; else bad "the comment has no body, or still has a Markdown table"; fi
 
 run_comment FAKE_IDS=$'11\n12'
 if [[ "$(grep -c '^PATCH ' "$pr/calls")" == 1 ]] && grep -qF 'comments/11' "$pr/calls"; then ok "an existing comment is updated in place"; else bad "the existing comment is not updated in place"; fi
 run_comment IMAGES_UPLOADED=false
 has "$pr/body" "were not uploaded to the image repository" "without images the comment says so"
-if grep -qF '<table>' "$pr/body"; then bad "without images the comment still has a table"; else ok "without images the comment has no table"; fi
+if [[ -s "$pr/body" ]] && ! grep -qF '<table>' "$pr/body"; then ok "without images the comment has no table"; else bad "without images the comment has no body, or still has a table"; fi
 run_comment ARTIFACT_URL=
 has "$pr/body" "No screenshot was produced for commit 1111111111111111111111111111111111111111" "no artifact: the comment says no screenshot was produced"
 run_comment "ARTIFACT_URL=https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/5/artifacts/9 extra"; status=$?
