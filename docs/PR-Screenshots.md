@@ -22,7 +22,7 @@ The label must exist in the repository before anybody can add it (`gh label crea
 - The images go to the run artifact `example-screenshot-home` (kept as long as the repository keeps artifacts) and to the image repository.
 - Image repository: <https://github.com/ChenYilong/ChenYilong>, branch `master`, `CYLDeallocBlockExecutor/docs/assets/pr-<number>/<name>.png`, one commit per run. A later run of the same pull request replaces the files. Nothing is committed to this repository (the `assets` rule of `AGENTS.md`).
 - The token for that repository is the Actions secret `SWIFT_MIRROR_TOKEN` of this repository (owner, 2026-12-30); it needs contents write on the image repository. Only the upload step of the `comment` job gets it.
-- The comment shows the four images from `raw.githubusercontent.com` and links the run and the artifact.
+- The comment has the layout of CollectionViewClassifyMenu's screenshot comment: the commit and the run on the first line under the heading, then one HTML table with the four images, the name under each image, 180 px wide (from `raw.githubusercontent.com`), then the artifact link. It is created once and then updated in place.
 
 | File | Job it serves |
 | :-- | :-- |
@@ -52,3 +52,25 @@ Checked on Windows: the workflow parses as YAML and passes `actionlint` 1.7.12; 
 Added 2026-12-30 on macOS: the Log tab, and a fixed device choice after the run at `ea26fa4` picked the iPhone Duo and failed. `ci-screenshots.sh` run on a Mac (Xcode 27.2): exit 0, four images. Not checked: a run on GitHub.
 
 Changed 2026-12-30: the owner asked to use `SWIFT_MIRROR_TOKEN` as the token of the image repository. This replaces the "artifacts only" decision above: the images are uploaded there and shown in the comment. Checked on Windows: YAML parse, `actionlint`, `shellcheck`, the upload and comment scripts with a stub `gh`. Not checked: a run on GitHub, so also not whether the token can write to the image repository.
+
+### TODO (2027-01-02)
+
+Owner's message in the room "CYLDeallocBlockExecutor(Windows&macOS)", verbatim:
+
+> CHECK WHY NOT our GIT-BOT APPEND SCREENSHOT format IN PR AS COMMENTS. Please see https://github.com/ChenYilong/CollectionViewClassifyMenu/pull/121#issuecomment-8271129003. Check this project, learn from CVCM, get the right script, post screenshot which is related to this PR, then post on the PR as comments.
+
+Plan: find why pull request 118 got no comment and why the comment of pull request 110 did not change, compare the layout with CollectionViewClassifyMenu (CVCM), and make the comment follow CVCM's layout. Nothing is pushed or posted in this task.
+
+### DONE (2027-01-02)
+
+Findings, from the workflow runs and the comments (read only, nothing re-run):
+
+- Pull request 118 got no comment by design. Its changed files (`docs/Free-RAM.md`, `docs/Lifecycle-Callbacks.md`, `scripts/free-ram/free-ram-macos.sh`) match no rule of `scripts/pr-screenshots-needed.sh`. The decide job logged `no label and no Example or screenshot tooling change` (runs 52979534349 and 52982046478), so the capture and comment jobs were skipped. CVCM's own rule would also skip a change like this.
+- Pull request 110 was updated in place, not appended and not skipped. Run 52947512120 committed the images (`8f31595327`, 12:34:02Z) and patched comment 8245118240 (12:34:04Z, head `ffb8f15`). The capture job started about two hours after the decide job (10:24Z to 12:23Z), so the update came late.
+- CVCM's comment comes from `scripts/ci-screenshot-comment.sh` in its `ios.yml`. It has 54 images, its own marker, and the same update-in-place logic.
+
+Changed: the comment follows CVCM's layout. The commit and the run are on the first line under the heading, then one HTML table with the four images, the name under each image, 180 px wide, then the footnote and the artifact link. The script prints `Created the comment` or `Updated comment <id>`.
+
+Kept on purpose: the marker `<!-- cyl-example-screenshots -->`, the folder `pr-<number>/`, the `?v=` suffix of the links, no shrinking of the images, no link to the image commit, and the `needs-screenshots` label.
+
+Not done: no push, no comment on a pull request, no image upload, no iOS capture. Open for the Mac side: the change in pull request 110 is in the leading and trailing safe area, which only shows in landscape, so the existing portrait Home images do not show it.

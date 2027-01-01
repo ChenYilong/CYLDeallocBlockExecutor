@@ -16,6 +16,9 @@ RUN_PATTERN='^https://github\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/actions/runs/[
 check_url "$RUN_URL" "$RUN_PATTERN"
 
 BODY="$MARKER"$'\n'"### Example screenshots"$'\n\n'
+check_url "$HEAD_SHA" '^[0-9a-f]{40}$'
+# The first line of the body, as in CollectionViewClassifyMenu's comment: the commit and the run.
+BODY+="Commit $HEAD_SHA, [run $GITHUB_RUN_ID]($RUN_URL)."$'\n\n'
 if [[ -n "${ARTIFACT_URL:-}" ]]; then
   check_url "$ARTIFACT_URL" "${RUN_PATTERN%\$}/artifacts/[0-9]+\$"
   [[ "$ARTIFACT_URL" == "$RUN_URL"/artifacts/* ]] || { echo "error: the artifact link is not of this run" >&2; exit 1; }
@@ -23,19 +26,22 @@ if [[ -n "${ARTIFACT_URL:-}" ]]; then
     BASE_URL="https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/pr-$PR_NUMBER"
     # `?v=`: a new commit of the pull request gives new URLs, so that GitHub's image cache does not show the old pictures.
     IMAGE_PATTERN='^https://raw\.githubusercontent\.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/pr-[0-9]+/(Home|Log)-(light|dark)\.png\?v=[0-9a-f]{7}$'
-    header='|' rule='|' row='|'
+    # One HTML table in one row, the name under each image, 180 px wide: the layout of CollectionViewClassifyMenu's comment.
+    table='<table>'$'\n''<tr>'$'\n'
     for name in Home-light Home-dark Log-light Log-dark; do
       url="$BASE_URL/$name.png?v=${HEAD_SHA:0:7}"
       check_url "$url" "$IMAGE_PATTERN"
-      header+=" $name |" rule+=":---:|" row+=" <img src=\"$url\" width=\"180\" alt=\"$name\"> |"
+      table+="<td><img src=\"$url\" width=\"180\" alt=\"$name\"><br>$name</td>"$'\n'
     done
-    BODY+="$header"$'\n'"$rule"$'\n'"$row"$'\n\n'
+    table+='</tr>'$'\n''</table>'
+    BODY+="$table"$'\n\n'
+    BODY+="The image links follow \`master\` of ChenYilong/ChenYilong and are not pinned to a commit: a later run of this pull request overwrites them."$'\n'
   else
-    BODY+="The images were not uploaded to the image repository; see the artifact."$'\n\n'
+    BODY+='The images were not uploaded to the image repository; see the artifact.'$'\n'
   fi
-  BODY+="Full size: [the screenshot artifact]($ARTIFACT_URL) (stops working when it expires). From [run $GITHUB_RUN_ID]($RUN_URL), commit ${HEAD_SHA:0:7}."$'\n'
+  BODY+="Full size: [the screenshot artifact]($ARTIFACT_URL), which stops working when it expires."$'\n'
 else
-  BODY+="No screenshot was produced for commit ${HEAD_SHA:0:7}; see [run $GITHUB_RUN_ID]($RUN_URL)."$'\n'
+  BODY+='No screenshot was produced.'$'\n'
 fi
 printf '%s' "$BODY" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
@@ -51,6 +57,8 @@ ids=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --paginate \
 existing=${ids%%$'\n'*}
 if [[ -n "$existing" ]]; then
   gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -f body="$BODY" > /dev/null || fail "could not update the comment"
+  echo "Updated comment $existing"
 else
   gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -f body="$BODY" > /dev/null || fail "could not comment"
+  echo "Created the comment"
 fi
