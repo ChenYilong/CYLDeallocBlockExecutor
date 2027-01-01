@@ -78,3 +78,10 @@ Not done: no push, no comment on a pull request, no image upload, no iOS capture
 ### TODO (2027-01-02, item 197)
 
 Owner approved item 197 (answers recorded on the item, event e5799), as the coordinator relayed it: (1) push `fix/pr-screenshot-comment` and open a pull request for the new comment layout; (2) update the comment of pull request 110 to the new layout now. The pull request is a draft, so it runs no CI and no screenshot job; marking it ready starts both.
+
+### DONE (2027-01-02, item 197)
+
+- The branch `fix/pr-screenshot-comment` is pushed, and pull request 120 is open as a draft against `master`. `origin/master` was at `0b95110` when checked, so no merge was needed.
+- The comment of pull request 110 (id 8245118240, author github-actions[bot], marker `<!-- cyl-example-screenshots -->`) was updated in place from the rendered body. The read-back shows the same id, one commit line, one table with the four images, and image links with `?v=ffb8f15`.
+- The local CI dry run on the pushed head ran on Windows: 2 passed, 8 failed, 7 not started. The missing tools are Xcode, Swift, Carthage, Flutter, the simulators and the Android SDK, and the pinned ast-grep and swiftlint have no MINGW64 build. The two scripts pass ShellCheck and the documentation link check passes. The result is a comment on pull request 120.
+- Not done: GitHub CI (the pull request is a draft, so it runs nothing), and the iOS jobs on a macOS session. Marking pull request 120 ready starts the CI and the screenshot workflow.
