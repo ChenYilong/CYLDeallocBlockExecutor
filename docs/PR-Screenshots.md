@@ -74,3 +74,7 @@ Changed: the comment follows CVCM's layout. The commit and the run are on the fi
 Kept on purpose: the marker `<!-- cyl-example-screenshots -->`, the folder `pr-<number>/`, the `?v=` suffix of the links, no shrinking of the images, no link to the image commit, and the `needs-screenshots` label.
 
 Not done: no push, no comment on a pull request, no image upload, no iOS capture. Open for the Mac side: the change in pull request 110 is in the leading and trailing safe area, which only shows in landscape, so the existing portrait Home images do not show it.
+
+### TODO (2027-01-02, item 197)
+
+Owner approved item 197 (answers recorded on the item, event e5799), as the coordinator relayed it: (1) push `fix/pr-screenshot-comment` and open a pull request for the new comment layout; (2) update the comment of pull request 110 to the new layout now. The pull request is a draft, so it runs no CI and no screenshot job; marking it ready starts both.
