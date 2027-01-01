@@ -1,8 +1,11 @@
 #!/bin/bash
 # Usage: scripts/pr-screenshots-comment.sh
-# Creates or updates the one screenshot comment of a pull request (docs/PR-Screenshots.md). It shows the images of the
-# image repository (when IMAGES_UPLOADED=true) and links to the run and its artifact. Needs GH_TOKEN, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_SERVER_URL, PR_NUMBER, HEAD_SHA.
-# ARTIFACT_URL is empty when no screenshot was produced. HEAD_REPOSITORY differs from GITHUB_REPOSITORY for a fork.
+# Creates or updates the one screenshot comment of a pull request (docs/PR-Screenshots.md), in the layout of
+# CollectionViewClassifyMenu's comment (scripts/ci-screenshot-comment.sh there): the commit and the run, an HTML table of the
+# four images with the name under each (four per row), and a footer with the artifact and the image repository commit.
+# Needs GH_TOKEN, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_SERVER_URL, PR_NUMBER, HEAD_SHA. ARTIFACT_URL is empty when no
+# screenshot was produced. IMAGE_SHA is the image repository commit of the images (empty when none was uploaded). HEAD_REPOSITORY
+# differs from GITHUB_REPOSITORY for a fork.
 set -euo pipefail
 MARKER="<!-- cyl-example-screenshots -->"
 RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
@@ -12,30 +15,38 @@ RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 check_url() { # value, pattern
   [[ "$1" =~ $2 ]] || { printf 'error: unexpected link %q\n' "$1" >&2; exit 1; }
 }
+SHA_PATTERN='^[0-9a-f]{40}$'
 RUN_PATTERN='^https://github\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/actions/runs/[0-9]+$'
 check_url "$RUN_URL" "$RUN_PATTERN"
+[[ "$HEAD_SHA" =~ $SHA_PATTERN ]] || { echo "error: HEAD_SHA is not a commit" >&2; exit 1; }
 
-BODY="$MARKER"$'\n'"### Example screenshots"$'\n\n'
+BODY="$MARKER"$'\n'"### Example screenshots"$'\n\n'"Commit $HEAD_SHA, [run $GITHUB_RUN_ID]($RUN_URL)."$'\n\n'
 if [[ -n "${ARTIFACT_URL:-}" ]]; then
   check_url "$ARTIFACT_URL" "${RUN_PATTERN%\$}/artifacts/[0-9]+\$"
   [[ "$ARTIFACT_URL" == "$RUN_URL"/artifacts/* ]] || { echo "error: the artifact link is not of this run" >&2; exit 1; }
+  FOOTER="Full size: [the screenshot artifact]($ARTIFACT_URL) (stops working when it expires)."
   if [[ "${IMAGES_UPLOADED:-}" == true ]]; then
-    BASE_URL="https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/pr-$PR_NUMBER"
-    # `?v=`: a new commit of the pull request gives new URLs, so that GitHub's image cache does not show the old pictures.
-    IMAGE_PATTERN='^https://raw\.githubusercontent\.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/pr-[0-9]+/(Home|Log)-(light|dark)\.png\?v=[0-9a-f]{7}$'
-    header='|' rule='|' row='|'
+    [[ "${IMAGE_SHA:-}" =~ $SHA_PATTERN ]] || { echo "error: the image repository commit is not a commit" >&2; exit 1; }
+    BASE_URL="https://raw.githubusercontent.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets"
+    # `?v=`: the image repository commit that holds the pictures. New pictures give new URLs, so that GitHub's image cache
+    # does not show the old ones. CollectionViewClassifyMenu's links have no `?v=`; this is a deliberate difference.
+    IMAGE_PATTERN='^https://raw\.githubusercontent\.com/ChenYilong/ChenYilong/master/CYLDeallocBlockExecutor/docs/assets/ci-pr-[0-9]+-(Home|Log)-(light|dark)\.png\?v=[0-9a-f]{7}$'
+    # Four images per row, the name under each (CVCM's layout). One row: the run has four images.
+    TABLE=$'<table>\n<tr>'
     for name in Home-light Home-dark Log-light Log-dark; do
-      url="$BASE_URL/$name.png?v=${HEAD_SHA:0:7}"
+      url="$BASE_URL/ci-pr-$PR_NUMBER-$name.png?v=${IMAGE_SHA:0:7}"
       check_url "$url" "$IMAGE_PATTERN"
-      header+=" $name |" rule+=":---:|" row+=" <img src=\"$url\" width=\"180\" alt=\"$name\"> |"
+      TABLE+=$'\n'"<td><img src=\"$url\" width=\"180\" alt=\"$name\"><br>$name</td>"
     done
-    BODY+="$header"$'\n'"$rule"$'\n'"$row"$'\n\n'
+    TABLE+=$'\n</tr>\n</table>'
+    BODY+="$TABLE"$'\n\n'
+    BODY+="The image links follow \`master\` of ChenYilong/ChenYilong and are not pinned to a commit: a later run overwrites them. $FOOTER Images of this run: [$IMAGE_SHA](https://github.com/ChenYilong/ChenYilong/commit/$IMAGE_SHA)."$'\n'
   else
     BODY+="The images were not uploaded to the image repository; see the artifact."$'\n\n'
+    BODY+="$FOOTER"$'\n'
   fi
-  BODY+="Full size: [the screenshot artifact]($ARTIFACT_URL) (stops working when it expires). From [run $GITHUB_RUN_ID]($RUN_URL), commit ${HEAD_SHA:0:7}."$'\n'
 else
-  BODY+="No screenshot was produced for commit ${HEAD_SHA:0:7}; see [run $GITHUB_RUN_ID]($RUN_URL)."$'\n'
+  BODY+="No screenshot was produced for commit $HEAD_SHA; see [run $GITHUB_RUN_ID]($RUN_URL)."$'\n'
 fi
 printf '%s' "$BODY" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
