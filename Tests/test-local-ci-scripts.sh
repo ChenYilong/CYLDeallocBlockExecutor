@@ -22,9 +22,9 @@ copy_repo() { # destination: a git repository with the tracked files as they are
   (cd "$1" && git init -q && git add -A && git -c user.name=t -c user.email=t@example.invalid commit -qm t)
 }
 
-# ci.yml: a documents-only head skips the shellcheck job, so `changes` runs the two guards that read documents.
+# ci.yml: a documents-only head skips the shellcheck job, so `changes` runs the guards that read documents.
 changes_job="$(awk '/^  changes:/{f=1;next} /^  [a-z]/{f=0} f' "$ROOT/.github/workflows/ci.yml")"
-for guard in test-release-bump check-spm-podspec-parity; do
+for guard in test-release-bump check-spm-podspec-parity check-doc-links; do
   step="$(printf '%s\n' "$changes_job" | grep -B3 -F "run: bash Tests/$guard.sh" || true)"
   if [[ "$step" == *"if: steps.decide.outputs.code == 'false'"* ]]; then ok "changes job runs $guard when code is skipped"
   else bad "changes job does not run $guard when code is skipped"; fi
@@ -104,10 +104,55 @@ has "$work/help.log" "--reset-lock" "free-ram --help lists the options"
 if grep -qE '^(set -u|HERE=|DRY_RUN=)' "$work/help.log"; then bad "free-ram --help prints code lines"
 else ok "free-ram --help prints no code lines"; fi
 
-# docs/Lifecycle-Callbacks.md: every relative link points at a file.
-broken="$(grep -o '](\([^)#: ]*\)[^) ]*)' "$ROOT/docs/Lifecycle-Callbacks.md" | sed 's/^](//; s/)$//; s/#.*//' | grep -v -e '://' -e '^$' -e '^mailto:' \
-  | while read -r link; do [[ -e "$ROOT/docs/$link" ]] || echo "$link"; done)"
-if [[ -z "$broken" ]]; then ok "the task log has no broken relative link"; else bad "broken links in the task log: $broken"; fi
+# check-doc-links.sh: the task log has no broken relative link, and a broken one is reported by name.
+if bash "$ROOT/Tests/check-doc-links.sh"; then ok "the task log has no broken relative link"; else bad "the task log has a broken link"; fi
+printf '[a](here.md) [b](here.md#part) [c](https://example.invalid/x)\n' > "$work/links.md"
+: > "$work/here.md"
+if bash "$ROOT/Tests/check-doc-links.sh" "$work/links.md"; then ok "good links pass"; else bad "good links are reported"; fi
+printf '[d](gone.md)\n' >> "$work/links.md"
+if bash "$ROOT/Tests/check-doc-links.sh" "$work/links.md" 2> "$work/links.log"; then bad "a broken link passes"
+else has "$work/links.log" "gone.md" "a broken link is named"; fi
+
+# install-flutter.sh: on each runner platform, an archive with another digest is rejected before it is unpacked; the right
+# one is unpacked and on PATH.
+mkdir -p "$work/bin" "$work/sdk/flutter/bin"
+printf '#!/bin/sh\n' > "$work/sdk/flutter/bin/flutter"
+chmod +x "$work/sdk/flutter/bin/flutter"
+COPYFILE_DISABLE=1 tar -cJf "$work/flutter.tar.xz" -C "$work/sdk" flutter
+(cd "$work/sdk" && zip -qr "$work/flutter.zip" flutter)
+rm -f "$work/bin/node"   # the script reads lint/profile.json with the real node
+stub curl 'while [ "$1" != -o ]; do shift; done; cp "$CYL_ARCHIVE" "$2"'
+stub uname 'case "$1" in -s) echo "${CYL_PLATFORM%-*}" ;; -m) echo "${CYL_PLATFORM#*-}" ;; esac'
+for case in Linux-x86_64:flutter.tar.xz:flutterLinuxSha256 Darwin-arm64:flutter.zip:flutterMacosArm64Sha256; do
+  IFS=: read -r platform file key <<< "$case"
+  copy_repo "$work/flutter-$platform"
+  install() { # target folder, log
+    local target=$1 log=$2
+    CYL_PLATFORM="$platform" CYL_ARCHIVE="$work/$file" GITHUB_PATH="$work/github_path" PATH="$work/bin:$PATH" \
+      bash "$work/flutter-$platform/Tests/install-flutter.sh" "$target" > "$log" 2>&1
+  }
+  if install "$work/wrong-$platform" "$work/flutter.log"; then bad "a wrong Flutter digest is accepted ($platform)"
+  else has "$work/flutter.log" "expected" "a wrong Flutter digest is rejected ($platform)"; fi
+  if [[ ! -e "$work/wrong-$platform/flutter" ]]; then ok "nothing is unpacked from a rejected archive ($platform)"
+  else bad "a rejected archive is unpacked ($platform)"; fi
+  digest=$(shasum -a 256 "$work/$file" | cut -d ' ' -f 1)
+  sed "s/\"$key\": \"[0-9a-f]*\"/\"$key\": \"$digest\"/" "$work/flutter-$platform/lint/profile.json" > "$work/profile.json"
+  cp "$work/profile.json" "$work/flutter-$platform/lint/profile.json"
+  : > "$work/github_path"
+  if install "$work/right-$platform" "$work/flutter.log"; then ok "the pinned Flutter archive is installed ($platform)"
+  else bad "the pinned Flutter archive is not installed ($platform): $(cat "$work/flutter.log")"; fi
+  has "$work/github_path" "right-$platform/flutter/bin" "Flutter is added to GITHUB_PATH ($platform)"
+done
+if CYL_PLATFORM=Darwin-x86_64 PATH="$work/bin:$PATH" bash "$work/flutter-Darwin-arm64/Tests/install-flutter.sh" "$work/intel" > "$work/flutter.log" 2>&1
+then bad "an unpinned platform is accepted"; else has "$work/flutter.log" "no pinned Flutter" "an unpinned platform is rejected"; fi
+rm "$work/bin/curl" "$work/bin/uname"
+
+# Every workflow takes Flutter by digest: an action would install whatever its channel holds.
+if grep -rq 'flutter-action' "$ROOT/.github/workflows"; then bad "a workflow installs Flutter with an action"
+else ok "no workflow installs Flutter with an action"; fi
+pub_dev="$(awk '/^  pub-dev:/{f=1;next} /^  [a-z]/{f=0} f' "$ROOT/.github/workflows/publish-platforms.yml")"
+if [[ "$pub_dev" == *"setup-dart@"*"bash Tests/install-flutter.sh"*"publish-platforms.sh flutter"* ]]
+then ok "pub-dev installs the pinned Flutter between setup-dart and the publish"; else bad "pub-dev does not install the pinned Flutter in order"; fi
 
 # run-lifecycle-tests.sh: a launch that dies must not hide the failed checks of the other launches.
 mkdir -p "$work/bin"

@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Prints the path of a pinned lint tool, downloading it on first use. The download is checked against the SHA-256 that the
 # GitHub release of the tool publishes for the asset (detekt: the digest Maven Central publishes), and the binary, cached or
-# new, against its own SHA-256 (`bin`, taken from the checked asset) on every run. eslint, yamllint and clang-tidy come from
+# new, against its own SHA-256 (`bin`, taken from the checked asset) on every run. eslint, yamllint, ruff and clang-tidy come from
 # lint/eslint/package-lock.json and lint/requirements/*.txt: npm and pip check the digest of every file they install.
-# Usage: bash Tests/lint-tool.sh {ast-grep|shellcheck|swiftlint|actionlint|detekt|pwsh|psscriptanalyzer|eslint|yamllint|clang-tidy}
+# Usage: bash Tests/lint-tool.sh {ast-grep|shellcheck|swiftlint|actionlint|detekt|pwsh|psscriptanalyzer|eslint|yamllint|ruff|clang-tidy}
 # Cache: CYL_LINT_CACHE, default ~/.cache/cyl-lint.
 # To move to another version, change the version and the digests (`bin`: shasum -a 256 of the unpacked binary): gh api repos/<owner>/<repo>/releases/tags/<tag> \
 #   --jq '.assets[] | "\(.name) \(.digest)"'
 set -euo pipefail
 
-names='ast-grep|shellcheck|swiftlint|actionlint|detekt|pwsh|psscriptanalyzer|eslint|yamllint|clang-tidy'
+names='ast-grep|shellcheck|swiftlint|actionlint|detekt|pwsh|psscriptanalyzer|eslint|yamllint|ruff|clang-tidy'
 tool=${1:?usage: $0 tool}
 platform="$(uname -s)-$(uname -m)"
 case "$tool" in
@@ -75,7 +75,7 @@ case "$tool" in
     asset=PSScriptAnalyzer.$version.nupkg sha=14e634c828eb98efb9f40b2918ba90f139ed5eccdf663a2a747736d996995d60
     url="https://github.com/PowerShell/PSScriptAnalyzer/releases/download/$version/$asset"
     binary=PSScriptAnalyzer.psd1 bin=2b219f688bcdd67101040f845e530b22907d39bbf49089b4b5b2afaba7996791 ;;
-  eslint|yamllint|clang-tidy) ;;
+  eslint|yamllint|ruff|clang-tidy) ;;
   *) echo "usage: $0 $names" >&2; exit 2 ;;
 esac
 
@@ -101,7 +101,7 @@ case "$tool" in
     fi
     echo "$cache/node_modules"
     exit 0 ;;
-  yamllint|clang-tidy)
+  yamllint|ruff|clang-tidy)
     cache="$root/$tool-$platform-$(install_from "$repo/lint/requirements/$tool.txt")"
     if [[ ! -f "$cache/.ok" ]]; then
       rm -rf "$cache"; mkdir -p "$root"

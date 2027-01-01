@@ -183,7 +183,8 @@ class LifecycleRegistry(owner: Any) {
      * A forwarded post runs the target's own blocks only: the source already told the global observers once, so an observer never
      * hears the same moment twice (once from the source, once from each target).
      */
-    private fun post(name: String, userInfo: Map<String, Any?>?, forwarded: Boolean) {
+    // `path`: the registries this delivery already passed through, so that a cycle of forwards ends.
+    private fun post(name: String, userInfo: Map<String, Any?>?, forwarded: Boolean, path: List<LifecycleRegistry> = emptyList()) {
         val target = owner.get() ?: return
         val info = LifecycleInfo(timing = LifecycleTiming.afterSuper, customEvent = name, userInfo = userInfo)
         val snapshot = synchronized(lock) {
@@ -191,13 +192,16 @@ class LifecycleRegistry(owner: Any) {
         }
         LifecycleLog.log { "${LifecycleLog.describe(target)} posts $name: ${snapshot.size} block(s)" }
         for (e in snapshot) {
-            val run = synchronized(lock) {
-                if (e.cancelled || (e.invokeOnce && e.fired)) false else { if (e.invokeOnce) e.fired = true; true }
-            }
-            if (run) e.callback(target, e.identifier, info)
+            if (claimRun(e)) e.callback(target, e.identifier, info)
         }
-        for (t in liveForwards(null)) t.post(name, userInfo, forwarded = true)
+        val passed = path + this
+        liveForwards(null).filterNot { it in passed }.forEach { it.post(name, userInfo, forwarded = true, path = passed) }
         if (!forwarded) LifecycleCenter.dispatch(target, null, name, LifecycleTiming.afterSuper, info)
+    }
+
+    // False for a block cancelled since the delivery took its snapshot, or one that runs once and has run; else it is marked run.
+    private fun claimRun(e: Entry): Boolean = synchronized(lock) {
+        if (e.cancelled || (e.invokeOnce && e.fired)) false else { if (e.invokeOnce) e.fired = true; true }
     }
 
     // forwarding
@@ -360,7 +364,10 @@ class LifecycleRegistry(owner: Any) {
         }
     }
 
-    private fun fire(event: LifecycleEvent, timing: LifecycleTiming, info: LifecycleInfo, forwarded: Boolean = false) {
+    private fun fire(
+        event: LifecycleEvent, timing: LifecycleTiming, info: LifecycleInfo, forwarded: Boolean = false,
+        path: List<LifecycleRegistry> = emptyList(),
+    ) {
         val target = owner.get() ?: return
         val snapshot = synchronized(lock) {
             entries.filter { it.event == event && it.timing == timing && !(it.invokeOnce && it.fired) }
@@ -368,12 +375,10 @@ class LifecycleRegistry(owner: Any) {
         }
         LifecycleLog.log { "${LifecycleLog.describe(target)} $event/$timing: ${snapshot.size} block(s)" }
         for (e in snapshot) {
-            val run = synchronized(lock) {
-                if (e.cancelled || (e.invokeOnce && e.fired)) false else { if (e.invokeOnce) e.fired = true; true }
-            }
-            if (run) e.callback(target, e.identifier, info.copy(event = event, timing = timing))
+            if (claimRun(e)) e.callback(target, e.identifier, info.copy(event = event, timing = timing))
         }
-        for (t in liveForwards(event)) t.fire(event, timing, info, forwarded = true)
+        val passed = path + this
+        liveForwards(event).filterNot { it in passed }.forEach { it.fire(event, timing, info, forwarded = true, path = passed) }
         if (!forwarded) LifecycleCenter.dispatch(target, event, null, timing, info.copy(event = event, timing = timing))
     }
 }

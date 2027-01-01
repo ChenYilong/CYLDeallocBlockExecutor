@@ -242,3 +242,18 @@ test('teardown after scrolling ended, or without scrolling, sends no extra resum
   LifecycleRegistry.of({}).runDealloc();
   assert.deepEqual(calls, ['pause', 'resume']);
 });
+
+test('forwarding: a cycle of forwards ends, one delivery passes through a registry once', () => {
+  const other = LifecycleRegistry.of({});
+  other.hookInstalled = true;
+  r.addLifecycleCallback('didEnterScreen', () => log.push('a'));
+  other.addLifecycleCallback('didEnterScreen', () => log.push('b'));
+  r.addCustomCallback('x', () => log.push('a x'));
+  other.addCustomCallback('x', () => log.push('b x'));
+  r.forwardLifecycleEvents(other);
+  other.forwardLifecycleEvents(r);
+  r.forwardLifecycleEvents(r); // and to itself
+  r.fireAutomatic('didEnterScreen', 'afterSuper');
+  r.postLifecycleEvent('x');
+  assert.deepEqual(log, ['a', 'b', 'a x', 'b x']);
+});

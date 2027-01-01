@@ -98,8 +98,9 @@ final class CYLDemoMenuViewController: UIViewController {
         view.addSubview(tagList)
         NSLayoutConstraint.activate([
             tagList.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            tagList.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            tagList.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            // The safe area, so that in landscape the sensor housing covers no tag.
+            tagList.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            tagList.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             tagList.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
         ])
         tagList.reloadMenuData()

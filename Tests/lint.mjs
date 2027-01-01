@@ -7,6 +7,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { findingLines, printable } from './lint-annotation.mjs';
+import { wxmlProblems, wxssProblems } from './lint-markup.mjs';
 
 const [rootArg, ...groupArgs] = process.argv.slice(2);
 // Real paths: the linters report them, and macOS keeps TMPDIR behind a symbolic link.
@@ -17,7 +18,7 @@ class ToolError extends Error {}
 const die = (message) => { throw new ToolError(message); };
 
 const profile = JSON.parse(readFileSync(join(root, 'lint/profile.json'), 'utf8'));
-const groups = { core: ['kotlin', 'typescript', 'javascript', 'arkts', 'powershell', 'yaml', 'github-actions', 'shell'], dart: ['dart'], apple: ['swift', 'objective-c'] };
+const groups = { core: ['kotlin', 'typescript', 'javascript', 'arkts', 'powershell', 'yaml', 'github-actions', 'shell', 'python', 'wxml', 'wxss'], dart: ['dart'], apple: ['swift', 'objective-c'] };
 groups.all = [...groups.core, ...groups.dart, ...groups.apple];
 const severities = ['error', 'warning', 'off'];
 
@@ -159,6 +160,16 @@ ConvertTo-Json -InputObject @($found | ForEach-Object { @{ file = $_.ScriptPath;
     }
     return found;
   },
+  ruff(section, rules, directory, files) {
+    const result = run(tool('ruff'), ['check', '--isolated', '--no-cache', `--select=${rules.map(([id]) => id).join(',')}`, '--output-format=json', ...files], { cwd: directory, ok: [0, 1] });
+    // A file that cannot be parsed has no rule code of its own.
+    return parse(result.stdout, 'ruff').map((f) => ({ file: relative(directory, f.filename), line: f.location.row, rule: !f.code || f.code === 'invalid-syntax' ? 'parse-error' : f.code, message: f.message }));
+  },
+  markup(section, rules, directory, files) {
+    const [[rule]] = rules;
+    const check = section.settings.language === 'wxml' ? wxmlProblems : wxssProblems;
+    return files.flatMap((file) => check(readFileSync(join(directory, file), 'utf8')).map((p) => ({ file, rule, ...p })));
+  },
   'dart analyze'(section, rules, directory) {
     const flutter = process.env.FLUTTER || (existsSync(join(process.env.HOME, 'develop/flutter/bin/flutter')) ? join(process.env.HOME, 'develop/flutter/bin/flutter') : 'flutter');
     const version = parse(run(flutter, ['--version', '--machine']).stdout.replace(/^[^{]*/, ''), 'flutter --version');
@@ -186,7 +197,7 @@ ConvertTo-Json -InputObject @($found | ForEach-Object { @{ file = $_.ScriptPath;
 // What each linter reads.
 const inputs = {
   swift: () => having('.swift'),
-  'objective-c': () => having('.m', '.mm'),
+  'objective-c': () => having('.m'),
   kotlin: () => having('.kt', '.kts'),
   dart: () => having('.dart').filter((p) => p.startsWith('Flutter/')),
   typescript: () => having('.ts', '.tsx'),
@@ -194,10 +205,13 @@ const inputs = {
   arkts: () => having('.ets'),
   shell: () => having('.sh'),
   powershell: () => having('.ps1', '.psm1', '.psd1'),
+  python: () => having('.py'),
+  wxml: () => having('.wxml'),
+  wxss: () => having('.wxss'),
   yaml: () => having('.yml', '.yaml'),
   'github-actions': () => sources.filter((p) => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(p)),
 };
-const extensions = { swift: 'swift', 'objective-c': 'm', kotlin: 'kt', dart: 'dart', typescript: 'ts', javascript: 'js', arkts: 'ets', shell: 'sh', powershell: 'ps1', yaml: 'yml', 'github-actions': 'yml' };
+const extensions = { swift: 'swift', 'objective-c': 'm', kotlin: 'kt', dart: 'dart', typescript: 'ts', javascript: 'js', arkts: 'ets', shell: 'sh', powershell: 'ps1', python: 'py', wxml: 'wxml', wxss: 'wxss', yaml: 'yml', 'github-actions': 'yml' };
 const sampleName = (rule) => rule.replaceAll('/', '.').replaceAll('@', '');
 
 // Where the samples of a language go: dart analyzes its package, actionlint its workflow folder, the others any folder.
@@ -245,12 +259,22 @@ function samples(name, section, rules) {
   return [...problems, ...wrong.filter(Boolean)];
 }
 
+// A limit for a rule that does not exist would never be checked.
+function checkLimits() {
+  for (const [name, limits] of Object.entries(profile.gate.max_warnings ?? {})) {
+    for (const rule of Object.keys(limits)) if (!(rule in (profile.languages[name]?.rules ?? {}))) die(`lint/profile.json: max_warnings names ${name} ${rule}, which is no rule`);
+  }
+}
+
 function checkProfile() {
   for (const [name, section] of Object.entries(profile.languages)) {
     for (const [rule, value] of Object.entries(section.rules)) if (!severities.includes([value].flat()[0])) die(`lint/profile.json: ${name} ${rule}: severity ${value}; use ${severities.join(', ')}`);
     if (name !== 'ast-grep' && !(name in inputs)) die(`lint/profile.json: unknown section ${name}`);
   }
-  if (having('.java').length) die(`no Java linter is set up, but the repository has Java files: ${having('.java').join(', ')}`);
+  checkLimits();
+  for (const [ending, language] of [['.java', 'Java'], ['.mm', 'Objective-C++']]) {
+    if (having(ending).length) die(`no ${language} linter is set up, but the repository has ${language} files: ${having(ending).join(', ')}`);
+  }
 }
 
 // The files of one language. A file that the linter cannot read is named in the profile with the reason, and must exist.
@@ -265,6 +289,22 @@ function filesOf(name, section) {
 
 function print(f, severity) {
   for (const line of findingLines(f, severity, Boolean(process.env.GITHUB_ACTIONS))) console.log(line);
+}
+
+// The warnings of a rule may not grow past gate.max_warnings (0 where the profile gives no number).
+function overLimit(name, warnings) {
+  const limits = profile.gate.max_warnings?.[name] ?? {};
+  let over = false;
+  for (const rule of new Set([...Object.keys(limits), ...Object.keys(warnings)])) {
+    const [count, limit] = [warnings[rule] ?? 0, limits[rule] ?? 0];
+    if (count > limit) {
+      console.error(printable(`FAIL ${name}: ${rule} has ${count} warnings, the limit is ${limit}: fix the new one`));
+      over = true;
+    } else if (count < limit) {
+      console.log(`${name}: ${rule} has ${count} warnings, lower its limit of ${limit} in lint/profile.json`);
+    }
+  }
+  return over;
 }
 
 // Runs the samples and the sources of one language; true in `failed` when the gate fails.
@@ -284,13 +324,16 @@ function lintLanguage(name, failOn) {
   const severityOf = Object.fromEntries(rules.map(([id, severity]) => [id, severity]));
   const found = linters[section.tool](section, rules, directory, files);
   let errors = 0;
+  const warnings = {};
   for (const f of found) {
     // A rule that the profile does not list (a parse error, a compiler message) is an error.
     const severity = severityOf[f.rule] ?? 'error';
     if (failOn.has(severity)) errors += 1;
+    else warnings[f.rule] = (warnings[f.rule] ?? 0) + 1;
     print(f, severity);
   }
-  return { failed: problems.length > 0 || errors > 0, line: `${name}: ${files.length} files, ${rules.length} rules, ${errors} errors, ${found.length - errors} warnings` };
+  const over = overLimit(name, warnings);
+  return { failed: problems.length > 0 || errors > 0 || over, line: `${name}: ${files.length} files, ${rules.length} rules, ${errors} errors, ${found.length - errors} warnings` };
 }
 
 function main() {

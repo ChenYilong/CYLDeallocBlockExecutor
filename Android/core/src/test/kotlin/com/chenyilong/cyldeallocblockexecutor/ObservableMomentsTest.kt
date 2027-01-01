@@ -109,6 +109,21 @@ class ObservableMomentsTest {
         assertFalse(LifecycleCenter.isUserScrolling)
     }
 
+    @Test fun aCycleOfForwardsEndsAndOneDeliveryPassesThroughARegistryOnce() {
+        val second = Any()
+        val other = LifecycleRegistry.of(second).also { it.hookInstalled = true }
+        registry.addLifecycleCallback<Any>(LifecycleEvent.didEnterScreen) { _, _, _ -> log.add("a") }
+        other.addLifecycleCallback<Any>(LifecycleEvent.didEnterScreen) { _, _, _ -> log.add("b") }
+        registry.addCustomCallback<Any>("x") { _, _, _ -> log.add("a x") }
+        other.addCustomCallback<Any>("x") { _, _, _ -> log.add("b x") }
+        registry.forwardLifecycleEvents(other)
+        other.forwardLifecycleEvents(registry)
+        registry.forwardLifecycleEvents(registry) // and to itself
+        registry.fireAutomatic(LifecycleEvent.didEnterScreen, LifecycleTiming.afterSuper)
+        registry.postLifecycleEvent("x")
+        assertEquals(listOf("a", "b", "a x", "b x"), log)
+    }
+
     @Test fun forwardingDeliversEventsToTheTargetAndAReplacementKeepsOneForward() {
         val item = Any()
         val ri = LifecycleRegistry.of(item).also { it.hookInstalled = true }

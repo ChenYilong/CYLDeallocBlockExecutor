@@ -112,7 +112,9 @@ jobs:
           ref: ${{ github.event.inputs.tag || github.ref }}
           fetch-depth: 0
       - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2; also creates the pub.dev credentials from the OIDC token
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
-        with:
-          channel: stable
+      # The Flutter of lint/profile.json, by the digest of its archive, as in ci.yml; after setup-dart, so that its `dart`
+      # comes first on PATH. A manual run of a tag up to 1.6.1 fails here: that tag has no such script (pub.dev takes no
+      # manual run anyway).
+      - name: Install Flutter (pinned by digest)
+        run: bash Tests/install-flutter.sh "$RUNNER_TEMP/flutter-sdk"
       - run: bash scripts/publish-platforms.sh flutter "$TAG" --publish

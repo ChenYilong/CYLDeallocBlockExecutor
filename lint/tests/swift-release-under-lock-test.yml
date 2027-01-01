@@ -19,6 +19,12 @@ valid:
         pending.forEach { $0() }
     }
 invalid:
+  # Bad: the rule does not depend on the name of the collection.
+  - |
+    func closeAll() {
+        lock.lock(); defer { lock.unlock() }
+        scopes.removeAll()
+    }
   # Bad: the removed block is released while the lock is held.
   - |
     func cancel(key: String) {

@@ -10,10 +10,10 @@ Exit 0: clean. Exit 1: a finding the gate fails on, or a failed sample. Exit 2: 
 | Severity | Effect |
 | :-- | :-- |
 | `error` | The gate fails |
-| `warning` | Reported (annotation in CI), the gate passes |
+| `warning` | Reported (annotation in CI); the gate fails only when a rule has more of them than `gate.max_warnings` allows |
 | `off` | Not run |
 
-The gate is `gate.fail_on`. `master` has no error finding and there is no baseline file, so every error finding is a new one.
+The gate is `gate.fail_on` and `gate.max_warnings`: a limit per rule, 0 where none is given. A new warning fails the run; after fixing one, lower its limit (the run says so). `master` has no error finding and there is no baseline file, so every error finding is a new one.
 Only the listed rules run; no linter's default set is enabled. A message that belongs to no listed rule (a parse error, a compiler error) is an error.
 
 | Language | Tool and version | Runs in |
@@ -26,14 +26,17 @@ Only the listed rules run; no linter's default set is enabled. A message that be
 | PowerShell | PowerShell 7.5.4, PSScriptAnalyzer 1.25.0 | `core` |
 | YAML | yamllint 1.38.0 | `core` |
 | GitHub workflows | actionlint 1.7.12 | `core` |
-| Dart | `dart analyze` of Flutter 3.47.9 (`custom_lint` is archived) | `dart` |
+| Python | ruff 0.17.8, `--isolated`, bug rules only | `core` |
+| ArkUI (`struct`) | DevEco Studio `codelinter` (`Tests/lint-arkui.mjs`, rules in `arkui-code-linter.json5`) | local CI on a Mac with DevEco Studio; not on GitHub runners |
+| WXML, WXSS | `Tests/lint-markup.mjs`: tags, quotes, braces and `property: value` only | `core` |
+| Dart | `dart analyze` of Flutter 3.47.9 (`custom_lint` is archived); CI installs it by the digest of its archive, in the jobs `flutter` and `build`, as the publish job `pub-dev` does (`Tests/install-flutter.sh`) | `dart` |
 | Objective-C | clang-tidy 23.1.8 | `apple` (macOS with Xcode) |
 
 [`../Tests/lint-tool.sh`](../Tests/lint-tool.sh) downloads and checks the binaries; npm and pip check `eslint/package-lock.json` and `requirements/*.txt`.
 Flutter is not downloaded: its framework revision must equal `dart.settings.flutterRevision`.
 
-Not linted: Java (no file; the run stops if one appears), Objective-C++ (no file), `HarmonyOS/entry/src/main/ets/pages/Index.ets`
-(ArkUI `struct`), WXML, WXSS, Python, `docs/`.
+Not linted: Java and Objective-C++ (no file; the run stops if one appears), `docs/`. ArkUI `struct` files are not linted
+on GitHub: DevEco Studio is downloaded with a Huawei login.
 
 ## Samples
 
@@ -51,7 +54,7 @@ The ast-grep rules use `tests/<id>-test.yml`.
 | `Tests/check-install-versions.sh` | Markdown files | a release left old versions in install instructions |
 | ShellCheck (in `profile.json`, not ast-grep) | every `.sh` file | `grep -q` behind a pipe under `pipefail` (`338c88b`) |
 
-What the lock rule does not see: a removal after `let old = collection` in the same block when `old` is used after a plain `lock.unlock()` (also a use that does not keep the values, such as one in another branch), a collection whose name does not end in `callbacks`, `entries`, `observers`, `handlers`, `blocks` or `forwards`, and a function that already uses `withExtendedLifetime` for one collection but not for another. A test stays the first defence.
+What the lock rule does not see: a removal after `let old = collection` in the same block when `old` is used after a plain `lock.unlock()` (also a use that does not keep the values, such as one in another branch), and a function that already uses `withExtendedLifetime` for one collection but not for another. A test stays the first defence.
 
 ## Add a rule for a new bug
 

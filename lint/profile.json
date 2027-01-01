@@ -1,6 +1,12 @@
 {
   "//": "The quality profile and the gate (lint/README.md). One rule set per language; change a severity here. error: the gate fails. warning: reported only. off: not run. A list [severity, options...] sets an ESLint rule setting. Every rule that is not off needs lint/tests/<section>/<rule>.bad.sample and .good.sample.",
-  "gate": { "fail_on": ["error"] },
+  "gate": {
+    "fail_on": ["error"],
+    "max_warnings": {
+      "typescript": { "@typescript-eslint/no-explicit-any": 32, "@typescript-eslint/no-non-null-assertion": 71 },
+      "swift": { "force_unwrapping": 22 }
+    }
+  },
   "languages": {
     "ast-grep": {
       "tool": "ast-grep",
@@ -48,7 +54,7 @@
     },
     "dart": {
       "tool": "dart analyze",
-      "settings": { "flutterRevision": "c197ca5199e9ee5661e865596c9c07294dfab51c", "flutterVersion": "3.47.9" },
+      "settings": { "flutterRevision": "c197ca5199e9ee5661e865596c9c07294dfab51c", "flutterVersion": "3.47.9", "flutterLinuxSha256": "25ed8c3c29d51a7353f2a944310b478af8214920639524b19c50a19e6c044c5a", "flutterMacosArm64Sha256": "6545b85938745dc5070e9faf2adf70233c1811009d87fe6d27bfcda5a04b7698" },
       "rules": {
         "avoid_dynamic_calls": "warning",
         "avoid_print": "warning",
@@ -98,7 +104,7 @@
     "arkts": {
       "tool": "eslint",
       "files": ["**/*.ets"],
-      "ignore": { "HarmonyOS/entry/src/main/ets/pages/Index.ets": "ArkUI struct syntax, which the TypeScript parser cannot read" },
+      "ignore": { "HarmonyOS/entry/src/main/ets/pages/Index.ets": "ArkUI struct syntax, which the TypeScript parser cannot read; Tests/lint-arkui.mjs checks it on a Mac with DevEco Studio" },
       "extension": "ets",
       "rules": {
         "@typescript-eslint/no-explicit-any": "error",
@@ -112,6 +118,20 @@
       "tool": "shellcheck",
       "settings": { "severity": "style" },
       "rules": { "shellcheck": "error" }
+    },
+    "python": {
+      "tool": "ruff",
+      "rules": { "B006": "error", "B015": "error", "F401": "error", "F632": "error", "F811": "error", "F821": "error", "F841": "error" }
+    },
+    "wxml": {
+      "tool": "markup",
+      "settings": { "language": "wxml" },
+      "rules": { "wxml-well-formed": "error" }
+    },
+    "wxss": {
+      "tool": "markup",
+      "settings": { "language": "wxss" },
+      "rules": { "wxss-well-formed": "error" }
     },
     "powershell": {
       "tool": "psscriptanalyzer",

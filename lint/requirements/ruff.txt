@@ -1,0 +1,4 @@
+# Pinned for Tests/lint-tool.sh (pip --require-hashes): the wheels of CI (Linux x86_64) and of the development Mac (arm64).
+ruff==0.17.8 \
+    --hash=sha256:c868910abb6414d441e2fd2107c26ab535f54989c9801db3779b15a4a35f92df \
+    --hash=sha256:c7bd5ecaa7d7546b337e0219be60a935b1bb9ef390fa337c7879b691bc022824

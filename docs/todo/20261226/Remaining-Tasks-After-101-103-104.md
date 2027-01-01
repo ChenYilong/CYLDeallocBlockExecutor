@@ -1,8 +1,8 @@
-# Remaining tasks after pull requests 101, 103 and 104
+# Remaining tasks after pull requests 101, 103, 104 and 106
 
-This is the one list for the remaining tasks. It is tracked on the branch `ChenYilong/remaining-tasks-after-101-103-104` and its draft pull request.
+This is the one list for the remaining tasks. It is tracked on the branch `ChenYilong/remaining-tasks-after-105` and its draft pull request.
 
-Merged: pull request 104 as `c618a77`, 101 as `3c43271`, 103 as `de89306`. The tree of `de89306` had a green run: 51877433489 on `4af2f9f`, `Lifecycle tests (release)` and `(debug)` included.
+Merged: pull request 104 as `c618a77`, 101 as `3c43271`, 103 as `de89306`, 106 as `381fda6`, 105 as `b2c23d8`. The tree of `de89306` had a green run: 51877433489 on `4af2f9f`, `Lifecycle tests (release)` and `(debug)` included.
 
 **Where:** **Mac** = can be done on this Mac. **Mac, push** = needs a push. **Mac, owner** = can run on this Mac after an owner decision or approval. **Win** = a Windows session. **Device** = a real device or hardware. **Owner** = only the owner.
 
@@ -24,12 +24,14 @@ Simulator runtimes on this Mac: iOS 17.5, 26.1 to 26.5, 27.0 to 27.2. iOS 15.0 i
 - [x] **[Mac, push]** B12. 7 SonarCloud issues reported on PR 101 (empty closures and class in the test program, one URI, one deprecated type). The gate passes [PR 101 SonarCloud comment] Done 2026-12-26: six of the seven are fixed or marked in the test program; the deprecated type (`CYLWeakObjectContainer.swift`) stays on purpose. SonarCloud has not analysed the change yet; `master` has 92 open issues in all.
 - [x] **[Mac, push]** B13. Lint limit: the lock rule reads only `defer { lock.unlock() }` and listed collection names [PR 104 body] Done 2026-12-26 in part: the plain `unlock()` form is covered (sample seen missed by the old rule; the reports on `232b2f5` and `9c5dc7e` stay 16 and 9). The collection names are still a list.
 
+- [x] **[Mac]** B13 (rest). The lock lint rule still works from a list of collection names; the plain `unlock()` part is done [PR 104 body] Done 2026-12-29: the rule has no name list; one commented suppression (a map of names and numbers). The new sample was missed by the old rule.
+
 Not a task: three `takeUnretainedValue` lint suppressions remain (one associated value, two shared application).
 
 ## Test and verification gaps
 
-- [ ] **[Mac (watch CI)]** C1. The background release check passed on a hosted runner with `destroy 0.05 s`, so PR 103's fix has not yet run there under the first-navigation stall it was written for [PR 103 comment on `4af2f9f`]
-- [ ] **[Mac]** C3. Unexplained one-off failures, no `master` baseline: "real loads and goBack are navigations" (17.5 Debug); two 17.5 Debug runs on `2468dc9`; "connection reset after the commit" once on 27.2 Release [PR 101 comments, task log] Run again 2026-12-26: not reproduced. 6 more Debug runs on iOS 17.5 passed 339 of 339 in both launches (load average 400 to 810), as did the 26.x and 17.5 runs of C5. The cause stays unknown.
+- [ ] **[Mac (watch CI)]** C1. The background release check passed on a hosted runner with `destroy 0.05 s`, so PR 103's fix has not yet run there under the first-navigation stall it was written for [PR 103 comment on `4af2f9f`] Checked 2026-12-29: run 52240921568 attempt 2 passed with `destroy 0.05 s` in all four background release checks, so the stall still has not occurred there. Read again 2026-12-29: all 20 hosted launches in five successful runs show `destroy 0.05 s`.
+- [ ] **[Mac]** C3. Unexplained one-off failures, no `master` baseline: "real loads and goBack are navigations" (17.5 Debug); two 17.5 Debug runs on `2468dc9`; "connection reset after the commit" once on 27.2 Release [PR 101 comments, task log] Run again 2026-12-26: not reproduced. 6 more Debug runs on iOS 17.5 passed 339 of 339 in both launches (load average 400 to 810), as did the 26.x and 17.5 runs of C5. The cause stays unknown. Run again 2026-12-29: not reproduced. 12 Debug runs on iOS 17.5 and 8 Release runs on iOS 27.2 all passed (load average 12 to 500). Neither failure kept the check's detail text, so the cause cannot be read from the records.
 - [x] **[Mac]** C4. The crash check was seen to fail without the fix only on 27.2 Release, not on 17.5; the lazy-description half of one fix has no failing check [review of PR 101] Done 2026-12-26: the current test program against the library of `2468dc9` on iOS 17.5 dies in all seven counted-owner launches, Debug and Release. The lazy half no longer has a crash to show: the teardown does not run `-class` any more (B9).
 - [x] **[Mac]** C5. Run the lifecycle and web view tests on the installed iOS 26.x runtimes Done 2026-12-26: 339 checks passed, both launches, Debug and Release, on iOS 26.1, 26.3, 26.4, 26.5 and 17.5 simulators (load average 370 to 990).
 - [ ] **[Mac, owner]** C6. iOS 16 (and 18) run: the runtime download needs the owner's approval
@@ -44,6 +46,15 @@ Not a task: three `takeUnretainedValue` lint suppressions remain (one associated
 - [ ] **[Win or Device]** C15. HarmonyOS adaptation assessment (stretch run), memory level through DevEco Profiler, arm64 emulator [PR 101]
 - [ ] **[Device]** C16. Real devices: iOS, Android, HarmonyOS [PR 101; `docs/todo/20261201`]
 - [ ] **[Mac, owner]** C17. Re-read the six learn-codebase notes; needs the claude-mem worker setup [PR 101]
+
+## Lint follow-ups (pull request 106)
+
+- [x] **[Mac]** F1. No linter for Java or Objective-C++ (no such file yet; the run stops if a Java file appears), nor for the WXML, WXSS and Python files [PR 106 body] Done 2026-12-29: ruff lints Python and `Tests/lint-markup.mjs` checks the structure of WXML and WXSS. There is still no Java or Objective-C++ file; either one now stops the run.
+- [x] **[Mac]** F2. `HarmonyOS/entry/src/main/ets/pages/Index.ets` (ArkUI `struct`) is not linted; DevEco `codelinter` was not run and is not wired [PR 106 body] Done 2026-12-29 for local CI: `Tests/lint-arkui.mjs` runs DevEco `codelinter` on every `.ets` file. GitHub runners have no DevEco Studio, so GitHub CI does not check them.
+- [x] **[Mac]** F3. Flutter is pinned by framework revision, not by an archive digest [PR 106 body] Done 2026-12-29: the jobs `flutter` and `build` of `ci.yml` and the job `pub-dev` of `publish-platforms.yml` install Flutter with `Tests/install-flutter.sh`, which checks the archive against the digests of `lint/profile.json`. The job `pub-dev` has not run on a runner; it first will at the next release tag.
+- [x] **[Mac]** F4. detekt runs without type resolution; Dart uses `dart analyze` because `custom_lint` is archived [PR 106 body] Checked 2026-12-29: none of the enabled detekt rules needs type resolution, so adding a classpath to `ci.yml` would change no finding. Closed 2026-12-29 with no change: a rule that needs type resolution (tried: `UnsafeCast`) reports nothing on its bad sample, so the lint run fails rather than carry it silently. `dart analyze` stays.
+- [x] **[Mac]** F5. Warnings are reported, not gated: the description counted 21 in SwiftLint and 103 in ESLint (TypeScript) [PR 106 body] Done 2026-12-29: `gate.max_warnings` of `lint/profile.json` holds the count of each rule (TypeScript 32 + 71, SwiftLint 22), and a run with more fails. The existing warnings are not fixed.
+- [x] **[Mac]** F6. SonarCloud lists 2 open issues in `Tests/test-lint-annotations.mjs` (`javascript:S7758` line 15, `javascript:S8786` line 18); the gate passes [PR 106 SonarCloud analysis, read 2026-12-29] Done 2026-12-29: both changed; SonarCloud analysed `0697a70` and lists neither.
 
 ## Owner decisions and owner-only actions
 
@@ -69,12 +80,12 @@ Status is as written in the source. **Unverified** items may have been done sinc
 - [ ] **[Mac, owner (workflow change)]** E1. No CI job checks that Lottie is linked [task log, 2026-12-06] Status: checked today: `ci.yml` has no mention of Lottie.
 - [ ] **[Owner]** E2. The Release workflow run of tag 1.5.3 was cancelled, so 1.5.3 has no GitHub Release [task log] Status: checked today: no 1.5.3 release is listed. 1.6.0 and 1.6.1 are released.
 - [x] **[Mac, push]** E3. `Tests/SPMConsumers/.ObjCApp` has no scene life cycle and exits at launch on iOS 27 [`docs/todo/20261201`] Done 2026-12-26: the app has a scene delegate; on an iOS 27.2 simulator it exited at launch before and stays running with its dealloc block run after. CI only builds it.
-- [ ] **[Mac]** E4. Landscape Example UI; system launch screen; Flutter and React Native iOS launch screens [same] Status: unverified.
-- [ ] **[Mac]** E5. React Native example's first page with Metro running; plus-button animation and a tab selected while paused [same] Status: unverified.
+- [x] **[Mac]** E4. Landscape Example UI; system launch screen; Flutter and React Native iOS launch screens [same] Status: unverified. Done 2026-12-29 on iOS 27.2 simulators: in landscape the sensor housing covered the left edge of the Home tag list, now pinned to the safe area; the Log tab needed nothing. The Example, Flutter and React Native launch pictures show on a cold launch.
+- [ ] **[Mac]** E5. React Native example's first page with Metro running; plus-button animation and a tab selected while paused [same] Status: unverified. Checked 2026-12-29: the React Native first page renders with Metro running (iOS 27.2 simulator). The plus button item is CYLTabBarController's tab animation ([Cross-Platform-API](../../Cross-Platform-API.md), round 19); this repository's apps have no plus button, so it needs that project's example.
 - [x] **[Mac]** E6. Verify the two HarmonyOS lock files on macOS [same] Done 2026-12-26: `ohpm install --all` (6.0.1, DevEco Studio) in a copy left both lock files unchanged.
 - [ ] **[Win]** E7. Android launch layout below Android 12 [same] Status: unverified.
 - [ ] **[Owner]** E8. Is a 2.0.0 line still planned; event-name constants for consumers; LICENSE copyright line [same] Status: unverified.
 - [ ] **[Owner]** E9. `CYLTabBarControllerTestDemo` commits two users' `xcuserdata`; delete merged and superseded branches [same] Status: unverified.
 - [ ] **[Mac, owner]** E10. Claude plugin install from the mirror, never tried (changes the owner's plugin settings) [task log] Status: unverified.
-- [ ] **[Mac]** E11. Cycles of lifecycle forwards on the other ports (Android, Flutter, React Native, HarmonyOS, Mini Program): B10 fixed iOS only, the others were not looked at.
-- [ ] **[Mac, push]** E12. The link check of the task log runs in the `shellcheck` job only, so a documents-only push can break a link and stay green.
+- [x] **[Mac]** E11. Cycles of lifecycle forwards on the other ports (Android, Flutter, React Native, HarmonyOS, Mini Program): B10 fixed iOS only, the others were not looked at. Done 2026-12-29: all five ports overflowed the stack; each now ends a delivery at a registry already on its chain, with a test seen failing first.
+- [x] **[Mac, push]** E12. The link check of the task log runs in the `shellcheck` job only, so a documents-only push can break a link and stay green. Done 2026-12-29: the check is `Tests/check-doc-links.sh`, which the job `changes` also runs for a documents-only head.

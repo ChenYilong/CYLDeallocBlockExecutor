@@ -67,7 +67,7 @@ jobs:
       # would otherwise skip it with the other jobs.
       - name: No images under docs/
         run: bash Tests/check-no-docs-images.sh
-      # These two guards read documents (README.md, docs/, the skills, LICENSE), so a documents-only head can break them. When
+      # These three guards read documents (README.md, docs/, the skills, LICENSE), so a documents-only head can break them. When
       # the decision skips the shellcheck job they run here; a code change runs them there, so a failure never skips the builds.
       - name: release.sh bump moves every version pin (documents only)
         if: steps.decide.outputs.code == 'false'
@@ -75,6 +75,9 @@ jobs:
       - name: Package.swift and the podspec agree (documents only)
         if: steps.decide.outputs.code == 'false'
         run: bash Tests/check-spm-podspec-parity.sh
+      - name: The task log has no broken link (documents only)
+        if: steps.decide.outputs.code == 'false'
+        run: bash Tests/check-doc-links.sh
       - name: Cancel the run after a failure
         if: failure()
         env:
@@ -155,9 +158,9 @@ jobs:
             -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO \
             -derivedDataPath "$RUNNER_TEMP/dd-example"
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          channel: stable
+      # The Flutter of lint/profile.json, by the digest of its archive, as in the job flutter.
+      - name: Install Flutter (pinned by digest)
+        run: bash Tests/install-flutter.sh "$RUNNER_TEMP/flutter-sdk"
       # Flutter's iOS side takes native dependencies through SwiftPM: the build must not create a Podfile.
       - name: Flutter example (iOS, SwiftPM)
         run: |
@@ -425,11 +428,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
-        with:
-          channel: stable
-          # Pinned: the lint step below checks the framework revision of lint/profile.json.
-          flutter-version: 3.47.9
+      # The Flutter of lint/profile.json, by the digest of its archive; the lint step below checks its framework revision.
+      - name: Install Flutter (pinned by digest)
+        run: bash Tests/install-flutter.sh "$RUNNER_TEMP/flutter-sdk"
       - run: cd Flutter && flutter pub get
       - run: cd Flutter && flutter analyze
       - run: cd Flutter && flutter test
