@@ -55,6 +55,13 @@ fail() { # a fork's token is read-only: only warn there
   [[ "${HEAD_REPOSITORY:-$GITHUB_REPOSITORY}" != "$GITHUB_REPOSITORY" ]] && exit 0
   exit 1
 }
+# A run writes only while its commit is still the head of the pull request: a newer run of the head writes the comment.
+# The concurrency group of the job keeps the comment jobs in order; this check covers a run that reaches the comment later.
+current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .head.sha) || fail "could not read the pull request head"
+if [[ "$current" != "$HEAD_SHA" ]]; then
+  echo "The pull request head is $current, not $HEAD_SHA: a newer run writes the comment; this run does not." >&2
+  exit 0
+fi
 # Only the bot's own comment is updated: anybody can write the marker.
 ids=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --paginate \
   --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\"))) | .id") ||

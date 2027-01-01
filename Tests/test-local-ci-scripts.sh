@@ -198,6 +198,7 @@ cat > "$pr/bin/gh" <<'GH'
 #!/bin/sh
 case "$*" in
   *--paginate*) printf '%s\n' "$FAKE_IDS" ;;
+  *pulls/7*) printf '%s\n' "$FAKE_PR_HEAD" ;;
   *)
     [ -z "${FAKE_CREATE_FAIL:-}" ] || { echo "stub: refused" >&2; exit 1; }
     for a in "$@"; do case "$a" in body=*) printf '%s' "${a#body=}" > "$PR_LOG/body" ;; esac; done
@@ -212,7 +213,7 @@ run_comment() { # extra VAR=value arguments
     PR_NUMBER=7 HEAD_SHA=1111111111111111111111111111111111111111 HEAD_REPOSITORY=ChenYilong/CYLDeallocBlockExecutor \
     ARTIFACT_URL=https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/5/artifacts/9 \
     IMAGES_UPLOADED=true IMAGE_SHA=2222222222222222222222222222222222222222 GH_TOKEN=x GITHUB_STEP_SUMMARY=/dev/null \
-    FAKE_IDS="" PR_LOG="$pr" PATH="$pr/bin:$PATH" "$@" \
+    FAKE_IDS="" FAKE_PR_HEAD=1111111111111111111111111111111111111111 PR_LOG="$pr" PATH="$pr/bin:$PATH" "$@" \
     bash "$ROOT/scripts/pr-screenshots-comment.sh" > /dev/null 2> "$pr/err"
 }
 run_comment; status=$?
@@ -242,6 +243,10 @@ run_comment HEAD_REPOSITORY=x/fork FAKE_CREATE_FAIL=1; status=$?
 if [[ $status == 0 ]]; then has "$pr/err" "could not comment" "a fork's refused comment is only a warning"; else bad "a fork's refused comment fails the job"; fi
 run_comment FAKE_CREATE_FAIL=1; status=$?
 if [[ $status != 0 ]]; then ok "a refused comment on the same repository fails the job"; else bad "a refused comment on the same repository passes"; fi
+
+run_comment FAKE_PR_HEAD=3333333333333333333333333333333333333333; status=$?
+if [[ $status == 0 && ! -s "$pr/calls" ]]; then ok "a run whose commit is no longer the head writes no comment"; else bad "a run whose commit is no longer the head still writes"; fi
+has "$pr/err" "a newer run writes the comment" "the run names the newer head it leaves to"
 
 # upload: a stand-in gh answers the Git Data calls; the tree must name the images per pull request, under the assets folder.
 cat > "$pr/upbin/gh" <<'GH'

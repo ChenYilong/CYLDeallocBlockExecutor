@@ -61,6 +61,11 @@ jobs:
     if: ${{ !cancelled() && needs.decide.outputs.needed == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # One comment writer per pull request, in the order the runs reach it. A run that finds a newer head writes nothing
+    # (scripts/pr-screenshots-comment.sh), so a superseded run cannot overwrite the comment of the head.
+    concurrency:
+      group: pr-screenshots-comment-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     permissions:
       contents: read
       pull-requests: write
