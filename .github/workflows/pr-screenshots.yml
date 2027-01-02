@@ -21,7 +21,7 @@ jobs:
     outputs:
       needed: ${{ steps.decide.outputs.needed }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: decide
@@ -43,7 +43,7 @@ jobs:
     outputs:
       artifact-url: ${{ steps.upload.outputs.artifact-url }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Build and screenshot
         run: bash scripts/ci-screenshots.sh build/screenshots
       - id: upload
@@ -70,7 +70,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         if: needs.capture.result == 'success'
         with:
