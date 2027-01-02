@@ -111,8 +111,8 @@ jobs:
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
           fetch-depth: 0
-      # Also creates the pub.dev credentials from the OIDC token. The SHA below is the tag v1.9.0. Its `cache` input defaults to
-      # true and restores the Dart SDK from the Actions cache; this job has id-token: write and publishes to pub.dev, so it is off.
+      # Also creates the pub.dev credentials from the OIDC token. The `cache` input defaults to true and restores the Dart SDK
+      # from the Actions cache; this job has id-token: write and publishes to pub.dev, so it is off.
       - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         with:
           cache: false
