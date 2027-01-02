@@ -208,11 +208,11 @@ esac
 GH
 chmod +x "$pr/bin/gh"
 run_comment() { # extra VAR=value arguments
-  rm -f "$pr/calls" "$pr/body" "$pr/err"
+  rm -f "$pr/calls" "$pr/body" "$pr/err" "$pr/summary"
   env GITHUB_REPOSITORY=ChenYilong/CYLDeallocBlockExecutor GITHUB_RUN_ID=5 GITHUB_SERVER_URL=https://github.com \
     PR_NUMBER=7 HEAD_SHA=1111111111111111111111111111111111111111 HEAD_REPOSITORY=ChenYilong/CYLDeallocBlockExecutor \
     ARTIFACT_URL=https://github.com/ChenYilong/CYLDeallocBlockExecutor/actions/runs/5/artifacts/9 \
-    IMAGES_UPLOADED=true IMAGE_SHA=2222222222222222222222222222222222222222 GH_TOKEN=x GITHUB_STEP_SUMMARY=/dev/null \
+    IMAGES_UPLOADED=true IMAGE_SHA=2222222222222222222222222222222222222222 GH_TOKEN=x GITHUB_STEP_SUMMARY="$pr/summary" \
     FAKE_IDS="" FAKE_PR_HEAD=1111111111111111111111111111111111111111 PR_LOG="$pr" PATH="$pr/bin:$PATH" "$@" \
     bash "$ROOT/scripts/pr-screenshots-comment.sh" > /dev/null 2> "$pr/err"
 }
@@ -245,13 +245,22 @@ run_comment FAKE_CREATE_FAIL=1; status=$?
 if [[ $status != 0 ]]; then ok "a refused comment on the same repository fails the job"; else bad "a refused comment on the same repository passes"; fi
 
 run_comment FAKE_PR_HEAD=3333333333333333333333333333333333333333; status=$?
-if [[ $status == 0 && ! -s "$pr/calls" ]]; then ok "a run whose commit is no longer the head writes no comment"; else bad "a run whose commit is no longer the head still writes"; fi
+if [[ $status == 0 && ! -s "$pr/calls" && ! -e "$pr/summary" ]]; then ok "a run whose commit is no longer the head writes no comment and no job summary"
+else bad "a run whose commit is no longer the head still writes a comment or a job summary"; fi
 has "$pr/err" "a newer run writes the comment" "the run names the newer head it leaves to"
+run_comment FAKE_PR_HEAD=3333333333333333333333333333333333333333 IMAGES_UPLOADED=false ARTIFACT_URL=; status=$?
+if [[ $status == 0 && ! -s "$pr/calls" && ! -e "$pr/summary" ]]; then ok "a superseded run without images or artifact writes nothing"
+else bad "a superseded run without images or artifact writes a comment or a job summary"; fi
+run_comment FAKE_PR_HEAD=; status=$?
+if [[ $status != 0 && ! -s "$pr/calls" ]]; then ok "a comment run whose head is not a commit writes nothing"
+else bad "a comment run whose head is not a commit writes, or passes"; fi
 
 # upload: a stand-in gh answers the Git Data calls; the tree must name the images per pull request, under the assets folder.
 cat > "$pr/upbin/gh" <<'GH'
 #!/bin/sh
+echo "$GH_TOKEN $*" >> "$PR_LOG/gh.calls"
 case "$*" in
+  *pulls/7*) [ -z "${FAKE_PR_FAIL:-}" ] || exit 1; printf '%s\n' "$FAKE_PR_HEAD" ;;
   *"-X PATCH"*) echo "PATCH $*" >> "$PR_LOG/calls" ;;
   *git/blobs*) cat > /dev/null; echo 3333333333333333333333333333333333333333 ;;
   *git/ref/heads*) echo 4444444444444444444444444444444444444444 ;;
@@ -264,9 +273,11 @@ case "$*" in
 esac
 GH
 chmod +x "$pr/upbin/gh"
-run_upload() { # extra VAR=value arguments
-  rm -f "$pr/calls" "$pr/tree.json" "$pr/out" "$pr/err"
-  env GH_TOKEN=x PR_NUMBER=7 GITHUB_RUN_ID=5 PR_LOG="$pr" PATH="$pr/upbin:$PATH" "$@" \
+run_upload() { # extra VAR=value arguments; the run's commit is the head unless FAKE_PR_HEAD says otherwise
+  rm -f "$pr/calls" "$pr/gh.calls" "$pr/tree.json" "$pr/out" "$pr/err"
+  env GH_TOKEN=image-token PR_TOKEN=job-token PR_NUMBER=7 GITHUB_REPOSITORY=ChenYilong/CYLDeallocBlockExecutor GITHUB_RUN_ID=5 \
+    HEAD_SHA=1111111111111111111111111111111111111111 FAKE_PR_HEAD=1111111111111111111111111111111111111111 \
+    PR_LOG="$pr" PATH="$pr/upbin:$PATH" "$@" \
     bash "$ROOT/scripts/pr-screenshots-upload.sh" "$pr/shots" > "$pr/out" 2> "$pr/err"
 }
 run_upload; status=$?
@@ -281,5 +292,47 @@ if [[ "$(cat "$pr/out")" == $'uploaded=true\nsha=4444444444444444444444444444444
   ok "unchanged images make no commit and print the head"; else bad "unchanged images do not print the head, or make a commit"; fi
 run_upload GH_TOKEN=
 if [[ "$(cat "$pr/out")" == uploaded=false ]]; then ok "no token: nothing is uploaded"; else bad "no token: the upload output is wrong"; fi
+
+# The head is read with the job's token, before the first image-repository call. A superseded run makes no blob, tree, commit or
+# ref call, so it cannot replace the pictures of the newer head (the bug of PR 119's review). Each case fails without the check.
+run_upload; status=$?
+if [[ $status == 0 ]] && grep -q '^job-token api repos/ChenYilong/CYLDeallocBlockExecutor/pulls/7 ' "$pr/gh.calls" &&
+  grep -q '^image-token api repos/ChenYilong/ChenYilong/git/' "$pr/gh.calls" && ! grep -q '^job-token .*git/' "$pr/gh.calls" &&
+  ! grep -q '^image-token .*pulls/' "$pr/gh.calls"; then
+  ok "the head is read with the job token, the images with the image token"
+else bad "the head or the images are read with the wrong token"; fi
+run_upload FAKE_PR_HEAD=3333333333333333333333333333333333333333; status=$?
+if [[ $status == 0 && "$(cat "$pr/out")" == uploaded=false ]] && grep -q 'pulls/7' "$pr/gh.calls" && ! grep -q 'git/' "$pr/gh.calls"; then
+  ok "a superseded run makes no blob, tree, commit or ref call"
+else bad "a superseded run calls the image repository, or its output is wrong ($status)"; fi
+has "$pr/err" "a newer run uploads the images" "a superseded run names the newer head it leaves to"
+run_upload FAKE_PR_FAIL=1; status=$?
+if [[ $status != 0 ]] && grep -q 'pulls/7' "$pr/gh.calls" && ! grep -q 'git/' "$pr/gh.calls"; then
+  ok "a run that cannot read the head uploads nothing"
+else bad "a run that cannot read the head still calls the image repository or passes ($status)"; fi
+run_upload PR_TOKEN=; status=$?
+if [[ $status != 0 ]] && ! grep -q 'git/' "$pr/gh.calls" 2> /dev/null; then ok "a run without a token for the head uploads nothing"
+else bad "a run without a token for the head calls the image repository or passes ($status)"; fi
+run_upload HEAD_SHA=short; status=$?
+if [[ $status != 0 ]] && ! grep -q 'git/' "$pr/gh.calls" 2> /dev/null; then ok "a run without a commit uploads nothing"
+else bad "a run without a commit calls the image repository or passes ($status)"; fi
+run_upload FAKE_PR_HEAD=; status=$?
+if [[ $status != 0 ]] && ! grep -q 'git/' "$pr/gh.calls" 2> /dev/null; then ok "a head that is not a commit uploads nothing"
+else bad "a head that is not a commit calls the image repository or passes ($status)"; fi
+run_upload GITHUB_REPOSITORY=; status=$?
+if [[ $status != 0 ]] && ! grep -q 'git/' "$pr/gh.calls" 2> /dev/null; then ok "a run without a repository uploads nothing"
+else bad "a run without a repository calls the image repository or passes ($status)"; fi
+run_upload PR_NUMBER=7x; status=$?
+if [[ $status != 0 ]] && ! grep -q 'git/' "$pr/gh.calls" 2> /dev/null; then ok "a run with a bad pull request number uploads nothing"
+else bad "a run with a bad pull request number calls the image repository or passes ($status)"; fi
+# A fork (empty secret) skips before it reads the head: a head that cannot be read is not an error there.
+run_upload GH_TOKEN= FAKE_PR_FAIL=1; status=$?
+if [[ $status == 0 && "$(cat "$pr/out")" == uploaded=false && ! -s "$pr/gh.calls" ]]; then ok "a fork run skips before it reads the head"
+else bad "a fork run reads the head before it skips, or fails ($status)"; fi
+# The upload step of the comment job gets the job token and the head of the run (the workflow wiring of the checks above).
+images_step="$(awk '/- id: images/{f=1} /- name: Create or update the comment/{f=0} f' "$ROOT/.github/workflows/pr-screenshots.yml")"
+if [[ "$images_step" == *'PR_TOKEN: ${{ github.token }}'* && "$images_step" == *'HEAD_SHA: ${{ github.event.pull_request.head.sha }}'* ]]; then
+  ok "the upload step gets the job token and the head of the run"
+else bad "the upload step gets no job token or no head of the run"; fi
 
 exit "$failed"

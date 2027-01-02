@@ -5,7 +5,7 @@
 # four images with the name under each (four per row), and a footer with the artifact and the image repository commit.
 # Needs GH_TOKEN, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_SERVER_URL, PR_NUMBER, HEAD_SHA. ARTIFACT_URL is empty when no
 # screenshot was produced. IMAGE_SHA is the image repository commit of the images (empty when none was uploaded). HEAD_REPOSITORY
-# differs from GITHUB_REPOSITORY for a fork.
+# differs from GITHUB_REPOSITORY for a fork. A run whose commit is no longer the pull request head writes nothing at all.
 set -euo pipefail
 MARKER="<!-- cyl-example-screenshots -->"
 RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
@@ -19,6 +19,21 @@ SHA_PATTERN='^[0-9a-f]{40}$'
 RUN_PATTERN='^https://github\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/actions/runs/[0-9]+$'
 check_url "$RUN_URL" "$RUN_PATTERN"
 [[ "$HEAD_SHA" =~ $SHA_PATTERN ]] || { echo "error: HEAD_SHA is not a commit" >&2; exit 1; }
+
+# A run writes only while its commit is still the head of the pull request: a newer run of the head writes the comment.
+# The check comes before the job summary too, so a superseded run writes nothing. The concurrency group of the job keeps the
+# comment jobs in order; this check covers a run that reaches the comment later. It reads the head with the job's token.
+fail() { # a fork's token is read-only: only warn there
+  echo "warning: $1" >&2
+  [[ "${HEAD_REPOSITORY:-$GITHUB_REPOSITORY}" != "$GITHUB_REPOSITORY" ]] && exit 0
+  exit 1
+}
+current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .head.sha) || current=""
+[[ "$current" =~ $SHA_PATTERN ]] || fail "could not read the pull request head"
+if [[ "$current" != "$HEAD_SHA" ]]; then
+  echo "The pull request head is $current, not $HEAD_SHA: a newer run writes the comment; this run does not." >&2
+  exit 0
+fi
 
 BODY="$MARKER"$'\n'"### Example screenshots"$'\n\n'"Commit $HEAD_SHA, [run $GITHUB_RUN_ID]($RUN_URL)."$'\n\n'
 if [[ -n "${ARTIFACT_URL:-}" ]]; then
@@ -50,18 +65,6 @@ else
 fi
 printf '%s' "$BODY" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
-fail() { # a fork's token is read-only: only warn there
-  echo "warning: $1" >&2
-  [[ "${HEAD_REPOSITORY:-$GITHUB_REPOSITORY}" != "$GITHUB_REPOSITORY" ]] && exit 0
-  exit 1
-}
-# A run writes only while its commit is still the head of the pull request: a newer run of the head writes the comment.
-# The concurrency group of the job keeps the comment jobs in order; this check covers a run that reaches the comment later.
-current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .head.sha) || fail "could not read the pull request head"
-if [[ "$current" != "$HEAD_SHA" ]]; then
-  echo "The pull request head is $current, not $HEAD_SHA: a newer run writes the comment; this run does not." >&2
-  exit 0
-fi
 # Only the bot's own comment is updated: anybody can write the marker.
 ids=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --paginate \
   --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$MARKER\"))) | .id") ||
