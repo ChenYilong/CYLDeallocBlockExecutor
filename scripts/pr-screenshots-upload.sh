@@ -2,9 +2,14 @@
 # Usage: scripts/pr-screenshots-upload.sh <folder with the four PNGs>
 # Commits the screenshots of one pull request to the image repository (the `assets` tag of AGENTS.md), in one commit, as
 # CYLDeallocBlockExecutor/docs/assets/ci-pr-<number>-<name>.png, the layout of CollectionViewClassifyMenu (docs/PR-Screenshots.md).
+# A run uploads only when its commit is the head of the pull request as it reads it, before its first call to the image
+# repository. The head is read with PR_TOKEN (the job's token: the image token may not read this repository's pull requests).
+# A superseded run makes no call to the image repository, so an older run does not replace the pictures of a newer head. A head
+# that moves after that read is left to the run of the new head, which waits in the concurrency group of the comment job.
 # Nothing is written to this repository. Prints `uploaded=true` and `sha=<image repository commit>`, or `uploaded=false`:
 # stdout is read as step outputs, so messages go to stderr.
-# Needs GH_TOKEN (contents write on the image repository; empty: skip), PR_NUMBER, GITHUB_RUN_ID, jq.
+# Needs GH_TOKEN (contents write on the image repository; empty: skip), PR_TOKEN (reads the pull request), PR_NUMBER,
+# GITHUB_REPOSITORY, HEAD_SHA (the commit of this run), GITHUB_RUN_ID, jq.
 set -euo pipefail
 SOURCE=${1:?usage: $0 <folder>}
 REPO=ChenYilong/ChenYilong
@@ -19,6 +24,18 @@ fi
 FOLDER="CYLDeallocBlockExecutor/docs/assets"
 
 is_sha() { [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }
+
+# Fails closed: without the commit of this run and the token that reads the head, nothing is uploaded.
+is_sha "${HEAD_SHA:-}" || { echo "error: HEAD_SHA is not a commit" >&2; exit 1; }
+[[ -n "${PR_TOKEN:-}" && -n "${GITHUB_REPOSITORY:-}" ]] || { echo "error: PR_TOKEN and GITHUB_REPOSITORY are needed to read the pull request head" >&2; exit 1; }
+# Before any blob, tree, commit or ref call. GH_TOKEN is the image token, so the head is read with PR_TOKEN.
+current=$(GH_TOKEN="$PR_TOKEN" gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .head.sha) || current=""
+is_sha "$current" || { echo "error: could not read the pull request head" >&2; exit 1; }
+if [[ "$current" != "$HEAD_SHA" ]]; then
+  echo "The pull request head is $current, not $HEAD_SHA: a newer run uploads the images; this run uploads nothing." >&2
+  echo "uploaded=false"
+  exit 0
+fi
 
 # The blobs do not depend on the branch head, so they are sent once. The image goes through stdin, not the command line.
 entries='[]'
