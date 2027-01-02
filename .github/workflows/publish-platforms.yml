@@ -111,7 +111,11 @@ jobs:
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
           fetch-depth: 0
-      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.8.2; also creates the pub.dev credentials from the OIDC token
+      # Also creates the pub.dev credentials from the OIDC token. The `cache` input defaults to true and restores the Dart SDK
+      # from the Actions cache; this job has id-token: write and publishes to pub.dev, so it is off.
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
+        with:
+          cache: false
       # The Flutter of lint/profile.json, by the digest of its archive, as in ci.yml; after setup-dart, so that its `dart`
       # comes first on PATH. A manual run of a tag up to 1.6.1 fails here: that tag has no such script (pub.dev takes no
       # manual run anyway).
