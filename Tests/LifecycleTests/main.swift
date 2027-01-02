@@ -1857,10 +1857,15 @@ func spinRunLoop(until done: () -> Bool) {
 
 /// The same for the async checks.
 @MainActor
-func webPageWait(until done: () -> Bool) async {
-    let end = Date(timeIntervalSinceNow: 20)
+/// Waits for `done`. A wait that reaches its limit is a failed check of its own: the checks after it would otherwise
+/// report a stall as a wrong result.
+func webPageWait(line: UInt = #line, until done: () -> Bool) async {
+    let end = Date(timeIntervalSinceNow: webPageWaitLimit)
     while !done() && Date() < end { await webPagePause(0.05) }
+    if !done() { check(false, "wait at main.swift:\(line) ended within \(webPageWaitLimit) s") }
 }
+
+let webPageWaitLimit: Double = 20
 
 /// Releases owners on a background queue while the main thread destroys their bindings. A callback model that outlives
 /// its owner runs the owner's blocks on freed memory: the process dies.
